@@ -2,6 +2,7 @@ package tech.kelma.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.interop.UIKitView
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.CoreGraphics.CGRectMake
@@ -33,16 +34,21 @@ internal actual fun PlatformHtmlCardFace(
     onCardTap: (Float) -> Unit,
     modifier: Modifier,
 ) {
+    // Read here so a colour scheme change recomposes and repaints the card behind its content.
+    val surface = KelmaColors.Surface
     UIKitView(
-        factory = { RichCardContainer() },
-        update = { container -> container.update(html, updateScript, onPlayAudio, onCardTap) },
+        factory = { RichCardContainer(surface) },
+        update = { container ->
+            container.setSurface(surface)
+            container.update(html, updateScript, onPlayAudio, onCardTap)
+        },
         onRelease = RichCardContainer::release,
         modifier = modifier,
     )
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private class RichCardContainer : UIView(CGRectMake(0.0, 0.0, 0.0, 0.0)) {
+private class RichCardContainer(initialSurface: Color) : UIView(CGRectMake(0.0, 0.0, 0.0, 0.0)) {
     private val messageHandler = AudioMessageHandler()
     private val tapMessageHandler = CardTapMessageHandler()
     private val navigationBlocker = CardNavigationDelegate(::documentDidFinish)
@@ -58,9 +64,6 @@ private class RichCardContainer : UIView(CGRectMake(0.0, 0.0, 0.0, 0.0)) {
         },
     ).apply {
         opaque = false
-        backgroundColor = CardSurfaceColor
-        underPageBackgroundColor = CardSurfaceColor
-        scrollView.backgroundColor = CardSurfaceColor
         allowsLinkPreview = false
         navigationDelegate = navigationBlocker
     }
@@ -69,10 +72,22 @@ private class RichCardContainer : UIView(CGRectMake(0.0, 0.0, 0.0, 0.0)) {
     private var displayedHtml: String? = null
     private var documentReady = false
     private var documentLoading = false
+    private var surface: Color? = null
 
     init {
-        backgroundColor = CardSurfaceColor
+        setSurface(initialSurface)
         addSubview(webView)
+    }
+
+    /** The card sits on the colour scheme's surface, like the Compose card on Android. */
+    fun setSurface(color: Color) {
+        if (surface == color) return
+        surface = color
+        val ui = color.toUIColor()
+        backgroundColor = ui
+        webView.backgroundColor = ui
+        webView.underPageBackgroundColor = ui
+        webView.scrollView.backgroundColor = ui
     }
 
     override fun layoutSubviews() {
@@ -176,12 +191,14 @@ private class CardTapMessageHandler : NSObject(), WKScriptMessageHandlerProtocol
     }
 }
 
-private val CardSurfaceColor = UIColor(
-    red = 27.0 / 255.0,
-    green = 29.0 / 255.0,
-    blue = 22.0 / 255.0,
-    alpha = 1.0,
-)
+/** sRGB components (0..1) of a Compose colour, as UIKit takes them. */
+internal fun Color.uiColorComponents(): List<Double> =
+    listOf(red.toDouble(), green.toDouble(), blue.toDouble(), alpha.toDouble())
+
+private fun Color.toUIColor(): UIColor {
+    val (r, g, b, a) = uiColorComponents()
+    return UIColor(red = r, green = g, blue = b, alpha = a)
+}
 
 private const val AudioHandlerName = "kelmaAudio"
 private const val TapHandlerName = "kelmaCardTap"
