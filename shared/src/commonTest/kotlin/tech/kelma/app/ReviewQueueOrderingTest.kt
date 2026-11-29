@@ -4,6 +4,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.test.assertNotEquals
 
 class ReviewQueueOrderingTest {
@@ -91,6 +92,46 @@ class ReviewQueueOrderingTest {
         assertEquals(listOf(3L, 4L, 1L, 2L), ordered(QueueMixOrder.BeforeReviews))
         assertEquals(listOf(1L, 2L, 3L, 4L), ordered(QueueMixOrder.AfterReviews))
         assertEquals(listOf(1L, 3L, 2L, 4L), ordered(QueueMixOrder.MixWithReviews))
+    }
+
+    @Test
+    fun mixedNewCardsSpreadThroughTheSessionWhenManyMoreAreWaitingThanTheDailyLimit() {
+        // 40 reviews due, 200 new cards waiting, 10 new allowed today.
+        val reviews = (1L..40L).map { card(it, 2) }
+        val waitingNew = (1_001L..1_200L).map { card(it, 0) }
+        val schedules = reviews.associate { it.cardId to reviewSchedule(it.cardId, 3) }
+
+        val order = queue(
+            reviews + waitingNew,
+            DeckOptions(newReviewMixOrder = QueueMixOrder.MixWithReviews, reviewSortOrder = ReviewSortOrder.Added),
+            schedules,
+            newLimit = 10,
+        )
+
+        assertEquals(50, order.size)
+        val newPositions = order.withIndex().filter { it.value > 1_000L }.map { it.index }
+        assertEquals(10, newPositions.size)
+        // Spread out: about one new card every five, not a burst at the start.
+        assertTrue(newPositions.first() >= 2, "first new card at ${newPositions.first()}")
+        assertTrue(newPositions.last() >= 40, "last new card at ${newPositions.last()}")
+        assertTrue(newPositions.zipWithNext().all { (a, b) -> b - a in 3..7 }, "positions $newPositions")
+    }
+
+    @Test
+    fun newCardsBeforeReviewsStillComeFirstButOnlyTodaysShare() {
+        val reviews = (1L..5L).map { card(it, 2) }
+        val waitingNew = (1_001L..1_050L).map { card(it, 0) }
+        val schedules = reviews.associate { it.cardId to reviewSchedule(it.cardId, 3) }
+
+        val order = queue(
+            reviews + waitingNew,
+            DeckOptions(newReviewMixOrder = QueueMixOrder.BeforeReviews, reviewSortOrder = ReviewSortOrder.Added),
+            schedules,
+            newLimit = 3,
+        )
+
+        // Deck gather order takes Deck::A (odd IDs) first.
+        assertEquals(listOf(1_001L, 1_003L, 1_005L, 1L, 2L, 3L, 4L, 5L), order)
     }
 
     @Test
