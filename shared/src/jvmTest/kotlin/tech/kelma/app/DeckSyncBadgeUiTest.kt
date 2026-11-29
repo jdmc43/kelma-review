@@ -17,6 +17,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -52,13 +53,18 @@ class DeckSyncBadgeUiTest {
     }
 
     @Test
-    fun mobileLeafDeckKeepsComfortableHeightWithoutReservingDisclosureSpace() = runComposeUiTest {
+    fun mobileDeckNamesLineUpByDepthWithASmallDisclosure() = runComposeUiTest {
         setContent {
             KelmaTheme {
                 Column(Modifier.width(360.dp)) {
                     MobileDeckRow(
                         deck = DeckSummary("Parent", "Parent", emptyList(), 0, 0, 0),
                         hasChildren = true,
+                        onClick = {},
+                    )
+                    MobileDeckRow(
+                        deck = DeckSummary("Parent::Child", "Parent::Child", emptyList(), 0, 0, 0),
+                        depth = 1,
                         onClick = {},
                     )
                     MobileDeckRow(
@@ -70,9 +76,11 @@ class DeckSyncBadgeUiTest {
         }
 
         onNodeWithText("Standalone").assertHeightIsEqualTo(48.dp)
-        val parentLeft = onNodeWithText("Parent", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left
-        val leafLeft = onNodeWithText("Standalone", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left
-        assertTrue(leafLeft < parentLeft)
+        fun left(text: String) = onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left
+        assertEquals(left("Parent"), left("Standalone"))
+        assertTrue(left("Child") > left("Parent"))
+        onNodeWithContentDescription("Collapse deck Parent").assertWidthIsEqualTo(MobileDeckDisclosureWidth)
+        onNodeWithContentDescription("Collapse deck Parent", useUnmergedTree = true).assertWidthIsEqualTo(18.dp)
     }
 
     @Test
