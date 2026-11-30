@@ -7,6 +7,11 @@ import kotlinx.cinterop.usePinned
 import platform.AVFAudio.AVAudioPlayer
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
+import platform.AVFAudio.AVSpeechBoundary
+import platform.AVFAudio.AVSpeechSynthesisVoice
+import platform.AVFAudio.AVSpeechSynthesizer
+import platform.AVFAudio.AVSpeechUtterance
+import platform.AVFAudio.AVSpeechUtteranceDefaultSpeechRate
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
@@ -20,14 +25,19 @@ actual fun createAudioPlayer(): AudioPlayer = IosAudioPlayer()
 private class IosAudioPlayer : AudioPlayer {
     private var player: AVAudioPlayer? = null
     private var temporaryPath: String? = null
+    private val speech by lazy { AVSpeechSynthesizer() }
 
     override fun play(media: CardMedia) {
         closePlayback()
-        if (media.bytes.isEmpty()) return
         AVAudioSession.sharedInstance().setCategory(
             AVAudioSessionCategoryPlayback,
             error = null,
         )
+        CardSpeech.decode(media.filename)?.let { request ->
+            speak(request)
+            return
+        }
+        if (media.bytes.isEmpty()) return
         val extension = media.filename.substringAfterLast('.', "media")
             .filter { it.isLetterOrDigit() }
             .take(8)
@@ -69,7 +79,15 @@ private class IosAudioPlayer : AudioPlayer {
         closePlayback()
     }
 
+    private fun speak(request: SpeechRequest) {
+        val utterance = AVSpeechUtterance.speechUtteranceWithString(request.text)
+        utterance.voice = AVSpeechSynthesisVoice.voiceWithLanguage(request.languageTag)
+        utterance.rate = (AVSpeechUtteranceDefaultSpeechRate * request.speed.toFloat()).coerceIn(0.1f, 1f)
+        speech.speakUtterance(utterance)
+    }
+
     private fun closePlayback() {
+        if (speech.isSpeaking()) speech.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
         player?.stop()
         player = null
         temporaryPath?.let { NSFileManager.defaultManager.removeItemAtPath(it, error = null) }

@@ -61,16 +61,18 @@ internal fun loadLocalReviewSnapshot(
     val overrides = queries.selectLocalDeckOverrides { source, replacement -> source to replacement }
         .executeAsList().toMap()
     val confirmed = queries.selectActiveReviews {
-            reviewId, sourceCardId, noteGuid, cardOrd, deckName, _, _, _, _, _, reviewKind, _, _ ->
+            reviewId, sourceCardId, noteGuid, cardOrd, deckName, _, _, _, _, takenMillis, reviewKind, _, _ ->
         val identity = reviewLimitCardKey(noteGuid, cardOrd.toInt(), sourceCardId)
-        CountedReview(reviewId, cardOrd.toInt(), noteGuid, identity, deckName, reviewKind.toInt())
+        CountedReview(reviewId, cardOrd.toInt(), noteGuid, identity, deckName, reviewKind.toInt(), takenMillis)
     }.executeAsList()
     val firstReviewIds = confirmed.groupBy(CountedReview::cardIdentity)
         .mapValues { (_, events) -> events.minOf(CountedReview::reviewId) }
     val counts = mutableMapOf<String, MutableDeckStudyCounts>()
     val reviewLimitConsumedCardKeys = mutableSetOf<String>()
     var reviewedToday = 0
+    var studiedMillisToday = 0L
     confirmed.filter { it.reviewId in todayWindow }.forEach { event ->
+        studiedMillisToday += event.takenMillis.coerceAtLeast(0)
         val deckName = event.deckName.remapDownloadedDeckName(overrides) ?: return@forEach
         val deckCounts = counts.getOrPut(deckName, ::MutableDeckStudyCounts)
         when {
@@ -98,7 +100,7 @@ internal fun loadLocalReviewSnapshot(
 
     val confirmedIds = queries.selectSyncReviewIds().executeAsList().toSet()
     val localEvents = queries.selectAllLocalReviewEvents {
-            _, cardId, noteGuid, cardOrd, deckName, _, reviewedAt, _, _, beforeJson, _, wasNew,
+            _, cardId, noteGuid, cardOrd, deckName, _, reviewedAt, _, duration, beforeJson, _, wasNew,
             reviewId, _, consumed ->
         LocalCountedReview(
             cardId = cardId,
@@ -108,6 +110,7 @@ internal fun loadLocalReviewSnapshot(
             reviewedAtMillis = reviewedAt,
             deckName = deckName,
             wasNew = wasNew == 1L,
+            durationMillis = duration,
             consumedReviewLimit = consumed == 1L ||
                 consumed < 0L && beforeJson?.contains("\"phase\":\"Review\"") == true,
         )
@@ -135,6 +138,7 @@ internal fun loadLocalReviewSnapshot(
                 studiedCardsByNote.getOrPut(event.noteGuid, ::mutableSetOf).add(event.cardOrd)
             }
             reviewedToday++
+            studiedMillisToday += event.durationMillis.coerceAtLeast(0)
         }
     }
     reviewLimitConsumedCardKeys += locallyConsumedReviewKeys
@@ -157,6 +161,7 @@ internal fun loadLocalReviewSnapshot(
         buriedCardIds = buriedCardIds,
         buriedNoteGuids = buriedNoteGuids,
         reviewedToday = reviewedToday,
+        studiedMillisToday = studiedMillisToday,
         studiedTodayByDeck = counts.mapValues { (_, value) ->
             DeckStudyCounts(value.newCards, value.reviews)
         },
@@ -219,6 +224,7 @@ private data class CountedReview(
     val cardIdentity: String,
     val deckName: String,
     val reviewKind: Int,
+    val takenMillis: Long = 0,
 )
 private data class LocalCountedReview(
     val cardId: Long,
@@ -228,6 +234,7 @@ private data class LocalCountedReview(
     val reviewedAtMillis: Long,
     val deckName: String,
     val wasNew: Boolean,
+    val durationMillis: Long = 0,
     val consumedReviewLimit: Boolean,
 )
 private class MutableDeckStudyCounts(var newCards: Int = 0, var reviews: Int = 0)

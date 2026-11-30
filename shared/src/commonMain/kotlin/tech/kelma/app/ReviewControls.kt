@@ -132,6 +132,7 @@ internal fun DesktopReviewFooter(
     savingReview: Boolean,
     canUndo: Boolean,
     ratingIntervals: Map<Rating, String>,
+    answerTimer: AnswerTimerSpec? = null,
     cardFlag: Int = 0,
     noteMarked: Boolean = false,
     autoAdvanceEnabled: Boolean = false,
@@ -147,8 +148,18 @@ internal fun DesktopReviewFooter(
         modifier = Modifier.fillMaxWidth().height(82.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Box(Modifier.fillMaxWidth().height(23.dp)) {
+            answerTimer?.let {
+                ReviewAnswerTimer(
+                    startedAtMillis = it.startedAtMillis,
+                    maximumMillis = it.maximumMillis,
+                    color = KelmaDesktopColors.TextPrimary,
+                    fontSize = 15.sp,
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 24.dp),
+                )
+            }
         Row(
-            modifier = Modifier.height(23.dp),
+            modifier = Modifier.height(23.dp).align(Alignment.Center),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FooterCount(deck.newCount, KelmaDesktopColors.New)
@@ -165,6 +176,7 @@ internal fun DesktopReviewFooter(
                     fontWeight = FontWeight.Bold,
                 )
             }
+        }
         }
         Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             if (canUndo && !savingReview) {
@@ -232,6 +244,7 @@ internal fun MobileReviewControls(
     showingAnswer: Boolean,
     savingReview: Boolean,
     ratingIntervals: Map<Rating, String>,
+    answerTimer: AnswerTimerSpec? = null,
     onReveal: () -> Unit,
     onRate: (Rating) -> Unit,
     modifier: Modifier = Modifier,
@@ -240,6 +253,15 @@ internal fun MobileReviewControls(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        answerTimer?.let {
+            ReviewAnswerTimer(
+                startedAtMillis = it.startedAtMillis,
+                maximumMillis = it.maximumMillis,
+                color = KelmaColors.TextPrimary,
+                fontSize = 16.sp,
+                modifier = Modifier.align(Alignment.End).padding(bottom = 6.dp),
+            )
+        }
         if (savingReview) {
             Text("Working…", color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else if (showingAnswer) {
