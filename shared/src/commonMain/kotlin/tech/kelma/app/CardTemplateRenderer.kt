@@ -104,6 +104,7 @@ private val ImageToken = Regex(
     """<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>""",
     RegexOption.IGNORE_CASE,
 )
+private val MaskedImage = Regex("""\bdata-kelma-masked\b""", RegexOption.IGNORE_CASE)
 private val ClozeToken = Regex("""\{\{c(\d+)::(.*?)(?:::(.*?))?\}\}""", RegexOption.DOT_MATCHES_ALL)
 
 internal fun JsonObject.fieldNames(fieldCount: Int): List<String> {
@@ -274,10 +275,18 @@ private fun parseFace(html: String, media: Map<String, SyncMediaFile>): Rendered
         }
     }.sortedBy { it.start }
     val blocks = mutableListOf<CardBlock>()
+    val maskedImages = mutableListOf<CardMedia>()
     var cursor = 0
     tokens.forEach { token ->
         addTextBlock(blocks, html.substring(cursor, token.start))
         val filename = normalizeMediaName(token.filename)
+        if (token.type == "image" && MaskedImage.containsMatchIn(html.substring(token.start, token.endInclusive + 1))) {
+            // Kept for the masked view, left out of the plain one (which cannot draw masks).
+            media[filename]?.let { maskedImages += CardMedia(filename, it.bytes) }
+            blocks += CardTextBlock("Image with masks: shown in review", leadingLineBreak = true)
+            cursor = token.endInclusive + 1
+            return@forEach
+        }
         // Spoken text has no file: the audio player speaks it.
         val cardMedia = media[filename]?.let { CardMedia(filename, it.bytes) }
             ?: filename.takeIf(CardSpeech::isSpeech)?.let { CardMedia(it, ByteArray(0)) }
@@ -293,7 +302,7 @@ private fun parseFace(html: String, media: Map<String, SyncMediaFile>): Rendered
     return RenderedFace(
         text = text,
         audio = blocks.filterIsInstance<CardAudioBlock>().mapNotNull { it.media },
-        images = blocks.filterIsInstance<CardImageBlock>().mapNotNull { it.media },
+        images = blocks.filterIsInstance<CardImageBlock>().mapNotNull { it.media } + maskedImages,
         blocks = blocks,
     )
 }
