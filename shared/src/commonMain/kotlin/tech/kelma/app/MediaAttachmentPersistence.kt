@@ -31,9 +31,8 @@ internal class MediaAttachmentPersistence(
         require(mimeType.startsWith("image/") || mimeType.startsWith("audio/")) {
             "Choose an image or audio file"
         }
-        val checksum = SchedulerHistorySha256().update(bytes).hexDigest()
-        val existingChecksums = existingChecksums()
-        val filename = chooseFilename(requested, checksum, existingChecksums)
+        val checksum = mediaChecksum(bytes)
+        val filename = chooseFilename(requested, checksum, existingChecksums())
         cache.write(filename, bytes)
         queries.upsertLocalMedia(filename, mimeType, checksum, bytes, nowMillis)
         return SavedMediaAttachment(filename, loadLocalContentSnapshot(queries, json))
@@ -43,7 +42,7 @@ internal class MediaAttachmentPersistence(
         files: List<ImportedMedia>,
         nowMillis: Long,
     ): ImportedMediaSaveResult {
-        val existingChecksums = existingChecksums().toMutableMap()
+        val existingChecksums = existingChecksums()
         val filenames = mutableMapOf<String, String>()
         var added = 0
         var renamed = 0
@@ -51,10 +50,11 @@ internal class MediaAttachmentPersistence(
             val requested = normalizeMediaFilename(file.filename)
             require(file.bytes.isNotEmpty()) { "Imported media is empty: $requested" }
             require(file.bytes.size <= MaxAttachmentBytes) { "Imported media cannot exceed 100 MiB: $requested" }
-            val checksum = SchedulerHistorySha256().update(file.bytes).hexDigest()
+            val checksum = mediaChecksum(file.bytes)
             val filename = chooseFilename(requested, checksum, existingChecksums)
+            val previousChecksum = existingChecksums[filename]
             cache.write(filename, file.bytes)
-            if (existingChecksums[filename] != checksum) {
+            if (previousChecksum != checksum) {
                 queries.upsertLocalMedia(
                     filename,
                     mimeTypeForFilename(filename),
@@ -120,23 +120,49 @@ internal class MediaAttachmentPersistence(
             .executeAsOneOrNull()
             ?.takeIf(ByteArray::isNotEmpty)
 
-    private fun existingChecksums(): Map<String, String> = buildMap {
-        queries.selectMediaMetadata { filename, _, _ -> filename }.executeAsList().forEach { filename ->
-            val existingBytes = cache.read(filename)
+    private fun existingChecksums() = ExistingMediaChecksums(
+        downloaded = queries.selectMediaMetadata { filename, _, _ -> filename }.executeAsList().toSet(),
+        local = queries.selectLocalMedia { filename, _, checksum, _, _, _ -> filename to checksum }
+            .executeAsList().toMap(),
+        readDownloaded = { filename ->
+            cache.read(filename)
                 ?: queries.selectMediaByFilename(filename) { _, _, bytes, _ -> bytes }.executeAsOneOrNull()
-            existingBytes?.takeIf(ByteArray::isNotEmpty)?.let {
-                put(filename, SchedulerHistorySha256().update(it).hexDigest())
-            }
+        },
+    )
+}
+
+/**
+ * Checksums of media already in the collection, looked up only for names an incoming file could take.
+ * Local attachments store their checksum; a downloaded file is read and hashed the first time its name
+ * is asked about. Hashing every file up front made importing into a collection with gigabytes of media
+ * take minutes.
+ */
+internal class ExistingMediaChecksums(
+    private val downloaded: Set<String>,
+    local: Map<String, String>,
+    private val readDownloaded: (String) -> ByteArray?,
+) {
+    private val known = local.toMutableMap<String, String?>()
+
+    operator fun get(filename: String): String? {
+        if (filename !in known) {
+            known[filename] = filename.takeIf { it in downloaded }
+                ?.let(readDownloaded)
+                ?.takeIf(ByteArray::isNotEmpty)
+                ?.let(::mediaChecksum)
         }
-        queries.selectLocalMedia { filename, _, existingChecksum, _, _, _ -> filename to existingChecksum }
-            .executeAsList().forEach { (filename, existingChecksum) -> put(filename, existingChecksum) }
+        return known[filename]
+    }
+
+    operator fun set(filename: String, checksum: String) {
+        known[filename] = checksum
     }
 }
 
 private fun chooseFilename(
     requested: String,
     checksum: String,
-    existingChecksums: Map<String, String>,
+    existingChecksums: ExistingMediaChecksums,
 ): String = when (existingChecksums[requested]) {
     null, checksum -> requested
     else -> contentAddressedFilename(requested, checksum, existingChecksums)
@@ -145,7 +171,7 @@ private fun chooseFilename(
 private fun contentAddressedFilename(
     requested: String,
     checksum: String,
-    existingChecksums: Map<String, String>,
+    existingChecksums: ExistingMediaChecksums,
 ): String {
     for (suffixLength in listOf(8, 16, checksum.length)) {
         val suffix = "-${checksum.take(suffixLength)}"
