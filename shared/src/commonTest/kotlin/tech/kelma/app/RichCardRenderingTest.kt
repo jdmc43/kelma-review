@@ -1,5 +1,6 @@
 package tech.kelma.app
 
+import androidx.compose.ui.graphics.Color
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -42,7 +43,9 @@ class RichCardRenderingTest {
         assertContains(document, "aria-label=\"Play voice clip.mp3\"")
         assertContains(document, "messageHandlers.kelmaAudio")
         assertContains(document, "messageHandlers.kelmaCardTap")
-        assertContains(document, "<body class=\"card\"")
+        // The colour schemes are dark, so the card gets the night-mode classes note styles expect.
+        assertContains(document, "<body class=\"card nightMode night_mode\"")
+        assertContains(cardDomUpdateScript(document), "document.body.className='card nightMode night_mode'")
         assertContains(document, "<!--kelma-card-body-start-->")
         assertContains(document, "class=\"kelma-audio-play\"")
         // The play mark takes the colour scheme's canvas colour (Classic by default).
@@ -160,5 +163,12 @@ class RichCardRenderingTest {
         assertContains(document, "document.body.dataset.ready='yes'")
         assertContains(document, "e.preventDefault()")
         assertContains(document, "script-src 'unsafe-inline'")
+    }
+
+    @Test
+    fun nightModeClassesFollowTheCardTextColour() {
+        assertEquals("card nightMode night_mode", cardBodyClasses(KelmaColors.TextPrimary))
+        assertEquals("card nightMode night_mode", cardBodyClasses(Color(0xFFE8E8E8)))
+        assertEquals("card", cardBodyClasses(Color(0xFF1A1A1A)))
     }
 }
