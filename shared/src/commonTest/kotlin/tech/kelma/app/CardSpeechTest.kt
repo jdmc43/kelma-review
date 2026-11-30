@@ -50,13 +50,13 @@ class CardSpeechTest {
             """{"type":1,"flds":[{"name":"Text"}],"tmpls":[{"name":"Cloze","qfmt":"{{cloze:Text}}{{tts en_US:cloze:Text}}","afmt":"{{cloze:Text}}{{tts en_US:cloze-only:Text}}"}]}""",
         ) as JsonObject
         val card = CardTemplateRenderer.render(
-            SyncCard(cardId = 2, noteGuid = "c", deckName = "D", ord = 0),
+            SyncCard(cardId = 2, noteGuid = "c", deckName = "D", ord = 1),
             SyncNote(guid = "c", notetypeId = 2, fields = listOf("{{c1::Paris}} is in {{c2::France}}")),
             SyncNotetype(2, "Cloze", definition),
             emptyMap(),
         )
-        assertEquals("blank is in France", CardSpeech.decode(card.frontAudio.single().filename)?.text)
-        assertEquals("Paris", CardSpeech.decode(card.backAudio.single().filename)?.text)
+        assertEquals("Paris is in blank", CardSpeech.decode(card.frontAudio.single().filename)?.text)
+        assertEquals("France", CardSpeech.decode(card.backAudio.single().filename)?.text)
     }
 
     @Test
