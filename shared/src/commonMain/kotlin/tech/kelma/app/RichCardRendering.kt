@@ -65,7 +65,7 @@ internal fun buildCardHtmlDocument(
             "<span class=\"kelma-missing-media\">Missing audio: ${escapeHtml(filename)}</span>"
         } else {
             "<a href=\"kelma-audio:${encodeUriComponent(filename)}\" class=\"kelma-audio\" " +
-                "data-kelma-audio=\"${escapeHtml(filename)}\" aria-label=\"Play ${escapeHtml(filename)}\">" +
+                "data-kelma-audio=\"${escapeHtml(filename)}\" aria-label=\"${audioLabel(filename)}\">" +
                 "<span class=\"kelma-audio-play\" aria-hidden=\"true\"></span></a>"
         }
     }
@@ -194,3 +194,6 @@ internal fun escapeHtml(value: String): String = value
     .replace("<", "&lt;")
     .replace(">", "&gt;")
     .replace("\"", "&quot;")
+
+private fun audioLabel(filename: String): String =
+    if (CardSpeech.isSpeech(filename)) "Speak text" else "Play ${escapeHtml(filename)}"

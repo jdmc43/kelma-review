@@ -15,6 +15,12 @@ private class JvmAudioPlayer : AudioPlayer {
     private var temporaryFile: File? = null
 
     override fun play(media: CardMedia) {
+        DesktopSpeech.stop()
+        CardSpeech.decode(media.filename)?.let { request ->
+            runOnFxThread { closePlaybackOnFxThread() }
+            DesktopSpeech.speak(request)
+            return
+        }
         val suffix = media.filename.substringAfterLast('.', "media")
             .takeIf { it.matches(Regex("[A-Za-z0-9]{1,8}")) }
             ?.let { ".$it" }
@@ -51,10 +57,12 @@ private class JvmAudioPlayer : AudioPlayer {
     }
 
     override fun stop() {
+        DesktopSpeech.stop()
         runOnFxThread(::closePlaybackOnFxThread)
     }
 
     override fun close() {
+        DesktopSpeech.stop()
         runOnFxThread(::closePlaybackOnFxThread)
     }
 
