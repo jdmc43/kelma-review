@@ -477,6 +477,8 @@ fun ReviewScreen(
                     nextRepeatDueAtMillis = nextRepeatDueAtMillis,
                     queueClockMillis = queueClockMillis,
                     answerTimer = AnswerTimerSpec(cardStartedAt, options.maximumAnswerSeconds * 1_000L),
+                    // The undo question is a dialog: on desktop it must not sit behind the card's browser view.
+                    dialogOpen = showUndoConfirmation,
                     onReveal = reveal,
                     onRate = rate,
                     onUndo = requestUndo,
@@ -530,6 +532,8 @@ fun ReviewScreen(
                     nextRepeatDueAtMillis = nextRepeatDueAtMillis,
                     queueClockMillis = queueClockMillis,
                     answerTimer = AnswerTimerSpec(cardStartedAt, options.maximumAnswerSeconds * 1_000L),
+                    // The undo question is a dialog: on desktop it must not sit behind the card's browser view.
+                    dialogOpen = showUndoConfirmation,
                     onReveal = reveal,
                     onRate = rate,
                     onUndo = requestUndo,
@@ -582,6 +586,7 @@ private fun ReviewBody(
     nextRepeatDueAtMillis: Long?,
     queueClockMillis: Long,
     answerTimer: AnswerTimerSpec? = null,
+    dialogOpen: Boolean = false,
     onReveal: () -> Unit,
     onRate: (Rating) -> Unit,
     onUndo: () -> Unit,
@@ -634,6 +639,7 @@ private fun ReviewBody(
                 autoplayAudio = autoplayAudio,
                 ratingIntervals = ratingIntervals,
                 answerTimer = answerTimer,
+                dialogOpen = dialogOpen,
                 loadCardInfo = loadCardInfo,
                 loadMedia = loadMedia,
                 onReveal = onReveal,
