@@ -267,7 +267,7 @@ internal class SyncOutboxPersistence(
             .forEach { (filename, checksum, _) ->
                 val downloadedChecksum = downloadedMedia[filename]
                     ?.let { loadMediaBytes(filename) }
-                    ?.let { SchedulerHistorySha256().update(it).hexDigest() }
+                    ?.let(::mediaChecksum)
                 if (downloadedChecksum == checksum) queries.deleteLocalMedia(filename)
                 else queries.retryUploadedLocalMedia(filename)
             }

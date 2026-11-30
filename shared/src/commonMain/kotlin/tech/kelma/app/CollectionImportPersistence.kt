@@ -13,7 +13,7 @@ internal class CollectionImportPersistence(
     private val database: KelmaDatabase,
     private val json: Json,
     private val scheduler: SchedulingEngine,
-    private val rebuildSchedules: () -> Unit,
+    private val rebuildSchedules: (SyncedCollection, ScheduleProjectionChanges) -> Unit,
     private val mediaAttachments: MediaAttachmentPersistence,
 ) {
     private val queries = database.kelmaQueries
@@ -23,7 +23,8 @@ internal class CollectionImportPersistence(
     fun import(plan: CollectionImportPlan, nowMillis: Long): CollectionImportResult {
         var result: CollectionImportResult? = null
         database.transaction {
-            val raw = loadDownloadedCollection(queries, json)
+            // Reviews are left out: the import never reads them, and the revlog is the largest table.
+            val raw = loadDownloadedCollection(queries, json, includeReviews = false)
             val localBefore = loadLocalContentSnapshot(queries, json)
             val displayedBefore = raw.withLocalContent(localBefore)
             val mediaSave = mediaAttachments.saveImported(plan.media, nowMillis)
@@ -50,9 +51,18 @@ internal class CollectionImportPersistence(
                 localBefore.deckOptions.keys,
                 nowMillis,
             )
-            rebuildSchedules()
+            val localAfter = loadLocalContentSnapshot(queries, json)
+            val scheduleChanges = importScheduleChanges(
+                raw.withLocalContent(localAfter),
+                cards.sourceCards.values,
+                changedDeckOptions(localBefore.deckOptions, localAfter.deckOptions),
+            )
+            val projectionSource = raw.copy(
+                reviews = loadDownloadedReviews(queries, scheduleChanges::mayInclude),
+            )
+            rebuildSchedules(projectionSource, scheduleChanges)
             val reviewResult = importReviews(plan.reviews, cards, nowMillis)
-            rebuildSchedules()
+            rebuildSchedules(projectionSource, scheduleChanges)
             queries.markBrowseIndexDirty()
             result = CollectionImportResult(
                 addedNotes = notes.added,
@@ -322,6 +332,25 @@ private data class ImportedNotesResult(
     val reused: Int,
     val copiedConflicts: Int,
 )
+
+/**
+ * Cards whose schedule the import can change: the imported cards, plus every card in a deck whose options
+ * it changed. Only these are recomputed, instead of replaying the whole collection's history (twice),
+ * which took seconds and more memory than an Android app gets for a large collection.
+ */
+internal fun importScheduleChanges(
+    collection: SyncedCollection,
+    importedCards: Collection<SyncCard>,
+    decksWithChangedOptions: Set<String>,
+): ScheduleProjectionChanges = ScheduleProjectionChanges.of(
+    importedCards + collection.cards.values.filter { it.deckName in decksWithChangedOptions },
+)
+
+internal fun changedDeckOptions(
+    before: Map<String, DeckOptions>,
+    after: Map<String, DeckOptions>,
+): Set<String> = (before.keys + after.keys).filterTo(mutableSetOf()) { before[it] != after[it] }
+
 private data class ImportedCardsResult(val sourceCards: Map<Long, SyncCard>, val added: Int)
 private data class ImportedReviewsResult(val added: Int, val conflicts: Int)
 private data class ExistingReview(val noteGuid: String, val ordinal: Int, val rating: Rating?)

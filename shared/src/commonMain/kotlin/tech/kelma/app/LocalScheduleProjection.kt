@@ -10,6 +10,17 @@ internal data class ScheduleProjectionChanges(
 ) {
     val isEmpty: Boolean
         get() = portableIdentities.isEmpty() && cardIds.isEmpty()
+
+    /** Whether a review row can belong to one of the changed cards (a superset; the rebuild re-checks). */
+    fun mayInclude(noteGuid: String, cardOrd: Int, sourceCardId: Long): Boolean =
+        portableIdentity(noteGuid, cardOrd) in portableIdentities || sourceCardId in cardIds
+
+    companion object {
+        fun of(cards: Collection<SyncCard>) = ScheduleProjectionChanges(
+            portableIdentities = cards.mapTo(mutableSetOf()) { it.portableIdentity() },
+            cardIds = cards.mapTo(mutableSetOf(), SyncCard::cardId),
+        )
+    }
 }
 
 internal fun SyncedCollection.scheduleProjectionChanges(

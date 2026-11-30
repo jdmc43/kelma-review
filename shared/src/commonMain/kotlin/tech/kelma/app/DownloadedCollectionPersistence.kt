@@ -60,29 +60,7 @@ internal fun loadDownloadedCollection(
     // The immutable review history (revlog) is the largest table by far. Callers that only
     // need content/scheduling metadata (outbox reconcile and upload planning) skip it so a
     // single sync cycle does not repeatedly parse the entire history it never reads.
-    val reviews = if (!includeReviews) {
-        emptyMap()
-    } else {
-        queries.selectReviews {
-                reviewId, sourceCardId, noteGuid, cardOrd, deckName, ease, interval,
-                lastInterval, factor, takenMillis, reviewKind, checksum, modified ->
-            reviewId to SyncReview(
-                reviewId = reviewId,
-                sourceCardId = sourceCardId,
-                noteGuid = noteGuid,
-                cardOrd = cardOrd.toInt(),
-                deckName = deckName,
-                ease = ease.toInt(),
-                interval = interval.toInt(),
-                lastInterval = lastInterval.toInt(),
-                factor = factor.toInt(),
-                takenMillis = takenMillis.toInt(),
-                reviewKind = reviewKind.toInt(),
-                checksum = checksum,
-                modifiedAt = modified,
-            )
-        }.executeAsList().toMap()
-    }
+    val reviews = if (includeReviews) loadDownloadedReviews(queries) else emptyMap()
     val reviewRetractions = queries.selectReviewRetractions {
             reviewId, intentId, clientModifiedAt, modifiedAt ->
         reviewId to SyncReviewRetraction(reviewId, intentId, clientModifiedAt, modifiedAt)
@@ -140,3 +118,47 @@ internal fun loadDownloadedCollection(
             .orEmpty(),
     )
 }
+
+/**
+ * Downloaded review history, optionally only the rows [keep] accepts. Rejected rows are never turned into
+ * objects, so callers that need the history of a few cards do not hold the whole revlog in memory.
+ */
+internal fun loadDownloadedReviews(
+    queries: KelmaQueries,
+    keep: (noteGuid: String, cardOrd: Int, sourceCardId: Long) -> Boolean = { _, _, _ -> true },
+): Map<Long, SyncReview> =
+    queries.selectReviews {
+        reviewId, sourceCardId, noteGuid, cardOrd, deckName, ease, interval,
+        lastInterval, factor, takenMillis, reviewKind, checksum, modified ->
+        if (!keep(noteGuid, cardOrd.toInt(), sourceCardId)) SkippedReview else SyncReview(
+            reviewId = reviewId,
+            sourceCardId = sourceCardId,
+            noteGuid = noteGuid,
+            cardOrd = cardOrd.toInt(),
+            deckName = deckName,
+            ease = ease.toInt(),
+            interval = interval.toInt(),
+            lastInterval = lastInterval.toInt(),
+            factor = factor.toInt(),
+            takenMillis = takenMillis.toInt(),
+            reviewKind = reviewKind.toInt(),
+            checksum = checksum,
+            modifiedAt = modified,
+        )
+    }.executeAsList().filter { it !== SkippedReview }.associateBy(SyncReview::reviewId)
+
+private val SkippedReview = SyncReview(
+    reviewId = 0L,
+    sourceCardId = 0L,
+    noteGuid = "",
+    cardOrd = 0,
+    deckName = "",
+    ease = 0,
+    interval = 0,
+    lastInterval = 0,
+    factor = 0,
+    takenMillis = 0,
+    reviewKind = 0,
+    checksum = "",
+    modifiedAt = "",
+)

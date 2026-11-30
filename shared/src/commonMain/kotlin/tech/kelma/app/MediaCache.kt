@@ -22,7 +22,7 @@ internal object NoOpMediaCache : MediaCache {
 expect fun rememberMediaCache(namespace: String): MediaCache
 
 internal fun mediaCacheKey(filename: String): String =
-    SchedulerHistorySha256().update(filename).hexDigest()
+    platformSha256Hex(filename.encodeToByteArray())
 
 internal fun syncMediaStagingDataKey(filename: String): String = "sync-stage:data:$filename"
 
