@@ -811,6 +811,7 @@ internal fun AppContent(
                 syncMessage = error ?: syncMessage,
                 syncMessageIsError = error != null,
                 studiedToday = localReviews.reviewedToday,
+                studiedMillisToday = localReviews.studiedMillisToday,
                 syncedCardCount = syncedCardCount,
                 localCardCount = localContent.cardCount,
                 syncedMediaBytes = syncedMediaBytes,

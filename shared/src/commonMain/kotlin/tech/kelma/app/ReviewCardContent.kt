@@ -45,6 +45,9 @@ internal fun CardContent(
     canUndo: Boolean,
     autoplayAudio: Boolean,
     ratingIntervals: Map<Rating, String>,
+    answerTimer: AnswerTimerSpec? = null,
+    /** A dialog owned by the review screen (such as the undo question) is open. */
+    dialogOpen: Boolean = false,
     loadCardInfo: suspend (Long) -> ReviewCardInfo? = { null },
     loadMedia: (String) -> ByteArray? = { null },
     audioPlayer: AudioPlayer = remember { createAudioPlayer() },
@@ -131,7 +134,7 @@ internal fun CardContent(
     }
     val actionSurfaceOpen = moreMenuExpanded || voiceDialogOpen || infoCard != null || infoLoading ||
         resetConfirmationCard != null || setDueDateCard != null || copyConfirmationCard != null ||
-        deleteConfirmationCard != null
+        deleteConfirmationCard != null || dialogOpen
     LaunchedEffect(autoAdvanceEnabled, card.id, session.showingAnswer, savingReview, actionSurfaceOpen) {
         if (!autoAdvanceEnabled || savingReview || actionSurfaceOpen) return@LaunchedEffect
         delay(if (session.showingAnswer) AutoAdvanceAnswerMillis else AutoAdvanceQuestionMillis)
@@ -228,6 +231,7 @@ internal fun CardContent(
                 savingReview = savingReview,
                 canUndo = canUndo,
                 ratingIntervals = ratingIntervals,
+                answerTimer = answerTimer,
                 cardFlag = card.flag,
                 noteMarked = card.noteMarked,
                 autoAdvanceEnabled = autoAdvanceEnabled,
@@ -310,6 +314,7 @@ internal fun CardContent(
                 showingAnswer = session.showingAnswer,
                 savingReview = savingReview,
                 ratingIntervals = ratingIntervals,
+                answerTimer = answerTimer,
                 onReveal = onReveal,
                 onRate = onRate,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),

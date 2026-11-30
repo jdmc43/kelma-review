@@ -646,6 +646,7 @@ class PersistentCollectionStore(
                 consumedReviewLimit = consumedReviewLimit,
                 clearedDueDateOverride = clearedDueDateOverride,
                 pendingDownloadedCardId = card.cardId.takeUnless { isLocalCard },
+                durationMillis = boundedDuration,
             )
         }
         val policy = studyDayPolicies.load()

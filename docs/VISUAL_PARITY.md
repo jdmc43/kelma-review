@@ -82,3 +82,7 @@ The JVM desktop application follows the supplied Kelma Review desktop references
 ## Shared semantics
 
 New, learning/again, good/due, hard, and easy retain their semantic blue/red/green/amber colors across platforms. Media, card content, keyboard behavior, and accessibility semantics remain shared even when their containers differ.
+
+## Stats
+
+Stats keeps the summary tiles and adds, in order: a review heatmap (one square per study day, weekday rows starting Monday, darker for busier days by quartile; 53 weeks on desktop, 26 on phones; tapping a day shows its date, reviews and time), the last 30 days, card counts, future due (30 days, overdue counted today), true retention (pass rate of reviews of cards in review, young under 21 days and mature, for today/yesterday/week/month/year/all), answer buttons (last year, Learning/Young/Mature, Again/Hard/Good/Easy segments in the semantic rating colors), reviews by local hour (last 30 days, labels under their bars), and card intervals.
