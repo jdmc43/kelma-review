@@ -16,11 +16,11 @@ internal data class SpeechRequest(val language: String, val text: String, val sp
 internal object CardSpeech {
     private const val Prefix = "kelma-tts:"
     private val InlineTag = Regex(
-        """\[anki:tts(?:\s+([^\]]*))?]([\s\S]*?)\[/anki:tts]""",
+        """\[anki:tts(?:\s+([^\]]*))?\]([\s\S]*?)\[/anki:tts\]""",
         RegexOption.IGNORE_CASE,
     )
     private val Option = Regex("""(\w+)=(\S+)""")
-    private val ClozeAnswer = Regex("""\{\{c(\d+)::(.*?)(?:::(.*?))?}}""", RegexOption.DOT_MATCHES_ALL)
+    private val ClozeAnswer = Regex("""\{\{c(\d+)::(.*?)(?:::(.*?))?\}\}""", RegexOption.DOT_MATCHES_ALL)
 
     fun isSpeech(filename: String): Boolean = filename.startsWith(Prefix)
 

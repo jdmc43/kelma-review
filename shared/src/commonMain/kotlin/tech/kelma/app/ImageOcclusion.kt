@@ -17,8 +17,8 @@ internal data class OcclusionShape(
 }
 
 internal object ImageOcclusion {
-    private val Entry = Regex("""\{\{c(\d+)::image-occlusion:([a-z]+)((?::[^}]*)?)}}""", RegexOption.IGNORE_CASE)
-    private val ClozeField = Regex("""\{\{\s*cloze\s*:\s*([^}]+?)\s*}}""", RegexOption.IGNORE_CASE)
+    private val Entry = Regex("""\{\{c(\d+)::image-occlusion:([a-z]+)((?::[^}]*)?)\}\}""", RegexOption.IGNORE_CASE)
+    private val ClozeField = Regex("""\{\{\s*cloze\s*:\s*([^}]+?)\s*\}\}""", RegexOption.IGNORE_CASE)
     private val ImageTag = Regex("""<img\b[^>]*>""", RegexOption.IGNORE_CASE)
 
     /** The occlusion field's name when this note is an image occlusion note, else null. */
