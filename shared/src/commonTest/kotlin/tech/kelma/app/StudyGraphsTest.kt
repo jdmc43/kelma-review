@@ -119,4 +119,12 @@ class StudyGraphsTest {
         assertEquals(listOf(0, 0), heatmapLevels(listOf(0, 0)))
         assertEquals("Nov 29, 2026", formatStudyDate(20_786))
     }
+
+    @Test
+    fun reviewCountsAreGroupedByThousands() {
+        assertEquals("5", groupedCount(5))
+        assertEquals("5,053", groupedCount(5_053))
+        assertEquals("25,696", groupedCount(25_696))
+        assertEquals("1,234,567", groupedCount(1_234_567))
+    }
 }
