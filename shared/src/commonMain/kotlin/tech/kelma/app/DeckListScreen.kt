@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -57,6 +58,7 @@ fun DeckListScreen(
     syncMessageIsError: Boolean,
     studiedToday: Int,
     syncedCardCount: Int,
+    studiedMillisToday: Long = 0,
     localCardCount: Int,
     syncedMediaBytes: Long,
     canUndo: Boolean,
@@ -98,6 +100,7 @@ fun DeckListScreen(
             syncMessage = syncMessage,
             syncMessageIsError = syncMessageIsError,
             studiedToday = studiedToday,
+            studiedMillisToday = studiedMillisToday,
             syncedCardCount = syncedCardCount,
             localCardCount = localCardCount,
             syncedMediaBytes = syncedMediaBytes,
@@ -127,6 +130,7 @@ fun DeckListScreen(
             syncing = syncing,
             syncMessage = syncMessage,
             syncMessageIsError = syncMessageIsError,
+            studiedSummary = studiedTodaySummary(studiedToday, studiedMillisToday),
             canUndo = canUndo,
             collapsedDeckIds = collapsedDeckIds,
             onDeckCollapsedChange = onDeckCollapsedChange,
@@ -199,6 +203,7 @@ private fun MobileDeckListScreen(
     syncing: Boolean,
     syncMessage: String?,
     syncMessageIsError: Boolean,
+    studiedSummary: String,
     canUndo: Boolean,
     collapsedDeckIds: Set<String>,
     onDeckCollapsedChange: (String, Boolean) -> Unit,
@@ -272,6 +277,17 @@ private fun MobileDeckListScreen(
                     onToggleCollapsed = { onDeckCollapsedChange(row.deck.id, !row.isCollapsed) },
                     onClick = { onOpenDeck(row.deck) },
                 )
+            }
+            if (rows.isNotEmpty()) {
+                item {
+                    Text(
+                        studiedSummary,
+                        modifier = Modifier.fillMaxWidth().padding(top = 20.dp).testTag("deck-list-studied-today"),
+                        color = KelmaColors.TextSecondary,
+                        fontSize = 13.sp,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
             if (decks.isEmpty()) {
                 item {
