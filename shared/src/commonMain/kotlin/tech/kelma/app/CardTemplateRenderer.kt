@@ -21,9 +21,9 @@ object CardTemplateRenderer {
             "Tags" to note.tags.joinToString(" "),
             "Deck" to card.deckName,
             "Subdeck" to card.deckName.substringAfterLast("::"),
-            "Card" to definition.template(card.ord)?.string("name").orEmpty(),
+            "Card" to definition.template(if (definition.isClozeNotetype()) 0 else card.ord)?.string("name").orEmpty(),
         )
-        val template = definition.template(card.ord)
+        val template = definition.template(if (definition.isClozeNotetype()) 0 else card.ord)
         val questionFormat = template?.string("qfmt")
             ?.takeIf { it.isNotBlank() }
             ?: "{{${fieldNames.firstOrNull().orEmpty()}}}"
@@ -32,21 +32,31 @@ object CardTemplateRenderer {
             ?.takeIf { it.isNotBlank() }
             ?: "{{FrontSide}}<hr id=answer>{{${answerField}}}"
 
-        val questionHtml = renderFormat(
-            format = questionFormat,
-            fields = fields,
-            cardOrdinal = card.ord,
-            answerSide = false,
-            frontSide = "",
-        )
-        val fullAnswer = renderFormat(
-            format = answerFormat,
-            fields = fields,
-            cardOrdinal = card.ord,
-            answerSide = true,
-            frontSide = questionHtml,
-        )
-        val answerHtml = answerOnly(fullAnswer, questionHtml, answerFormat)
+        val occlusionField = ImageOcclusion.occlusionField(questionFormat, fields)
+        val questionHtml = if (occlusionField != null) {
+            ImageOcclusion.render(fields, occlusionField, card.ord, answerSide = false)
+        } else {
+            renderFormat(
+                format = questionFormat,
+                fields = fields,
+                cardOrdinal = card.ord,
+                answerSide = false,
+                frontSide = "",
+            )
+        }
+        val fullAnswer = if (occlusionField != null) {
+            ImageOcclusion.render(fields, occlusionField, card.ord, answerSide = true)
+        } else {
+            renderFormat(
+                format = answerFormat,
+                fields = fields,
+                cardOrdinal = card.ord,
+                answerSide = true,
+                frontSide = questionHtml,
+            )
+        }
+        // An occlusion card's answer is the whole image with the asked shapes revealed.
+        val answerHtml = if (occlusionField != null) fullAnswer else answerOnly(fullAnswer, questionHtml, answerFormat)
         val front = parseFace(questionHtml, media)
         val back = parseFace(answerHtml, media)
 
@@ -108,6 +118,13 @@ internal fun JsonObject.fieldNames(fieldCount: Int): List<String> {
     if (simple.isNotEmpty()) return simple
     return List(fieldCount) { index -> if (index == 0) "Front" else if (index == 1) "Back" else "Field${index + 1}" }
 }
+
+// Cloze note types have one template shared by every card (c1, c2, …); others have one per card.
+// Imported packages may not say which kind a note type is, so a cloze template also marks it.
+private fun JsonObject.isClozeNotetype(): Boolean =
+    int("type") == 1 || template(0)?.string("qfmt")?.contains(ClozeReference) == true
+
+private val ClozeReference = Regex("""\{\{\s*cloze\s*:""", RegexOption.IGNORE_CASE)
 
 private fun JsonObject.template(ordinal: Int): JsonObject? {
     val templates = array("tmpls").ifEmpty { array("templates") }
