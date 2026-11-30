@@ -343,6 +343,8 @@ private fun DesktopDeckRow(
             .testTag("deck-row-${deck.id}"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // The sync marks form one column; the subdeck arrow and indent sit with the name.
+        DeckSyncBadgeSlot(deck.pendingChanges)
         Spacer(Modifier.width((depth * 16).dp))
         Box(modifier = Modifier.width(24.dp), contentAlignment = Alignment.Center) {
             if (hasChildren) {
@@ -361,10 +363,9 @@ private fun DesktopDeckRow(
                 )
             }
         }
-        DeckSyncBadgeSlot(deck.pendingChanges)
         Text(
             text = deck.name.substringAfterLast("::"),
-            modifier = Modifier.weight(1f).padding(start = 8.dp),
+            modifier = Modifier.weight(1f).padding(start = 4.dp),
             color = KelmaDesktopColors.TextPrimary,
             fontSize = 15.sp,
             fontWeight = FontWeight.Normal,

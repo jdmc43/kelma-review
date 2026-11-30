@@ -56,14 +56,14 @@ internal fun MobileDeckRow(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // The sync marks form one column; the subdeck arrow and indent sit with the name.
+                DeckSyncBadgeSlot(deck.pendingChanges)
                 Spacer(Modifier.width((depth * 16).dp))
                 if (hasChildren) {
                     DeckDisclosure(deck.name, isCollapsed, onToggleCollapsed)
                 } else {
                     Spacer(Modifier.width(MobileDeckDisclosureWidth))
                 }
-                DeckSyncBadgeSlot(deck.pendingChanges)
-                Spacer(Modifier.width(7.dp))
                 Text(
                     text = deck.name.substringAfterLast("::"),
                     modifier = Modifier.weight(1f),
