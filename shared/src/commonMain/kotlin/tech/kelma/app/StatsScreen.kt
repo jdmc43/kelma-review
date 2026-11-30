@@ -246,6 +246,14 @@ private fun StatsContent(
             StatTile("Recall", stats.recallRate?.let { "${(it * 100).toInt()}%" } ?: "—", "${stats.totalReviews} reviews", surface, border, primary, secondary, Modifier.weight(1f))
             StatTile("Streak", "${stats.currentStreakDays}d", formatStudyDuration(stats.totalStudiedMillis), surface, border, primary, secondary, Modifier.weight(1f))
         }
+        val graphColors = StatsColors(
+            primary = primary,
+            secondary = secondary,
+            surface = surface,
+            border = border,
+            accent = if (desktop) KelmaDesktopColors.Accent else KelmaColors.Good,
+        )
+        StudyHeatmapCard(stats.graphs, desktop, graphColors)
         Surface(
             Modifier.fillMaxWidth(), color = surface, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, border),
         ) {
@@ -268,6 +276,7 @@ private fun StatsContent(
                 StatsLine("Mature (21+ days)", stats.matureCards, primary, secondary)
             }
         }
+        StudyGraphCards(stats.graphs, graphColors)
     }
 }
 

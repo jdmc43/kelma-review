@@ -43,6 +43,8 @@ data class LocalReviewSnapshot(
     val buriedCardIds: Set<Long> = emptySet(),
     val buriedNoteGuids: Set<String> = emptySet(),
     val reviewedToday: Int = 0,
+    /** Answer time recorded today, each review capped at its deck's maximum answer time. */
+    val studiedMillisToday: Long = 0,
     val studiedTodayByDeck: Map<String, DeckStudyCounts> = emptyMap(),
     val studiedCardOrdsByNoteToday: Map<String, Set<Int>> = emptyMap(),
     val reviewLimitConsumedCardKeysToday: Set<String> = emptySet(),
@@ -88,6 +90,7 @@ internal data class RecordedReviewDelta(
     val consumedReviewLimit: Boolean = false,
     val clearedDueDateOverride: Boolean,
     val pendingDownloadedCardId: Long?,
+    val durationMillis: Long = 0,
 )
 
 internal fun LocalReviewSnapshot.applying(
@@ -122,6 +125,7 @@ internal fun LocalReviewSnapshot.applying(
             dueDateOverrides
         },
         reviewedToday = reviewedToday + 1,
+        studiedMillisToday = studiedMillisToday + delta.durationMillis.coerceAtLeast(0),
         studiedTodayByDeck = studiedTodayByDeck + (delta.deckName to nextCounts),
         reviewLimitConsumedCardKeysToday = if (newlyConsumedReviewLimit) {
             reviewLimitConsumedCardKeysToday + reviewCardKey

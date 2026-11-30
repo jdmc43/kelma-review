@@ -1,6 +1,8 @@
 package tech.kelma.app
 
+import kotlinx.datetime.toLocalDateTime
 import tech.kelma.db.KelmaQueries
+import kotlin.time.Instant
 
 internal fun loadStudyStatsReviews(
     queries: KelmaQueries,
@@ -9,26 +11,33 @@ internal fun loadStudyStatsReviews(
 ): List<StudyStatsReview> {
     val allConfirmedIds = queries.selectSyncReviewIds().executeAsList().toSet()
     val confirmed = queries.selectActiveReviews {
-            reviewId, _, _, _, deckName, ease, _, _, _, takenMillis, _, _, _ ->
+            reviewId, _, _, _, deckName, ease, _, lastInterval, _, takenMillis, reviewKind, _, _ ->
         StudyStatsReview(
             reviewId = reviewId,
             rating = ease.toInt(),
             durationMillis = takenMillis.coerceAtLeast(0),
             epochDay = studyDayAt(reviewId, studyDayPolicy),
             deckName = deckName,
+            kind = reviewKind.toInt(),
+            // Positive intervals are days; negative ones are learning steps in seconds.
+            lastIntervalDays = lastInterval.coerceAtLeast(0).toInt(),
+            hourOfDay = localHour(reviewId, studyDayPolicy),
         )
     }.executeAsList()
         .filter { it.rating in 1..4 }
         .withDeckOverrides(deckNameOverrides)
     val confirmedIds = allConfirmedIds
     val pending = queries.selectAllLocalReviewEvents {
-            _, _, _, _, deckName, rating, reviewedAt, _, duration, _, _, _, reviewId, _, _ ->
+            _, _, _, _, deckName, rating, reviewedAt, _, duration, _, _, wasNew, reviewId, _, _ ->
         StudyStatsReview(
             reviewId = reviewId,
             rating = Rating.valueOf(rating).ordinal + 1,
             durationMillis = duration.coerceAtLeast(0),
             epochDay = studyDayAt(reviewedAt, studyDayPolicy),
             deckName = deckName,
+            // Not yet uploaded: only whether the card was new is known here.
+            kind = if (wasNew != 0L) ReviewKind.Learn else ReviewKind.Review,
+            hourOfDay = localHour(reviewedAt, studyDayPolicy),
         )
     }.executeAsList()
         .filter { it.rating in 1..4 && it.reviewId !in confirmedIds }
@@ -46,3 +55,6 @@ private fun List<StudyStatsReview>.withDeckOverrides(
         review.copy(deckName = review.deckName.remapDownloadedDeckName(overrides) ?: review.deckName)
     }
 }
+
+private fun localHour(epochMillis: Long, policy: AccountStudyDayPolicy): Int =
+    Instant.fromEpochMilliseconds(epochMillis).toLocalDateTime(policy.resolvedZone()).hour

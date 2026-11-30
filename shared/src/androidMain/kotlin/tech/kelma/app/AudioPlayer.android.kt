@@ -11,6 +11,10 @@ private class AndroidAudioPlayer : AudioPlayer {
 
     override fun play(media: CardMedia) {
         closePlayback()
+        CardSpeech.decode(media.filename)?.let { request ->
+            KelmaAndroidSpeech.speak(request)
+            return
+        }
         // MediaPlayer throws for media it cannot decode (unsupported codecs,
         // truncated or non-audio bytes). A clip that cannot play must never
         // crash review, so failures release the player and stay silent.
@@ -55,6 +59,7 @@ private class AndroidAudioPlayer : AudioPlayer {
     }
 
     private fun closePlayback() {
+        KelmaAndroidSpeech.stop()
         player?.release()
         player = null
         temporaryFile?.delete()

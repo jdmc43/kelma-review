@@ -21,9 +21,9 @@ object CardTemplateRenderer {
             "Tags" to note.tags.joinToString(" "),
             "Deck" to card.deckName,
             "Subdeck" to card.deckName.substringAfterLast("::"),
-            "Card" to definition.template(card.ord)?.string("name").orEmpty(),
+            "Card" to definition.template(if (definition.isClozeNotetype()) 0 else card.ord)?.string("name").orEmpty(),
         )
-        val template = definition.template(card.ord)
+        val template = definition.template(if (definition.isClozeNotetype()) 0 else card.ord)
         val questionFormat = template?.string("qfmt")
             ?.takeIf { it.isNotBlank() }
             ?: "{{${fieldNames.firstOrNull().orEmpty()}}}"
@@ -32,21 +32,31 @@ object CardTemplateRenderer {
             ?.takeIf { it.isNotBlank() }
             ?: "{{FrontSide}}<hr id=answer>{{${answerField}}}"
 
-        val questionHtml = renderFormat(
-            format = questionFormat,
-            fields = fields,
-            cardOrdinal = card.ord,
-            answerSide = false,
-            frontSide = "",
-        )
-        val fullAnswer = renderFormat(
-            format = answerFormat,
-            fields = fields,
-            cardOrdinal = card.ord,
-            answerSide = true,
-            frontSide = questionHtml,
-        )
-        val answerHtml = answerOnly(fullAnswer, questionHtml, answerFormat)
+        val occlusionField = ImageOcclusion.occlusionField(questionFormat, fields)
+        val questionHtml = if (occlusionField != null) {
+            ImageOcclusion.render(fields, occlusionField, card.ord, answerSide = false)
+        } else {
+            renderFormat(
+                format = questionFormat,
+                fields = fields,
+                cardOrdinal = card.ord,
+                answerSide = false,
+                frontSide = "",
+            )
+        }
+        val fullAnswer = if (occlusionField != null) {
+            ImageOcclusion.render(fields, occlusionField, card.ord, answerSide = true)
+        } else {
+            renderFormat(
+                format = answerFormat,
+                fields = fields,
+                cardOrdinal = card.ord,
+                answerSide = true,
+                frontSide = questionHtml,
+            )
+        }
+        // An occlusion card's answer is the whole image with the asked shapes revealed.
+        val answerHtml = if (occlusionField != null) fullAnswer else answerOnly(fullAnswer, questionHtml, answerFormat)
         val front = parseFace(questionHtml, media)
         val back = parseFace(answerHtml, media)
 
@@ -94,6 +104,7 @@ private val ImageToken = Regex(
     """<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>""",
     RegexOption.IGNORE_CASE,
 )
+private val MaskedImage = Regex("""\bdata-kelma-masked\b""", RegexOption.IGNORE_CASE)
 private val ClozeToken = Regex("""\{\{c(\d+)::(.*?)(?:::(.*?))?\}\}""", RegexOption.DOT_MATCHES_ALL)
 
 internal fun JsonObject.fieldNames(fieldCount: Int): List<String> {
@@ -108,6 +119,13 @@ internal fun JsonObject.fieldNames(fieldCount: Int): List<String> {
     if (simple.isNotEmpty()) return simple
     return List(fieldCount) { index -> if (index == 0) "Front" else if (index == 1) "Back" else "Field${index + 1}" }
 }
+
+// Cloze note types have one template shared by every card (c1, c2, …); others have one per card.
+// Imported packages may not say which kind a note type is, so a cloze template also marks it.
+private fun JsonObject.isClozeNotetype(): Boolean =
+    int("type") == 1 || template(0)?.string("qfmt")?.contains(ClozeReference) == true
+
+private val ClozeReference = Regex("""\{\{\s*cloze\s*:""", RegexOption.IGNORE_CASE)
 
 private fun JsonObject.template(ordinal: Int): JsonObject? {
     val templates = array("tmpls").ifEmpty { array("templates") }
@@ -140,9 +158,10 @@ private fun renderFormat(
                 val field = expression.substringAfter(':').trim()
                 renderCloze(fields[field].orEmpty(), cardOrdinal + 1, answerSide)
             }
-            else -> fields[expression.substringAfterLast(':').trim()].orEmpty()
+            else -> CardSpeech.renderExpression(expression, fields, cardOrdinal, answerSide)
+                ?: fields[expression.substringAfterLast(':').trim()].orEmpty()
         }
-    }
+    }.let(CardSpeech::replaceInlineTags)
 }
 
 private fun renderConditionalSections(
@@ -256,11 +275,21 @@ private fun parseFace(html: String, media: Map<String, SyncMediaFile>): Rendered
         }
     }.sortedBy { it.start }
     val blocks = mutableListOf<CardBlock>()
+    val maskedImages = mutableListOf<CardMedia>()
     var cursor = 0
     tokens.forEach { token ->
         addTextBlock(blocks, html.substring(cursor, token.start))
         val filename = normalizeMediaName(token.filename)
+        if (token.type == "image" && MaskedImage.containsMatchIn(html.substring(token.start, token.endInclusive + 1))) {
+            // Kept for the masked view, left out of the plain one (which cannot draw masks).
+            media[filename]?.let { maskedImages += CardMedia(filename, it.bytes) }
+            blocks += CardTextBlock("Image with masks: shown in review", leadingLineBreak = true)
+            cursor = token.endInclusive + 1
+            return@forEach
+        }
+        // Spoken text has no file: the audio player speaks it.
         val cardMedia = media[filename]?.let { CardMedia(filename, it.bytes) }
+            ?: filename.takeIf(CardSpeech::isSpeech)?.let { CardMedia(it, ByteArray(0)) }
         if (token.type == "audio") {
             blocks += CardAudioBlock(filename, cardMedia)
         } else {
@@ -273,7 +302,7 @@ private fun parseFace(html: String, media: Map<String, SyncMediaFile>): Rendered
     return RenderedFace(
         text = text,
         audio = blocks.filterIsInstance<CardAudioBlock>().mapNotNull { it.media },
-        images = blocks.filterIsInstance<CardImageBlock>().mapNotNull { it.media },
+        images = blocks.filterIsInstance<CardImageBlock>().mapNotNull { it.media } + maskedImages,
         blocks = blocks,
     )
 }

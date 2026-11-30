@@ -60,13 +60,11 @@ internal fun buildDeckQueue(
         inserted = interdayLearning.sortedWith(dueComparator),
         order = options.interdayLearningMixOrder,
     )
-    val ordered = intradayLearning.sortedWith(dueComparator) + placeAroundReviews(
-        reviews = reviewAndInterday,
-        inserted = newCards,
-        order = options.newReviewMixOrder,
-    ) + learnAhead
-    return applyDailyLimitsAndSiblingBurying(
-        ordered,
+    val intradayOrdered = intradayLearning.sortedWith(dueComparator)
+    // First pick today's cards (daily limits and sibling burying), reviews before new cards, then mix
+    // only those. Mixing every waiting new card first would front-load the session with new cards.
+    val selected = applyDailyLimitsAndSiblingBurying(
+        intradayOrdered + reviewAndInterday + newCards + learnAhead,
         localSchedules,
         options,
         remainingNew,
@@ -75,7 +73,13 @@ internal fun buildDeckQueue(
         studiedCardOrdsByNoteToday,
         dueDateOverrides,
         studyDayPolicy,
-    )
+    ).mapTo(mutableSetOf(), SyncCard::cardId)
+    fun List<SyncCard>.kept() = filter { it.cardId in selected }
+    return intradayOrdered.kept() + placeAroundReviews(
+        reviews = reviewAndInterday.kept(),
+        inserted = newCards.kept(),
+        order = options.newReviewMixOrder,
+    ) + learnAhead.kept()
 }
 
 private fun orderedNewCards(
