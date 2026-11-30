@@ -1,5 +1,6 @@
 package tech.kelma.app
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,14 +9,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class DeckListCollapseUiTest {
@@ -41,6 +46,38 @@ class DeckListCollapseUiTest {
         assertFalse(opened.get())
         onNodeWithContentDescription("Expand deck Parent").performClick()
         onNodeWithTag("deck-row-Parent::Child").assertIsDisplayed()
+    }
+
+    @Test
+    fun syncMarksFormOneColumnBeforeTheSubdeckArrowOnDesktopAndPhones() = runComposeUiTest {
+        val parent = deckSummary("Parent").copy(pendingChanges = PendingDeckChanges(addedCardIds = setOf(1)))
+        val child = deckSummary("Parent::Child").copy(pendingChanges = PendingDeckChanges(changedCardIds = setOf(2)))
+        var desktop by mutableStateOf(true)
+        setContent {
+            KelmaTheme {
+                if (desktop) {
+                    TestDesktopDeckList(decks = listOf(parent, child), onOpenDeck = {})
+                } else {
+                    Column {
+                        MobileDeckRow(parent, depth = 0, hasChildren = true, onClick = {})
+                        MobileDeckRow(child, depth = 1, onClick = {})
+                    }
+                }
+            }
+        }
+        repeat(2) {
+            val parentMark = onNodeWithText("+1", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val childMark = onNodeWithText("~1", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val arrow = onNodeWithContentDescription("Collapse deck Parent").getUnclippedBoundsInRoot()
+            val parentName = onNodeWithText("Parent", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val childName = onNodeWithText("Child", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            assertTrue(parentMark.right <= arrow.left, "desktop=$desktop: sync mark comes before the arrow")
+            assertTrue(arrow.right <= parentName.left, "desktop=$desktop: the arrow sits next to the name")
+            assertEquals(parentMark.left, childMark.left, "desktop=$desktop: sync marks share a column")
+            assertTrue(childName.left > parentName.left, "desktop=$desktop: subdecks stay indented")
+            desktop = false
+            waitForIdle()
+        }
     }
 
     @Test
