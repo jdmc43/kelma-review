@@ -65,10 +65,17 @@ internal object ImageOcclusion {
         val masks = shapes.joinToString("") { shape -> maskSvg(shape, shape.ordinal == target, answerSide) }
         val labels = shapes.filter { it.kind == "text" }.joinToString("") { textLabel(it, pixelUnits) }
         return buildString {
-            append(LayoutStyle)
-            fields["Header"]?.takeIf { it.isNotBlank() }?.let { append("<div class=kelma-io-header>$it</div>") }
+            fields["Header"]?.takeIf { it.isNotBlank() }?.let { append("<div class=kelma-io-header style=\"margin-bottom:10px\">$it</div>") }
             append("<div class=kelma-io-stage style=\"position:relative;display:inline-block;max-width:100%\">")
-            append(image.replace(Regex("""<img\b""", RegexOption.IGNORE_CASE), "<img class=kelma-io-image"))
+            // On the question the image must never show without its masks: the plain renderer (Browse,
+            // desktop overlays) cannot draw them, so it leaves out images marked as masked.
+            val masked = if (answerSide) "" else " data-kelma-masked=1"
+            append(
+                image.replace(
+                    Regex("""<img\b""", RegexOption.IGNORE_CASE),
+                    "<img class=kelma-io-image$masked style=\"display:block;max-width:100%;height:auto\"",
+                ),
+            )
             append("<svg class=kelma-io-masks")
             append(if (pixelUnits) " data-pixel-units=1 viewBox=\"0 0 1 1\"" else " viewBox=\"0 0 1 1\"")
             append(" preserveAspectRatio=none style=\"position:absolute;left:0;top:0;width:100%;height:100%\">")
@@ -79,7 +86,7 @@ internal object ImageOcclusion {
             if (pixelUnits) append(PixelUnitsScript)
             if (answerSide) {
                 listOf("Back Extra", "Comments").forEach { name ->
-                    fields[name]?.takeIf { it.isNotBlank() }?.let { append("<div class=kelma-io-extra>$it</div>") }
+                    fields[name]?.takeIf { it.isNotBlank() }?.let { append("<div class=kelma-io-extra style=\"margin-top:14px\">$it</div>") }
                 }
             }
         }
@@ -132,9 +139,6 @@ internal object ImageOcclusion {
 
     private fun escapeText(value: String): String =
         value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-
-    private const val LayoutStyle = "<style>.kelma-io-header{margin-bottom:10px}" +
-        ".kelma-io-image{display:block;max-width:100%;height:auto}.kelma-io-extra{margin-top:14px}</style>"
 
     // Older notes store pixel coordinates: size the mask layer to the image's own pixels once it loads.
     private const val PixelUnitsScript = "<script>(function(){var s=document.currentScript.previousElementSibling;" +
