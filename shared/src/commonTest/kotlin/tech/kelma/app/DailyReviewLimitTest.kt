@@ -50,6 +50,17 @@ class DailyReviewLimitTest {
         )
     }
 
+    @Test
+    fun eachAnswerAddsItsTimeToTodaysStudyTime() {
+        val now = 10L * MillisPerDay
+        val first = LocalReviewSnapshot(studyDay = epochDayAt(now))
+            .applying(delta(ReviewPhase.Learning, now, wasNew = true).copy(durationMillis = 7_000))
+        val second = first.applying(delta(ReviewPhase.Review, now + 60_000L).copy(durationMillis = 12_500))
+        assertEquals(7_000, first.studiedMillisToday)
+        assertEquals(19_500, second.studiedMillisToday)
+        assertEquals(2, second.reviewedToday)
+    }
+
     private fun delta(
         phase: ReviewPhase,
         reviewedAtMillis: Long,

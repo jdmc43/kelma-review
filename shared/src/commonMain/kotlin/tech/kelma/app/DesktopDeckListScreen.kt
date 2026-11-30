@@ -72,6 +72,7 @@ fun DesktopDeckListScreen(
     syncMessage: String?,
     syncMessageIsError: Boolean,
     studiedToday: Int,
+    studiedMillisToday: Long = 0,
     syncedCardCount: Int,
     localCardCount: Int,
     syncedMediaBytes: Long,
@@ -173,11 +174,7 @@ fun DesktopDeckListScreen(
                     }
                     Spacer(Modifier.weight(1f))
                     Text(
-                        text = if (studiedToday == 0) {
-                            "Ready to study"
-                        } else {
-                            "Studied $studiedToday cards today"
-                        },
+                        text = studiedTodaySummary(studiedToday, studiedMillisToday),
                         modifier = Modifier.padding(bottom = 20.dp),
                         color = KelmaDesktopColors.TextPrimary,
                         fontSize = 14.sp,
