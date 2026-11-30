@@ -2,6 +2,8 @@ package tech.kelma.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
@@ -70,7 +72,8 @@ internal fun buildCardHtmlDocument(
         }
     }
     // The card's text, links and quote rule follow the colour scheme in use.
-    val foreground = (if (desktop) KelmaDesktopColors.TextPrimary else KelmaColors.TextPrimary).cssHex()
+    val foregroundColor = if (desktop) KelmaDesktopColors.TextPrimary else KelmaColors.TextPrimary
+    val foreground = foregroundColor.cssHex()
     val accent = KelmaColors.Gold.cssHex()
     val link = KelmaColors.GoldSoft.cssHex()
     val onAccent = KelmaColors.Background.cssHex()
@@ -112,11 +115,19 @@ a.kelma-audio{all:initial!important;box-sizing:border-box!important;display:inli
 a.kelma-audio .kelma-audio-play{all:initial!important;display:block!important;box-sizing:border-box!important;width:0!important;height:0!important;margin-left:3px!important;border-top:7px solid transparent!important;border-bottom:7px solid transparent!important;border-left:11px solid $onAccent!important}
 </style>
 </head>
-<body class="card" style="background-color:transparent!important;color:$foreground!important"><!--kelma-card-body-start--><main id="kelma-card-content">$body</main><!--kelma-card-body-end-->
+<body class="${cardBodyClasses(foregroundColor)}" style="background-color:transparent!important;color:$foreground!important"><!--kelma-card-body-start--><main id="kelma-card-content">$body</main><!--kelma-card-body-end-->
 <script id="kelma-host-script">$answerScrollScript (function(){if(window.__kelmaTapBound)return;window.__kelmaTapBound=1;var SLOP=12,LONG=600,sx=0,sy=0,st=0,moved=false,active=false,handledAt=0;function playAudio(n){if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.kelmaAudio){window.webkit.messageHandlers.kelmaAudio.postMessage(n);}else if(window.kelmaHost){window.kelmaHost.playAudio(n);}else{window.location.href='kelma-audio:'+encodeURIComponent(n);}}function cardTap(x){if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.kelmaCardTap){window.webkit.messageHandlers.kelmaCardTap.postMessage(x);}else if(window.kelmaHost){window.kelmaHost.cardTap(x);}else{window.location.href='kelma-tap:'+x;}}function pointerCursor(t){for(var i=0;t&&t.nodeType===1&&i<8;i++){if(window.getComputedStyle&&getComputedStyle(t).cursor==='pointer')return true;t=t.parentElement;}return false;}function interactive(t){if(!t||!t.closest)return false;if(t.closest('a,button,input,textarea,select,label,summary,details,video,audio,iframe,object,embed,[contenteditable=true],[role=button],[role=link],[onclick],[tabindex]'))return true;return pointerCursor(t);}function resolve(t,cx){var b=t&&t.closest?t.closest('[data-kelma-audio]'):null;if(b){playAudio(b.getAttribute('data-kelma-audio'));return true;}if(interactive(t))return false;cardTap(Math.max(0,Math.min(1,cx/Math.max(1,window.innerWidth))));return true;}document.addEventListener('touchstart',function(e){if(e.touches.length!==1){active=false;return;}var t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();moved=false;active=true;},{passive:true});document.addEventListener('touchmove',function(e){if(!active)return;var t=e.touches[0];if(Math.abs(t.clientX-sx)>SLOP||Math.abs(t.clientY-sy)>SLOP)moved=true;},{passive:true});document.addEventListener('touchend',function(e){if(!active)return;active=false;var endedAt=Date.now();if(moved||endedAt-st>LONG)return;if(resolve(e.target,sx)){handledAt=endedAt;e.preventDefault();}},{passive:false});document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a'):null;var b=e.target&&e.target.closest?e.target.closest('[data-kelma-audio]'):null;if(!b&&interactive(e.target)){if(a)e.preventDefault();return;}if(Date.now()-handledAt<700){e.preventDefault();return;}if(a)e.preventDefault();resolve(e.target,e.clientX);});})();</script>
 </body>
 </html>"""
 }
+
+/**
+ * Classes for the card's body. On a dark card (light text) it also gets the usual night-mode classes,
+ * so note type styles written for dark mode apply, e.g. the stock `.nightMode .cloze { color: lightblue }`
+ * instead of dark blue on a dark background.
+ */
+internal fun cardBodyClasses(textColor: Color): String =
+    if (textColor.luminance() > 0.5f) "card nightMode night_mode" else "card"
 
 @OptIn(ExperimentalEncodingApi::class)
 internal fun cardDomUpdateScript(html: String): String {
@@ -124,13 +135,14 @@ internal fun cardDomUpdateScript(html: String): String {
     val body = html.substringAfter(CardBodyStartMarker, "").substringBefore(CardBodyEndMarker)
     val encodedCss = Base64.Default.encode(css.encodeToByteArray())
     val encodedBody = Base64.Default.encode(body.encodeToByteArray())
-    val foreground = (if (isDesktopApp) KelmaDesktopColors.TextPrimary else KelmaColors.TextPrimary).cssHex()
+    val foregroundColor = if (isDesktopApp) KelmaDesktopColors.TextPrimary else KelmaColors.TextPrimary
+    val foreground = foregroundColor.cssHex()
     val scrollToAnswer = html.contains("getElementById('answer')")
     return """
         (function(){
           var decode=function(value){var bytes=Uint8Array.from(atob(value),function(c){return c.charCodeAt(0);});return new TextDecoder('utf-8').decode(bytes);};
           document.getElementById('kelma-card-style').textContent=decode('$encodedCss');
-          document.body.className='card';
+          document.body.className='${cardBodyClasses(foregroundColor)}';
           document.body.setAttribute('style','margin:0;background:transparent!important;color:$foreground!important');
           document.body.innerHTML=decode('$encodedBody');
           Array.from(document.body.querySelectorAll('script')).forEach(function(oldScript){
