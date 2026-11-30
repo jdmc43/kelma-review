@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
@@ -59,38 +61,47 @@ private fun TrueRetentionCard(rows: List<RetentionRow>, colors: StatsColors) = S
         color = colors.secondary,
         fontSize = 12.sp,
     )
-    RetentionLine("", "Young", "Mature", "Total", colors, header = true)
+    RetentionHeader(colors)
     rows.forEach { row ->
         RetentionLine(
             row.label,
-            rate(row.youngPassed, row.youngTotal),
-            rate(row.maturePassed, row.matureTotal),
-            rate(row.totalPassed, row.total),
+            listOf(row.youngPassed to row.youngTotal, row.maturePassed to row.matureTotal, row.totalPassed to row.total),
             colors,
         )
     }
 }
 
 @Composable
-private fun RetentionLine(label: String, young: String, mature: String, total: String, colors: StatsColors, header: Boolean = false) {
-    val color = if (header) colors.secondary else colors.primary
-    val size = if (header) 11.sp else 13.sp
+private fun RetentionHeader(colors: StatsColors) {
     Row(Modifier.fillMaxWidth()) {
-        Text(label, Modifier.weight(1.3f), color = colors.secondary, fontSize = 13.sp)
-        listOf(young, mature, total).forEach { value ->
-            Text(
-                value,
-                Modifier.weight(1f),
-                color = color,
-                fontSize = size,
-                textAlign = TextAlign.End,
-                fontWeight = if (header) FontWeight.Normal else FontWeight.SemiBold,
-            )
+        Spacer(Modifier.weight(1.3f))
+        listOf("Young", "Mature", "Total").forEach {
+            Text(it, Modifier.weight(1f), color = colors.secondary, fontSize = 11.sp, textAlign = TextAlign.End)
         }
     }
 }
 
-private fun rate(passed: Int, total: Int): String = if (total == 0) "—" else "${passed * 100 / total}% · $total"
+/** Each cell: the pass rate, with the number of reviews below it (so long numbers never run together). */
+@Composable
+private fun RetentionLine(label: String, cells: List<Pair<Int, Int>>, colors: StatsColors) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1.3f), color = colors.secondary, fontSize = 13.sp)
+        cells.forEach { (passed, total) ->
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                Text(
+                    if (total == 0) "—" else "${passed * 100 / total}%",
+                    color = colors.primary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                if (total > 0) Text(groupedCount(total), color = colors.secondary, fontSize = 10.sp)
+            }
+        }
+    }
+}
+
+/** 25696 → "25,696". */
+internal fun groupedCount(value: Int): String = value.toString().reversed().chunked(3).joinToString(",").reversed()
 
 @Composable
 private fun AnswerButtonsCard(rows: List<AnswerButtonRow>, colors: StatsColors) = StatsCard("Answer buttons", colors) {
@@ -101,7 +112,7 @@ private fun AnswerButtonsCard(rows: List<AnswerButtonRow>, colors: StatsColors) 
             Row(Modifier.fillMaxWidth()) {
                 Text(row.label, Modifier.weight(1f), color = colors.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Text(
-                    row.correctRate?.let { "${(it * 100).toInt()}% correct · ${row.total}" } ?: "No reviews",
+                    row.correctRate?.let { "${(it * 100).toInt()}% correct · ${groupedCount(row.total)}" } ?: "No reviews",
                     color = colors.secondary,
                     fontSize = 12.sp,
                 )
