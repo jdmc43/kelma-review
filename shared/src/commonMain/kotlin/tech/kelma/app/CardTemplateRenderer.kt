@@ -157,9 +157,10 @@ private fun renderFormat(
                 val field = expression.substringAfter(':').trim()
                 renderCloze(fields[field].orEmpty(), cardOrdinal + 1, answerSide)
             }
-            else -> fields[expression.substringAfterLast(':').trim()].orEmpty()
+            else -> CardSpeech.renderExpression(expression, fields, cardOrdinal, answerSide)
+                ?: fields[expression.substringAfterLast(':').trim()].orEmpty()
         }
-    }
+    }.let(CardSpeech::replaceInlineTags)
 }
 
 private fun renderConditionalSections(
@@ -277,7 +278,9 @@ private fun parseFace(html: String, media: Map<String, SyncMediaFile>): Rendered
     tokens.forEach { token ->
         addTextBlock(blocks, html.substring(cursor, token.start))
         val filename = normalizeMediaName(token.filename)
+        // Spoken text has no file: the audio player speaks it.
         val cardMedia = media[filename]?.let { CardMedia(filename, it.bytes) }
+            ?: filename.takeIf(CardSpeech::isSpeech)?.let { CardMedia(it, ByteArray(0)) }
         if (token.type == "audio") {
             blocks += CardAudioBlock(filename, cardMedia)
         } else {
