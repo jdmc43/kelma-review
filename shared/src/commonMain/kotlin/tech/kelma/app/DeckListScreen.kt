@@ -1,6 +1,5 @@
 package tech.kelma.app
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Sync
@@ -409,23 +407,14 @@ private fun MobileToolbar(
 
 @Composable
 private fun MobileDeckTitle() {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .width(4.dp)
-                .height(32.dp)
-                .background(KelmaColors.Gold, RoundedCornerShape(3.dp)),
-        )
-        Text(
-            text = "Decks",
-            modifier = Modifier.padding(start = 12.dp),
-            color = KelmaColors.TextPrimary,
-            fontSize = 34.sp,
-            lineHeight = 40.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = (-0.8).sp,
-        )
-    }
+    Text(
+        text = "Decks",
+        color = KelmaColors.TextPrimary,
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
+        fontWeight = FontWeight.ExtraBold,
+        letterSpacing = (-0.8).sp,
+    )
 }
 
 @Composable
