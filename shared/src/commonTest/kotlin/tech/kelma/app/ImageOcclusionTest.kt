@@ -50,7 +50,12 @@ class ImageOcclusionTest {
         assertTrue(html.contains("<polygon points=\"0.6,0.1 0.8,0.1 0.7,0.3\""))
         assertTrue(html.contains("<rect x=\"0.1\" y=\"0.2\" width=\"0.3\" height=\"0.1\" class=\"kelma-io-mask\""))
         assertTrue(html.contains("<ellipse cx=\"0.6\" cy=\"0.55\" rx=\"0.1\" ry=\"0.05\""))
-        assertTrue(html.contains("<img class=kelma-io-image src=\"heart.png\">"))
+        assertTrue(html.contains("<img class=kelma-io-image data-kelma-masked=1 style=\"display:block;max-width:100%;height:auto\" src=\"heart.png\">"))
+        assertFalse(html.contains("<style"), "no style element: the plain renderer would show it as text")
+        // The plain renderer (Browse, desktop overlays) cannot draw masks: no image there, but kept for the masked view.
+        assertTrue(card.frontBlocks.none { it is CardImageBlock })
+        assertTrue(card.frontBlocks.any { it is CardTextBlock && it.text.contains("Image with masks") })
+        assertEquals(listOf("heart.png"), card.frontImages.map { it.filename })
         // Outlines keep a screen width; an unquoted value before "/>" would be ignored by the browser.
         assertTrue(html.contains("vector-effect=\"non-scaling-stroke\"/>"))
         assertTrue(html.contains("The heart"))
@@ -66,6 +71,8 @@ class ImageOcclusionTest {
         assertEquals(1, Regex("""kelma-io-mask active""").findAll(html).count())
         assertEquals(3, Regex("""class="kelma-io-mask" style="fill:#FDE293""").findAll(html).count())
         assertTrue(html.contains("Aorta"))
+        assertFalse(html.contains("data-kelma-masked"))
+        assertTrue(render(ord = 0).backBlocks.any { it is CardImageBlock })
     }
 
     @Test
