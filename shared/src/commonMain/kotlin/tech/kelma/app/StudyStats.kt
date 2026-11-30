@@ -21,6 +21,7 @@ data class StudyStats(
     val dueCards: Int = 0,
     val matureCards: Int = 0,
     val daily: List<DailyStudyStats> = emptyList(),
+    val graphs: StudyGraphs = StudyGraphs(),
 ) {
     val recallRate: Double?
         get() = (recalledReviews + forgottenReviews).takeIf { it > 0 }
@@ -33,6 +34,11 @@ internal data class StudyStatsReview(
     val durationMillis: Long,
     val epochDay: Long,
     val deckName: String,
+    val kind: Int = ReviewKind.Review,
+    /** The interval in days before this review (0 for learning steps). */
+    val lastIntervalDays: Int = 0,
+    /** Local hour of the review, or -1 when unknown. */
+    val hourOfDay: Int = -1,
 )
 
 internal fun calculateStudyStats(
@@ -86,6 +92,7 @@ internal fun calculateStudyStats(
         },
         matureCards = nowSchedules.count { it.phase == ReviewPhase.Review && it.scheduledDays >= 21 },
         daily = daily,
+        graphs = calculateStudyGraphs(scopedReviews, activeCards, schedules, dueDateOverrides, today, studyDayPolicy),
     )
 }
 
