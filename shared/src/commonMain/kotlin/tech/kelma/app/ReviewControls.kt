@@ -149,6 +149,14 @@ internal fun DesktopReviewFooter(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.fillMaxWidth().height(23.dp)) {
+            answerTimer?.roundStartedAtMillis?.let { roundStart ->
+                ReviewRoundTimer(
+                    startedAtMillis = roundStart,
+                    color = KelmaDesktopColors.TextPrimary,
+                    fontSize = 15.sp,
+                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 24.dp),
+                )
+            }
             answerTimer?.let {
                 ReviewAnswerTimer(
                     startedAtMillis = it.startedAtMillis,
@@ -254,13 +262,19 @@ internal fun MobileReviewControls(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         answerTimer?.let {
-            ReviewAnswerTimer(
-                startedAtMillis = it.startedAtMillis,
-                maximumMillis = it.maximumMillis,
-                color = KelmaColors.TextPrimary,
-                fontSize = 16.sp,
-                modifier = Modifier.align(Alignment.End).padding(bottom = 6.dp),
-            )
+            // The review round's time on the left, the current card's on the right.
+            Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                it.roundStartedAtMillis?.let { roundStart ->
+                    ReviewRoundTimer(startedAtMillis = roundStart, color = KelmaColors.TextPrimary, fontSize = 16.sp)
+                }
+                Spacer(Modifier.weight(1f))
+                ReviewAnswerTimer(
+                    startedAtMillis = it.startedAtMillis,
+                    maximumMillis = it.maximumMillis,
+                    color = KelmaColors.TextPrimary,
+                    fontSize = 16.sp,
+                )
+            }
         }
         if (savingReview) {
             Text("Working…", color = MaterialTheme.colorScheme.onSurfaceVariant)
