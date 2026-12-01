@@ -34,7 +34,12 @@ fun App(externalPluginsEnabled: Boolean = true) {
     DisposableEffect(accountRegistry) {
         KelmaColorSchemeState.current = accountRegistry.colorScheme()
         KelmaColorSchemeState.save = accountRegistry::setColorScheme
-        onDispose { KelmaColorSchemeState.save = null }
+        KelmaReviewRoundTimerState.enabled = accountRegistry.showReviewRoundTimer()
+        KelmaReviewRoundTimerState.save = accountRegistry::setShowReviewRoundTimer
+        onDispose {
+            KelmaColorSchemeState.save = null
+            KelmaReviewRoundTimerState.save = null
+        }
     }
     var databaseName by remember { mutableStateOf(accountRegistry.activeDatabaseName()) }
     var pendingAccountSignIn by remember { mutableStateOf<PendingAccountSignIn?>(null) }

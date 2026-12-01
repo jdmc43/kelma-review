@@ -21,6 +21,18 @@ class LocalAccountRegistryTest {
     }
 
     @Test
+    fun theReviewRoundTimerIsOnByDefaultAndTurningItOffIsKept() {
+        val storage = MemoryAccountRegistryStorage()
+        assertEquals(true, LocalAccountRegistry(storage).showReviewRoundTimer())
+
+        LocalAccountRegistry(storage).setShowReviewRoundTimer(false)
+        assertEquals(false, LocalAccountRegistry(storage).showReviewRoundTimer())
+
+        LocalAccountRegistry(storage).setShowReviewRoundTimer(true)
+        assertEquals(true, LocalAccountRegistry(storage).showReviewRoundTimer())
+    }
+
+    @Test
     fun accountsKeepStableCollectionDatabasesAcrossSignOutAndSwitching() {
         val storage = MemoryAccountRegistryStorage()
         val registry = LocalAccountRegistry(storage)
