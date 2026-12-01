@@ -86,16 +86,48 @@ change a memory flag, re-measure the packaged app rather than assuming: raising
 
 ## Packages
 
-Compose Desktop defines DMG, MSI, and DEB targets:
+Compose Desktop defines DMG, MSI, DEB, and RPM targets; the Linux release also
+ships a portable tar.gz of the app image (`scripts/package_linux_portable.sh`):
 
 ```bash
 ./gradlew :desktopApp:packageDistributionForCurrentOS
 python3 scripts/check_desktop_runtime_modules.py
+python3 scripts/check_desktop_runtime_javafx.py desktopApp/build/compose/binaries/main/app
 ```
 
 The runtime-module check protects dynamically loaded SQLite, JavaFX WebView,
 and Swing interoperability classes that `jlink` cannot reliably infer from the
 application bytecode.
+
+JavaFX comes only from the `org.openjfx` jars on the class path. The packaging
+JDK is Gradle's daemon toolchain (`gradle/gradle-daemon-jvm.properties`) and
+must not bundle JavaFX: Windows x64 once resolved to Zulu's "fx" build, so
+`includeAllModules` copied JavaFX 23 into the runtime beside the 21 jars and
+every Windows build from 1.0.19 to 1.0.28 crashed on start (0xC0000005 after
+`jfxwebkit.dll`). `check_desktop_runtime_javafx.py` fails any package whose
+runtime carries JavaFX modules or natives.
+
+The MSI installs per machine with a Start menu entry (group "Kelma") and a
+desktop shortcut. Its `upgradeUuid` is pinned to the UpgradeCode every earlier
+MSI carried, so a newer MSI replaces an older install. Release and rolling CI
+install the MSI on the Windows runner (`scripts/smoke_windows_msi.ps1`), check
+both shortcuts, and require the app to keep running for 45 seconds; Linux CI
+starts the portable app under Xvfb for 40 seconds.
+
+### Desktop updates
+
+The desktop app compares its `jpackage.app-version` with
+`https://kelma.tech/releases/kelma-review/latest.json` at start and every 12
+hours, and from "Check for updates" in the account dialog. It uses the entry for
+how it was installed: `macos`, `windows`, `linux` (DEB), `linux-rpm`, or
+`linux-portable` (keys must keep these names). "Update now" downloads the file,
+checks its size and SHA-256, and opens it with the system installer (msiexec,
+Finder, the Linux software installer, or the download folder for the portable
+tar.gz). Publishing a release therefore includes uploading every desktop file to
+`/var/www/kelma-releases/kelma-review/` and updating those entries.
+Release builds take their version from the tag (`-PkelmaPackageVersion`).
+Rolling builds are built with `-PkelmaUpdateChannel=rolling` and never offer
+updates.
 
 Tagged GitHub releases include a developer-signed Android preview APK and an
 unsigned device IPA intended for AltStore to re-sign with the user's Apple ID.
@@ -156,7 +188,8 @@ source. The canonical source URL, source identifier, app metadata, and stable
 IPA remain untouched.
 
 Desktop preview packages are published as `KelmaReview-Rolling-macOS.dmg`,
-`KelmaReview-Rolling-Windows.msi`, and `KelmaReview-Rolling-Linux.deb`. They use
+`KelmaReview-Rolling-Windows.msi`, `KelmaReview-Rolling-Linux.deb`,
+`KelmaReview-Rolling-Linux.rpm`, and `KelmaReview-Rolling-Linux-x64.tar.gz`. They use
 the normal desktop application identity and local data directory. Close Kelma
 Review before installing one, do not run stable and rolling desktop packages at
 the same time, and retain a backup before testing a newer local schema.
@@ -211,7 +244,7 @@ required only for direct AltServer installation, not for producing the IPA.
    all intended changes; never release from a dirty tree.
 2. Bump all platform defaults, commit, push `main`, then create and push a new
    `vX.Y.Z` tag. The public `jdmc43/kelma-review` workflow builds APK, DMG,
-   IPA, MSI, DEB, and `SHA256SUMS.txt`.
+   IPA, MSI, DEB, RPM, the Linux portable tar.gz, and `SHA256SUMS.txt`.
 3. Wait for the workflow to succeed and confirm every expected release asset.
    Extract `Payload/*.app/Info.plist` from the released IPA and verify bundle ID,
    marketing version, and build number before updating the AltStore source.
