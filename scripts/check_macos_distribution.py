@@ -26,9 +26,14 @@ def run(*arguments: str) -> str:
 def check_source(root: Path) -> None:
     build = (root / "desktopApp/build.gradle.kts").read_text(encoding="utf-8")
     entitlements_path = root / "desktopApp/src/main/resources/macos-entitlements.plist"
+    # The desktop default version follows the Android versionName (one product version).
+    android = (root / "androidApp/build.gradle.kts").read_text(encoding="utf-8")
+    version_name = re.search(r'versionName = "([0-9.]+)"', android)
+    if not version_name:
+        fail("androidApp/build.gradle.kts has no versionName")
     required = (
         f'bundleID = "{EXPECTED_BUNDLE_ID}"',
-        'providers.gradleProperty("kelmaPackageVersion").orElse("1.0.28")',
+        f'providers.gradleProperty("kelmaPackageVersion").orElse("{version_name.group(1)}")',
         'entitlementsFile.set(project.file("src/main/resources/macos-entitlements.plist"))',
         'runtimeEntitlementsFile.set(project.file("src/main/resources/macos-entitlements.plist"))',
         "<key>NSMicrophoneUsageDescription</key>",
