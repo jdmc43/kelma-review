@@ -37,7 +37,7 @@ internal fun accountDeviceActions(
                 setWorking(false)
                 leaveAccount()
             } catch (exception: Exception) {
-                setError(exception.message ?: "Could not sign out on this device")
+                setError(exception.userMessage("Could not sign out on this device"))
                 setWorking(false)
             }
         }
@@ -61,7 +61,7 @@ internal fun accountDeviceActions(
                 setWorking(false)
                 leaveAccount()
             } catch (exception: Exception) {
-                setError(exception.message ?: "Could not remove this account from the device")
+                setError(exception.userMessage("Could not remove this account from the device"))
                 setWorking(false)
             }
         }
@@ -86,7 +86,7 @@ internal fun accountDeviceActions(
                 setWorking(false)
                 leaveAccount()
             } catch (exception: Exception) {
-                setError(exception.message ?: "Could not delete the Kelma account")
+                setError(exception.userMessage("Could not delete the Kelma account"))
                 setWorking(false)
             }
         }
