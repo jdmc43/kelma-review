@@ -15,7 +15,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.ByteReadChannel
-import io.ktor.utils.io.readAvailable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -26,9 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.yield
 
 internal class MediaTarUnsupported : Exception()
 
@@ -36,10 +33,21 @@ internal fun shouldUseMassMediaTar(entries: List<ManifestEntry>, totalBytes: Lon
     entries.size >= MinimumMassMediaFiles ||
         (entries.size >= MinimumMassMediaFilesByBytes && totalBytes >= MinimumMassMediaBytes)
 
+/**
+ * Downloads large media sets as server-prepared TAR archives.
+ *
+ * At most [MaximumConcurrentMediaTarPreparations] archives are prepared or
+ * waiting on the server at once (a slot is held until its archive has been
+ * downloaded), archives are downloaded one at a time, and every received file
+ * is staged in the [MediaCache] before it is reported, so a failed or
+ * cancelled pull resumes with only the files that are still missing.
+ */
 internal class KelmaSyncTarPuller(
     private val baseUrl: String,
     private val httpClient: HttpClient,
     private val mediaCache: MediaCache,
+    private val retryPolicy: MediaTarRetryPolicy = MediaTarRetryPolicy(),
+    private val sleep: suspend (Long) -> Unit = { delay(it) },
 ) {
     suspend fun pull(
         token: String,
@@ -59,72 +67,92 @@ internal class KelmaSyncTarPuller(
         }
         val batches = pending.toMediaTarBatches()
         if (batches.isEmpty()) return files
-        val preparationSlots = Semaphore(MaximumConcurrentMediaTarPreparations)
-        val jobsMutex = Mutex()
-        val preparedJobs = mutableMapOf<String, PreparedMediaTarResponse>()
-        var preparedCount = 0
-        var completedBatches = 0
-        var downloading = false
-        progress.updateTransport(mediaTarDetail(preparedCount, completedBatches, batches.size, downloading))
         try {
-            coroutineScope {
-                val ready = Channel<PreparedTarBatch>(Channel.UNLIMITED)
-                batches.forEach { batch ->
-                    launch {
-                        preparationSlots.withPermit {
-                            val prepared = prepareBatch(token, batch)
-                            val counts = jobsMutex.withLock {
-                                preparedJobs[prepared.jobId] = prepared
-                                preparedCount++
-                                Triple(preparedCount, completedBatches, downloading)
-                            }
-                            progress.updateTransport(
-                                mediaTarDetail(counts.first, counts.second, batches.size, counts.third),
-                            )
-                            ready.send(PreparedTarBatch(batch, prepared))
-                        }
-                    }
-                }
-                repeat(batches.size) {
-                    val next = ready.receive()
-                    val started = jobsMutex.withLock {
-                        downloading = true
-                        Triple(preparedCount, completedBatches, downloading)
-                    }
-                    progress.updateTransport(
-                        mediaTarDetail(started.first, started.second, batches.size, started.third),
-                    )
-                    val downloaded = downloadPreparedBatch(token, next.prepared, next.entries, progress)
-                    files.putAll(downloaded)
-                    deletePreparedTar(token, next.prepared.jobId)
-                    val counts = jobsMutex.withLock {
-                        preparedJobs.remove(next.prepared.jobId)
-                        completedBatches++
-                        downloading = false
-                        Triple(preparedCount, completedBatches, downloading)
-                    }
-                    progress.updateTransport(
-                        mediaTarDetail(counts.first, counts.second, batches.size, counts.third),
-                    )
-                }
-                ready.close()
-            }
-        } finally {
-            val leftovers = jobsMutex.withLock { preparedJobs.keys.toList() }
-            withContext(NonCancellable) {
-                leftovers.forEach { jobID -> runCatching { deletePreparedTar(token, jobID) } }
-            }
+            runPipeline(token, batches, files, progress)
+        } catch (failure: MediaTarFailure) {
+            throw KelmaSyncException(failure.userMessage(files.size, entries.size))
         }
         return files
     }
 
-    private suspend fun prepareBatch(
+    private suspend fun runPipeline(
         token: String,
-        batch: List<ManifestEntry>,
-    ): PreparedMediaTarResponse {
-        var lastFailure: Exception? = null
-        repeat(MaximumMediaTarAttempts) { attempt ->
-            var serverRetryDelayMillis = 0L
+        batches: List<List<ManifestEntry>>,
+        files: MutableMap<String, SyncMediaFile>,
+        progress: MediaPullProgressTracker,
+    ) {
+        val slots = Semaphore(MaximumConcurrentMediaTarPreparations)
+        val stateMutex = Mutex()
+        val preparedJobs = mutableSetOf<String>()
+        val status = MediaTarStatus(batches.size)
+        suspend fun report() = progress.updateTransport(stateMutex.withLock { status.detail() })
+        report()
+        try {
+            coroutineScope {
+                val ready = Channel<PreparedTarBatch>(Channel.UNLIMITED)
+                fun prepareLater(batch: List<ManifestEntry>, attempt: Int) = launch {
+                    if (attempt > 1) sleep(retryPolicy.delayMillis(attempt - 2))
+                    slots.acquire()
+                    val prepared = try {
+                        prepareBatch(token, batch)
+                    } catch (failure: Throwable) {
+                        slots.release()
+                        throw failure
+                    }
+                    stateMutex.withLock {
+                        preparedJobs += prepared.jobId
+                        status.prepared++
+                    }
+                    report()
+                    ready.send(PreparedTarBatch(batch, prepared, attempt))
+                }
+                batches.forEach { prepareLater(it, attempt = 1) }
+                var outstanding = batches.size
+                while (outstanding > 0) {
+                    val next = ready.receive()
+                    outstanding--
+                    stateMutex.withLock { status.downloading = true }
+                    report()
+                    val failure = try {
+                        downloadPreparedBatch(token, next.prepared, next.entries, files, progress)
+                        null
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (tarFailure: MediaTarFailure) {
+                        tarFailure
+                    } finally {
+                        stateMutex.withLock {
+                            preparedJobs -= next.prepared.jobId
+                            status.downloading = false
+                        }
+                        slots.release()
+                        deletePreparedTar(token, next.prepared.jobId)
+                    }
+                    val remaining = next.entries.filter { it.filename !in files }
+                    when {
+                        remaining.isEmpty() -> stateMutex.withLock { status.completed++ }
+                        failure != null && failure.retryable && next.attempt < MaximumMediaTarBatchAttempts -> {
+                            // Re-prepare only what is still missing from this archive.
+                            stateMutex.withLock { status.prepared-- }
+                            prepareLater(remaining, next.attempt + 1)
+                            outstanding++
+                        }
+                        else -> throw failure ?: MediaTarFailure("Mass media download was incomplete", retryable = false)
+                    }
+                    report()
+                }
+                ready.close()
+            }
+        } finally {
+            val leftovers = stateMutex.withLock { preparedJobs.toList() }
+            withContext(NonCancellable) { leftovers.forEach { deletePreparedTar(token, it) } }
+        }
+    }
+
+    private suspend fun prepareBatch(token: String, batch: List<ManifestEntry>): PreparedMediaTarResponse {
+        var lastCause = "no response"
+        repeat(retryPolicy.maxAttempts) { attempt ->
+            var serverDelayMillis: Long? = null
             try {
                 val response = httpClient.post("$baseUrl/v2/media/prepare-tar") {
                     bearerAuth(token)
@@ -139,47 +167,54 @@ internal class KelmaSyncTarPuller(
                     response.body<ByteArray>()
                     throw MediaTarUnsupported()
                 }
-                if (response.status.isSuccess()) {
-                    return response.body<PreparedMediaTarResponse>().also { prepared ->
-                        require(prepared.jobId.isNotBlank() && prepared.files == batch.size) {
-                            "KelmaSync returned invalid prepared media metadata"
-                        }
-                        require(prepared.payloadBytes == batch.sumOf { it.sizeBytes } && prepared.archiveBytes > 0) {
-                            "KelmaSync returned inconsistent prepared media sizes"
-                        }
-                    }
+                if (response.status.isSuccess()) return response.validatedPreparation(batch)
+                lastCause = describeHttpFailure(response.status, response.serverMessage())
+                if (!response.status.isTransientMediaTarFailure()) {
+                    throw MediaTarFailure("Mass media preparation failed ($lastCause)", retryable = false)
                 }
-                response.body<ByteArray>()
-                val failure = KelmaSyncException("Mass media preparation failed")
-                if (!response.status.isTransientTarFailure()) throw TerminalMediaTarFailure(failure)
-                serverRetryDelayMillis = response.retryAfterMillis()
-                lastFailure = failure
+                serverDelayMillis = response.retryAfterMillis()
             } catch (failure: MediaTarUnsupported) {
                 throw failure
-            } catch (failure: TerminalMediaTarFailure) {
-                throw failure.cause
+            } catch (failure: MediaTarFailure) {
+                throw failure
             } catch (failure: CancellationException) {
                 throw failure
-            } catch (_: Exception) {
-                lastFailure = KelmaSyncException(
-                    "Mass media preparation failed; retry sync to resume completed downloads",
-                )
+            } catch (failure: Exception) {
+                lastCause = describeConnectionFailure(failure)
             }
-            if (attempt == MaximumMediaTarAttempts - 1) throw requireNotNull(lastFailure)
-            delay(maxOf(mediaTarRetryDelayMillis(attempt), serverRetryDelayMillis))
+            if (attempt < retryPolicy.maxAttempts - 1) sleep(retryPolicy.delayMillis(attempt, serverDelayMillis))
         }
-        throw requireNotNull(lastFailure)
+        throw MediaTarFailure(
+            "Mass media preparation failed after ${retryPolicy.maxAttempts} attempts ($lastCause)",
+            retryable = false,
+        )
     }
 
+    private suspend fun HttpResponse.validatedPreparation(batch: List<ManifestEntry>): PreparedMediaTarResponse =
+        body<PreparedMediaTarResponse>().also { prepared ->
+            require(prepared.jobId.isNotBlank() && prepared.files == batch.size) {
+                "KelmaSync returned invalid prepared media metadata"
+            }
+            require(prepared.payloadBytes == batch.sumOf { it.sizeBytes } && prepared.archiveBytes > 0) {
+                "KelmaSync returned inconsistent prepared media sizes"
+            }
+        }
+
+    /**
+     * Streams one prepared archive into [files]. The server hands each archive
+     * out once, so a broken stream or an expired job is reported as retryable
+     * and the caller re-prepares the files that did not arrive.
+     */
     private suspend fun downloadPreparedBatch(
         token: String,
         prepared: PreparedMediaTarResponse,
         batch: List<ManifestEntry>,
+        files: MutableMap<String, SyncMediaFile>,
         progress: MediaPullProgressTracker,
-    ): Map<String, SyncMediaFile> {
-        val files = mutableMapOf<String, SyncMediaFile>()
-        var lastFailure: Exception? = null
-        repeat(MaximumMediaTarAttempts) { attempt ->
+    ) {
+        var lastCause = "no response"
+        repeat(MaximumPreparedDownloadAttempts) { attempt ->
+            var serverDelayMillis: Long? = null
             try {
                 var completed = false
                 httpClient.prepareGet("$baseUrl/v2/media/prepared-tar/${prepared.jobId}") {
@@ -194,33 +229,43 @@ internal class KelmaSyncTarPuller(
                         response.readMediaTar(batch, files, progress)
                         completed = true
                     } else {
-                        response.body<ByteArray>()
-                        val failure = KelmaSyncException("Prepared media download failed")
-                        if (!response.status.isTransientTarFailure()) throw TerminalMediaTarFailure(failure)
-                        lastFailure = failure
+                        lastCause = describeHttpFailure(response.status, response.serverMessage())
+                        when {
+                            response.status == HttpStatusCode.NotFound ->
+                                throw MediaTarFailure("Prepared media expired ($lastCause)", retryable = true)
+                            !response.status.isTransientMediaTarFailure() ->
+                                throw MediaTarFailure("Prepared media download failed ($lastCause)", retryable = false)
+                        }
+                        serverDelayMillis = response.retryAfterMillis()
                     }
                 }
-                if (completed) return files
-            } catch (failure: TerminalMediaTarFailure) {
-                throw failure.cause
+                if (completed) return
+            } catch (failure: MediaTarFailure) {
+                throw failure
             } catch (failure: CancellationException) {
                 throw failure
-            } catch (_: Exception) {
-                lastFailure = KelmaSyncException(
-                    "Prepared media connection failed; retry sync to resume completed downloads",
+            } catch (failure: Exception) {
+                // The server already handed this archive out; re-prepare instead.
+                throw MediaTarFailure(
+                    "Prepared media download failed (${describeConnectionFailure(failure)})",
+                    retryable = true,
                 )
             }
-            if (attempt == MaximumMediaTarAttempts - 1) throw requireNotNull(lastFailure)
-            delay(mediaTarRetryDelayMillis(attempt))
+            if (attempt < MaximumPreparedDownloadAttempts - 1) {
+                sleep(retryPolicy.delayMillis(attempt, serverDelayMillis))
+            }
         }
-        throw requireNotNull(lastFailure)
+        throw MediaTarFailure("Prepared media download failed ($lastCause)", retryable = true)
     }
 
+    /** Best effort: jobs expire on the server, and a failed cleanup must not fail the sync. */
     private suspend fun deletePreparedTar(token: String, jobID: String) {
-        val response = httpClient.delete("$baseUrl/v2/media/prepared-tar/$jobID") { bearerAuth(token) }
-        if (response.status != HttpStatusCode.NoContent && response.status != HttpStatusCode.NotFound) {
-            response.body<ByteArray>()
-            throw KelmaSyncException("Prepared media cleanup failed")
+        try {
+            httpClient.delete("$baseUrl/v2/media/prepared-tar/$jobID") { bearerAuth(token) }.body<ByteArray>()
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (_: Exception) {
+            // Ignored deliberately; see KDoc.
         }
     }
 
@@ -264,8 +309,7 @@ internal class KelmaSyncTarPuller(
             }
             if (entry.filename in files) {
                 channel.discardTarBytes(size)
-                val padding = ((TarBlockBytes - size % TarBlockBytes) % TarBlockBytes).toInt()
-                if (padding > 0) channel.readTarBytes(ByteArray(padding))
+                channel.skipTarPadding(size)
             } else {
                 readEntry(channel, entry, size, files, progress)
             }
@@ -285,16 +329,8 @@ internal class KelmaSyncTarPuller(
             channel.readTarBytes(bytes) { transferred ->
                 progress.updateActive(entry.filename, transferred)
             }
-            val padding = ((TarBlockBytes - size % TarBlockBytes) % TarBlockBytes).toInt()
-            if (padding > 0) channel.readTarBytes(ByteArray(padding))
-            withContext(Dispatchers.Default) {
-                mediaCache.write(syncMediaStagingDataKey(entry.filename), bytes)
-                mediaCache.write(
-                    syncMediaStagingVersionKey(entry.filename),
-                    entry.modifiedAt.encodeToByteArray(),
-                )
-            }
-            withContext(Dispatchers.Default) { mediaCache.write(entry.filename, bytes) }
+            channel.skipTarPadding(size)
+            stage(entry, bytes)
             files[entry.filename] = SyncMediaFile(
                 entry.filename,
                 entry.modifiedAt,
@@ -305,6 +341,27 @@ internal class KelmaSyncTarPuller(
         } catch (failure: Exception) {
             progress.updateActive(entry.filename, 0)
             throw failure
+        }
+    }
+
+    private suspend fun stage(entry: ManifestEntry, bytes: ByteArray) {
+        try {
+            withContext(Dispatchers.Default) {
+                mediaCache.write(syncMediaStagingDataKey(entry.filename), bytes)
+                mediaCache.write(
+                    syncMediaStagingVersionKey(entry.filename),
+                    entry.modifiedAt.encodeToByteArray(),
+                )
+                mediaCache.write(entry.filename, bytes)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            // Local storage problems (disk full, locked file) are not fixed by retrying the download.
+            throw MediaTarFailure(
+                "Could not save downloaded media on this device (${failure::class.simpleName}: ${failure.message})",
+                retryable = false,
+            )
         }
     }
 
@@ -327,12 +384,31 @@ internal class KelmaSyncTarPuller(
     }
 }
 
-private class TerminalMediaTarFailure(override val cause: Exception) : Exception(cause)
+/** A mass media step that gave up; [retryable] means re-preparing may help. */
+internal class MediaTarFailure(val summary: String, val retryable: Boolean) : Exception(summary) {
+    fun userMessage(completedFiles: Int, totalFiles: Int): String =
+        "$summary. Sync again to resume: $completedFiles of $totalFiles media files are already " +
+            "downloaded and will not be downloaded again."
+}
+
+private class MediaTarStatus(val total: Int) {
+    var prepared = 0
+    var completed = 0
+    var downloading = false
+
+    fun detail(): String =
+        "KelmaSync TAR pipeline · $prepared/$total prepared · $completed/$total downloaded · " +
+            if (downloading) "downloading 1 · sequential" else "sequential"
+}
 
 private data class PreparedTarBatch(
     val entries: List<ManifestEntry>,
     val prepared: PreparedMediaTarResponse,
+    val attempt: Int,
 )
+
+private suspend fun HttpResponse.serverMessage(): String? =
+    runCatching { body<SyncError>() }.getOrNull()?.let { error -> error.message.ifBlank { error.error } }
 
 private fun List<ManifestEntry>.toMediaTarBatches(): List<List<ManifestEntry>> {
     val batches = mutableListOf<List<ManifestEntry>>()
@@ -354,75 +430,20 @@ private fun List<ManifestEntry>.toMediaTarBatches(): List<List<ManifestEntry>> {
     return batches
 }
 
-private suspend fun ByteReadChannel.readTarBlock(): ByteArray =
-    ByteArray(TarBlockBytes.toInt()).also { readTarBytes(it) }
-
-private suspend fun ByteReadChannel.discardTarBytes(size: Long) {
-    val buffer = ByteArray(minOf(64 * 1_024L, size.coerceAtLeast(1)).toInt())
-    var remaining = size
-    while (remaining > 0) {
-        val chunk = minOf(buffer.size.toLong(), remaining).toInt()
-        readTarBytes(if (chunk == buffer.size) buffer else ByteArray(chunk))
-        remaining -= chunk
-    }
-}
-
-private suspend fun ByteReadChannel.readTarBytes(
-    bytes: ByteArray,
-    onBytes: suspend (Long) -> Unit = {},
-) {
-    var offset = 0
-    while (offset < bytes.size) {
-        val read = readAvailable(bytes, offset, bytes.size - offset)
-        if (read < 0) throw KelmaSyncException("Media TAR response ended early")
-        if (read == 0) {
-            yield()
-        } else {
-            offset += read
-            onBytes(offset.toLong())
-        }
-    }
-}
-
-private fun ByteArray.tarString(offset: Int, length: Int): String =
-    copyOfRange(offset, offset + length).takeWhile { it != 0.toByte() }.toByteArray().decodeToString().trim()
-
-private fun ByteArray.tarOctal(offset: Int, length: Int): Long =
-    tarString(offset, length).trim().ifEmpty { "0" }.toLongOrNull(8)
-        ?: throw KelmaSyncException("Media TAR contained an invalid number")
-
-private fun ByteArray.hasValidTarChecksum(): Boolean {
-    val expected = tarOctal(148, 8)
-    val actual = indices.sumOf { index ->
-        if (index in 148..155) 32 else this[index].toInt() and 0xff
-    }.toLong()
-    return expected == actual
-}
-
-private fun HttpStatusCode.isTransientTarFailure(): Boolean =
-    value == 408 || value == 429 || value in 500..599
-
-private fun HttpResponse.retryAfterMillis(): Long = headers["Retry-After"]
-    ?.toLongOrNull()
-    ?.coerceIn(0, 60)
-    ?.times(1_000L)
-    ?: 0L
-
-private fun mediaTarDetail(prepared: Int, completed: Int, total: Int, downloading: Boolean): String =
-    "KelmaSync TAR pipeline · $prepared/$total prepared · $completed/$total downloaded · " +
-        if (downloading) "downloading 1 · sequential" else "sequential"
-
-private fun mediaTarRetryDelayMillis(attempt: Int): Long =
-    250L * (1L shl attempt) + ("media-tar".hashCode().toLong() and 127L)
-
 private const val MaximumTarMediaFileBytes = 100L * 1_024L * 1_024L
 private const val MaximumMediaTarFiles = 10_000
 private const val MaximumMediaTarBytes = 128L * 1_024L * 1_024L
 private const val MinimumMassMediaFiles = 1_000
 private const val MinimumMassMediaFilesByBytes = 128
 private const val MinimumMassMediaBytes = 128L * 1_024L * 1_024L
-private const val TarBlockBytes = 512L
 private const val MediaTarRequestTimeoutMillis = 30L * 60L * 1_000L
 private const val MediaTarSocketTimeoutMillis = 120L * 1_000L
-internal const val MaximumConcurrentMediaTarPreparations = 5
-private const val MaximumMediaTarAttempts = 4
+
+/**
+ * KelmaSync admits only a few TAR preparations at once across all accounts and
+ * answers 429 beyond that; two slots keep one archive downloading while the
+ * next is prepared, without holding more prepared archives on the server.
+ */
+internal const val MaximumConcurrentMediaTarPreparations = 2
+private const val MaximumMediaTarBatchAttempts = 4
+private const val MaximumPreparedDownloadAttempts = 4

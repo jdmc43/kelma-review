@@ -10,7 +10,7 @@ class MediaDownloadConcurrencyTest {
     }
 
     @Test
-    fun massMediaPreparesUpToFiveTarsButDownloadsSequentially() {
-        assertEquals(5, MaximumConcurrentMediaTarPreparations)
+    fun massMediaKeepsAtMostTwoTarsOnTheServerAndDownloadsSequentially() {
+        assertEquals(2, MaximumConcurrentMediaTarPreparations)
     }
 }
