@@ -56,60 +56,99 @@ internal class DesktopCredentialVault(
     }
 }
 
+/**
+ * Windows Credential Manager through Windows PowerShell's WinRT PasswordVault.
+ * The script goes in -EncodedCommand (UTF-16LE base64: no command-line quoting
+ * to get wrong), the account in KELMA_VAULT_ACCOUNT and the token on standard
+ * input, so neither is ever part of a command line.
+ */
+internal fun windowsVaultCommand(script: String): List<String> = listOf(
+    "powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+    "-EncodedCommand", java.util.Base64.getEncoder().encodeToString((WindowsVaultPrelude + script).toByteArray(Charsets.UTF_16LE)),
+)
+
 private fun runPowerShell(
     script: String,
     clientId: String,
     standardInput: String? = null,
     missingExitCodes: Set<Int> = emptySet(),
 ): String? = runVaultCommand(
-    listOf("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script, clientId),
+    windowsVaultCommand(script),
     standardInput,
     missingExitCodes,
+    environment = mapOf(WindowsVaultAccountVariable to clientId),
 )
+
+/** Every vault command answers within this time, or fails instead of hanging the app. */
+private const val VaultTimeoutSeconds = 30L
 
 private fun runVaultCommand(
     command: List<String>,
     standardInput: String? = null,
     missingExitCodes: Set<Int> = emptySet(),
+    environment: Map<String, String> = emptyMap(),
 ): String? {
     val process = try {
-        ProcessBuilder(command).redirectErrorStream(true).start()
+        ProcessBuilder(command).also { it.environment().putAll(environment) }.start()
     } catch (exception: Exception) {
         throw IllegalStateException("The operating-system credential service is unavailable", exception)
     }
-    process.outputStream.bufferedWriter().use { writer ->
-        standardInput?.let(writer::write)
-        if (standardInput != null) writer.newLine()
+    // The answer is standard output only: Windows PowerShell writes progress
+    // records (#< CLIXML) to standard error when its output is redirected.
+    val output = StringBuilder()
+    val reader = Thread { output.append(process.inputStream.bufferedReader().use { it.readText() }) }
+        .apply { isDaemon = true; start() }
+    Thread { process.errorStream.use { it.readBytes() } }.apply { isDaemon = true; start() }
+    try {
+        process.outputStream.bufferedWriter().use { writer ->
+            standardInput?.let(writer::write)
+            if (standardInput != null) writer.newLine()
+        }
+    } catch (_: java.io.IOException) {
+        // The command exited before reading its input; its exit code says why.
     }
-    val output = process.inputStream.bufferedReader().use { it.readText() }
-    val exitCode = process.waitFor()
+    if (!process.waitFor(VaultTimeoutSeconds, java.util.concurrent.TimeUnit.SECONDS)) {
+        process.destroyForcibly()
+        throw IllegalStateException("The operating-system credential service did not answer")
+    }
+    reader.join(5_000)
+    val exitCode = process.exitValue()
     if (exitCode in missingExitCodes) return null
-    check(exitCode == 0) { "The operating-system credential service rejected the request" }
-    return output.trimEnd('\r', '\n')
+    check(exitCode == 0) { "The operating-system credential service rejected the request (exit code $exitCode)" }
+    return output.toString().trimEnd('\r', '\n')
 }
 
 private fun ByteArray.toHex(): String = joinToString(separator = "") { byte ->
     byte.toUByte().toString(16).padStart(2, '0')
 }
 
-private val WindowsReadScript = """
+private const val WindowsVaultAccountVariable = "KELMA_VAULT_ACCOUNT"
+
+// Windows PowerShell only knows WinRT types once they are named this way.
+private val WindowsVaultPrelude = """
+    ${'$'}ErrorActionPreference = 'Stop'
+    ${'$'}ProgressPreference = 'SilentlyContinue'
+    [void][Windows.Security.Credentials.PasswordVault, Windows.Security.Credentials, ContentType = WindowsRuntime]
     ${'$'}vault = New-Object Windows.Security.Credentials.PasswordVault
-    try { ${'$'}credential = ${'$'}vault.Retrieve('tech.kelma.app', ${'$'}args[0]) }
+    ${'$'}account = ${'$'}env:$WindowsVaultAccountVariable
+
+""".trimIndent() + "\n"
+
+private val WindowsReadScript = """
+    try { ${'$'}credential = ${'$'}vault.Retrieve('$DesktopVaultService', ${'$'}account) }
     catch { exit 3 }
     ${'$'}credential.RetrievePassword()
     [Console]::Out.Write(${'$'}credential.Password)
 """.trimIndent()
 
 private val WindowsWriteScript = """
-    ${'$'}token = [Console]::In.ReadToEnd().TrimEnd("`r", "`n")
-    ${'$'}vault = New-Object Windows.Security.Credentials.PasswordVault
-    try { ${'$'}old = ${'$'}vault.Retrieve('tech.kelma.app', ${'$'}args[0]); ${'$'}vault.Remove(${'$'}old) } catch {}
-    ${'$'}vault.Add((New-Object Windows.Security.Credentials.PasswordCredential('tech.kelma.app', ${'$'}args[0], ${'$'}token)))
+    ${'$'}token = [Console]::In.ReadToEnd().TrimEnd([char]13, [char]10)
+    try { ${'$'}old = ${'$'}vault.Retrieve('$DesktopVaultService', ${'$'}account); ${'$'}vault.Remove(${'$'}old) } catch {}
+    ${'$'}vault.Add((New-Object Windows.Security.Credentials.PasswordCredential('$DesktopVaultService', ${'$'}account, ${'$'}token)))
 """.trimIndent()
 
 private val WindowsDeleteScript = """
-    ${'$'}vault = New-Object Windows.Security.Credentials.PasswordVault
-    try { ${'$'}credential = ${'$'}vault.Retrieve('tech.kelma.app', ${'$'}args[0]) }
+    try { ${'$'}credential = ${'$'}vault.Retrieve('$DesktopVaultService', ${'$'}account) }
     catch { exit 3 }
     ${'$'}vault.Remove(${'$'}credential)
 """.trimIndent()
