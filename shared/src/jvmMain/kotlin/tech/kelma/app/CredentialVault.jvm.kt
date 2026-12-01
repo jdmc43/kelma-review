@@ -89,13 +89,16 @@ private fun runVaultCommand(
     environment: Map<String, String> = emptyMap(),
 ): String? {
     val process = try {
-        ProcessBuilder(command).redirectErrorStream(true).also { it.environment().putAll(environment) }.start()
+        ProcessBuilder(command).also { it.environment().putAll(environment) }.start()
     } catch (exception: Exception) {
         throw IllegalStateException("The operating-system credential service is unavailable", exception)
     }
+    // The answer is standard output only: Windows PowerShell writes progress
+    // records (#< CLIXML) to standard error when its output is redirected.
     val output = StringBuilder()
     val reader = Thread { output.append(process.inputStream.bufferedReader().use { it.readText() }) }
         .apply { isDaemon = true; start() }
+    Thread { process.errorStream.use { it.readBytes() } }.apply { isDaemon = true; start() }
     try {
         process.outputStream.bufferedWriter().use { writer ->
             standardInput?.let(writer::write)
@@ -124,6 +127,7 @@ private const val WindowsVaultAccountVariable = "KELMA_VAULT_ACCOUNT"
 // Windows PowerShell only knows WinRT types once they are named this way.
 private val WindowsVaultPrelude = """
     ${'$'}ErrorActionPreference = 'Stop'
+    ${'$'}ProgressPreference = 'SilentlyContinue'
     [void][Windows.Security.Credentials.PasswordVault, Windows.Security.Credentials, ContentType = WindowsRuntime]
     ${'$'}vault = New-Object Windows.Security.Credentials.PasswordVault
     ${'$'}account = ${'$'}env:$WindowsVaultAccountVariable
