@@ -13,6 +13,16 @@ class ReviewAnswerTimerTest {
     }
 
     @Test
+    fun theRoundTimerAddsHoursAfterAnHourAndNeverStopsAtTheCardLimit() {
+        assertEquals("0:00", formatRoundTimer(-5_000))
+        assertEquals("0:59", formatRoundTimer(59_999))
+        assertEquals("2:05", formatRoundTimer(125_000))
+        assertEquals("59:59", formatRoundTimer(3_599_000))
+        assertEquals("1:00:00", formatRoundTimer(3_600_000))
+        assertEquals("1:02:05", formatRoundTimer(3_725_000))
+    }
+
+    @Test
     fun theDeckScreenSummarizesTodaysCardsAndTime() {
         assertEquals("Ready to study", studiedTodaySummary(0, 0))
         assertEquals("Studied 1 card today", studiedTodaySummary(1, 0))
