@@ -104,7 +104,8 @@ object DesktopUpdater {
             try {
                 mutableState.value = DesktopUpdateState.Downloading(release, 0f)
                 val folder = downloadFolder()
-                val target = File(folder, release.file.ifBlank { absoluteReleaseUrl(release.url).substringAfterLast('/') })
+                val fromUrl = absoluteReleaseUrl(release.url).substringAfterLast('/').substringBefore('?')
+                val target = File(folder, safeDownloadFileName(release.file.ifBlank { fromUrl }, "KelmaReview-update"))
                 val request = HttpRequest.newBuilder(URI(absoluteReleaseUrl(release.url))).timeout(Duration.ofMinutes(30)).GET().build()
                 val response = http.send(request, HttpResponse.BodyHandlers.ofInputStream())
                 if (response.statusCode() != 200) throw UpdateVerificationException("The download failed (HTTP ${response.statusCode()}).")

@@ -3,8 +3,6 @@ package tech.kelma.app
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import java.io.File
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 
 @Composable
 internal actual fun rememberLocalAccountRegistryStorage(): LocalAccountRegistryStorage = remember {
@@ -21,12 +19,7 @@ private class JvmLocalAccountRegistryStorage(directory: File) : LocalAccountRegi
         val temporary = File(file.parentFile, ".${file.name}.${System.nanoTime()}.tmp")
         temporary.writeText(value)
         try {
-            Files.move(
-                temporary.toPath(),
-                file.toPath(),
-                StandardCopyOption.REPLACE_EXISTING,
-                StandardCopyOption.ATOMIC_MOVE,
-            )
+            replaceFileWithRetry(temporary.toPath(), file.toPath())
         } finally {
             temporary.delete()
         }

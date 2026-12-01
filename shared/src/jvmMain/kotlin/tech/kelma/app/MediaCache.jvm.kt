@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import java.io.File
 import java.nio.file.Files
-import java.nio.file.StandardCopyOption
+import java.nio.file.NoSuchFileException
 
 @Composable
 actual fun rememberMediaCache(namespace: String): MediaCache = remember(namespace) {
@@ -12,7 +12,14 @@ actual fun rememberMediaCache(namespace: String): MediaCache = remember(namespac
 }
 
 internal class JvmMediaCache(private val directory: File) : MediaCache {
-    override fun read(filename: String): ByteArray? = file(filename).takeIf(File::isFile)?.readBytes()
+    // NIO opens with FILE_SHARE_DELETE on Windows, so a concurrent read does not
+    // block deleting the entry (FileInputStream would). A replace still has to
+    // wait for the reader, which replaceFileWithRetry does.
+    override fun read(filename: String): ByteArray? = try {
+        Files.readAllBytes(file(filename).toPath())
+    } catch (_: NoSuchFileException) {
+        null
+    }
 
     override fun write(filename: String, bytes: ByteArray) {
         directory.mkdirs()
@@ -20,12 +27,7 @@ internal class JvmMediaCache(private val directory: File) : MediaCache {
         val temporary = File(directory, ".${destination.name}.${System.nanoTime()}.tmp")
         temporary.writeBytes(bytes)
         try {
-            Files.move(
-                temporary.toPath(),
-                destination.toPath(),
-                StandardCopyOption.REPLACE_EXISTING,
-                StandardCopyOption.ATOMIC_MOVE,
-            )
+            replaceFileWithRetry(temporary.toPath(), destination.toPath())
         } finally {
             temporary.delete()
         }
