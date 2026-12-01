@@ -13,7 +13,8 @@ class DesktopCredentialVaultAcceptanceTest {
         try {
             assertNull(vault.read(clientId))
             vault.write(clientId, "desktop-vault-test-token")
-            assertEquals("desktop-vault-test-token", vault.read(clientId))
+            val read = vault.read(clientId)
+            assertEquals("desktop-vault-test-token", read, "read back: ${read?.take(200)?.replace("desktop-vault-test-token", "<token>")}")
         } finally {
             vault.delete(clientId)
         }
