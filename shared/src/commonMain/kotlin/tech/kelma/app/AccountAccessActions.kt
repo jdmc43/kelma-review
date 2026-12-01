@@ -49,8 +49,10 @@ internal fun accountAccessCallbacks(
                 state.restored.value = false
                 setDatabaseName(targetDatabase)
             } catch (exception: Exception) {
-                state.error.value = exception.message
-                    ?: "Could not connect to ${SyncServerAddress.label(endpoint)}"
+                state.error.value = exception.userMessage(
+                    "Could not connect to ${SyncServerAddress.label(endpoint)}",
+                    SyncServerAddress.label(endpoint),
+                )
                 state.working.value = false
             }
         }
@@ -65,7 +67,7 @@ internal fun accountAccessCallbacks(
             try {
                 state.accountAccessMessage.value = request()
             } catch (exception: Exception) {
-                state.error.value = exception.message ?: "The account request could not be completed"
+                state.error.value = exception.userMessage("The account request could not be completed")
             } finally {
                 state.working.value = false
             }
