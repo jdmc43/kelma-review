@@ -79,6 +79,8 @@ fun ReviewScreen(
     var reviewError by remember(deck.id) { mutableStateOf<String?>(null) }
     var showUndoConfirmation by remember(deck.id) { mutableStateOf(false) }
     var cardStartedAt by remember(deck.id) { mutableLongStateOf(currentEpochMillis()) }
+    // This review round: from opening the reviewer, so it restarts whenever a review is entered again.
+    val roundStartedAt = remember(deck.id) { currentEpochMillis() }
     var queueClockMillis by remember(deck.id) { mutableLongStateOf(currentEpochMillis()) }
     var ratingIntervals by remember(deck.id) { mutableStateOf<Map<Rating, String>>(emptyMap()) }
     var menuShortcutSequence by remember(deck.id) { mutableLongStateOf(0L) }
@@ -476,7 +478,11 @@ fun ReviewScreen(
                     loadMedia = loadMedia,
                     nextRepeatDueAtMillis = nextRepeatDueAtMillis,
                     queueClockMillis = queueClockMillis,
-                    answerTimer = AnswerTimerSpec(cardStartedAt, options.maximumAnswerSeconds * 1_000L),
+                    answerTimer = AnswerTimerSpec(
+                        cardStartedAt,
+                        options.maximumAnswerSeconds * 1_000L,
+                        roundStartedAt.takeIf { KelmaReviewRoundTimerState.enabled },
+                    ),
                     // The undo question is a dialog: on desktop it must not sit behind the card's browser view.
                     dialogOpen = showUndoConfirmation,
                     onReveal = reveal,
@@ -531,7 +537,11 @@ fun ReviewScreen(
                     loadMedia = loadMedia,
                     nextRepeatDueAtMillis = nextRepeatDueAtMillis,
                     queueClockMillis = queueClockMillis,
-                    answerTimer = AnswerTimerSpec(cardStartedAt, options.maximumAnswerSeconds * 1_000L),
+                    answerTimer = AnswerTimerSpec(
+                        cardStartedAt,
+                        options.maximumAnswerSeconds * 1_000L,
+                        roundStartedAt.takeIf { KelmaReviewRoundTimerState.enabled },
+                    ),
                     // The undo question is a dialog: on desktop it must not sit behind the card's browser view.
                     dialogOpen = showUndoConfirmation,
                     onReveal = reveal,
