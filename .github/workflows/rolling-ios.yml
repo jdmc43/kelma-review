@@ -52,13 +52,32 @@ jobs:
       - name: Configure the MSVC compiler
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
+      - name: Install the RPM builder
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq rpm xvfb
       - name: Package rolling desktop app
         run: >-
           ./gradlew -PkelmaFsrsPath=kelma-fsrs-v6
+          -PkelmaUpdateChannel=rolling
           :desktopApp:createDistributable
           :desktopApp:packageDistributionForCurrentOS
       - name: Verify packaged legal notices
         run: python scripts/check_packaged_legal_notices.py desktopApp/build/compose/binaries/main/app
+      - name: Verify the packaged runtime carries no JavaFX of its own
+        run: python scripts/check_desktop_runtime_javafx.py desktopApp/build/compose/binaries/main/app
+      - name: Install the MSI and start the app (shortcuts, no crash)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: pwsh scripts/smoke_windows_msi.ps1 (Get-ChildItem desktopApp/build/compose/binaries/main/msi/*.msi | Select-Object -First 1).FullName
+      - name: Linux portable package, and start it
+        if: runner.os == 'Linux'
+        run: |
+          scripts/package_linux_portable.sh rolling-release/KelmaReview-Rolling-Linux-x64.tar.gz
+          set +e
+          xvfb-run -a timeout 40 desktopApp/build/compose/binaries/main/app/KelmaReview/bin/KelmaReview
+          status=$?
+          set -e
+          test "$status" -eq 124 || { echo "Kelma Review exited with $status within 40 s"; exit 1; }
       - name: Verify packaged Java runtime modules
         if: runner.os == 'macOS'
         run: python scripts/check_desktop_runtime_modules.py
@@ -73,10 +92,16 @@ jobs:
           test -s "$PACKAGE"
           mkdir -p rolling-release
           cp "$PACKAGE" "rolling-release/${{ matrix.filename }}"
+          if [ "${{ matrix.artifact }}" = linux ]; then
+            RPM="$(find desktopApp/build/compose/binaries/main -type f -name '*.rpm' -print -quit)"
+            test -s "$RPM"
+            cp "$RPM" rolling-release/KelmaReview-Rolling-Linux.rpm
+            test -s rolling-release/KelmaReview-Rolling-Linux-x64.tar.gz
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: kelma-review-${{ matrix.artifact }}-rolling-${{ github.run_number }}
-          path: rolling-release/${{ matrix.filename }}
+          path: rolling-release/*
           retention-days: 14
           if-no-files-found: error
 
@@ -188,6 +213,8 @@ jobs:
             KelmaReview-Rolling-macOS.dmg \
             KelmaReview-Rolling-Windows.msi \
             KelmaReview-Rolling-Linux.deb \
+            KelmaReview-Rolling-Linux.rpm \
+            KelmaReview-Rolling-Linux-x64.tar.gz \
             rolling-build.json; do
             test -s "$file"
           done

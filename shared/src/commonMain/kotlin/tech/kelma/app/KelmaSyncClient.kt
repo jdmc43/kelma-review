@@ -144,7 +144,7 @@ private fun SyncUploadPlan.progressTotals(): Map<SyncPushResource, Int> = buildM
     if (schedulerProfile != null) put(SyncPushResource.SchedulerProfile, 1)
 }
 
-private fun defaultHttpClient(): HttpClient = HttpClient {
+internal fun defaultHttpClient(): HttpClient = HttpClient {
     install(HttpTimeout) {
         connectTimeoutMillis = 30_000
         socketTimeoutMillis = 60_000
