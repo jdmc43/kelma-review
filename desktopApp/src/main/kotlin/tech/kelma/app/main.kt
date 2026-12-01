@@ -1,6 +1,11 @@
 package tech.kelma.app
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
@@ -42,7 +47,12 @@ fun main() {
                 window.contentPane.background = background
                 (window.contentPane as? JComponent)?.isOpaque = true
             }
-            App()
+            Box(Modifier.fillMaxSize()) {
+                App()
+                // A newer published version: offered over the app, installed on request.
+                val uriHandler = LocalUriHandler.current
+                DesktopUpdateBanner(onOpenUri = { uriHandler.openUri(it) }, modifier = Modifier.align(Alignment.TopCenter))
+            }
         }
     }
 }

@@ -16,6 +16,21 @@ dependencies {
 }
 
 val jvmArgsFile = project.file("jvm-args.txt")
+// "stable" builds offer kelma.tech's newer releases; "rolling" test builds don't.
+val desktopUpdateChannel = providers.gradleProperty("kelmaUpdateChannel").orElse("stable").get()
+val generatedAppResources = layout.buildDirectory.dir("generated/app-resources")
+val writeUpdateChannel by tasks.registering {
+    val channel = desktopUpdateChannel
+    val output = generatedAppResources
+    inputs.property("channel", channel)
+    outputs.dir(output)
+    doLast {
+        val file = output.get().file("common/update-channel.txt").asFile
+        file.parentFile.mkdirs()
+        file.writeText(channel)
+    }
+}
+tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(writeUpdateChannel) }
 val desktopPackageVersion = providers.gradleProperty("kelmaPackageVersion").orElse("1.0.28").get()
 
 /**
@@ -73,7 +88,7 @@ compose.desktop {
         jvmArgs += readDesktopJvmArgs()
 
         nativeDistributions {
-            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
+            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb, TargetFormat.Rpm)
             // JavaFX WebView's WebKit renderer loads JDK modules at render time
             // (jdk.xml.dom, java.scripting, jdk.charsets, jdk.unsupported, ...)
             // that jlink cannot infer from application bytecode. A stripped
@@ -85,6 +100,10 @@ compose.desktop {
             modules("java.sql", "jdk.jsobject", "jdk.unsupported.desktop")
             packageName = "KelmaReview"
             packageVersion = desktopPackageVersion
+            appResourcesRootDir.set(generatedAppResources)
+            description = "Kelma Review: spaced-repetition flashcards"
+            vendor = "Kelma Tech LLC"
+            copyright = "Copyright 2026 Kelma Tech LLC. Apache-2.0."
             macOS {
                 iconFile.set(project.file("src/main/resources/icon.icns"))
                 bundleID = "tech.kelma.app.KelmaReview.desktop"
@@ -111,9 +130,25 @@ compose.desktop {
             }
             windows {
                 iconFile.set(project.file("src/main/resources/icon.ico"))
+                // Start menu entry and desktop shortcut (the MSI made neither, so an
+                // installed app could only be found in Program Files).
+                menu = true
+                menuGroup = "Kelma"
+                shortcut = true
+                dirChooser = true
+                // The UpgradeCode every MSI so far carried (jpackage derived it from
+                // the old vendor and name). Pinned so a newer MSI replaces an older
+                // one instead of installing a second copy, now that vendor is set.
+                upgradeUuid = "8D5DAFCF-67A0-3BEE-9723-1A98337129BF"
             }
             linux {
                 iconFile.set(project.file("src/main/resources/icon.png"))
+                // A menu entry (.desktop file) for DEB and RPM installs.
+                shortcut = true
+                menuGroup = "Education"
+                appCategory = "Education"
+                debMaintainer = "support@kelma.tech"
+                rpmLicenseType = "ASL 2.0"
             }
         }
     }
