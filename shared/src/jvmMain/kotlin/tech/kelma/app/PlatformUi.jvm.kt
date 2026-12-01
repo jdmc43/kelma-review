@@ -1,5 +1,6 @@
 package tech.kelma.app
 
+import androidx.compose.runtime.Composable
 import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
@@ -15,3 +16,6 @@ actual fun saveDeckExportFile(suggestedName: String, content: String): Boolean {
     File(dialog.directory, selectedName).writeText(content, Charsets.UTF_8)
     return true
 }
+
+@Composable
+actual fun PlatformAppVersionSection(onOpenUri: (String) -> Unit) = DesktopVersionSection(onOpenUri)
