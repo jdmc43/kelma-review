@@ -207,11 +207,10 @@ fun App(externalPluginsEnabled: Boolean = true) {
                 }
             }
         } catch (exception: Exception) {
-            error = exception.message ?: if (pending == null) {
-                "Could not open or sync the local collection"
-            } else {
-                "Could not initialize the local account"
-            }
+            error = exception.userMessage(
+                if (pending == null) "Could not open or sync the local collection" else "Could not initialize the local account",
+                "KelmaSync",
+            )
             runCatching {
                 log(SyncProgress(SyncLogLevel.Error, "FAILED", error.orEmpty()))
             }
@@ -388,7 +387,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
                 studyDayPolicy = saved.studyDayPolicy
                 schedulerOptimizer = saved.schedulerOptimizer
                 syncConflicts = withContext(Dispatchers.Default) { store.loadSyncConflicts() }
-                error = exception.message ?: "Could not sync with KelmaSync"
+                error = exception.userMessage("Could not sync with KelmaSync", "KelmaSync")
                 log(SyncProgress(SyncLogLevel.Error, "FAILED", error.orEmpty()))
             } finally {
                 working = false
@@ -425,7 +424,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
                 }
                 syncAfterReset = true
             } catch (exception: Exception) {
-                error = exception.message ?: "Could not reset the downloaded collection"
+                error = exception.userMessage("Could not reset the downloaded collection", "KelmaSync")
             } finally {
                 working = false
             }

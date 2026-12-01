@@ -39,6 +39,38 @@ suspend fun runSyncCycle(
     onProgress: suspend (SyncProgress) -> Unit = {},
     clock: () -> Long = ::currentEpochMillis,
 ): CompletedSyncCycle {
+    val first = runSinglePass(client, store, token, current, onProgress, clock)
+    // A review is sent only once its note is on the server. When this sync uploaded new notes (for example
+    // an imported package with its review history), their reviews follow in the same sync, not the next one.
+    if (first.pushed.uploadedNoteGuids.isEmpty()) return first
+    val waiting = withContext(Dispatchers.Default) { store.prepareSyncUpload() }
+    if (waiting.reviews.isEmpty()) return first
+    onProgress(
+        SyncProgress(
+            phase = "UPLOAD",
+            message = "Uploading ${waiting.reviews.size} reviews of the notes just uploaded",
+        ),
+    )
+    val second = runSinglePass(client, store, token, first.report.collection, onProgress, clock)
+    return second.copy(
+        report = second.report.copy(
+            downloaded = first.report.downloaded + second.report.downloaded,
+            removed = first.report.removed + second.report.removed,
+            remoteMediaMissing = first.report.remoteMediaMissing + second.report.remoteMediaMissing,
+            downloadedMediaFilenames = first.report.downloadedMediaFilenames + second.report.downloadedMediaFilenames,
+        ),
+        pushed = first.pushed.mergedWith(second.pushed),
+    )
+}
+
+private suspend fun runSinglePass(
+    client: KelmaSyncService,
+    store: PersistentCollectionStore,
+    token: String,
+    current: SyncedCollection,
+    onProgress: suspend (SyncProgress) -> Unit,
+    clock: () -> Long,
+): CompletedSyncCycle {
     val cycleStarted = clock()
     val preflightStarted = clock()
     onProgress(
