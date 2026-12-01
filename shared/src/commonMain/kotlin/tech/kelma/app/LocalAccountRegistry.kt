@@ -22,6 +22,8 @@ private data class LocalAccountRegistryState(
     val accounts: List<LocalAccountRecord> = emptyList(),
     // This device's colour scheme (KelmaColorScheme.key); it outlives accounts.
     val colorScheme: String? = null,
+    // Whether the reviewer shows the review round timer on this device (null: on, the default).
+    val showReviewRoundTimer: Boolean? = null,
 )
 
 internal interface LocalAccountRegistryStorage {
@@ -101,6 +103,14 @@ internal class LocalAccountRegistry(
     fun setColorScheme(scheme: KelmaColorScheme) {
         if (state.colorScheme == scheme.key) return
         state = state.copy(colorScheme = scheme.key)
+        persist()
+    }
+
+    fun showReviewRoundTimer(): Boolean = state.showReviewRoundTimer ?: true
+
+    fun setShowReviewRoundTimer(show: Boolean) {
+        if (state.showReviewRoundTimer == show) return
+        state = state.copy(showReviewRoundTimer = show)
         persist()
     }
 

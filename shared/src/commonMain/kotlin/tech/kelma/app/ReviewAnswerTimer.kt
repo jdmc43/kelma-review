@@ -16,8 +16,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import kotlinx.coroutines.delay
 
-/** When the current card appeared, and the most a review records (the deck's maximum answer time). */
-internal data class AnswerTimerSpec(val startedAtMillis: Long, val maximumMillis: Long)
+/**
+ * When the current card appeared, the most a review records (the deck's maximum answer time), and when this
+ * review round began (the reviewer was opened).
+ */
+internal data class AnswerTimerSpec(
+    val startedAtMillis: Long,
+    val maximumMillis: Long,
+    val roundStartedAtMillis: Long? = null,
+)
 
 /**
  * Time spent on the current card (m:ss), counting from when it appeared. It stops at the deck's maximum
@@ -50,6 +57,44 @@ internal fun ReviewAnswerTimer(
         fontSize = fontSize,
         fontWeight = FontWeight.Bold,
     )
+}
+
+/**
+ * Time since this review round began (m:ss, or h:mm:ss after an hour): the reviewer was opened, not the
+ * whole day. It sits opposite the card timer.
+ */
+@Composable
+internal fun ReviewRoundTimer(
+    startedAtMillis: Long,
+    color: Color,
+    fontSize: TextUnit,
+    modifier: Modifier = Modifier,
+) {
+    var now by remember(startedAtMillis) { mutableLongStateOf(currentEpochMillis()) }
+    LaunchedEffect(startedAtMillis) {
+        while (true) {
+            now = currentEpochMillis()
+            delay(250)
+        }
+    }
+    val label = formatRoundTimer(now - startedAtMillis)
+    Text(
+        label,
+        modifier = modifier.testTag("review-round-timer").semantics {
+            contentDescription = "Time in this review: $label"
+        },
+        color = color,
+        fontSize = fontSize,
+        fontWeight = FontWeight.Bold,
+    )
+}
+
+internal fun formatRoundTimer(millis: Long): String {
+    val seconds = millis.coerceAtLeast(0L) / 1_000L
+    val hours = seconds / 3_600
+    val minutes = (seconds % 3_600) / 60
+    val secs = (seconds % 60).toString().padStart(2, '0')
+    return if (hours > 0) "$hours:${minutes.toString().padStart(2, '0')}:$secs" else "$minutes:$secs"
 }
 
 internal fun formatAnswerTimer(millis: Long): String {
