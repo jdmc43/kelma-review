@@ -219,6 +219,7 @@ private fun AccountLegalOverview(
 
                 SectionDivider()
                 AccountSectionTitle("About & licenses")
+                PlatformAppVersionSection(onOpenUri)
                 Text(
                     text = "Kelma Review is an Apache-2.0 clean room application from Kelma Tech LLC. " +
                         "License and third-party notices are included in every release package.",
