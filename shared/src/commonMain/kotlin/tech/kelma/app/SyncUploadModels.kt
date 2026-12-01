@@ -354,3 +354,19 @@ data class SyncPushResult(
             uploadedCardDueDateKeys.size + uploadedNoteGuids.size + uploadedDeckSources.size + uploadedMediaFilenames.size +
             if (acknowledgedSchedulerProfile == null) 0 else 1
 }
+
+/** Both passes of one sync, as one result. */
+internal fun SyncPushResult.mergedWith(other: SyncPushResult): SyncPushResult = SyncPushResult(
+    uploadedReviewIds = uploadedReviewIds + other.uploadedReviewIds,
+    uploadedReviewRetractionIntentIds = uploadedReviewRetractionIntentIds + other.uploadedReviewRetractionIntentIds,
+    uploadedNoteMarkIntentIds = uploadedNoteMarkIntentIds + other.uploadedNoteMarkIntentIds,
+    uploadedCardFlagIntentIds = uploadedCardFlagIntentIds + other.uploadedCardFlagIntentIds,
+    uploadedCardStudyKeys = uploadedCardStudyKeys + other.uploadedCardStudyKeys,
+    uploadedCardResetKeys = uploadedCardResetKeys + other.uploadedCardResetKeys,
+    uploadedCardDueDateKeys = uploadedCardDueDateKeys + other.uploadedCardDueDateKeys,
+    uploadedNoteGuids = uploadedNoteGuids + other.uploadedNoteGuids,
+    uploadedDeckSources = uploadedDeckSources + other.uploadedDeckSources,
+    uploadedMediaFilenames = uploadedMediaFilenames + other.uploadedMediaFilenames,
+    acknowledgedSchedulerProfile = other.acknowledgedSchedulerProfile ?: acknowledgedSchedulerProfile,
+    conflicts = conflicts + other.conflicts,
+)
