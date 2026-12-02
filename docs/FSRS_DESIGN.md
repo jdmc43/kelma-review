@@ -22,7 +22,8 @@ The corresponding server contract is in
 
 ## Non-goals
 
-- Accepting server due dates as local scheduling truth.
+- Accepting server due dates as local scheduling truth, except for server-only
+  models (RWKV, below), which no device can run.
 - Automatically or periodically running optimization.
 - Running optimization after every sync or review.
 - Requiring Python, Go, PyTorch, CUDA, or a network connection to schedule
@@ -426,3 +427,22 @@ of FSRS-6, which stays the default. Every Kelma app follows the profile.
   as due-date overrides that sync back).
 - The local FSRS-6 optimizer stays FSRS-6-only. FSRS-7 optimization runs on
   KelmaSync.
+
+## Server-only models (RWKV)
+
+An account can schedule with RWKV (`account_algorithm: "rwkv"`), which runs only on
+KelmaSync. The app never runs it: it replays the profile's fallback FSRS as
+usual, so studying stays instant and offline. It then takes the server's date
+for each card once KelmaSync has projected exactly the history this device knows.
+
+- A card's `_kelma_fsrs` must say `algorithm: "rwkv"`, `rwkv_status: "ready"`,
+  and its `through_review_id` must equal the newest review the device replayed
+  (`ServerScheduleAdoption.kt`). Then the schedule takes the server's due date,
+  phase and interval, aligned to the study day like any review date. Memory
+  state stays the local replay's, so the answer buttons show interim FSRS
+  intervals.
+- A card answered since the last sync keeps the interim FSRS date until the
+  next sync brings the server's projection. Cards still replaying on the
+  server keep the local date.
+- Switching the account to or from RWKV rebuilds every schedule. Kelma's web
+  and Immersion review apply the same rule (`src/review-core/server-schedule.js`).

@@ -105,6 +105,7 @@ internal class LocalScheduleProjection(
         val cardsByIdentity = collection.cards.values.associateBy { it.portableIdentity() }
         val accountOptions = activeAccountOptions()
         val studyDayPolicy = loadStudyDayPolicy(queries, json)
+        val serverDates = accountUsesServerDates()
         val eventsByCard = collectEvents(collection, targetIdentities)
 
         if (changes == null) {
@@ -116,10 +117,12 @@ internal class LocalScheduleProjection(
             (changes.cardIds + currentTargetCardIds).forEach(queries::deleteLocalSchedule)
         }
         eventsByCard.forEach { (cardId, events) ->
-            val card = collection.cards[cardId]?.copy(scheduling = JsonObject(emptyMap())) ?: return@forEach
+            val source = collection.cards[cardId] ?: return@forEach
+            val card = source.copy(scheduling = JsonObject(emptyMap()))
             val options = localContent.deckOptions[card.deckName] ?: accountOptions
+            val ordered = events.sortedBy(ProjectionReview::reviewId)
             var schedule: LocalCardSchedule? = null
-            events.sortedBy(ProjectionReview::reviewId).forEach { event ->
+            ordered.forEach { event ->
                 if (event.reviewId > 0L) {
                     schedule = scheduler.review(
                         card = card,
@@ -131,9 +134,16 @@ internal class LocalScheduleProjection(
                     ).alignedToStudyDay(studyDayPolicy)
                 }
             }
-            schedule?.let(::upsert)
+            val server = if (serverDates) source.serverOnlySchedule() else null
+            schedule?.adopting(server, ordered.last().reviewId)?.alignedToStudyDay(studyDayPolicy)?.let(::upsert)
         }
     }
+
+    private fun accountUsesServerDates(): Boolean =
+        queries.selectCloudSchedulerProfile { cloudJson, projectionsJson -> cloudJson to projectionsJson }
+            .executeAsOneOrNull()?.first
+            ?.let { runCatching { json.decodeFromString<CloudSchedulerProfile>(it) }.getOrNull() }
+            ?.usesServerDates == true
 
     private fun activeAccountOptions(): DeckOptions =
         queries.selectActiveLocalSchedulerProfile { _, settingsJson, _ ->
