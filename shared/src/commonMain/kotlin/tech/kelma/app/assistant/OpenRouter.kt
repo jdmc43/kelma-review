@@ -29,6 +29,7 @@ internal fun openRouterClient(
     model: String,
     apiKey: () -> String?,
     httpClient: HttpClient,
+    media: Set<AssistantMediaKind> = emptySet(),
     today: () -> String,
 ) = OpenAiCompatibleClient(
     baseUrl = baseUrl,
@@ -41,16 +42,21 @@ internal fun openRouterClient(
     destinationLabel = "OpenRouter",
     unauthorizedMessage = "OpenRouter rejected the key. Check it in the assistant settings.",
     paymentRequiredMessage = "Your OpenRouter account has no credits left. Add credits on openrouter.ai, then try again.",
+    tools = assistantTools(media),
 )
 
-/** A model the picker offers: only models whose OpenRouter listing supports tool calling. */
+/**
+ * A model a picker offers: chat models that support tool calling, image models, or speech models (with
+ * the voices OpenRouter lists for them).
+ */
 internal data class OpenRouterModel(
     val id: String,
     val name: String,
-    val contextLength: Int?,
+    val contextLength: Int? = null,
     /** US dollars per million tokens, when OpenRouter lists a price. */
-    val promptPerMillion: Double?,
-    val completionPerMillion: Double?,
+    val promptPerMillion: Double? = null,
+    val completionPerMillion: Double? = null,
+    val voices: List<String> = emptyList(),
 ) {
     val priceLabel: String?
         get() = if (promptPerMillion == null || completionPerMillion == null) {
@@ -90,6 +96,26 @@ internal class OpenRouterCatalog(baseUrl: String, private val httpClient: HttpCl
             .sortedBy { it.name.lowercase() }
     }
 
+    /** Models of OpenRouter's Images API, sorted by name (public listing). */
+    suspend fun imageModels(): List<OpenRouterModel> =
+        listing<ModelList>("images/models").data.map { OpenRouterModel(it.id, it.name.ifBlank { it.id }) }.sortedForPicker()
+
+    /** Models of OpenRouter's speech API with their published voices, sorted by name (public listing). */
+    suspend fun speechModels(): List<OpenRouterModel> = listing<SpeechModelList>("audio/speech/models").data.map { model ->
+        val voices = model.outputModalities.firstOrNull { it.type == "speech" }?.supportedParameters?.voice?.values.orEmpty()
+        OpenRouterModel(model.id, model.name.ifBlank { model.id }, voices = voices)
+    }.sortedForPicker()
+
+    private suspend inline fun <reified T> listing(path: String): T {
+        val response = call {
+            httpClient.get("$base/$path") { OpenRouterAttributionHeaders.forEach { (name, value) -> header(name, value) } }
+        }
+        response.throwIfFailed()
+        return response.body<T>()
+    }
+
+    private fun List<OpenRouterModel>.sortedForPicker() = distinctBy { it.id }.sortedBy { it.name.lowercase() }
+
     /** Confirms OpenRouter accepts [key] before it is stored. */
     suspend fun checkKey(key: String) {
         val response = call {
@@ -128,3 +154,25 @@ private data class ModelListing(
 
 @Serializable
 private data class ModelPricing(val prompt: String? = null, val completion: String? = null)
+
+@Serializable
+private data class SpeechModelList(val data: List<SpeechModelListing> = emptyList())
+
+@Serializable
+private data class SpeechModelListing(
+    val id: String,
+    val name: String = "",
+    @SerialName("output_modalities") val outputModalities: List<SpeechOutput> = emptyList(),
+)
+
+@Serializable
+private data class SpeechOutput(
+    val type: String = "",
+    @SerialName("supported_parameters") val supportedParameters: SpeechParameters? = null,
+)
+
+@Serializable
+private data class SpeechParameters(val voice: VoiceParameter? = null)
+
+@Serializable
+private data class VoiceParameter(val values: List<String>? = null)

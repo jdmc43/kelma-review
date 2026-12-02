@@ -17,6 +17,7 @@ import kotlinx.serialization.json.JsonObject
  * A learner-provided OpenAI-compatible endpoint (OpenRouter, OpenAI, a self-hosted server…). Requests go
  * straight from this device to [baseUrl] with this app's prompt and tools; Kelma is not involved or billed.
  * [extraHeaders] and [requestUsageCost] carry provider extras (OpenRouter's attribution and cost report).
+ * [tools] are the tools this device can run with the provider (media tools only where it can generate).
  */
 internal class OpenAiCompatibleClient(
     baseUrl: String,
@@ -28,9 +29,11 @@ internal class OpenAiCompatibleClient(
     destinationLabel: String? = null,
     private val unauthorizedMessage: String = "The endpoint rejected the API key.",
     private val paymentRequiredMessage: String? = null,
+    private val tools: List<JsonObject> = assistantTools(emptySet()),
     private val today: () -> String,
 ) : AssistantModelClient {
     private val base = normalizeAssistantBaseUrl(baseUrl)
+    private val toolNames = tools.mapNotNull(::assistantToolName).toSet()
     override val destination: String = destinationLabel ?: runCatching { Url(base).host }.getOrDefault(base)
 
     override suspend fun complete(messages: List<AssistantApiMessage>): AssistantModelReply {
@@ -44,7 +47,7 @@ internal class OpenAiCompatibleClient(
                     CompletionRequest(
                         model = model,
                         messages = listOf(system) + messages.map { it.copy(reasoningDetails = null) },
-                        tools = AssistantTools,
+                        tools = tools,
                         usage = if (requestUsageCost) UsageRequest(include = true) else null,
                     ),
                 )
@@ -57,7 +60,7 @@ internal class OpenAiCompatibleClient(
             "The endpoint returned no answer.",
         )
         return AssistantModelReply(
-            message.copy(role = "assistant", toolCalls = message.toolCalls?.filter { it.function.name in AssistantSpec.toolNames }),
+            message.copy(role = "assistant", toolCalls = message.toolCalls?.filter { it.function.name in toolNames }),
             body.model.ifBlank { model },
             body.usage?.let { AssistantUsage(it.promptTokens, it.completionTokens, it.cost) },
         )

@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -73,7 +72,7 @@ internal fun DesktopAssistantScreen(
                         text = model.input,
                         onTextChange = { model.input = it },
                         card = model.card,
-                        onRemoveCard = { model.card = null },
+                        onRemoveCard = model::detachCard,
                         busy = state.busy,
                         onSend = { model.send(connection) },
                         palette = palette,
@@ -85,18 +84,7 @@ internal fun DesktopAssistantScreen(
             }
         }
     }
-    if (model.showSettings) {
-        AlertDialog(
-            onDismissRequest = { model.showSettings = false },
-            title = { Text("Assistant settings") },
-            text = {
-                Box(Modifier.verticalScroll(rememberScrollState())) {
-                    AssistantSettingsPanel(model.controller, settings, connection, model.defaultEmail, palette, Modifier.width(460.dp))
-                }
-            },
-            confirmButton = { TextButton(onClick = { model.showSettings = false }) { Text("Done") } },
-        )
-    }
+    DesktopAssistantSettingsDialog(model, settings, connection, palette)
 }
 
 @Composable
@@ -165,7 +153,7 @@ private fun DesktopProposalPanel(model: AssistantScreenModel, state: AssistantUi
                 palette,
                 desktop = true,
                 loadMedia = model.loadMedia,
-                showRichPreview = !model.showSettings && !model.showConsent,
+                showRichPreview = !model.dialogOpen,
             )
         }
         Box(Modifier.weight(1f).verticalScroll(rememberScrollState())) {

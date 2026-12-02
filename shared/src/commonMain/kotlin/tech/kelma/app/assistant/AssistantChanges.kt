@@ -31,6 +31,13 @@ internal sealed interface AssistantChange {
     data class Bury(val cardIds: List<Long>, val bury: Boolean) : AssistantChange
 
     data class SetFlags(val before: Map<Long, Int>, val after: Map<Long, Int>) : AssistantChange
+
+    /**
+     * Generated media for one note field. The bytes stay in memory until applied; applying saves the file
+     * (the collection may rename it on a checksum clash), points the field at the saved name and edits the
+     * note. Its inverse is a plain field edit, so Undo restores the field.
+     */
+    class AddMedia(val media: StagedMedia, val before: NoteContent, val after: NoteContent) : AssistantChange
 }
 
 internal data class CardMove(val card: SyncCard, val fromDeck: String, val toDeck: String)
@@ -81,6 +88,13 @@ internal suspend fun AssistantCollection.apply(change: AssistantChange): Assista
         setFlags(change.after)
         AssistantChange.SetFlags(before = change.after, after = change.before)
     }
+    is AssistantChange.AddMedia -> {
+        val saved = saveMedia(change.media)
+        val placeholder = change.media.marker()
+        val after = change.after.copy(fields = change.after.fields.map { it.replace(placeholder, change.media.marker(saved)) })
+        updateNotes(listOf(after))
+        AssistantChange.UpdateNotes(before = listOf(after), after = listOf(change.before))
+    }
 }
 
 /** How many cards or notes a change touches, for summaries. */
@@ -96,4 +110,5 @@ internal val AssistantChange.size: Int
         is AssistantChange.SetStudyStates -> changes.size
         is AssistantChange.Bury -> cardIds.size
         is AssistantChange.SetFlags -> after.size
+        is AssistantChange.AddMedia -> 1
     }

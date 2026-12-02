@@ -19,6 +19,8 @@ internal object AssistantToolNames {
     const val RenameDeck = "rename_deck"
     const val SetDeckOptions = "set_deck_options"
     const val ChangeCards = "change_cards"
+    const val GenerateImage = "generate_image"
+    const val GenerateSpeech = "generate_speech"
 }
 
 private const val QueryHelp = "Kelma search: words (all must match the card text), deck:Name (includes subdecks), " +
@@ -184,4 +186,48 @@ internal val AssistantChangeTools: List<JsonObject> = listOf(
     },
 )
 
-internal val AssistantTools: List<JsonObject> = AssistantReadTools + AssistantChangeTools
+/** Where generated media goes in a field. */
+private fun JsonObjectBuilder.mediaTarget() {
+    stringProperty("note_id", "Note id from an earlier tool result or the attached card.")
+    stringProperty("field", "Field name to put the media in.")
+    stringProperty(
+        "placement",
+        "append (after the field's content, the default), prepend, or replace (the field becomes only the media).",
+        listOf("append", "prepend", "replace"),
+    )
+}
+
+/** Change tools that generate media; offered only when the provider can generate that kind. */
+internal val AssistantMediaTools: Map<AssistantMediaKind, JsonObject> = linkedMapOf(
+    AssistantMediaKind.Image to assistantTool(
+        AssistantToolNames.GenerateImage,
+        "Propose adding a generated picture to a note's field. The picture is generated now and shown in the " +
+            "preview; nothing is saved until the learner applies it.",
+        required = listOf("note_id", "field", "prompt"),
+    ) {
+        mediaTarget()
+        stringProperty(
+            "prompt",
+            "What the picture shows, in English, at most 1000 characters: concrete subject, simple clear style, " +
+                "no text or letters in the picture.",
+        )
+        stringProperty("aspect", "Picture shape (default square).", listOf("square", "landscape", "portrait"))
+    },
+    AssistantMediaKind.Speech to assistantTool(
+        AssistantToolNames.GenerateSpeech,
+        "Propose adding generated speech (an audio recording of `text`) to a note's field. The audio is " +
+            "generated now and playable in the preview; nothing is saved until the learner applies it.",
+        required = listOf("note_id", "field", "text", "language"),
+    ) {
+        mediaTarget()
+        stringProperty("text", "Exactly what to say, plain text without HTML or cloze markup, at most 500 characters.")
+        stringProperty("language", "BCP 47 tag of the text's language, for example de, fr-FR or ja.")
+    },
+)
+
+/** Every tool, as published in the spec document. */
+internal val AssistantTools: List<JsonObject> = AssistantReadTools + AssistantChangeTools + AssistantMediaTools.values
+
+/** The tools a provider can run: every read and change tool plus the media tools it can generate. */
+internal fun assistantTools(media: Set<AssistantMediaKind>): List<JsonObject> =
+    AssistantReadTools + AssistantChangeTools + AssistantMediaTools.filterKeys { it in media }.values

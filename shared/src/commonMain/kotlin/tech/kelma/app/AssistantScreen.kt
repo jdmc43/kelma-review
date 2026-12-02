@@ -5,13 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,19 +46,40 @@ internal data class AssistantNavigation(
     val onBackToReview: (() -> Unit)? = null,
 )
 
-/** Everything one presentation (desktop or mobile) renders and calls back into. */
+/**
+ * The learner's side of the one assistant conversation: the draft, dialogs and the card on screen. There
+ * is one per collection, shared by the full Assistant screen and the reviewer's panel, so both show the
+ * same chat and the same draft.
+ */
 internal class AssistantScreenModel(
     val controller: AssistantController,
     val scope: CoroutineScope,
-    val defaultEmail: String?,
+    defaultEmail: String?,
     val loadMedia: (String) -> ByteArray?,
 ) {
+    var defaultEmail by mutableStateOf(defaultEmail)
     var input by mutableStateOf("")
-    var card by mutableStateOf<AssistantCardContext?>(null)
     var showSettings by mutableStateOf(false)
     var showConsent by mutableStateOf(false)
     var privacyExpanded by mutableStateOf(false)
     var selectedProposalId by mutableStateOf<String?>(null)
+    private var sendAfterConsent = false
+
+    /** The card on screen in the reviewer, published as the queue moves; null outside a review. */
+    var reviewCard by mutableStateOf<AssistantCardContext?>(null)
+    private var detachedCardId by mutableStateOf<Long?>(null)
+
+    /** Attached to every message until the learner removes it; the next card attaches again. */
+    val card: AssistantCardContext?
+        get() = reviewCard?.takeIf { it.cardId != detachedCardId }
+
+    /** A dialog is open (on desktop it must not sit behind the review card's native browser). */
+    val dialogOpen: Boolean
+        get() = showSettings || showConsent
+
+    fun detachCard() {
+        detachedCardId = reviewCard?.cardId
+    }
 
     val actions = AssistantProposalActions(
         onApply = { id -> scope.launch { controller.session.apply(id) } },
@@ -69,21 +90,45 @@ internal class AssistantScreenModel(
     fun send(connection: AssistantConnection) {
         when {
             !connection.ready -> showSettings = true
-            // Unknown (still checking) sends anyway: the server answers 428 and the prompt opens then.
-            connection.provider == AssistantProvider.Kelma && connection.consentAccepted == false -> showConsent = true
+            // Unknown (Kelma, still checking) sends anyway: the server answers 428 and the prompt opens then.
+            connection.consentAccepted == false -> {
+                sendAfterConsent = true
+                showConsent = true
+            }
             else -> {
                 val text = input
-                val attached = card
                 input = ""
-                card = null
-                scope.launch { controller.session.send(text, attached) }
+                scope.launch { controller.session.send(text, card) }
             }
         }
+    }
+
+    fun dismissConsent() {
+        showConsent = false
+        sendAfterConsent = false
     }
 
     fun newChat() {
         selectedProposalId = null
         scope.launch { controller.session.reset() }
+    }
+
+    /** Allows the provider, then sends the waiting draft or re-runs the request that asked for consent. */
+    fun allow() {
+        showConsent = false
+        val waiting = sendAfterConsent
+        sendAfterConsent = false
+        scope.launch {
+            val failure = controller.acceptConsent()
+            when {
+                failure != null -> showSettings = true
+                waiting -> send(controller.connection.value)
+                else -> {
+                    controller.session.dismissError()
+                    controller.session.retry()
+                }
+            }
+        }
     }
 
     /** The banner button for a failure, or null when there is nothing to do but read it. */
@@ -98,60 +143,41 @@ internal class AssistantScreenModel(
 }
 
 @Composable
-internal fun AssistantScreen(
+internal fun rememberAssistantScreenModel(
     controller: AssistantController,
-    pendingCard: AssistantCardContext?,
-    onCardTaken: () -> Unit,
     defaultEmail: String?,
     loadMedia: (String) -> ByteArray?,
-    navigation: AssistantNavigation,
-) {
+): AssistantScreenModel {
     val scope = rememberCoroutineScope()
     val model = remember(controller) { AssistantScreenModel(controller, scope, defaultEmail, loadMedia) }
-    val state by controller.session.state.collectAsState()
-    val settings by controller.settings.collectAsState()
-    val connection by controller.connection.collectAsState()
-    LaunchedEffect(controller) { controller.refresh() }
-    LaunchedEffect(pendingCard) {
-        if (pendingCard != null) {
-            model.card = pendingCard
-            onCardTaken()
-        }
-    }
-    LaunchedEffect(state.error) {
-        if (state.error?.kind == AssistantModelException.Kind.ConsentRequired) model.showConsent = true
-    }
-    LaunchedEffect(state.proposals.size) {
-        state.entries.filterIsInstance<AssistantEntry.Proposal>().lastOrNull()?.let { model.selectedProposalId = it.proposalId }
-    }
+    SideEffect { model.defaultEmail = defaultEmail }
+    return model
+}
+
+/** The full Assistant screen (desktop toolbar tab, phone sparkle on Decks, or expanded from the review panel). */
+@Composable
+internal fun AssistantScreen(model: AssistantScreenModel, navigation: AssistantNavigation) {
+    val state by model.controller.session.state.collectAsState()
+    val settings by model.controller.settings.collectAsState()
+    val connection by model.controller.connection.collectAsState()
+    AssistantEffects(model, state)
     if (isDesktopApp) {
         DesktopAssistantScreen(model, state, settings, connection, navigation)
     } else {
         MobileAssistantScreen(model, state, settings, connection, navigation)
     }
-    if (model.showConsent) {
-        AlertDialog(
-            onDismissRequest = { model.showConsent = false },
-            title = { Text("Allow AI processing?") },
-            text = { Text(AssistantConsentText) },
-            confirmButton = {
-                TextButton(onClick = {
-                    model.showConsent = false
-                    scope.launch {
-                        val failure = controller.acceptConsent()
-                        when {
-                            failure != null -> model.showSettings = true
-                            model.input.isNotBlank() -> model.send(controller.connection.value)
-                            else -> {
-                                controller.session.dismissError()
-                                controller.session.retry()
-                            }
-                        }
-                    }
-                }) { Text("Allow") }
-            },
-            dismissButton = { TextButton(onClick = { model.showConsent = false }) { Text("Not now") } },
-        )
+    AssistantConsentDialog(model, connection)
+}
+
+/** What every view of the conversation does while shown: read credentials, react to errors, follow proposals. */
+@Composable
+internal fun AssistantEffects(model: AssistantScreenModel, state: AssistantUiState) {
+    LaunchedEffect(model.controller) { model.controller.refresh() }
+    LaunchedEffect(state.error) {
+        if (state.error?.kind == AssistantModelException.Kind.ConsentRequired) model.showConsent = true
+    }
+    LaunchedEffect(state.proposals.size) {
+        state.entries.filterIsInstance<AssistantEntry.Proposal>().lastOrNull()?.let { model.selectedProposalId = it.proposalId }
     }
 }
 
@@ -176,6 +202,8 @@ private val Suggestions = listOf(
     "Set my daily limit to 15 new cards",
 )
 
+private val CardSuggestions = listOf("The answer is wrong, fix it", "Add a picture", "Add audio", "Split into two cards")
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AssistantEmptyState(
@@ -183,12 +211,17 @@ internal fun AssistantEmptyState(
     settings: AssistantDeviceSettings,
     connection: AssistantConnection,
     palette: AssistantPalette,
+    compact: Boolean = false,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = 16.dp)) {
-        Text("Ask about your cards or describe a change.", color = palette.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = if (compact) 8.dp else 16.dp)) {
         Text(
-            "The assistant reads what it needs from this device's collection and prepares changes as previews. " +
-                "Nothing changes until you apply, and you can undo.",
+            if (model.card != null) "Ask about this card or say what to change." else "Ask about your cards or describe a change.",
+            color = palette.text,
+            fontSize = if (compact) 15.sp else 17.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            "The assistant prepares changes as previews. Nothing changes until you apply, and you can undo.",
             color = palette.secondary,
             fontSize = 14.sp,
         )
@@ -201,14 +234,13 @@ internal fun AssistantEmptyState(
             TextButton(onClick = { model.showSettings = true }) { Text("$hint to start", color = palette.accent) }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            (if (model.card != null) listOf("Make a mnemonic for this card", "Split this card into prerequisite cards") else Suggestions)
-                .forEach { suggestion ->
-                    AssistChip(
-                        onClick = { model.input = suggestion },
-                        label = { Text(suggestion, fontSize = 13.sp) },
-                        colors = AssistChipDefaults.assistChipColors(labelColor = palette.secondary),
-                    )
-                }
+            (if (model.card != null) CardSuggestions else Suggestions).forEach { suggestion ->
+                AssistChip(
+                    onClick = { model.input = suggestion },
+                    label = { Text(suggestion, fontSize = 13.sp) },
+                    colors = AssistChipDefaults.assistChipColors(labelColor = palette.secondary),
+                )
+            }
         }
     }
 }
