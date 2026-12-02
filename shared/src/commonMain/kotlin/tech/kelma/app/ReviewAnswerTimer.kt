@@ -17,13 +17,15 @@ import androidx.compose.ui.unit.TextUnit
 import kotlinx.coroutines.delay
 
 /**
- * When the current card appeared, the most a review records (the deck's maximum answer time), and when this
- * review round began (the reviewer was opened).
+ * When the current card appeared, the most a review records (the deck's maximum answer time), when this
+ * review round began (the reviewer was opened; null hides the round timer), and how many cards this round
+ * finished for today (null hides that count).
  */
 internal data class AnswerTimerSpec(
     val startedAtMillis: Long,
     val maximumMillis: Long,
     val roundStartedAtMillis: Long? = null,
+    val finishedCards: Int? = null,
 )
 
 /**

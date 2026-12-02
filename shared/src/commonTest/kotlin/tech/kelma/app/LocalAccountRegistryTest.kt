@@ -33,6 +33,18 @@ class LocalAccountRegistryTest {
     }
 
     @Test
+    fun theFinishedCountIsOnByDefaultAndTurningItOffIsKept() {
+        val storage = MemoryAccountRegistryStorage()
+        assertEquals(true, LocalAccountRegistry(storage).showReviewFinishedCount())
+
+        LocalAccountRegistry(storage).setShowReviewFinishedCount(false)
+        assertEquals(false, LocalAccountRegistry(storage).showReviewFinishedCount())
+
+        LocalAccountRegistry(storage).setShowReviewFinishedCount(true)
+        assertEquals(true, LocalAccountRegistry(storage).showReviewFinishedCount())
+    }
+
+    @Test
     fun accountsKeepStableCollectionDatabasesAcrossSignOutAndSwitching() {
         val storage = MemoryAccountRegistryStorage()
         val registry = LocalAccountRegistry(storage)

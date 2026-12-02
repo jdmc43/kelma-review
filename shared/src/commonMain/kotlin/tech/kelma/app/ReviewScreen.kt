@@ -63,7 +63,9 @@ fun ReviewScreen(
     onBack: () -> Unit,
     clock: () -> Long = ::currentEpochMillis,
 ) {
-    var session by remember(deck.id, studyDayPolicy) {
+    // Keyed on the policy's values, not the object: a reloaded snapshot (after an undo, for example) carries
+    // an equal but new policy, and Compose compares unstable keys by instance, which restarted the session.
+    var session by remember(deck.id, studyDayPolicy.timezoneId, studyDayPolicy.dayStartHour) {
         mutableStateOf(
             ReviewSession.start(
                 deck.cards,
@@ -487,6 +489,7 @@ fun ReviewScreen(
                         cardStartedAt,
                         options.maximumAnswerSeconds * 1_000L,
                         roundStartedAt.takeIf { KelmaReviewRoundTimerState.enabled },
+                        session.finishedCount.takeIf { KelmaReviewFinishedCountState.enabled },
                     ),
                     // The undo question is a dialog: on desktop it must not sit behind the card's browser view.
                     dialogOpen = showUndoConfirmation,
@@ -546,6 +549,7 @@ fun ReviewScreen(
                         cardStartedAt,
                         options.maximumAnswerSeconds * 1_000L,
                         roundStartedAt.takeIf { KelmaReviewRoundTimerState.enabled },
+                        session.finishedCount.takeIf { KelmaReviewFinishedCountState.enabled },
                     ),
                     // The undo question is a dialog: on desktop it must not sit behind the card's browser view.
                     dialogOpen = showUndoConfirmation,
