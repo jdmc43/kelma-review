@@ -487,6 +487,7 @@ fun ReviewScreen(
                         cardStartedAt,
                         options.maximumAnswerSeconds * 1_000L,
                         roundStartedAt.takeIf { KelmaReviewRoundTimerState.enabled },
+                        session.finishedCount.takeIf { KelmaReviewFinishedCountState.enabled },
                     ),
                     // The undo question is a dialog: on desktop it must not sit behind the card's browser view.
                     dialogOpen = showUndoConfirmation,
@@ -546,6 +547,7 @@ fun ReviewScreen(
                         cardStartedAt,
                         options.maximumAnswerSeconds * 1_000L,
                         roundStartedAt.takeIf { KelmaReviewRoundTimerState.enabled },
+                        session.finishedCount.takeIf { KelmaReviewFinishedCountState.enabled },
                     ),
                     // The undo question is a dialog: on desktop it must not sit behind the card's browser view.
                     dialogOpen = showUndoConfirmation,
