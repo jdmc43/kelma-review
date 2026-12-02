@@ -18,10 +18,14 @@ internal data class AssistantConnection(
     /** null until checked with the server. */
     val consentAccepted: Boolean? = null,
     val customKeySaved: Boolean = false,
+    val openRouterKeySaved: Boolean = false,
+    /** The model the OpenRouter provider sends requests to. */
+    val openRouterModel: String = "",
 ) {
     val ready: Boolean
         get() = when (provider) {
             AssistantProvider.Kelma -> signedInEmail != null
+            AssistantProvider.OpenRouter -> openRouterKeySaved
             AssistantProvider.Custom -> destination.isNotBlank()
         }
 }
@@ -46,6 +50,7 @@ internal class AssistantController(
     val connection: StateFlow<AssistantConnection> = mutableConnection.asStateFlow()
     private var kelmaToken: String? = null
     private var customKey: String? = null
+    private var openRouterKey: String? = null
 
     val session = AssistantSession(client = ::currentClient, collection = collection)
 
@@ -56,6 +61,7 @@ internal class AssistantController(
             kelmaToken = current.kelmaEmail.takeIf(String::isNotBlank)
                 ?.let { vault.read(kelmaAssistantVaultKey(current.kelmaEndpoint, it)) }
             customKey = current.customBaseUrl.takeIf(String::isNotBlank)?.let { vault.read(customAssistantVaultKey(it)) }
+            openRouterKey = vault.read(openRouterVaultKey(current.openRouterBaseUrl))?.takeIf(String::isNotBlank)
         }
         publishConnection(consent = null)
         if (current.provider == AssistantProvider.Kelma) kelmaToken?.let { token -> checkConsent(token) }
@@ -101,6 +107,48 @@ internal class AssistantController(
         refresh()
     }
 
+    /**
+     * Checks the key with OpenRouter, then stores it only in the vault and switches to OpenRouter. The key
+     * is never written to settings, the collection database or a log.
+     */
+    suspend fun saveOpenRouterKey(apiKey: String): String? = attempt {
+        val key = apiKey.trim()
+        require(key.isNotEmpty()) { "Paste your OpenRouter API key." }
+        val base = settings.value.openRouterBaseUrl
+        OpenRouterCatalog(base, httpClient).checkKey(key)
+        withContext(io) { vault.write(openRouterVaultKey(base), key) }
+        save(settings.value.copy(provider = AssistantProvider.OpenRouter))
+        refresh()
+    }
+
+    suspend fun removeOpenRouterKey() {
+        withContext(io) { vault.delete(openRouterVaultKey(settings.value.openRouterBaseUrl)) }
+        refresh()
+    }
+
+    suspend fun chooseOpenRouterModel(modelId: String) {
+        val id = modelId.trim()
+        if (id.isEmpty()) return
+        save(settings.value.copy(openRouterModel = id))
+        refresh()
+    }
+
+    /** Advanced: another OpenRouter-compatible base URL. A key saved for the old URL is not used for it. */
+    suspend fun setOpenRouterBaseUrl(baseUrl: String): String? = attempt {
+        val base = normalizeAssistantBaseUrl(baseUrl.ifBlank { OpenRouterBaseUrl })
+        save(settings.value.copy(openRouterBaseUrl = base))
+        refresh()
+    }
+
+    /** OpenRouter's tool-capable models for the picker (public listing, no key needed). */
+    suspend fun openRouterModels(): Result<List<OpenRouterModel>> = try {
+        Result.success(OpenRouterCatalog(settings.value.openRouterBaseUrl, httpClient).toolModels())
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        Result.failure(failure)
+    }
+
     suspend fun forgetCustomKey() {
         val base = settings.value.customBaseUrl
         if (base.isNotBlank()) withContext(io) { vault.delete(customAssistantVaultKey(base)) }
@@ -112,11 +160,17 @@ internal class AssistantController(
         val current = settings.value
         return when (current.provider) {
             AssistantProvider.Kelma -> KelmaAssistantClient(current.kelmaEndpoint, { kelmaToken }, httpClient)
+            AssistantProvider.OpenRouter -> {
+                if (openRouterKey == null) {
+                    throw AssistantModelException(AssistantModelException.Kind.SignInRequired, "Add your OpenRouter key in the assistant settings.")
+                }
+                openRouterClient(current.openRouterBaseUrl, current.openRouterModel, { openRouterKey }, httpClient, today)
+            }
             AssistantProvider.Custom -> {
                 if (current.customBaseUrl.isBlank()) {
                     throw AssistantModelException(AssistantModelException.Kind.SignInRequired, "Set up your endpoint in the assistant settings.")
                 }
-                OpenAiCompatibleClient(current.customBaseUrl, current.customModel, { customKey }, httpClient, today)
+                OpenAiCompatibleClient(current.customBaseUrl, current.customModel, { customKey }, httpClient, today = today)
             }
         }
     }
@@ -142,11 +196,14 @@ internal class AssistantController(
                 provider = current.provider,
                 destination = when (current.provider) {
                     AssistantProvider.Kelma -> current.kelmaEndpoint.substringAfter("://").substringBefore('/')
+                    AssistantProvider.OpenRouter -> current.openRouterBaseUrl.substringAfter("://").substringBefore('/')
                     AssistantProvider.Custom -> current.customBaseUrl.substringAfter("://").substringBefore('/')
                 },
                 signedInEmail = current.kelmaEmail.takeIf { kelmaToken != null && it.isNotBlank() },
                 consentAccepted = consent ?: previous.consentAccepted.takeIf { kelmaToken != null },
                 customKeySaved = customKey != null,
+                openRouterKeySaved = openRouterKey != null,
+                openRouterModel = current.openRouterModel,
             )
         }
     }

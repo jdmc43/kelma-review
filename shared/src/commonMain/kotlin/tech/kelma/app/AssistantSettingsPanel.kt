@@ -38,6 +38,7 @@ import tech.kelma.app.assistant.AssistantConnection
 import tech.kelma.app.assistant.AssistantController
 import tech.kelma.app.assistant.AssistantDeviceSettings
 import tech.kelma.app.assistant.AssistantProvider
+import tech.kelma.app.assistant.OpenRouterBaseUrl
 
 internal const val AssistantConsentText =
     "Kelma sends the text needed for your request — your messages and the cards the assistant looks up — to " +
@@ -75,14 +76,29 @@ internal fun AssistantSettingsPanel(
             palette,
         ) { run { controller.chooseProvider(AssistantProvider.Kelma); null } }
         ProviderChoice(
-            "My own endpoint",
-            "Any OpenAI-compatible API (OpenAI, OpenRouter, a local server). Requests go straight from this device.",
-            settings.provider == AssistantProvider.Custom,
+            "OpenRouter (your own key)",
+            "No Kelma account needed. Uses your OpenRouter key and credits; requests go straight from this device.",
+            settings.provider == AssistantProvider.OpenRouter,
             palette,
-        ) { run { controller.chooseProvider(AssistantProvider.Custom); null } }
+            tag = "assistant-provider-openrouter",
+        ) { run { controller.chooseProvider(AssistantProvider.OpenRouter); null } }
+        var advanced by remember { mutableStateOf(settings.provider == AssistantProvider.Custom) }
+        TextButton(onClick = { advanced = !advanced }, modifier = Modifier.testTag("assistant-advanced")) {
+            Text(if (advanced) "Hide advanced" else "Advanced", color = palette.secondary)
+        }
+        if (advanced) {
+            ProviderChoice(
+                "Other OpenAI-compatible endpoint",
+                "OpenAI, a self-hosted or local server. Requests go straight from this device.",
+                settings.provider == AssistantProvider.Custom,
+                palette,
+                tag = "assistant-provider-custom",
+            ) { run { controller.chooseProvider(AssistantProvider.Custom); null } }
+        }
         HorizontalDivider(color = palette.border)
         when (settings.provider) {
             AssistantProvider.Kelma -> KelmaSection(controller, settings, connection, defaultEmail, palette, working, ::run)
+            AssistantProvider.OpenRouter -> OpenRouterSection(controller, settings, connection, palette, advanced, working, ::run)
             AssistantProvider.Custom -> CustomSection(controller, settings, connection, palette, working, ::run)
         }
         if (working) CircularProgressIndicator(color = palette.accent, strokeWidth = 2.dp)
@@ -91,9 +107,17 @@ internal fun AssistantSettingsPanel(
 }
 
 @Composable
-private fun ProviderChoice(title: String, detail: String, selected: Boolean, palette: AssistantPalette, onSelect: () -> Unit) {
+private fun ProviderChoice(
+    title: String,
+    detail: String,
+    selected: Boolean,
+    palette: AssistantPalette,
+    tag: String? = null,
+    onSelect: () -> Unit,
+) {
     Row(
-        Modifier.fillMaxWidth().selectable(selected = selected, onClick = onSelect, role = Role.RadioButton),
+        Modifier.fillMaxWidth().selectable(selected = selected, onClick = onSelect, role = Role.RadioButton)
+            .then(if (tag != null) Modifier.testTag(tag) else Modifier),
         verticalAlignment = Alignment.Top,
     ) {
         RadioButton(selected = selected, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = palette.accent))
@@ -166,7 +190,7 @@ private fun CustomSection(
     working: Boolean,
     run: (suspend () -> String?) -> Unit,
 ) {
-    var baseUrl by remember(settings.customBaseUrl) { mutableStateOf(settings.customBaseUrl) }
+    var baseUrl by remember(settings.customBaseUrl) { mutableStateOf(settings.customBaseUrl.ifBlank { OpenRouterBaseUrl }) }
     var model by remember(settings.customModel) { mutableStateOf(settings.customModel) }
     var key by remember { mutableStateOf("") }
     Text(
@@ -197,7 +221,7 @@ private fun CustomSection(
 }
 
 @Composable
-private fun SettingsField(
+internal fun SettingsField(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,
@@ -207,6 +231,7 @@ private fun SettingsField(
     keyboardType: KeyboardType = KeyboardType.Text,
     imeAction: ImeAction = ImeAction.Default,
     onDone: (() -> Unit)? = null,
+    tag: String? = null,
 ) {
     OutlinedTextField(
         value = value,
@@ -221,7 +246,7 @@ private fun SettingsField(
             imeAction = if (onDone != null) ImeAction.Done else imeAction,
         ),
         keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(if (tag != null) Modifier.testTag(tag) else Modifier),
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = palette.text,
             unfocusedTextColor = palette.text,
@@ -235,5 +260,5 @@ private fun SettingsField(
 }
 
 @Composable
-private fun accentButton(palette: AssistantPalette) =
+internal fun accentButton(palette: AssistantPalette) =
     ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.onAccent)

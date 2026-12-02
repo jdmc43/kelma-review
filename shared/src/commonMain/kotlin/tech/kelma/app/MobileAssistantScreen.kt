@@ -101,6 +101,7 @@ internal fun MobileAssistantScreen(
                     }
                 },
             )
+            AssistantUsageLine(state, palette)
             AssistantInput(
                 text = model.input,
                 onTextChange = { model.input = it },
