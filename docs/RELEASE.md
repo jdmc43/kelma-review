@@ -61,8 +61,9 @@ tagged.
 
 `rolling-ios.yml` builds the desktop previews for pull requests into
 `rolling`. It builds the rolling IPA only on pushes to `rolling`, on manual
-dispatch, or for pull requests labelled `ios-preview`. Only pushes to
-`rolling` publish.
+dispatch, or for pull requests labelled `ios-preview`
+(`gh pr edit <number> --add-label ios-preview`). Only pushes to `rolling`
+publish.
 
 Opt-in macOS Keychain acceptance:
 
