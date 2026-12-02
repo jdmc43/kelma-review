@@ -7,7 +7,7 @@ import tech.kelma.fsrs.SchedulerConfig
 import tech.kelma.fsrs.State
 import kotlin.time.Duration.Companion.seconds
 
-/** Application adapter for the independent common-Kotlin FSRS-6 library. */
+/** Application adapter for the independent common-Kotlin FSRS library (FSRS-6, FSRS-7, legacy FSRS-5). */
 object FsrsScheduler : SchedulingEngine {
     override fun review(
         card: SyncCard,
@@ -18,6 +18,9 @@ object FsrsScheduler : SchedulingEngine {
         options: DeckOptions,
     ): LocalCardSchedule {
         val validated = options.validated()
+        if (validated.effectiveSchedulerAlgorithm == SchedulerAlgorithm.Fsrs7) {
+            return Fsrs7SchedulingEngine.review(card, previous, rating, reviewedAtMillis, validated)
+        }
         if (validated.effectiveSchedulerAlgorithm == SchedulerAlgorithm.Fsrs5) {
             return LegacyFsrs5Scheduler.review(
                 card,
@@ -78,7 +81,7 @@ private fun LocalCardSchedule.toFsrsCard(): Card = Card(
     lastReviewAtMillis = lastReviewAtMillis,
 )
 
-private fun Rating.toFsrsRating(): FsrsRating = when (this) {
+internal fun Rating.toFsrsRating(): FsrsRating = when (this) {
     Rating.Again -> FsrsRating.Again
     Rating.Hard -> FsrsRating.Hard
     Rating.Good -> FsrsRating.Good
