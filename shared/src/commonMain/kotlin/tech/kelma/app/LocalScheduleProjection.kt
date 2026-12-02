@@ -103,6 +103,49 @@ internal class LocalScheduleProjection(
     ) {
         val targetIdentities = changes?.portableIdentities
         val cardsByIdentity = collection.cards.values.associateBy { it.portableIdentity() }
+        val accountOptions = activeAccountOptions()
+        val studyDayPolicy = loadStudyDayPolicy(queries, json)
+        val eventsByCard = collectEvents(collection, targetIdentities)
+
+        if (changes == null) {
+            queries.clearLocalSchedules()
+        } else {
+            val currentTargetCardIds = targetIdentities.orEmpty().mapNotNullTo(mutableSetOf()) {
+                cardsByIdentity[it]?.cardId
+            }
+            (changes.cardIds + currentTargetCardIds).forEach(queries::deleteLocalSchedule)
+        }
+        eventsByCard.forEach { (cardId, events) ->
+            val card = collection.cards[cardId]?.copy(scheduling = JsonObject(emptyMap())) ?: return@forEach
+            val options = localContent.deckOptions[card.deckName] ?: accountOptions
+            var schedule: LocalCardSchedule? = null
+            events.sortedBy(ProjectionReview::reviewId).forEach { event ->
+                if (event.reviewId > 0L) {
+                    schedule = scheduler.review(
+                        card = card,
+                        previous = schedule,
+                        rating = event.rating,
+                        reviewedAtMillis = event.reviewedAtMillis,
+                        serverLastReviewAtMillis = null,
+                        options = options,
+                    ).alignedToStudyDay(studyDayPolicy)
+                }
+            }
+            schedule?.let(::upsert)
+        }
+    }
+
+    private fun activeAccountOptions(): DeckOptions =
+        queries.selectActiveLocalSchedulerProfile { _, settingsJson, _ ->
+            json.decodeFromString<SchedulerProfileSettings>(settingsJson).validated().asDeckOptions()
+        }.executeAsOneOrNull() ?: DeckOptions()
+
+    /** Each card's replayable reviews: confirmed and pending, after resets, without retractions. */
+    private fun collectEvents(
+        collection: SyncedCollection,
+        targetIdentities: Set<String>?,
+    ): Map<Long, List<ProjectionReview>> {
+        val cardsByIdentity = collection.cards.values.associateBy { it.portableIdentity() }
         val localResetThroughByIdentity = queries.selectLocalCardResets {
                 noteGuid, cardOrd, _, resetThrough, _, _ ->
             portableIdentity(noteGuid, cardOrd.toInt()) to resetThrough
@@ -116,10 +159,6 @@ internal class LocalScheduleProjection(
         val confirmedIds = collection.reviews.keys
         val retractedReviewIds = collection.reviewRetractions.keys +
             queries.selectLocalReviewRetractions { reviewId, _, _, _ -> reviewId }.executeAsList()
-        val accountOptions = queries.selectActiveLocalSchedulerProfile { _, settingsJson, _ ->
-            json.decodeFromString<SchedulerProfileSettings>(settingsJson).validated().asDeckOptions()
-        }.executeAsOneOrNull() ?: DeckOptions()
-        val studyDayPolicy = loadStudyDayPolicy(queries, json)
         val eventsByCard = mutableMapOf<Long, MutableList<ProjectionReview>>()
         val localEvents = queries.selectAllLocalReviewEvents {
                 _, cardId, noteGuid, cardOrd, _, rating, reviewedAt, _, _, _, _, _, reviewId, _, _ ->
@@ -165,48 +204,42 @@ internal class LocalScheduleProjection(
             }
         }
 
-        if (changes == null) {
-            queries.clearLocalSchedules()
-        } else {
-            val currentTargetCardIds = targetIdentities.orEmpty().mapNotNullTo(mutableSetOf()) {
-                cardsByIdentity[it]?.cardId
-            }
-            (changes.cardIds + currentTargetCardIds).forEach(queries::deleteLocalSchedule)
-        }
-        eventsByCard.forEach { (cardId, events) ->
-            val card = collection.cards[cardId]?.copy(scheduling = JsonObject(emptyMap())) ?: return@forEach
-            val options = localContent.deckOptions[card.deckName] ?: accountOptions
+        return eventsByCard
+    }
+
+    /**
+     * How switching the account profile to [candidate] would move every studied
+     * card's due date, by replaying each card's history under both. Read-only.
+     */
+    fun previewSwitch(candidate: DeckOptions, nowMillis: Long): SchedulerSwitchPreview {
+        val localContent = loadLocalContentSnapshot(queries, json)
+        val collection = loadDownloadedCollection(queries, json).withLocalContent(localContent)
+        val current = activeAccountOptions()
+        val eventsByCard = collectEvents(collection, targetIdentities = null)
+        fun dueUnder(card: SyncCard, events: List<ProjectionReview>, options: DeckOptions): Long? {
             var schedule: LocalCardSchedule? = null
             events.sortedBy(ProjectionReview::reviewId).forEach { event ->
                 if (event.reviewId > 0L) {
-                    schedule = scheduler.review(
-                        card = card,
-                        previous = schedule,
-                        rating = event.rating,
-                        reviewedAtMillis = event.reviewedAtMillis,
-                        serverLastReviewAtMillis = null,
-                        options = options,
-                    ).alignedToStudyDay(studyDayPolicy)
+                    schedule = scheduler.review(card, schedule, event.rating, event.reviewedAtMillis, null, options)
                 }
             }
-            schedule?.let(::upsert)
+            return schedule?.dueAtMillis
         }
+        val moves = eventsByCard.mapNotNull { (cardId, events) ->
+            val card = collection.cards[cardId]?.copy(scheduling = JsonObject(emptyMap())) ?: return@mapNotNull null
+            if (card.studyState == CardStudyState.Suspended) return@mapNotNull null
+            val deckOptions = localContent.deckOptions[card.deckName]
+            val before = dueUnder(card, events, deckOptions ?: current) ?: return@mapNotNull null
+            val after = dueUnder(card, events, deckOptions ?: candidate) ?: return@mapNotNull null
+            before to after
+        }
+        val recentReviews = eventsByCard.values.sumOf { events ->
+            events.count { it.reviewedAtMillis in (nowMillis - 30 * MillisPerDay)..nowMillis }
+        }
+        return summarizeSchedulerSwitch(moves, nowMillis, recentReviews)
     }
 
-    private fun upsert(schedule: LocalCardSchedule) {
-        queries.upsertLocalSchedule(
-            schedule.cardId,
-            schedule.phase.name,
-            schedule.dueAtMillis,
-            schedule.stability,
-            schedule.difficulty,
-            schedule.scheduledDays.toLong(),
-            schedule.repetitions.toLong(),
-            schedule.lapses.toLong(),
-            schedule.lastReviewAtMillis,
-            schedule.step?.toLong(),
-        )
-    }
+    private fun upsert(schedule: LocalCardSchedule) = upsertLocalSchedule(queries, schedule)
 }
 
 private data class ProjectionReview(

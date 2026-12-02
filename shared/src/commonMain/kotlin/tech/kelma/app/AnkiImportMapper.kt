@@ -197,7 +197,8 @@ internal class AnkiImportMapper(
             SchedulerAlgorithm.Fsrs6
         }
         val parameters = when (algorithm) {
-            SchedulerAlgorithm.Fsrs6 -> params6.takeIf { it.size == 21 } ?: DefaultFsrs6Parameters
+            // Anki imports never select FSRS-7 (Anki has no FSRS-7).
+            SchedulerAlgorithm.Fsrs6, SchedulerAlgorithm.Fsrs7 -> params6.takeIf { it.size == 21 } ?: DefaultFsrs6Parameters
             SchedulerAlgorithm.Fsrs5 -> params5
         }
         val learningSteps = new.minuteSteps("delays", listOf(1, 10), 2)
@@ -249,7 +250,8 @@ internal class AnkiImportMapper(
             SchedulerAlgorithm.Fsrs6
         }
         val parameters = when (algorithm) {
-            SchedulerAlgorithm.Fsrs6 -> params6.takeIf { it.size == 21 } ?: DefaultFsrs6Parameters
+            // Anki imports never select FSRS-7 (Anki has no FSRS-7).
+            SchedulerAlgorithm.Fsrs6, SchedulerAlgorithm.Fsrs7 -> params6.takeIf { it.size == 21 } ?: DefaultFsrs6Parameters
             SchedulerAlgorithm.Fsrs5 -> params5
         }
         val retention = fields.fixedFloat(37)?.toDouble()?.takeIf { it in 0.70..0.99 } ?: 0.9

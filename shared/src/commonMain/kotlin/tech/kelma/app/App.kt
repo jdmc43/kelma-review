@@ -500,12 +500,19 @@ fun App(externalPluginsEnabled: Boolean = true) {
     val deletePreset: suspend (String) -> String? = { presetId ->
         persistPresetChange { store.deleteDeckOptionsPreset(presetId) }
     }
-    val applyAccountSchedulerProfile: suspend (DeckOptions, Boolean) -> String? = { options, publish ->
+    // FSRS-7 parameters from the last KelmaSync optimization, kept with their
+    // provenance until they are applied.
+    var optimizedFsrs7 by remember { mutableStateOf<Fsrs7ProfileSettings?>(null) }
+    val applySchedulerSwitch: suspend (DeckOptions, Boolean, Int) -> String? = { options, publish, spreadDays ->
         try {
             val updated = withContext(Dispatchers.Default) {
                 val profile = store.applyAccountSchedulerProfile(
-                    SchedulerProfileSettings.fromDeckOptions(options),
+                    SchedulerProfileSettings.fromDeckOptions(
+                        options,
+                        fsrs7 = optimizedFsrs7 ?: schedulerProfile.local.settings.fsrs7,
+                    ),
                     publishToCloud = publish,
+                    spreadDays = spreadDays,
                 )
                 profile to store.loadLocalReviews(nowMillis)
             }
@@ -516,6 +523,20 @@ fun App(externalPluginsEnabled: Boolean = true) {
             exception.message ?: "Could not apply the account scheduler profile"
         }
     }
+    val applyAccountSchedulerProfile: suspend (DeckOptions, Boolean) -> String? = { options, publish ->
+        applySchedulerSwitch(options, publish, 0)
+    }
+    val schedulerSwitch = SchedulerSwitchActions(
+        preview = { options -> withContext(Dispatchers.Default) { store.previewSchedulerSwitch(options) } },
+        optimizeFsrs7 = {
+            val activeToken = token ?: throw KelmaSyncException("Sign in to optimize FSRS-7")
+            val settings = syncClient.optimizeFsrs7(activeToken).fsrs7
+                ?: throw KelmaSyncException("KelmaSync returned no FSRS-7 parameters")
+            optimizedFsrs7 = settings
+            settings.parameters
+        },
+        apply = applySchedulerSwitch,
+    )
     val applyCloudSchedulerProfile: suspend () -> String? = {
         try {
             val updated = withContext(Dispatchers.Default) {
@@ -714,6 +735,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
             renamePreset = renamePreset,
             deletePreset = deletePreset,
             applyAccountSchedulerProfile = applyAccountSchedulerProfile,
+            schedulerSwitch = schedulerSwitch,
             applyCloudSchedulerProfile = applyCloudSchedulerProfile,
             saveStudyDayPolicy = saveStudyDayPolicy,
             startSchedulerOptimization = startSchedulerOptimization,
