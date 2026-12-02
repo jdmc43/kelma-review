@@ -7,6 +7,7 @@ import io.ktor.client.request.delete
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.forms.submitFormWithBinaryData
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -24,6 +25,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+
+private const val SchedulerAlgorithmsHeader = "X-Kelma-Scheduler-Algorithms"
 
 /** KelmaSync's bring-your-own RWKV model endpoints. */
 internal class KelmaSyncRwkvApi(
@@ -74,7 +77,11 @@ internal class KelmaSyncRwkvApi(
      * every other profile setting.
      */
     suspend fun setAlgorithm(token: String, useRwkv: Boolean) {
-        val current = httpClient.get("$baseUrl/v2/scheduler-profile") { bearerAuth(token) }
+        val current = httpClient.get("$baseUrl/v2/scheduler-profile") {
+            bearerAuth(token)
+            // Read the account's real profile, not the FSRS view sync clients get.
+            header(SchedulerAlgorithmsHeader, "fsrs-6,fsrs-7,rwkv")
+        }
         ensure(current, "Scheduler profile download failed")
         val profile = current.body<JsonObject>()["profile"]?.jsonObject
             ?: throw KelmaSyncException("KelmaSync returned no scheduler profile")
