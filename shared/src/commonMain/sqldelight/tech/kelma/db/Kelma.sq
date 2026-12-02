@@ -2039,3 +2039,100 @@ DELETE FROM sync_deck_names;
 
 clearMedia:
 DELETE FROM sync_media;
+
+-- Card deck moves and note-type template/styling edits made on this device (for example by the
+-- assistant), kept as overlays until KelmaSync confirms them. Same lifecycle as the other outboxes:
+-- 'pending' rows upload, 'uploaded' rows wait for a confirming pull, then disappear.
+
+CREATE TABLE local_card_moves (
+    note_guid TEXT NOT NULL,
+    card_ord INTEGER NOT NULL,
+    card_id INTEGER NOT NULL,
+    deck_name TEXT NOT NULL,
+    client_modified_at_ms INTEGER NOT NULL,
+    upload_state TEXT NOT NULL DEFAULT 'pending' CHECK (upload_state IN ('pending', 'uploaded')),
+    PRIMARY KEY (note_guid, card_ord)
+);
+
+CREATE TABLE local_notetype_edits (
+    notetype_id INTEGER NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    definition_json TEXT NOT NULL,
+    base_checksum TEXT NOT NULL,
+    client_modified_at_ms INTEGER NOT NULL,
+    upload_state TEXT NOT NULL DEFAULT 'pending' CHECK (upload_state IN ('pending', 'uploaded', 'conflict')),
+    force_override INTEGER NOT NULL DEFAULT 0,
+    conflict_json TEXT
+);
+
+selectLocalCardMoves:
+SELECT note_guid, card_ord, card_id, deck_name, client_modified_at_ms, upload_state
+FROM local_card_moves;
+
+upsertLocalCardMove:
+INSERT OR REPLACE INTO local_card_moves(
+    note_guid, card_ord, card_id, deck_name, client_modified_at_ms, upload_state
+) VALUES (:noteGuid, :cardOrd, :cardId, :deckName, :clientModifiedAt, 'pending');
+
+markLocalCardMoveUploaded:
+UPDATE local_card_moves SET upload_state = 'uploaded'
+WHERE note_guid = :noteGuid AND card_ord = :cardOrd AND client_modified_at_ms = :clientModifiedAt;
+
+retryLocalCardMove:
+UPDATE local_card_moves SET upload_state = 'pending'
+WHERE note_guid = :noteGuid AND card_ord = :cardOrd;
+
+deleteLocalCardMove:
+DELETE FROM local_card_moves WHERE note_guid = :noteGuid AND card_ord = :cardOrd;
+
+deleteLocalCardMovesForNote:
+DELETE FROM local_card_moves WHERE note_guid = ?;
+
+updateLocalCardMoveDeck:
+UPDATE local_card_moves SET deck_name = :deckName WHERE note_guid = :noteGuid AND card_ord = :cardOrd;
+
+updateLocalCardDeckById:
+UPDATE local_cards SET deck_name = :deckName WHERE card_id = :cardId;
+
+clearLocalCardMoves:
+DELETE FROM local_card_moves;
+
+selectLocalNotetypeEdits:
+SELECT notetype_id, name, definition_json, base_checksum, client_modified_at_ms, upload_state,
+       force_override, conflict_json
+FROM local_notetype_edits;
+
+upsertLocalNotetypeEdit:
+INSERT OR REPLACE INTO local_notetype_edits(
+    notetype_id, name, definition_json, base_checksum, client_modified_at_ms, upload_state,
+    force_override, conflict_json
+) VALUES (:notetypeId, :name, :definitionJson, :baseChecksum, :clientModifiedAt, 'pending', 0, NULL);
+
+markLocalNotetypeEditUploaded:
+UPDATE local_notetype_edits SET upload_state = 'uploaded', conflict_json = NULL
+WHERE notetype_id = :notetypeId AND client_modified_at_ms = :clientModifiedAt;
+
+markLocalNotetypeEditConflict:
+UPDATE local_notetype_edits SET upload_state = 'conflict', conflict_json = :conflictJson
+WHERE notetype_id = :notetypeId;
+
+retryLocalNotetypeEdit:
+UPDATE local_notetype_edits SET upload_state = 'pending'
+WHERE notetype_id = :notetypeId AND upload_state = 'uploaded';
+
+retryLocalNotetypeEditWithForce:
+UPDATE local_notetype_edits SET upload_state = 'pending', force_override = 1, conflict_json = NULL
+WHERE notetype_id = :notetypeId;
+
+deleteLocalNotetypeEdit:
+DELETE FROM local_notetype_edits WHERE notetype_id = :notetypeId;
+
+clearLocalNotetypeEdits:
+DELETE FROM local_notetype_edits;
+
+countUploadedContentEdits:
+SELECT count(*) FROM (
+    SELECT note_guid FROM local_card_moves WHERE upload_state = 'uploaded'
+    UNION ALL
+    SELECT notetype_id FROM local_notetype_edits WHERE upload_state = 'uploaded'
+);

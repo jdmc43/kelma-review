@@ -12,6 +12,8 @@ internal class SyncOutboxPersistence(
     private val loadMediaBytes: (String) -> ByteArray?,
 ) {
     private val queries = database.kelmaQueries
+    private val cardMoves = LocalCardMovePersistence(database)
+    private val notetypeEdits = LocalNotetypeEditPersistence(database, json)
 
     fun prepare(): SyncUploadPlan = database.transactionWithResult {
         queries.backfillLocalReviewPortableIdentities()
@@ -181,6 +183,8 @@ internal class SyncOutboxPersistence(
             media = queries.selectPendingLocalMedia { filename, mimeType, checksum, bytes, _ ->
                 PendingMediaUpload(filename, mimeType, checksum, bytes)
             }.executeAsList(),
+            cardMoves = cardMoves.pendingUploads(raw, displayed, local),
+            notetypeEdits = notetypeEdits.pendingUploads(),
         )
     }
 
@@ -205,8 +209,12 @@ internal class SyncOutboxPersistence(
             result.uploadedNoteGuids.forEach(queries::markLocalNoteSyncUploaded)
             result.uploadedDeckSources.forEach(queries::markLocalDeckSyncUploaded)
             result.uploadedMediaFilenames.forEach(queries::markLocalMediaUploaded)
+            cardMoves.markUploaded(result.uploadedCardMoves)
+            notetypeEdits.markUploaded(result.uploadedNotetypeEdits)
             result.conflicts.forEach { conflict ->
                 when (conflict.kind) {
+                    NotetypeConflictKind -> conflict.resourceKey.toLongOrNull()
+                        ?.let { notetypeEdits.markConflict(it, conflict.serverJson) }
                     "review" -> conflict.resourceKey.toLongOrNull()?.let(queries::markLocalReviewConflict)
                     "note" -> queries.markLocalNoteSyncConflict(conflict.serverJson, conflict.resourceKey)
                     "deck" -> queries.markLocalDeckSyncConflict(conflict.serverJson, conflict.resourceKey)
@@ -216,6 +224,10 @@ internal class SyncOutboxPersistence(
     }
 
     fun resolve(conflict: SyncUploadConflict, keepLocal: Boolean, nowMillis: Long) {
+        if (conflict.kind == NotetypeConflictKind) {
+            conflict.resourceKey.toLongOrNull()?.let { notetypeEdits.resolve(it, keepLocal) }
+            return
+        }
         if (conflict.kind == "deck" && !keepLocal) {
             localDeckOperations.discardSyncConflict(conflict.resourceKey, nowMillis)
             return
@@ -253,9 +265,11 @@ internal class SyncOutboxPersistence(
         queries.selectLocalDeckSyncConflicts { source, conflict -> source to conflict.orEmpty() }
             .executeAsList()
             .forEach { (source, conflict) -> add(SyncUploadConflict("deck", source, conflict)) }
+        addAll(notetypeEdits.conflicts())
     }
 
-    fun hasUploadedRows(): Boolean = queries.countUploadedSyncRows().executeAsOne() > 0L
+    fun hasUploadedRows(): Boolean =
+        queries.countUploadedSyncRows().executeAsOne() + queries.countUploadedContentEdits().executeAsOne() > 0L
 
     fun reconcileUploadedRows() {
         val downloadedCollection = loadCollection()
@@ -325,8 +339,10 @@ internal class SyncOutboxPersistence(
             }
         }
         reconcileReviewRetractions(downloadedCollection)
-        reconcileNoteMarks(downloadedCollection)
-        reconcileCardFlags(downloadedCollection)
+        reconcileNoteMarks(queries, downloadedCollection)
+        reconcileCardFlags(queries, downloadedCollection, loadLocalContent())
+        cardMoves.reconcile(downloadedCollection)
+        notetypeEdits.reconcile(downloadedCollection)
         queries.reconcileUploadedLocalReviews()
         queries.retryUnconfirmedLocalReviews()
         queries.reconcileUploadedLocalNoteCards()
@@ -412,61 +428,6 @@ internal class SyncOutboxPersistence(
                     intentTime,
                 )
             }
-    }
-
-    private fun reconcileCardFlags(downloaded: SyncedCollection) {
-        val downloadedByKey = downloaded.cards.values.associateBy { cardStudyKey(it.noteGuid, it.ord) }
-        val localCardKeys = loadLocalContent().cards.values.mapTo(mutableSetOf()) { cardStudyKey(it.noteGuid, it.ord) }
-        queries.selectLocalCardFlagIntents { noteGuid, cardOrd, cardId, flag, intentId, modifiedAt, state ->
-            LocalCardFlagIntent(noteGuid, cardOrd.toInt(), cardId, flag.toInt(), intentId, modifiedAt, state)
-        }.executeAsList().forEach { local ->
-            val key = cardStudyKey(local.noteGuid, local.cardOrd)
-            val remoteCard = downloadedByKey[key]
-            val remote = remoteCard?.flag
-            val remoteMillis = remote?.clientModifiedAt?.let(::rfc3339ToEpochMillis)
-            val sameIntent = remote?.intentId == local.intentId
-            val confirmed = remote != null && sameIntent && remote.flag == local.flag &&
-                remoteMillis == local.clientModifiedAtMillis
-            if (sameIntent && !confirmed) error("KelmaSync changed a stable card flag intent")
-            val remoteWins = remoteMillis != null && !sameIntent &&
-                (remoteMillis > local.clientModifiedAtMillis ||
-                    (remoteMillis == local.clientModifiedAtMillis && remote.intentId > local.intentId))
-            when {
-                remoteCard == null && key !in localCardKeys -> {
-                    queries.deleteLocalCardFlagIntent(local.noteGuid, local.cardOrd.toLong())
-                    queries.deleteLocalCardFlag(local.cardId)
-                }
-                confirmed || remoteWins -> {
-                    queries.deleteLocalCardFlagIntent(local.noteGuid, local.cardOrd.toLong())
-                    queries.deleteLocalCardFlag(local.cardId)
-                    remoteCard.cardId.let(queries::deleteLocalCardFlag)
-                }
-                local.uploadState == "uploaded" -> queries.retryLocalCardFlag(local.intentId)
-            }
-        }
-    }
-
-    private fun reconcileNoteMarks(downloaded: SyncedCollection) {
-        queries.selectLocalNoteMarks { guid, marked, intentId, modifiedAt, state ->
-            LocalNoteMarkIntent(guid, marked == 1L, intentId, modifiedAt, state)
-        }.executeAsList().forEach { local ->
-            val remoteNote = downloaded.notes[local.noteGuid]
-            val remote = remoteNote?.mark
-            val remoteMillis = remote?.clientModifiedAt?.let(::rfc3339ToEpochMillis)
-            val sameIntent = remote?.intentId == local.intentId
-            val confirmed = remote != null && sameIntent && remote.marked == local.marked &&
-                remoteMillis == local.clientModifiedAtMillis
-            if (sameIntent && !confirmed) error("KelmaSync changed a stable note mark intent")
-            val remoteWins = remoteMillis != null && !sameIntent &&
-                (remoteMillis > local.clientModifiedAtMillis ||
-                    (remoteMillis == local.clientModifiedAtMillis && remote.intentId > local.intentId))
-            when {
-                remoteNote == null && queries.countLocalNote(local.noteGuid).executeAsOne() == 0L ->
-                    queries.deleteLocalNoteMark(local.noteGuid)
-                confirmed || remoteWins -> queries.deleteLocalNoteMark(local.noteGuid)
-                local.uploadState == "uploaded" -> queries.retryLocalNoteMark(local.intentId)
-            }
-        }
     }
 }
 
