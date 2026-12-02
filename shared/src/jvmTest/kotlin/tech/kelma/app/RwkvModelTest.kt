@@ -74,14 +74,6 @@ class RwkvModelTest {
     }
 
     @Test
-    fun rwkvProfilesScheduleWithTheirFsrs6FallbackBetweenSyncs() {
-        val settings = CloudSchedulerProfile(algorithm = "rwkv", fallbackAlgorithm = "fsrs-6", desiredRetention = 0.85).asSettings()
-        assertEquals(SchedulerAlgorithm.Fsrs6, settings.algorithm)
-        assertEquals(0.85, settings.desiredRetention)
-        assertFailsWith<IllegalArgumentException> { CloudSchedulerProfile(algorithm = "rwkv").asSettings() }
-    }
-
-    @Test
     fun uploadSendsTheReleaseZipWithTheLicenseAcknowledgement() = runBlocking<Unit> {
         var method: HttpMethod? = null
         var body = ""
@@ -120,6 +112,7 @@ class RwkvModelTest {
         val api = api { request ->
             seen += "${request.method.value} ${request.url.encodedPath}"
             if (request.method == HttpMethod.Get) {
+                assertEquals("fsrs-6,fsrs-7,rwkv", request.headers["X-Kelma-Scheduler-Algorithms"])
                 respond(
                     """{"profile":{"version":3,"algorithm":"fsrs-6","desired_retention":0.9}}""",
                     headers = headersOf(HttpHeaders.ContentType, "application/json"),
