@@ -7,6 +7,8 @@ on:
   pull_request:
     branches:
       - rolling
+    # `labeled` lets a reviewer add `ios-preview` to build a PR's IPA.
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
 
 permissions:
@@ -18,7 +20,9 @@ concurrency:
 
 jobs:
   desktop:
-    if: github.ref == 'refs/heads/rolling' || github.base_ref == 'rolling'
+    if: >-
+      github.ref == 'refs/heads/rolling' || github.base_ref == 'rolling'
+      || github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
@@ -105,8 +109,15 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
+  # The device Release build takes 25-30 minutes (Kotlin/Native release link),
+  # so pull requests skip it unless labelled `ios-preview`. Every push to
+  # rolling still builds and verifies the IPA before `publish`, and a manual
+  # dispatch on any branch builds it as an artifact without publishing.
   ios:
-    if: github.ref == 'refs/heads/rolling' || github.base_ref == 'rolling'
+    if: >-
+      github.ref == 'refs/heads/rolling' || github.event_name == 'workflow_dispatch'
+      || (github.base_ref == 'rolling'
+          && contains(github.event.pull_request.labels.*.name, 'ios-preview'))
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -195,7 +206,8 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: github.event_name != 'pull_request'
+    # Only rolling itself publishes (never a PR or a feature-branch dispatch).
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/rolling'
     needs: [desktop, ios]
     runs-on: ubuntu-latest
     permissions:
