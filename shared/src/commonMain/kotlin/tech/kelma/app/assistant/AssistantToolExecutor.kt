@@ -115,7 +115,7 @@ internal class AssistantToolExecutor(
         val label = ReadToolLabels.getValue(name)
         val detail = when (name) {
             AssistantToolNames.SearchNotes -> "“${arguments.optString("query").orEmpty()}” — " +
-                "${(result["matching_notes"] as? JsonPrimitive)?.content ?: 0} notes"
+                ((result["matching_notes"] as? JsonPrimitive)?.content?.toIntOrNull() ?: 0).plural("note")
             AssistantToolNames.GetNotes -> arguments.stringList("note_ids", 20).size.plural("note")
             AssistantToolNames.GetNoteType -> arguments.optString("note_type").orEmpty()
             AssistantToolNames.DeckOptions -> arguments.optString("deck").orEmpty()
