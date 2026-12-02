@@ -123,7 +123,8 @@ CREATE TABLE local_card_schedules (
     repetitions INTEGER NOT NULL,
     lapses INTEGER NOT NULL,
     last_review_at_ms INTEGER NOT NULL,
-    step INTEGER
+    step INTEGER,
+    stability_fast REAL
 );
 
 CREATE TABLE local_card_flags (
@@ -998,20 +999,20 @@ DELETE FROM local_cards;
 
 selectLocalSchedules:
 SELECT card_id, phase, due_at_ms, stability, difficulty, scheduled_days,
-       repetitions, lapses, last_review_at_ms, step
+       repetitions, lapses, last_review_at_ms, step, stability_fast
 FROM local_card_schedules;
 
 selectLocalSchedule:
 SELECT card_id, phase, due_at_ms, stability, difficulty, scheduled_days,
-       repetitions, lapses, last_review_at_ms, step
+       repetitions, lapses, last_review_at_ms, step, stability_fast
 FROM local_card_schedules
 WHERE card_id = ?;
 
 upsertLocalSchedule:
 INSERT OR REPLACE INTO local_card_schedules(
     card_id, phase, due_at_ms, stability, difficulty, scheduled_days,
-    repetitions, lapses, last_review_at_ms, step
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+    repetitions, lapses, last_review_at_ms, step, stability_fast
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 deleteLocalSchedule:
 DELETE FROM local_card_schedules WHERE card_id = ?;

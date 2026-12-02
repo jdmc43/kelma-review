@@ -27,8 +27,11 @@ class ImportScheduleProjectionTest {
 
     private fun schedules(database: KelmaDatabase): Map<Long, List<Any?>> =
         database.kelmaQueries.selectLocalSchedules {
-                cardId, phase, due, stability, difficulty, scheduledDays, repetitions, lapses, lastReview, step ->
-            cardId to listOf(phase, due, stability, difficulty, scheduledDays, repetitions, lapses, lastReview, step)
+                cardId, phase, due, stability, difficulty, scheduledDays, repetitions, lapses, lastReview, step,
+                stabilityFast ->
+            cardId to listOf(
+                phase, due, stability, difficulty, scheduledDays, repetitions, lapses, lastReview, step, stabilityFast,
+            )
         }.executeAsList().toMap()
 
     @Test
