@@ -47,8 +47,8 @@ and `main`, nightly (the default branch, plus a dispatched run on `rolling`),
 and on demand. A new push to a pull request cancels its stale run.
 
 - Every run, including pull requests: `jvm-android`, `windows-vault`, and the
-  fast `ios` gate (iOS main and test compilation, store build policy with the
-  App Store Xcode settings).
+  fast `ios` gate (iOS main and test compilation, a debug framework link, and
+  the store build policy with the App Store Xcode settings).
 - Not on pull requests: `ios-release-framework` (the plugin-free App Store
   release framework link, its Lua-symbol scan, and the App Store Xcode
   settings) and `ios-simulator-app` (the signed, Keychain-capable Simulator
