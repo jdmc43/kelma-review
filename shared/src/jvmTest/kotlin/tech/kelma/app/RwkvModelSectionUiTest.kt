@@ -95,8 +95,8 @@ class RwkvModelSectionUiTest {
                 format = "f32", modelLabel = "sm91s2-big-showtime", sizeBytes = 11_082_637,
                 sizeClass = "big", parameterCount = 2_762_884, stateBytesPerCard = 25_616,
             ),
-            notice = "The Big RWKV model needs a paid plan, so it is paused.",
-            big = RwkvBigInfo(policy = "paid", billing = true, plansUrl = "https://kelma.tech/#pricing"),
+            notice = "The Big RWKV model needs a plan on this server, so it is paused.",
+            big = RwkvBigInfo(access = "plan", plansUrl = "https://plans.example/"),
         )
         setContent {
             KelmaTheme {
@@ -105,7 +105,9 @@ class RwkvModelSectionUiTest {
                 )
             }
         }
-        waitUntil { runCatching { onNodeWithText("Big model paused: it needs a paid plan").assertIsDisplayed() }.isSuccess }
+        waitUntil {
+            runCatching { onNodeWithText("Big model paused: it needs a plan on this server").assertIsDisplayed() }.isSuccess
+        }
         onNodeWithTag("rwkv-notice").assertIsDisplayed()
         onNodeWithTag("rwkv-plans").assertIsDisplayed()
         onNodeWithTag("rwkv-suspended").assertIsDisplayed()
