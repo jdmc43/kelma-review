@@ -48,6 +48,31 @@ class RwkvModelTest {
     }
 
     @Test
+    fun bigModelSizePlanAndPauseAreDescribed() {
+        val paused = json.decodeFromString<RwkvModelStatus>(
+            """{"weights":null,"state":"plan_required","suspended_reason":"plan_required",
+               "suspended_weights":{"slot":"big","size_class":"big","format":"f32","model_label":"sm91s2-big-showtime",
+                 "parameter_count":2762884,"state_bytes_per_card":25616,"size_bytes":11082637},
+               "notice":"The Big RWKV model needs a paid plan, so it is paused.",
+               "big":{"policy":"paid","billing":true,"plans_url":"https://kelma.tech/#pricing","entitled":false},
+               "active_algorithm":"rwkv","fallback_algorithm":"fsrs-6"}""",
+        )
+        assertEquals(RwkvEngineState.Paused, paused.engineState)
+        assertEquals("Big model paused: it needs a paid plan", paused.stateLabel)
+        assertEquals("Big model · 2.76M parameters · ~25 KB per reviewed card", paused.suspendedWeights?.sizeLine)
+        assertEquals("https://kelma.tech/#pricing", paused.plansUrl)
+        assertTrue(paused.bigNote.contains("needs a paid plan"))
+        assertNull(paused.copy(big = paused.big.copy(entitled = true)).plansUrl)
+        // Self-hosted with Big for everyone: no plan talk, no link.
+        val selfHosted = paused.copy(big = RwkvBigInfo(policy = "everyone"))
+        assertEquals("", selfHosted.bigNote)
+        assertNull(selfHosted.plansUrl)
+        assertEquals("Small model · 0.33M parameters · ~4 KB per reviewed card",
+            RwkvWeightsInfo(sizeClass = "small", parameterCount = 331_511, stateBytesPerCard = 4_496).sizeLine)
+        assertEquals("", RwkvWeightsInfo(format = "f32").sizeLine, "servers before Big send no size")
+    }
+
+    @Test
     fun algorithmSwitchKeepsEveryOtherProfileSetting() {
         val profile = buildJsonObject {
             put("version", 7)
