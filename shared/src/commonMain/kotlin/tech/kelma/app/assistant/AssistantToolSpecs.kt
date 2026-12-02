@@ -1,0 +1,187 @@
+package tech.kelma.app.assistant
+
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
+
+/** Tool names shared by the spec, the executor, and the server's allow-list. */
+internal object AssistantToolNames {
+    const val Overview = "get_collection_overview"
+    const val SearchNotes = "search_notes"
+    const val GetNotes = "get_notes"
+    const val GetNoteType = "get_note_type"
+    const val ReviewStats = "get_review_stats"
+    const val DeckOptions = "get_deck_options"
+    const val CreateNotes = "create_notes"
+    const val EditNotes = "edit_notes"
+    const val TagNotes = "tag_notes"
+    const val EditNoteType = "edit_note_type"
+    const val MoveCards = "move_cards"
+    const val RenameDeck = "rename_deck"
+    const val SetDeckOptions = "set_deck_options"
+    const val ChangeCards = "change_cards"
+}
+
+private const val QueryHelp = "Kelma search: words (all must match the card text), deck:Name (includes subdecks), " +
+    "tag:x, note:TypeName, is:new|learning|review|suspended|due, created:YYYY-MM-DD or created:A..B. " +
+    "Quote values with spaces: deck:\"French verbs\"."
+
+/** Optional field filter applied after the query, so selections can depend on one field's value. */
+private fun JsonObjectBuilder.fieldFilter() {
+    stringProperty("field", "Optional field name; with `pattern`, keep only notes whose field matches.")
+    stringProperty("pattern", "Case-insensitive regular expression tested against the field's plain text.")
+}
+
+/** Which cards a change applies to: exactly one of note_ids, card_ids or query (+ optional field filter). */
+private fun JsonObjectBuilder.cardSelector(name: String, description: String) {
+    objectProperty(name, "$description Give exactly one of note_ids, card_ids or query.") {
+        stringArrayProperty("note_ids", "Notes from earlier tool results (all their cards).", 2_000)
+        stringArrayProperty("card_ids", "Cards from earlier tool results.", 2_000)
+        stringProperty("query", QueryHelp)
+        fieldFilter()
+    }
+}
+
+internal val AssistantReadTools: List<JsonObject> = listOf(
+    assistantTool(
+        AssistantToolNames.Overview,
+        "Summarise the collection: decks with card counts (new, learning, review, due today, suspended), note " +
+            "types with field and template names, the most used tags, and totals.",
+    ),
+    assistantTool(
+        AssistantToolNames.SearchNotes,
+        "Find notes. Returns at most `limit` notes with truncated plain-text fields, tags and their cards " +
+            "(id, deck, state, due date). Use query \"\" with deck:Name to sample a deck.",
+        required = listOf("query"),
+    ) {
+        stringProperty("query", QueryHelp)
+        fieldFilter()
+        integerProperty("limit", "Notes per page (default 20).", 1, 50)
+        integerProperty("offset", "Skip this many matching notes (paging).", 0, 100_000)
+    },
+    assistantTool(
+        AssistantToolNames.GetNotes,
+        "Read notes in full: every field's HTML, tags, note type, and each card's deck, state, due date, " +
+            "interval, reviews, lapses, flag and FSRS memory (difficulty, stability).",
+        required = listOf("note_ids"),
+    ) { stringArrayProperty("note_ids", "Note ids from earlier tool results.", 20) },
+    assistantTool(
+        AssistantToolNames.GetNoteType,
+        "Read a note type: fields, each card template's front and back HTML, the shared CSS, and how many " +
+            "notes use it.",
+        required = listOf("note_type"),
+    ) { stringProperty("note_type", "Note type name or id.") },
+    assistantTool(
+        AssistantToolNames.ReviewStats,
+        "Review statistics for matching cards (or the whole collection): reviews and again-rate in the last " +
+            "`days`, retention, and the hardest cards (most lapses) with their recent answers. Use for leeches.",
+    ) {
+        stringProperty("query", "Optional. $QueryHelp")
+        stringArrayProperty("note_ids", "Optional: only these notes.", 200)
+        integerProperty("days", "Look-back window in days (default 30).", 1, 3_650)
+        integerProperty("leech_threshold", "Lapses that make a card a leech (default 8).", 1, 100)
+    },
+    assistantTool(
+        AssistantToolNames.DeckOptions,
+        "Read a deck's study options: daily limits, learning steps, desired retention, maximum interval, burying.",
+        required = listOf("deck"),
+    ) { stringProperty("deck", "Deck name.") },
+)
+
+internal val AssistantChangeTools: List<JsonObject> = listOf(
+    assistantTool(
+        AssistantToolNames.CreateNotes,
+        "Propose new notes in one deck with one note type (for example cards from a list or table, or " +
+            "prerequisite cards split from a card). Fields are HTML keyed by field name; missing fields stay empty.",
+        required = listOf("deck", "note_type", "notes"),
+    ) {
+        stringProperty("deck", "Existing or new deck (\"Parent::Child\" makes a subdeck).")
+        stringProperty("note_type", "Note type name or id.")
+        objectArrayProperty("notes", "The notes to create.", 500, required = listOf("fields")) {
+            fieldMapProperty("fields", "{ fieldName: html }")
+            stringArrayProperty("tags", "Tags for this note.", 30)
+        }
+    },
+    assistantTool(
+        AssistantToolNames.EditNotes,
+        "Propose field or tag edits for specific notes. Only the given fields change; keep their HTML intact.",
+        required = listOf("edits"),
+    ) {
+        objectArrayProperty("edits", "One entry per note.", 500, required = listOf("note_id")) {
+            stringProperty("note_id", "Note id from an earlier tool result.")
+            fieldMapProperty("fields", "{ fieldName: newHtml } for the fields to replace.")
+            stringArrayProperty("add_tags", "Tags to add.", 30)
+            stringArrayProperty("remove_tags", "Tags to remove.", 30)
+        }
+    },
+    assistantTool(
+        AssistantToolNames.TagNotes,
+        "Propose adding or removing tags on every selected note (bulk).",
+        required = listOf("notes"),
+    ) {
+        cardSelector("notes", "The notes to tag.")
+        stringArrayProperty("add_tags", "Tags to add.", 30)
+        stringArrayProperty("remove_tags", "Tags to remove.", 30)
+    },
+    assistantTool(
+        AssistantToolNames.EditNoteType,
+        "Propose changes to a note type's card templates and/or CSS (affects every note of that type). The " +
+            "learner sees a rendered before/after preview of a sample card.",
+        required = listOf("note_type"),
+    ) {
+        stringProperty("note_type", "Note type name or id.")
+        objectArrayProperty("templates", "Templates to change.", 20, required = listOf("template")) {
+            stringProperty("template", "Template name or ordinal (\"0\" is the first).")
+            stringProperty("front", "New front (question) HTML.")
+            stringProperty("back", "New back (answer) HTML.")
+        }
+        stringProperty("css", "New complete CSS for the note type.")
+        stringProperty("preview_note_id", "Optional note to show in the preview.")
+    },
+    assistantTool(
+        AssistantToolNames.MoveCards,
+        "Propose moving cards to a deck (created if needed). Review history and scheduling are kept.",
+        required = listOf("cards", "deck"),
+    ) {
+        cardSelector("cards", "The cards to move.")
+        stringProperty("deck", "Target deck (\"Parent::Child\" makes a subdeck).")
+    },
+    assistantTool(
+        AssistantToolNames.RenameDeck,
+        "Propose renaming a deck together with its subdecks (a \"::\" path also moves it under another deck).",
+        required = listOf("deck", "new_name"),
+    ) {
+        stringProperty("deck", "Current deck name.")
+        stringProperty("new_name", "New full deck name.")
+    },
+    assistantTool(
+        AssistantToolNames.SetDeckOptions,
+        "Propose changing a deck's study options. Omitted options stay as they are.",
+        required = listOf("deck"),
+    ) {
+        stringProperty("deck", "Deck name.")
+        integerProperty("new_cards_per_day", "New cards per day.", 0, 9_999)
+        integerProperty("maximum_reviews_per_day", "Maximum reviews per day.", 0, 9_999)
+        stringProperty("learning_steps", "Learning steps, e.g. \"1m 10m\".")
+        stringProperty("relearning_steps", "Relearning steps, e.g. \"10m\".")
+        numberProperty("desired_retention", "FSRS desired retention.", 0.7, 0.99)
+        integerProperty("maximum_interval_days", "Maximum interval in days.", 1, 36_500)
+        booleanProperty("bury_new_siblings", "Bury new siblings until the next day.")
+        booleanProperty("bury_review_siblings", "Bury review siblings until the next day.")
+    },
+    assistantTool(
+        AssistantToolNames.ChangeCards,
+        "Propose suspending, unsuspending, burying (until tomorrow) or flagging cards.",
+        required = listOf("cards", "action"),
+    ) {
+        cardSelector("cards", "The cards to change.")
+        stringProperty("action", "What to do.", listOf("suspend", "unsuspend", "bury", "flag"))
+        integerProperty(
+            "flag",
+            "Flag for action \"flag\": 0 none, 1 red, 2 orange, 3 green, 4 blue, 5 pink, 6 turquoise, 7 purple.",
+            0,
+            7,
+        )
+    },
+)
+
+internal val AssistantTools: List<JsonObject> = AssistantReadTools + AssistantChangeTools
