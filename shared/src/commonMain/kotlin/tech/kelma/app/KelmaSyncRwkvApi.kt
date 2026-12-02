@@ -26,8 +26,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
-private const val SchedulerAlgorithmsHeader = "X-Kelma-Scheduler-Algorithms"
-
 /** KelmaSync's bring-your-own RWKV model endpoints. */
 internal class KelmaSyncRwkvApi(
     private val baseUrl: String,
