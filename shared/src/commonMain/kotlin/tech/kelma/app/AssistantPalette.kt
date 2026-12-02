@@ -5,6 +5,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 
@@ -55,6 +56,7 @@ internal fun assistantPalette(desktop: Boolean): AssistantPalette = if (desktop)
 
 private val BoldSpan = Regex("""\*\*(.+?)\*\*""")
 private val CodeSpan = Regex("""`([^`]+)`""")
+private val ItalicSpan = Regex("""\*([^*\s][^*\n]*?)\*""")
 private val Heading = Regex("""^#{1,6}\s+""")
 
 /**
@@ -78,12 +80,14 @@ internal fun assistantMarkdown(text: String): AnnotatedString = buildAnnotatedSt
 
 private fun AnnotatedString.Builder.appendInline(line: String) {
     var cursor = 0
-    val spans = (BoldSpan.findAll(line).map { it to FontWeight.Bold } + CodeSpan.findAll(line).map { it to null })
-        .sortedBy { it.first.range.first }
-    spans.forEach { (match, weight) ->
+    val spans = (
+        BoldSpan.findAll(line).map { it to SpanStyle(fontWeight = FontWeight.Bold) } +
+            CodeSpan.findAll(line).map { it to SpanStyle(fontFamily = FontFamily.Monospace) } +
+            ItalicSpan.findAll(line).map { it to SpanStyle(fontStyle = FontStyle.Italic) }
+        ).sortedWith(compareBy({ it.first.range.first }, { -it.first.value.length }))
+    spans.forEach { (match, style) ->
         if (match.range.first < cursor) return@forEach
         append(line.substring(cursor, match.range.first))
-        val style = if (weight != null) SpanStyle(fontWeight = weight) else SpanStyle(fontFamily = FontFamily.Monospace)
         withStyle(style) { append(match.groupValues[1]) }
         cursor = match.range.last + 1
     }

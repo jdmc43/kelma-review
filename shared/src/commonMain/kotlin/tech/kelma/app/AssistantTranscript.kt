@@ -41,6 +41,8 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -176,6 +178,16 @@ internal fun AssistantInput(
     desktop: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+    // Phones: put the keyboard away on send so the answer and its preview have the screen.
+    val submit = {
+        if (!desktop) {
+            keyboard?.hide()
+            focus.clearFocus()
+        }
+        onSend()
+    }
     Column(modifier) {
         card?.let {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -191,7 +203,7 @@ internal fun AssistantInput(
                     .onPreviewKeyEvent { event ->
                         val send = desktop && event.type == KeyEventType.KeyDown && event.key == Key.Enter &&
                             (event.isMetaPressed || event.isCtrlPressed)
-                        if (send && !busy) onSend()
+                        if (send && !busy) submit()
                         send
                     },
                 placeholder = { Text(if (card != null) "Ask about this card…" else "Ask or describe a change…", color = palette.muted) },
@@ -204,7 +216,7 @@ internal fun AssistantInput(
                 ),
                 shape = RoundedCornerShape(12.dp),
             )
-            IconButton(onClick = onSend, enabled = !busy && (text.isNotBlank() || card != null), modifier = Modifier.testTag("assistant-send")) {
+            IconButton(onClick = submit, enabled = !busy && (text.isNotBlank() || card != null), modifier = Modifier.testTag("assistant-send")) {
                 if (busy) {
                     CircularProgressIndicator(Modifier.size(20.dp), color = palette.accent, strokeWidth = 2.dp)
                 } else {
