@@ -393,29 +393,7 @@ class PersistentCollectionStore(
     fun updateNoteFields(
         noteGuid: String, fields: List<String>, tags: List<String>, nowMillis: Long = currentEpochMillis(),
     ): LocalContentSnapshot {
-        require(fields.isNotEmpty() && fields.first().isNotBlank()) { "The first field cannot be empty" }
-        val normalizedTags = tags.map(String::trim).filter(String::isNotEmpty).distinct()
-        val fieldsJson = json.encodeToString(stringList, fields)
-        val tagsJson = json.encodeToString(stringList, normalizedTags)
-        database.transaction {
-            when {
-                queries.countLocalNote(noteGuid).executeAsOne() > 0 -> {
-                    queries.updateLocalNote(fieldsJson = fieldsJson, tagsJson = tagsJson, guid = noteGuid)
-                    queries.upsertLocalNoteSync(noteGuid, "upsert", "", nowMillis)
-                }
-                queries.countSyncNote(noteGuid).executeAsOne() > 0 -> {
-                    queries.upsertLocalNoteOverride(noteGuid, fieldsJson, tagsJson, nowMillis)
-                    queries.upsertLocalNoteSync(
-                        noteGuid,
-                        "upsert",
-                        queries.selectSyncNoteChecksum(noteGuid).executeAsOne(),
-                        nowMillis,
-                    )
-                }
-                else -> error("This note no longer exists")
-            }
-            queries.markBrowseIndexDirty()
-        }
+        contentEditor.updateNotes(listOf(NoteFieldsUpdate(noteGuid, fields, tags)), nowMillis)
         return loadLocalContent()
     }
 
@@ -441,33 +419,55 @@ class PersistentCollectionStore(
         flag: Int,
         nowMillis: Long = currentEpochMillis(),
     ): LocalContentSnapshot {
-        require(flag in 0..7) { "Card flag must be between 0 and 7" }
-        val card = loadCollection().cards[cardId] ?: loadLocalContent().cards[cardId]
-            ?: error("Card $cardId no longer exists")
-        val remoteTime = card.flag?.clientModifiedAt?.let(::rfc3339ToEpochMillis) ?: Long.MIN_VALUE
-        database.transaction {
-            val localTime = queries.selectLocalCardFlagTime(card.noteGuid, card.ord.toLong())
-                .executeAsOneOrNull() ?: Long.MIN_VALUE
-            val intentTime = maxOf(nowMillis, maxOf(localTime, remoteTime) + 1L)
-            queries.upsertLocalCardFlagIntent(
-                card.noteGuid,
-                card.ord.toLong(),
-                card.cardId,
-                flag.toLong(),
-                randomUuidString(),
-                intentTime,
-            )
-            if (flag == 0) queries.deleteLocalCardFlag(card.cardId)
-            else queries.upsertLocalCardFlag(card.cardId, flag.toLong())
-        }
+        setCardFlags(mapOf(cardId to flag), nowMillis)
         return loadLocalContent()
+    }
+
+    /** Sets several cards' flags in one transaction through the stable-intent flag outbox. */
+    internal fun setCardFlags(flags: Map<Long, Int>, nowMillis: Long = currentEpochMillis()) {
+        require(flags.values.all { it in 0..7 }) { "Card flag must be between 0 and 7" }
+        val downloaded = loadCollection().cards
+        val local = loadLocalContent().cards
+        val cards = flags.mapKeys { (cardId, _) ->
+            downloaded[cardId] ?: local[cardId] ?: error("Card $cardId no longer exists")
+        }
+        database.transaction {
+            cards.forEach { (card, flag) ->
+                val remoteTime = card.flag?.clientModifiedAt?.let(::rfc3339ToEpochMillis) ?: Long.MIN_VALUE
+                val localTime = queries.selectLocalCardFlagTime(card.noteGuid, card.ord.toLong())
+                    .executeAsOneOrNull() ?: Long.MIN_VALUE
+                val intentTime = maxOf(nowMillis, maxOf(localTime, remoteTime) + 1L)
+                queries.upsertLocalCardFlagIntent(
+                    card.noteGuid,
+                    card.ord.toLong(),
+                    card.cardId,
+                    flag.toLong(),
+                    randomUuidString(),
+                    intentTime,
+                )
+                if (flag == 0) queries.deleteLocalCardFlag(card.cardId)
+                else queries.upsertLocalCardFlag(card.cardId, flag.toLong())
+            }
+        }
     }
 
     fun buryCard(
         cardId: Long,
         nowMillis: Long = currentEpochMillis(),
-    ): LocalReviewSnapshot {
-        queries.upsertLocalCardBury(cardId, studyDayAt(nowMillis, studyDayPolicies.load()))
+    ): LocalReviewSnapshot = buryCards(listOf(cardId), nowMillis)
+
+    /** Buries cards until the next study day (device-local, like Bury Card in the reviewer). */
+    internal fun buryCards(cardIds: Collection<Long>, nowMillis: Long = currentEpochMillis()): LocalReviewSnapshot {
+        val studyDay = studyDayAt(nowMillis, studyDayPolicies.load())
+        database.transaction { cardIds.forEach { queries.upsertLocalCardBury(it, studyDay) } }
+        return loadLocalReviews(nowMillis)
+    }
+
+    internal fun deleteNotes(noteGuids: List<String>, nowMillis: Long = currentEpochMillis()): LocalContentSnapshot =
+        localNoteActions.deleteAll(noteGuids, nowMillis)
+
+    internal fun unburyCards(cardIds: Collection<Long>, nowMillis: Long = currentEpochMillis()): LocalReviewSnapshot {
+        database.transaction { cardIds.forEach(queries::deleteLocalCardBury) }
         return loadLocalReviews(nowMillis)
     }
 

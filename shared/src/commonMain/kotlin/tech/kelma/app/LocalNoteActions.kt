@@ -69,42 +69,50 @@ internal class LocalNoteActions(
         return loadLocalContent()
     }
 
-    fun delete(noteGuid: String, nowMillis: Long): LocalContentSnapshot {
-        val displayed = requireVisibleNote(noteGuid)
-        val cardIds = displayed.cards.values
-            .filter { it.noteGuid == noteGuid }
-            .mapTo(mutableSetOf(), SyncCard::cardId)
+    fun delete(noteGuid: String, nowMillis: Long): LocalContentSnapshot = deleteAll(listOf(noteGuid), nowMillis)
+
+    /** Deletes several notes in one transaction (one collection load, however many notes). */
+    fun deleteAll(noteGuids: List<String>, nowMillis: Long): LocalContentSnapshot {
+        val displayed = loadCollection().withLocalContent(loadLocalContent())
+        noteGuids.forEach { require(it in displayed.notes) { "This note no longer exists" } }
+        val cardIdsByNote = displayed.cards.values.groupBy(SyncCard::noteGuid)
         database.transaction {
-            val downloaded = queries.countSyncNote(noteGuid).executeAsOne() > 0
-            queries.deleteLocalCardStudyStatesForNote(noteGuid)
-            queries.deleteLocalCardResetsForNote(noteGuid)
-            queries.deleteLocalCardDueOverridesForNote(noteGuid)
-            queries.deleteLocalCardFlagIntentsForNote(noteGuid)
-            queries.deleteLocalCardMovesForNote(noteGuid)
-            queries.deleteLocalNoteBury(noteGuid)
-            cardIds.forEach { cardId ->
-                queries.deleteLocalSchedule(cardId)
-                queries.deleteLocalCardFlag(cardId)
-                queries.deleteLocalCardBury(cardId)
-                if (!downloaded) queries.deleteLocalReviewEventsForCard(cardId)
+            noteGuids.distinct().forEach { noteGuid ->
+                deleteInTransaction(noteGuid, cardIdsByNote[noteGuid].orEmpty().map(SyncCard::cardId), nowMillis)
             }
-            queries.deleteLocalCardsForNote(noteGuid)
-            queries.deleteLocalNoteOverride(noteGuid)
-            queries.deleteLocalNote(noteGuid)
-            if (downloaded) {
-                queries.upsertLocalNoteSync(
-                    noteGuid,
-                    "delete",
-                    queries.selectSyncNoteChecksum(noteGuid).executeAsOne(),
-                    nowMillis,
-                )
-            } else {
-                queries.deleteLocalNoteSync(noteGuid)
-            }
-            queries.deleteLocalNoteMark(noteGuid)
             queries.markBrowseIndexDirty()
         }
         return loadLocalContent()
+    }
+
+    private fun deleteInTransaction(noteGuid: String, cardIds: List<Long>, nowMillis: Long) {
+        val downloaded = queries.countSyncNote(noteGuid).executeAsOne() > 0
+        queries.deleteLocalCardStudyStatesForNote(noteGuid)
+        queries.deleteLocalCardResetsForNote(noteGuid)
+        queries.deleteLocalCardDueOverridesForNote(noteGuid)
+        queries.deleteLocalCardFlagIntentsForNote(noteGuid)
+        queries.deleteLocalCardMovesForNote(noteGuid)
+        queries.deleteLocalNoteBury(noteGuid)
+        cardIds.forEach { cardId ->
+            queries.deleteLocalSchedule(cardId)
+            queries.deleteLocalCardFlag(cardId)
+            queries.deleteLocalCardBury(cardId)
+            if (!downloaded) queries.deleteLocalReviewEventsForCard(cardId)
+        }
+        queries.deleteLocalCardsForNote(noteGuid)
+        queries.deleteLocalNoteOverride(noteGuid)
+        queries.deleteLocalNote(noteGuid)
+        if (downloaded) {
+            queries.upsertLocalNoteSync(
+                noteGuid,
+                "delete",
+                queries.selectSyncNoteChecksum(noteGuid).executeAsOne(),
+                nowMillis,
+            )
+        } else {
+            queries.deleteLocalNoteSync(noteGuid)
+        }
+        queries.deleteLocalNoteMark(noteGuid)
     }
 
     private fun requireVisibleNote(noteGuid: String): SyncedCollection =
