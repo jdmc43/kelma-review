@@ -39,6 +39,13 @@ interface KelmaSyncService {
     ): PullReport = pull(token, current)
 
     suspend fun getSchedulerProfile(token: String): SchedulerProfileResponse = SchedulerProfileResponse()
+
+    suspend fun getRwkvStatus(token: String): RwkvModelStatus = RwkvModelStatus()
+    suspend fun uploadRwkvModel(token: String, document: InterchangeDocument, licenseAcknowledged: Boolean): RwkvModelStatus =
+        throw KelmaSyncException("RWKV models need a KelmaSync account")
+    suspend fun deleteRwkvModel(token: String): RwkvModelStatus = RwkvModelStatus()
+    suspend fun setRwkvScheduling(token: String, useRwkv: Boolean): Unit =
+        throw KelmaSyncException("RWKV models need a KelmaSync account")
     suspend fun getStudyDayPolicy(token: String): AccountStudyDayPolicy = AccountStudyDayPolicy.systemDefault()
     /** Optimizes FSRS-7 parameters from the account's history on KelmaSync (fsrs-rs). */
     suspend fun optimizeFsrs7(token: String): Fsrs7Optimization =
@@ -66,6 +73,7 @@ class KelmaSyncClient(
     private val baseUrl = endpoint.trimEnd('/')
     private val pusher = KelmaSyncPusher(baseUrl, httpClient)
     private val puller = KelmaSyncPuller(baseUrl, httpClient, mediaCache)
+    private val rwkv = KelmaSyncRwkvApi(baseUrl, httpClient)
 
     override suspend fun login(username: String, password: String): LoginResponse {
         val response = httpClient.post("$baseUrl/v2/auth/login") {
@@ -126,6 +134,18 @@ class KelmaSyncClient(
         }
         return response.body()
     }
+
+    override suspend fun getRwkvStatus(token: String): RwkvModelStatus = rwkv.status(token)
+
+    override suspend fun uploadRwkvModel(
+        token: String,
+        document: InterchangeDocument,
+        licenseAcknowledged: Boolean,
+    ): RwkvModelStatus = rwkv.upload(token, document, licenseAcknowledged)
+
+    override suspend fun deleteRwkvModel(token: String): RwkvModelStatus = rwkv.delete(token)
+
+    override suspend fun setRwkvScheduling(token: String, useRwkv: Boolean) = rwkv.setAlgorithm(token, useRwkv)
 
     override suspend fun putStudyDayPolicy(
         token: String,
