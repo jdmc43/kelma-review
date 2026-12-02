@@ -40,6 +40,29 @@ sync and verify each packaged artifact with
   :androidApp:assembleDebug
 ```
 
+### Continuous integration
+
+`.github/workflows/verify.yml` runs on pull requests, on pushes to `rolling`
+and `main`, nightly (the default branch, plus a dispatched run on `rolling`),
+and on demand. A new push to a pull request cancels its stale run.
+
+- Every run, including pull requests: `jvm-android`, `windows-vault`, and the
+  fast `ios` gate (iOS main and test compilation, a debug framework link, and
+  the store build policy with the App Store Xcode settings).
+- Not on pull requests: `ios-release-framework` (the plugin-free App Store
+  release framework link, its Lua-symbol scan, and the App Store Xcode
+  settings) and `ios-simulator-app` (the signed, Keychain-capable Simulator
+  app). The release link alone takes 16-22 minutes.
+
+A release-only iOS failure therefore surfaces on `rolling` after merge, or in
+the nightly run. Fix it on `rolling` before anything is promoted to `main` or
+tagged.
+
+`rolling-ios.yml` builds the desktop previews for pull requests into
+`rolling`. It builds the rolling IPA only on pushes to `rolling`, on manual
+dispatch, or for pull requests labelled `ios-preview`. Only pushes to
+`rolling` publish.
+
 Opt-in macOS Keychain acceptance:
 
 ```bash
