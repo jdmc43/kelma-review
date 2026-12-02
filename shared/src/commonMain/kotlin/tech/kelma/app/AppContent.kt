@@ -82,12 +82,7 @@ internal fun AppContent(
             store.loadBrowsePage(displayCollection, request, rebuildIfDirty = !working)
         }
     }
-    val syncedCardCount = remember(ProjectionIdentity(collection), ProjectionIdentity(displayCollection)) {
-        collection.cards.keys.count(displayCollection.cards::containsKey)
-    }
-    val syncedMediaBytes = remember(ProjectionIdentity(collection)) {
-        collection.media.values.sumOf(SyncMediaFile::sizeBytes)
-    }
+    val syncSummary by rememberKelmaSyncSummary(collection, displayCollection)
     val availableDeckNames = remember(ProjectionIdentity(displayCollection)) {
         deckPickerNames(
             displayCollection.deckNames +
@@ -812,9 +807,8 @@ internal fun AppContent(
                 syncMessageIsError = error != null,
                 studiedToday = localReviews.reviewedToday,
                 studiedMillisToday = localReviews.studiedMillisToday,
-                syncedCardCount = syncedCardCount,
                 localCardCount = localContent.cardCount,
-                syncedMediaBytes = syncedMediaBytes,
+                syncSummary = syncSummary,
                 canUndo = localReviews.canUndo,
                 collapsedDeckIds = collapsedDeckIds,
                 onDeckCollapsedChange = { deckId, collapsed ->

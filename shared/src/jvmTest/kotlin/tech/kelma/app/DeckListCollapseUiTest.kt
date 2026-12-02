@@ -104,9 +104,7 @@ private fun TestDesktopDeckList(
         syncMessage = null,
         syncMessageIsError = false,
         studiedToday = 0,
-        syncedCardCount = 0,
         localCardCount = 0,
-        syncedMediaBytes = 0,
         canUndo = false,
         collapsedDeckIds = collapsedDeckIds,
         onDeckCollapsedChange = { deckId, collapsed ->
