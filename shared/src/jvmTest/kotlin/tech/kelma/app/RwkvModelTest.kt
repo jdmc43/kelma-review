@@ -53,20 +53,26 @@ class RwkvModelTest {
             """{"weights":null,"state":"plan_required","suspended_reason":"plan_required",
                "suspended_weights":{"slot":"big","size_class":"big","format":"f32","model_label":"sm91s2-big-showtime",
                  "parameter_count":2762884,"state_bytes_per_card":25616,"size_bytes":11082637},
-               "notice":"The Big RWKV model needs a paid plan, so it is paused.",
-               "big":{"policy":"paid","billing":true,"plans_url":"https://kelma.tech/#pricing","entitled":false},
+               "notice":"The Big RWKV model needs a plan on this server, so it is paused.",
+               "big":{"access":"plan","plans_url":"https://plans.example/","entitled":false,
+                 "policy":"paid","billing":true},
                "active_algorithm":"rwkv","fallback_algorithm":"fsrs-6"}""",
         )
         assertEquals(RwkvEngineState.Paused, paused.engineState)
-        assertEquals("Big model paused: it needs a paid plan", paused.stateLabel)
+        assertEquals("Big model paused: it needs a plan on this server", paused.stateLabel)
         assertEquals("Big model · 2.76M parameters · ~25 KB per reviewed card", paused.suspendedWeights?.sizeLine)
-        assertEquals("https://kelma.tech/#pricing", paused.plansUrl)
-        assertTrue(paused.bigNote.contains("needs a paid plan"))
+        assertEquals("https://plans.example/", paused.plansUrl)
+        assertTrue(paused.bigNote.contains("needs a plan on this server"))
         assertNull(paused.copy(big = paused.big.copy(entitled = true)).plansUrl)
-        // Self-hosted with Big for everyone: no plan talk, no link.
-        val selfHosted = paused.copy(big = RwkvBigInfo(policy = "everyone"))
-        assertEquals("", selfHosted.bigNote)
-        assertNull(selfHosted.plansUrl)
+        // A server that sells Big without a plans page: the note, but no link.
+        val noPage = paused.copy(big = RwkvBigInfo(access = "plan"))
+        assertTrue(noPage.bigNote.isNotBlank())
+        assertNull(noPage.plansUrl)
+        // Big for everyone: no plan talk, no link, even if a URL were sent.
+        val everyone = paused.copy(big = RwkvBigInfo(access = "everyone", plansUrl = "https://plans.example/"))
+        assertEquals("", everyone.bigNote)
+        assertNull(everyone.plansUrl)
+        assertTrue(paused.copy(big = RwkvBigInfo(access = "off")).bigNote.contains("not offered"))
         assertEquals("Small model · 0.33M parameters · ~4 KB per reviewed card",
             RwkvWeightsInfo(sizeClass = "small", parameterCount = 331_511, stateBytesPerCard = 4_496).sizeLine)
         assertEquals("", RwkvWeightsInfo(format = "f32").sizeLine, "servers before Big send no size")

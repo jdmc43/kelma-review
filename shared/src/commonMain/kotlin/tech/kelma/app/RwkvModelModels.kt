@@ -40,12 +40,12 @@ data class RwkvWeightsInfo(
         }
 }
 
-/** How the server offers the Big model (paid-only on Kelma's hosted KelmaSync). */
+/** How the server offers the Big model; each server's operator decides. */
 @Serializable
 data class RwkvBigInfo(
-    val policy: String = "",
-    /** Kelma billing applies: show the Plans link. */
-    val billing: Boolean = false,
+    /** everyone | plan | off; empty from servers before the Big model. */
+    val access: String = "",
+    /** The operator's plans page; sent only with `plan` access, when the operator set one. */
     @SerialName("plans_url") val plansUrl: String = "",
     val entitled: Boolean = false,
 )
@@ -69,18 +69,17 @@ data class RwkvModelStatus(
 ) {
     /** One sentence about the Big model on this server, or "" (Big for everyone). */
     val bigNote: String
-        get() = when {
-            big.policy == "off" -> "This server runs the Small and Tiny models; Big is not offered."
-            big.policy == "paid" && big.billing ->
-                "The Big model (about 0.3% more accurate than Small, ~8x the compute) needs a paid plan. " +
-                    "Small and Tiny work on every plan."
-            big.policy == "paid" -> "This server can't verify plans, so it does not run the Big model. Small and Tiny work."
+        get() = when (big.access) {
+            "off" -> "This server runs the Small and Tiny models; Big is not offered."
+            "plan" ->
+                "The Big model (about 0.3% more accurate than Small, ~8x the compute) needs a plan on this server. " +
+                    "Small and Tiny work for every account."
             else -> ""
         }
 
-    /** The Plans page, when Kelma billing applies and Big isn't available to this account yet. */
+    /** The server's plans page, when Big needs a plan this account doesn't have yet. */
     val plansUrl: String?
-        get() = big.plansUrl.takeIf { big.billing && !big.entitled && it.startsWith("https://") }
+        get() = big.plansUrl.takeIf { big.access == "plan" && !big.entitled && it.startsWith("https://") }
 
     val engineState: RwkvEngineState get() = RwkvEngineState.fromWire(state)
     val usesRwkv: Boolean get() = activeAlgorithm == "rwkv"
@@ -105,7 +104,7 @@ data class RwkvModelStatus(
             RwkvEngineState.Ready -> "Ready"
             RwkvEngineState.Failed -> "Replay failed" + lastError.takeIf { it.isNotBlank() }?.let { ": $it" }.orEmpty()
             RwkvEngineState.Paused -> when (state) {
-                "plan_required" -> "Big model paused: it needs a paid plan"
+                "plan_required" -> "Big model paused: it needs a plan on this server"
                 "big_disabled" -> "Big model paused: this server runs Small and Tiny models only"
                 else -> "Big model paused: your collection is above this server's Big limit"
             }
