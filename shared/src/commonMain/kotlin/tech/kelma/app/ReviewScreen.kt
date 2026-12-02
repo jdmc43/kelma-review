@@ -61,13 +61,14 @@ fun ReviewScreen(
     onCardReviewed: suspend (Long, Rating, Long) -> LocalCardSchedule?,
     onUndo: suspend () -> ReviewCard?,
     onBack: () -> Unit,
+    clock: () -> Long = ::currentEpochMillis,
 ) {
     var session by remember(deck.id, studyDayPolicy) {
         mutableStateOf(
             ReviewSession.start(
                 deck.cards,
                 schedules,
-                currentEpochMillis(),
+                clock(),
                 dueDateOverrides,
                 studyDayPolicy,
             ),
@@ -78,10 +79,10 @@ fun ReviewScreen(
     var savingReview by remember(deck.id) { mutableStateOf(false) }
     var reviewError by remember(deck.id) { mutableStateOf<String?>(null) }
     var showUndoConfirmation by remember(deck.id) { mutableStateOf(false) }
-    var cardStartedAt by remember(deck.id) { mutableLongStateOf(currentEpochMillis()) }
+    var cardStartedAt by remember(deck.id) { mutableLongStateOf(clock()) }
     // This review round: from opening the reviewer, so it restarts whenever a review is entered again.
-    val roundStartedAt = remember(deck.id) { currentEpochMillis() }
-    var queueClockMillis by remember(deck.id) { mutableLongStateOf(currentEpochMillis()) }
+    val roundStartedAt = remember(deck.id) { clock() }
+    var queueClockMillis by remember(deck.id) { mutableLongStateOf(clock()) }
     var ratingIntervals by remember(deck.id) { mutableStateOf<Map<Rating, String>>(emptyMap()) }
     var menuShortcutSequence by remember(deck.id) { mutableLongStateOf(0L) }
     var menuShortcut by remember(deck.id) { mutableStateOf<ReviewMenuShortcut?>(null) }
@@ -92,7 +93,7 @@ fun ReviewScreen(
     val reveal = reveal@{
         if (savingReview || syncing || session.showingAnswer || session.isComplete) return@reveal
         val card = session.currentCard ?: return@reveal
-        val previewedAtMillis = currentEpochMillis()
+        val previewedAtMillis = clock()
         ratingIntervals = Rating.entries.mapNotNull { rating ->
             previewSchedule(card.id, rating, previewedAtMillis)?.let { schedule ->
                 rating to formatReviewInterval(schedule, previewedAtMillis)
@@ -103,14 +104,14 @@ fun ReviewScreen(
     val rate: (Rating) -> Unit = rate@{ rating ->
         val card = session.currentCard ?: return@rate
         if (savingReview || syncing || !session.showingAnswer) return@rate
-        val duration = (currentEpochMillis() - cardStartedAt).coerceAtLeast(0)
+        val duration = (clock() - cardStartedAt).coerceAtLeast(0)
         savingReview = true
         reviewError = null
         scope.launch {
             try {
                 val schedule = onCardReviewed(card.id, rating, duration)
                 if (schedule != null) {
-                    val now = currentEpochMillis()
+                    val now = clock()
                     session = session.answer(rating, schedule, now)
                     queueClockMillis = now
                     cardStartedAt = now
@@ -151,7 +152,7 @@ fun ReviewScreen(
             try {
                 val error = onCardBuried(card.id)
                 if (error == null) {
-                    val now = currentEpochMillis()
+                    val now = clock()
                     session = session.buryCurrentCard(now)
                     queueClockMillis = now
                     cardStartedAt = now
@@ -174,7 +175,7 @@ fun ReviewScreen(
             try {
                 val error = onCardReset(card.id)
                 if (error == null) {
-                    val now = currentEpochMillis()
+                    val now = clock()
                     session = session.buryCurrentCard(now)
                     queueClockMillis = now
                     cardStartedAt = now
@@ -197,7 +198,7 @@ fun ReviewScreen(
             try {
                 val error = onCardDueDateSet(card.id, dueAtMillis)
                 if (error == null) {
-                    val now = currentEpochMillis()
+                    val now = clock()
                     buriedCardIds = buriedCardIds + card.id
                     session = session.buryCurrentCard(now)
                     queueClockMillis = now
@@ -251,7 +252,7 @@ fun ReviewScreen(
             try {
                 val error = onNoteBuried(card.id)
                 if (error == null) {
-                    val now = currentEpochMillis()
+                    val now = clock()
                     if (card.noteGuid.isNotEmpty()) buriedNoteGuids = buriedNoteGuids + card.noteGuid
                     buriedCardIds = buriedCardIds + removedIds
                     session = session.buryCurrentNote(now)
@@ -292,7 +293,7 @@ fun ReviewScreen(
             try {
                 val error = onNoteDeleted(card.id)
                 if (error == null) {
-                    val now = currentEpochMillis()
+                    val now = clock()
                     session = session.buryCurrentNote(now)
                     queueClockMillis = now
                     cardStartedAt = now
@@ -315,7 +316,7 @@ fun ReviewScreen(
             try {
                 val error = onCardSuspended(card.id)
                 if (error == null) {
-                    val now = currentEpochMillis()
+                    val now = clock()
                     session = session.buryCurrentCard(now)
                     queueClockMillis = now
                     cardStartedAt = now
@@ -338,7 +339,7 @@ fun ReviewScreen(
             try {
                 val error = onNoteSuspended(card.id)
                 if (error == null) {
-                    val now = currentEpochMillis()
+                    val now = clock()
                     session = session.buryCurrentNote(now)
                     queueClockMillis = now
                     cardStartedAt = now
@@ -361,7 +362,7 @@ fun ReviewScreen(
                 val card = onUndo()
                 if (card != null) {
                     session = session.restoreLastAnswer(card)
-                    cardStartedAt = currentEpochMillis()
+                    cardStartedAt = clock()
                 } else {
                     reviewError = "There is no review to undo in this deck."
                 }
@@ -404,13 +405,13 @@ fun ReviewScreen(
         val visibleCards = deck.cards.filter { card ->
             card.id !in buriedCardIds && card.noteGuid !in buriedNoteGuids
         }
-        val now = currentEpochMillis()
+        val now = clock()
         session = session.reconcileLearningQueue(visibleCards, schedules, now, dueDateOverrides)
         queueClockMillis = now
     }
     LaunchedEffect(session.learningQueue, session.currentCard?.id) {
         while (session.isWaiting) {
-            val now = currentEpochMillis()
+            val now = clock()
             queueClockMillis = now
             val advanced = session.advanceTime(now)
             if (advanced.currentCard != null) {
@@ -421,8 +422,12 @@ fun ReviewScreen(
             delay((nextDue - now).coerceIn(1L, 1_000L))
         }
     }
+    // A card's time runs from when its question appears until it is answered, through the answer side. It
+    // must not restart when the answer is shown: that recorded only the answer side of every review.
+    LaunchedEffect(session.currentCard?.id) {
+        cardStartedAt = clock()
+    }
     LaunchedEffect(session.currentCard?.id, session.showingAnswer) {
-        cardStartedAt = currentEpochMillis()
         if (isDesktopApp) {
             delay(1L)
             focusRequester.requestFocus()
