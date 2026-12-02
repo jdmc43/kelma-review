@@ -3,6 +3,7 @@ package tech.kelma.app.assistant
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
@@ -13,35 +14,43 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 /**
- * A learner-provided OpenAI-compatible endpoint (OpenAI, OpenRouter, a self-hosted server…). Requests go
+ * A learner-provided OpenAI-compatible endpoint (OpenRouter, OpenAI, a self-hosted server…). Requests go
  * straight from this device to [baseUrl] with this app's prompt and tools; Kelma is not involved or billed.
+ * [extraHeaders] and [requestUsageCost] carry provider extras (OpenRouter's attribution and cost report).
  */
 internal class OpenAiCompatibleClient(
     baseUrl: String,
     private val model: String,
     private val apiKey: () -> String?,
     private val httpClient: HttpClient,
+    private val extraHeaders: Map<String, String> = emptyMap(),
+    private val requestUsageCost: Boolean = false,
+    destinationLabel: String? = null,
+    private val unauthorizedMessage: String = "The endpoint rejected the API key.",
+    private val paymentRequiredMessage: String? = null,
     private val today: () -> String,
 ) : AssistantModelClient {
     private val base = normalizeAssistantBaseUrl(baseUrl)
-    override val destination: String = runCatching { Url(base).host }.getOrDefault(base)
+    override val destination: String = destinationLabel ?: runCatching { Url(base).host }.getOrDefault(base)
 
     override suspend fun complete(messages: List<AssistantApiMessage>): AssistantModelReply {
         val system = AssistantApiMessage(role = "system", content = AssistantSpec.systemPrompt(today()))
         val response = call {
             httpClient.post("$base/chat/completions") {
                 apiKey()?.takeIf(String::isNotBlank)?.let(::bearerAuth)
+                extraHeaders.forEach { (name, value) -> header(name, value) }
                 contentType(ContentType.Application.Json)
                 setBody(
                     CompletionRequest(
                         model = model,
                         messages = listOf(system) + messages.map { it.copy(reasoningDetails = null) },
                         tools = AssistantTools,
+                        usage = if (requestUsageCost) UsageRequest(include = true) else null,
                     ),
                 )
             }
         }
-        response.throwIfFailed(unauthorized = "The endpoint rejected the API key.")
+        response.throwIfFailed(unauthorized = unauthorizedMessage, paymentRequired = paymentRequiredMessage)
         val body = response.body<CompletionResponse>()
         val message = body.choices.firstOrNull()?.message ?: throw AssistantModelException(
             AssistantModelException.Kind.Unavailable,
@@ -50,7 +59,7 @@ internal class OpenAiCompatibleClient(
         return AssistantModelReply(
             message.copy(role = "assistant", toolCalls = message.toolCalls?.filter { it.function.name in AssistantSpec.toolNames }),
             body.model.ifBlank { model },
-            body.usage?.let { AssistantUsage(it.promptTokens, it.completionTokens) },
+            body.usage?.let { AssistantUsage(it.promptTokens, it.completionTokens, it.cost) },
         )
     }
 }
@@ -77,7 +86,12 @@ private data class CompletionRequest(
     val messages: List<AssistantApiMessage>,
     val tools: List<JsonObject>,
     @SerialName("tool_choice") val toolChoice: String = "auto",
+    /** OpenRouter usage accounting: the reply's usage then includes `cost` in US dollars. */
+    val usage: UsageRequest? = null,
 )
+
+@Serializable
+private data class UsageRequest(val include: Boolean)
 
 @Serializable
 private data class CompletionResponse(
