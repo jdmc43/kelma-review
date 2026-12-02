@@ -33,6 +33,8 @@ internal class AppState {
     val syncConflicts = mutableStateOf<List<SyncUploadConflict>>(emptyList())
     val syncLogs = mutableStateOf<List<SyncLogEntry>>(emptyList())
     val restored = mutableStateOf(false)
+    /** The card "Ask about this card" attaches to the next assistant message. */
+    val assistantCard = mutableStateOf<tech.kelma.app.assistant.AssistantCardContext?>(null)
 
     fun clearDisplayedAccount() {
         token.value = null
@@ -52,5 +54,6 @@ internal class AppState {
         accountAccessMessage.value = null
         syncConflicts.value = emptyList()
         syncLogs.value = emptyList()
+        assistantCard.value = null
     }
 }

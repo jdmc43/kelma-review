@@ -276,6 +276,7 @@ enum class SyncPushResource(val phase: String, val label: String) {
     Reviews("REVIEWS", "reviews"),
     ReviewRetractions("REVIEW RETRACTIONS", "review retractions"),
     Dependencies("DEPENDENCIES", "dependencies"),
+    NoteTypes("NOTE TYPES", "note types"),
     Notes("NOTES", "notes"),
     NoteMarks("NOTE MARKS", "note marks"),
     CardFlags("CARD FLAGS", "card flags"),
@@ -323,10 +324,13 @@ data class SyncUploadPlan(
     val decks: List<PendingDeckUpload> = emptyList(),
     val media: List<PendingMediaUpload> = emptyList(),
     val schedulerProfile: SchedulerProfileCandidate? = null,
+    val cardMoves: List<PendingCardMoveUpload> = emptyList(),
+    val notetypeEdits: List<PendingNotetypeEditUpload> = emptyList(),
 ) {
     val isEmpty: Boolean
         get() = reviews.isEmpty() && reviewRetractions.isEmpty() && noteMarks.isEmpty() && cardFlags.isEmpty() && cardStudyStates.isEmpty() && cardScheduleResets.isEmpty() &&
-            cardDueDates.isEmpty() && notes.isEmpty() && decks.isEmpty() && media.isEmpty() && schedulerProfile == null
+            cardDueDates.isEmpty() && notes.isEmpty() && decks.isEmpty() && media.isEmpty() && schedulerProfile == null &&
+            cardMoves.isEmpty() && notetypeEdits.isEmpty()
 }
 
 data class SyncUploadConflict(
@@ -348,10 +352,13 @@ data class SyncPushResult(
     val uploadedMediaFilenames: Set<String> = emptySet(),
     val acknowledgedSchedulerProfile: SchedulerProfileResponse? = null,
     val conflicts: List<SyncUploadConflict> = emptyList(),
+    val uploadedCardMoves: List<PendingCardMoveUpload> = emptyList(),
+    val uploadedNotetypeEdits: List<PendingNotetypeEditUpload> = emptyList(),
 ) {
     val uploadedCount: Int
         get() = uploadedReviewIds.size + uploadedReviewRetractionIntentIds.size + uploadedNoteMarkIntentIds.size + uploadedCardFlagIntentIds.size + uploadedCardStudyKeys.size + uploadedCardResetKeys.size +
             uploadedCardDueDateKeys.size + uploadedNoteGuids.size + uploadedDeckSources.size + uploadedMediaFilenames.size +
+            uploadedCardMoves.size + uploadedNotetypeEdits.size +
             if (acknowledgedSchedulerProfile == null) 0 else 1
 }
 
@@ -369,4 +376,6 @@ internal fun SyncPushResult.mergedWith(other: SyncPushResult): SyncPushResult = 
     uploadedMediaFilenames = uploadedMediaFilenames + other.uploadedMediaFilenames,
     acknowledgedSchedulerProfile = other.acknowledgedSchedulerProfile ?: acknowledgedSchedulerProfile,
     conflicts = conflicts + other.conflicts,
+    uploadedCardMoves = uploadedCardMoves + other.uploadedCardMoves,
+    uploadedNotetypeEdits = uploadedNotetypeEdits + other.uploadedNotetypeEdits,
 )

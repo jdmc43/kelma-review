@@ -33,6 +33,8 @@ internal class KelmaSyncPusher(
         val uploadedReviews = uploadReviews(token, plan.reviews, conflicts, onProgress)
         val uploadedReviewRetractions = uploadReviewRetractions(token, plan.reviewRetractions, onProgress)
         val uploadedMedia = uploadMedia(token, plan.media, onProgress)
+        val post: BatchPoster = { request, force -> postBatch(token, request, force) }
+        val uploadedNotetypeEdits = uploadNotetypeEdits(plan.notetypeEdits, post, conflicts, onProgress)
         val notes = uploadNotes(token, plan.notes, conflicts, onProgress)
         val uploadableMarks = plan.noteMarks.filter { !it.requiresNoteUpload || it.guid in notes.uploadedGuids }
         val uploadedNoteMarks = uploadNoteMarks(token, uploadableMarks, onProgress)
@@ -40,9 +42,12 @@ internal class KelmaSyncPusher(
         val studyCards = plan.cardStudyStates.map { it.cardId to it.body }
         val resetCards = plan.cardScheduleResets.map { it.cardId to it.body }
         val dueDateCards = plan.cardDueDates.map { it.cardId to it.body }
+        uploadCardMoveDecks(plan.cardMoves, post)
+        // Moves go last so their deck and write time win when one card has several changes.
+        val movedCards = plan.cardMoves.map { it.cardId to it.body }
         val uploadedCardIds = uploadCards(
             token,
-            notes.cards + decks.cards + studyCards + resetCards + dueDateCards,
+            notes.cards + decks.cards + studyCards + resetCards + dueDateCards + movedCards,
             onProgress,
         )
         val uploadedCardStudyKeys = plan.cardStudyStates
@@ -71,6 +76,8 @@ internal class KelmaSyncPusher(
             uploadedMediaFilenames = uploadedMedia,
             acknowledgedSchedulerProfile = profile,
             conflicts = conflicts,
+            uploadedCardMoves = plan.cardMoves.filter { it.cardId in uploadedCardIds },
+            uploadedNotetypeEdits = uploadedNotetypeEdits,
         )
     }
 
