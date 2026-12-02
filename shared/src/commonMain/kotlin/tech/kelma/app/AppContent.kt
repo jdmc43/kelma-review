@@ -32,6 +32,7 @@ import kotlinx.serialization.json.JsonObject
 internal fun AppContent(
     state: AppState,
     store: PersistentCollectionStore,
+    assistantController: tech.kelma.app.assistant.AssistantController,
     accountRegistry: LocalAccountRegistry,
     accountService: KelmaAccountService,
     scope: CoroutineScope,
@@ -248,9 +249,18 @@ internal fun AppContent(
         setPluginHostState = { pluginHostState = it },
         leaveAccount = actions.signOut,
     )
+    val openAssistant = { destination = destination.navigate(CollectionNavigationAction.OpenAssistant) }
+    val askAssistant: (ReviewCard) -> Unit = { card ->
+        state.assistantCard.value = card.assistantContext(displayCollection.cards[card.id]?.deckName.orEmpty())
+        selectedDeck = null
+        desktopStudyStarted = false
+        openAssistant()
+    }
     CompositionLocalProvider(
         LocalOpenStats provides openStats,
         LocalBrowsePageLoader provides browsePageLoader,
+        LocalOpenAssistant provides openAssistant,
+        LocalAskAssistant provides askAssistant,
     ) {
         KelmaTheme {
         Box(
@@ -306,6 +316,15 @@ internal fun AppContent(
                         syncLogs = emptyList()
                     }
                 },
+            )
+            destination == CollectionDestination.Assistant -> AssistantScreen(
+                controller = assistantController,
+                pendingCard = state.assistantCard.value,
+                onCardTaken = { state.assistantCard.value = null },
+                defaultEmail = accountDeviceActions.username
+                    ?.takeIf { accountDeviceActions.endpoint == null || accountDeviceActions.endpoint == DefaultKelmaSyncEndpoint },
+                loadMedia = store::loadDownloadedMedia,
+                navigation = AssistantNavigation(openDecks, openAdd, openBrowse, openOptions, openSync, working),
             )
             destination == CollectionDestination.Add -> AddScreen(
                 deckNames = availableDeckNames,

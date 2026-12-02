@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.CircularProgressIndicator
@@ -328,6 +329,7 @@ private fun MobileToolbar(
 ) {
     var accountMenu by remember { mutableStateOf(false) }
     val onStats = LocalOpenStats.current
+    val onAssistant = LocalOpenAssistant.current
     Surface(modifier = Modifier.statusBarsPadding(), color = KelmaColors.Background) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 6.dp),
@@ -344,6 +346,11 @@ private fun MobileToolbar(
             if (canUndo) {
                 TextButton(onClick = onUndo, enabled = !syncing) {
                     Text("Undo", color = KelmaColors.TextSecondary)
+                }
+            }
+            onAssistant?.let {
+                IconButton(onClick = it) {
+                    Icon(Icons.Rounded.AutoAwesome, contentDescription = "Assistant", tint = KelmaColors.GoldSoft)
                 }
             }
             IconButton(onClick = if (signedIn) onSync else onSignIn, enabled = !syncing) {
