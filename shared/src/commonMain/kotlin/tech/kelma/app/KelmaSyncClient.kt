@@ -132,12 +132,13 @@ class KelmaSyncClient(
 
 private fun SyncUploadPlan.progressTotals(): Map<SyncPushResource, Int> = buildMap {
     if (reviews.isNotEmpty()) put(SyncPushResource.Reviews, reviews.size)
+    if (notetypeEdits.isNotEmpty()) put(SyncPushResource.NoteTypes, notetypeEdits.size)
     if (reviewRetractions.isNotEmpty()) put(SyncPushResource.ReviewRetractions, reviewRetractions.size)
     if (notes.isNotEmpty()) put(SyncPushResource.Notes, notes.size)
     if (noteMarks.isNotEmpty()) put(SyncPushResource.NoteMarks, noteMarks.size)
     if (cardFlags.isNotEmpty()) put(SyncPushResource.CardFlags, cardFlags.size)
     val cardCount = cardStudyStates.size + cardScheduleResets.size + cardDueDates.size +
-        notes.sumOf { it.cards.size } + decks.sumOf { it.cards.size }
+        notes.sumOf { it.cards.size } + decks.sumOf { it.cards.size } + cardMoves.size
     if (cardCount > 0) put(SyncPushResource.Cards, cardCount)
     if (decks.isNotEmpty()) put(SyncPushResource.Decks, decks.size)
     if (media.isNotEmpty()) put(SyncPushResource.Media, media.size)

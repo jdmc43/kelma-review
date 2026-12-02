@@ -37,6 +37,7 @@ internal class LocalDeckOperations(private val database: KelmaDatabase) {
             }
 
             renameLocalRows(old, new, affectedLocal, nowMillis)
+            renameCardMoves(old, new)
             affectedVisible.forEach { source ->
                 queries.updateLocalReviewEventsInDeck(
                     newName = new + source.substring(old.length),
@@ -167,6 +168,15 @@ internal class LocalDeckOperations(private val database: KelmaDatabase) {
             queries.updateLocalCardsInDeck(newName = target, oldName = source)
             deckHierarchyNames(target).forEach { queries.insertLocalDeck(it, nowMillis) }
         }
+    }
+
+    private fun renameCardMoves(old: String, new: String) {
+        queries.selectLocalCardMoves { noteGuid, ord, _, deck, _, _ -> Triple(noteGuid, ord, deck) }
+            .executeAsList()
+            .filter { (_, _, deck) -> deck.isDeckOrDescendantOf(old) }
+            .forEach { (noteGuid, ord, deck) ->
+                queries.updateLocalCardMoveDeck(new + deck.substring(old.length), noteGuid, ord)
+            }
     }
 
     private fun renameOptions(old: String, new: String, nowMillis: Long) {
