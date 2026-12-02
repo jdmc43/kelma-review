@@ -3,6 +3,7 @@ package tech.kelma.app
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.timeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.post
@@ -39,6 +40,10 @@ interface KelmaSyncService {
 
     suspend fun getSchedulerProfile(token: String): SchedulerProfileResponse = SchedulerProfileResponse()
     suspend fun getStudyDayPolicy(token: String): AccountStudyDayPolicy = AccountStudyDayPolicy.systemDefault()
+    /** Optimizes FSRS-7 parameters from the account's history on KelmaSync (fsrs-rs). */
+    suspend fun optimizeFsrs7(token: String): Fsrs7Optimization =
+        throw KelmaSyncException("FSRS-7 optimization needs KelmaSync")
+
     suspend fun putStudyDayPolicy(
         token: String,
         candidate: StudyDayPolicyCandidate,
@@ -103,6 +108,24 @@ class KelmaSyncClient(
 
     override suspend fun getStudyDayPolicy(token: String): AccountStudyDayPolicy =
         puller.getStudyDayPolicy(token)
+
+    override suspend fun optimizeFsrs7(token: String): Fsrs7Optimization {
+        val response = httpClient.post("$baseUrl/v2/scheduler-profile/fsrs7-optimizations") {
+            bearerAuth(token)
+            timeout { requestTimeoutMillis = 6 * 60_000L }
+        }
+        if (!response.status.isSuccess()) {
+            throw KelmaSyncException(
+                when (response.status.value) {
+                    503 -> "The FSRS-7 optimizer isn't available on KelmaSync yet"
+                    429 -> "KelmaSync is busy optimizing; try again in a minute"
+                    422 -> "There are no reviews to optimize yet"
+                    else -> "FSRS-7 optimization failed (${response.status.value})"
+                },
+            )
+        }
+        return response.body()
+    }
 
     override suspend fun putStudyDayPolicy(
         token: String,

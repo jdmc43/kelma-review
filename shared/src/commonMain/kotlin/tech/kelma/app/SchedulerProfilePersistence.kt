@@ -47,6 +47,7 @@ internal class SchedulerProfilePersistence(
         settings: SchedulerProfileSettings,
         publishToCloud: Boolean,
         nowMillis: Long,
+        spreadDays: Int = 0,
     ): SchedulerProfileState {
         val validated = settings.validated(forCloud = publishToCloud)
         database.transaction {
@@ -69,7 +70,7 @@ internal class SchedulerProfilePersistence(
                 }
                 val baseVersion = loadCloudProfile()?.version ?: 0L
                 val idempotencyKey = randomUuidString()
-                val candidate = validated.toCandidate(baseVersion, idempotencyKey)
+                val candidate = validated.toCandidate(baseVersion, idempotencyKey, spreadDays)
                 queries.upsertSchedulerProfileOutbox(
                     localVersion,
                     baseVersion,
@@ -117,7 +118,7 @@ internal class SchedulerProfilePersistence(
     }
 
     fun observeCloud(response: SchedulerProfileResponse, nowMillis: Long) {
-        response.profile.asSettings()
+        val cloudSettings = response.profile.asSettings()
         database.transaction {
             queries.upsertCloudSchedulerProfile(
                 json.encodeToString(response.profile),
@@ -138,6 +139,12 @@ internal class SchedulerProfilePersistence(
                 } else {
                     queries.markSchedulerProfileOutboxConflict(json.encodeToString(response.profile))
                 }
+            }
+            // The account profile chooses the algorithm for every Kelma app: when
+            // another device or kelma.tech switched it, follow (unless this
+            // device has its own profile change in flight).
+            if (loadOutbox() == null && cloudSettings.algorithm != load().local.settings.algorithm) {
+                applyLocal(cloudSettings, publishToCloud = false, nowMillis = nowMillis)
             }
         }
     }

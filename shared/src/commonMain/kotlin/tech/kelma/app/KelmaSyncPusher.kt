@@ -498,6 +498,7 @@ internal class KelmaSyncPusher(
         progress(SyncPushProgress(SyncPushResource.SchedulerProfile, 0, 1))
         val response = httpClient.put("$baseUrl/v2/scheduler-profile") {
             bearerAuth(token)
+            header(SchedulerAlgorithmsHeader, SupportedSchedulerAlgorithms)
             contentType(ContentType.Application.Json)
             setBody(candidate)
         }

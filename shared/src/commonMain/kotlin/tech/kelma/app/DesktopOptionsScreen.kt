@@ -65,6 +65,7 @@ fun DesktopOptionsScreen(
     onPlugins: (() -> Unit)? = null,
     onSave: suspend (String, DeckOptions) -> String?,
     onApplyAccountProfile: suspend (DeckOptions, Boolean) -> String? = { _, _ -> null },
+    schedulerSwitch: SchedulerSwitchActions = SchedulerSwitchActions(),
     onApplyCloudProfile: suspend () -> String? = { null },
     onSaveStudyDayPolicy: suspend (String, Int) -> String? = { _, _ -> null },
     onStartOptimization: () -> Unit = {},
@@ -126,6 +127,7 @@ fun DesktopOptionsScreen(
                         onSelectDeck = { selectedDeck = it },
                         onSave = onSave,
                         onApplyAccountProfile = onApplyAccountProfile,
+                        schedulerSwitch = schedulerSwitch,
                         onApplyCloudProfile = onApplyCloudProfile,
                         onSaveStudyDayPolicy = onSaveStudyDayPolicy,
                         onStartOptimization = onStartOptimization,
@@ -158,6 +160,7 @@ private fun DeckOptionsEditor(
     onSelectDeck: (String) -> Unit,
     onSave: suspend (String, DeckOptions) -> String?,
     onApplyAccountProfile: suspend (DeckOptions, Boolean) -> String?,
+    schedulerSwitch: SchedulerSwitchActions,
     onApplyCloudProfile: suspend () -> String?,
     onSaveStudyDayPolicy: suspend (String, Int) -> String?,
     onStartOptimization: () -> Unit,
@@ -179,7 +182,8 @@ private fun DeckOptionsEditor(
     var confirmBeforeUndo by remember { mutableStateOf(initial.confirmBeforeUndo) }
     var retention by remember { mutableStateOf((initial.desiredRetention * 100).toString()) }
     var parameters by remember { mutableStateOf(initial.fsrsParameters.joinToString(", ")) }
-    val schedulerAlgorithm = initial.effectiveSchedulerAlgorithm
+    var schedulerAlgorithm by remember { mutableStateOf(initial.effectiveSchedulerAlgorithm) }
+    var fsrs7Parameters by remember { mutableStateOf(initial.fsrs7Parameters.joinToString(", ")) }
     var maximumInterval by remember { mutableStateOf(initial.maximumIntervalDays.toString()) }
     var newGatherOrder by remember { mutableStateOf(initial.newCardGatherOrder) }
     var newSortOrder by remember { mutableStateOf(initial.newCardSortOrder) }
@@ -206,6 +210,8 @@ private fun DeckOptionsEditor(
         fsrsParameters = parameters.split(Regex("[,\\s]+"))
             .filter(String::isNotBlank).map(String::toDouble),
         schedulerAlgorithm = schedulerAlgorithm,
+        fsrs7Parameters = fsrs7Parameters.split(Regex("[,\\s]+"))
+            .filter(String::isNotBlank).map(String::toDouble),
         maximumIntervalDays = maximumInterval.toInt(),
         newCardGatherOrder = newGatherOrder,
         newCardSortOrder = newSortOrder,
@@ -318,9 +324,31 @@ private fun DeckOptionsEditor(
                 OptionsSection(schedulerAlgorithm.label) {
                     FixedSwitch("FSRS", true)
                     NumberOption("Desired retention (%)", retention, { retention = it }, "options-retention")
-                    TextOption(
-                        "FSRS parameters", parameters, { parameters = it },
-                        "${schedulerAlgorithm.parameterCount} comma-separated values", minLines = 3,
+                    if (schedulerAlgorithm == SchedulerAlgorithm.Fsrs7) {
+                        TextOption(
+                            "FSRS-7 parameters", fsrs7Parameters, { fsrs7Parameters = it },
+                            "34 comma-separated values", minLines = 3,
+                        )
+                    } else {
+                        TextOption(
+                            "FSRS parameters", parameters, { parameters = it },
+                            "${schedulerAlgorithm.parameterCount} comma-separated values", minLines = 3,
+                        )
+                    }
+                    SchedulerSwitchControls(
+                        accountAlgorithm = schedulerProfile.cloud?.effectiveAccountAlgorithm
+                            ?: checkNotNull(schedulerProfile.local.settings.algorithm.profileName),
+                        selected = schedulerAlgorithm,
+                        signedIn = signedIn,
+                        enabled = schedulerAlgorithm != SchedulerAlgorithm.Fsrs5 && !syncing,
+                        compact = true,
+                        onSelect = { schedulerAlgorithm = it },
+                        onOptimizeFsrs7 = {
+                            fsrs7Parameters = schedulerSwitch.optimizeFsrs7().joinToString(", ")
+                            "FSRS-7 parameters optimized for your reviews"
+                        },
+                        onPreview = { schedulerSwitch.preview(currentOptions()) },
+                        onApply = { publish, spreadDays -> schedulerSwitch.apply(currentOptions(), publish, spreadDays) },
                     )
                     SchedulerOptimizerControls(
                         state = schedulerOptimizer,
@@ -335,7 +363,7 @@ private fun DeckOptionsEditor(
                     DesktopAccountSchedulerProfileControls(
                         state = schedulerProfile,
                         signedIn = signedIn,
-                        enabled = schedulerAlgorithm == SchedulerAlgorithm.Fsrs6 && !syncing,
+                        enabled = schedulerAlgorithm != SchedulerAlgorithm.Fsrs5 && !syncing,
                         onApplyCurrent = { publish ->
                             runCatching { onApplyAccountProfile(currentOptions(), publish) }
                                 .getOrElse { it.message ?: "Check the scheduler profile values" }

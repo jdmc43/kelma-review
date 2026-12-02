@@ -22,6 +22,8 @@ data class LocalCardSchedule(
     val lapses: Int,
     val lastReviewAtMillis: Long,
     val step: Int? = null,
+    /** FSRS-7's fast memory trace; null under FSRS-6. */
+    val stabilityFast: Double? = null,
 )
 
 /** Daily cards admitted from New and Review queues; repeated learning answers do not increment these values. */

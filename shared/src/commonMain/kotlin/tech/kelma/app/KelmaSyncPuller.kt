@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -31,7 +32,10 @@ internal class KelmaSyncPuller(
     private val mediaCache: MediaCache,
 ) {
     suspend fun getSchedulerProfile(token: String): SchedulerProfileResponse {
-        val response = httpClient.get("$baseUrl/v2/scheduler-profile") { bearerAuth(token) }
+        val response = httpClient.get("$baseUrl/v2/scheduler-profile") {
+            bearerAuth(token)
+            header(SchedulerAlgorithmsHeader, SupportedSchedulerAlgorithms)
+        }
         ensureSuccess(response, "Scheduler profile download failed")
         return response.body()
     }

@@ -151,6 +151,7 @@ internal fun AppContent(
     val renamePreset = actions.renamePreset
     val deletePreset = actions.deletePreset
     val applyAccountSchedulerProfile = actions.applyAccountSchedulerProfile
+    val schedulerSwitch = actions.schedulerSwitch
     val applyCloudSchedulerProfile = actions.applyCloudSchedulerProfile
     val saveStudyDayPolicy = actions.saveStudyDayPolicy
     val startSchedulerOptimization = actions.startSchedulerOptimization
@@ -514,6 +515,7 @@ internal fun AppContent(
                     }
                 },
                 onApplyAccountProfile = applyAccountSchedulerProfile,
+                schedulerSwitch = schedulerSwitch,
                 onApplyCloudProfile = applyCloudSchedulerProfile,
                 onSaveStudyDayPolicy = saveStudyDayPolicy,
                 onStartOptimization = startSchedulerOptimization,
@@ -555,6 +557,7 @@ internal fun AppContent(
                     }
                 },
                 onApplyAccountProfile = applyAccountSchedulerProfile,
+                schedulerSwitch = schedulerSwitch,
                 onApplyCloudProfile = applyCloudSchedulerProfile,
                 onSaveStudyDayPolicy = saveStudyDayPolicy,
                 onStartOptimization = startSchedulerOptimization,

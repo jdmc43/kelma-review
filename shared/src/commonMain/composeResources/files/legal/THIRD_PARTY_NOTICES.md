@@ -4,7 +4,9 @@ Kelma Review is licensed under Apache License 2.0. Its build uses reviewed third
 including the following principal components. Distribution builds must retain
 the complete license texts supplied by their dependency artifacts.
 
-- **kelma-fsrs-v6** — Apache License 2.0.
+- **kelma-fsrs-v6** — Apache License 2.0. Its FSRS-7 scheduler is a port of
+  open-spaced-repetition/fsrs-rs v7.0.0 (BSD-3-Clause, Copyright (c) 2023, Open
+  Spaced Repetition); the full notice is in kelma-fsrs-v6's `THIRD_PARTY_NOTICES.md`.
 - **Kotlin and kotlinx libraries** — Apache License 2.0.
 - **Compose Multiplatform and AndroidX** — Apache License 2.0.
 - **Ktor** — Apache License 2.0.
