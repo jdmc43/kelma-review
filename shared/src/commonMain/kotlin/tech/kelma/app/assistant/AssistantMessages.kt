@@ -38,8 +38,8 @@ internal data class AssistantToolFunction(
     val arguments: String = "{}",
 )
 
-/** Token counts when the endpoint reports them (used for the cost estimate in the UI). */
-internal data class AssistantUsage(val promptTokens: Int, val completionTokens: Int)
+/** Token counts, and the cost in US dollars, when the endpoint reports them (shown under the chat). */
+internal data class AssistantUsage(val promptTokens: Int, val completionTokens: Int, val cost: Double? = null)
 
 internal data class AssistantModelReply(
     val message: AssistantApiMessage,
