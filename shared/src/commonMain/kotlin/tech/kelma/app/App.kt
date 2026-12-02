@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import kotlinx.coroutines.CancellationException
@@ -550,6 +551,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
             exception.message ?: "Could not apply the KelmaSync scheduler profile"
         }
     }
+    val currentRequestSync by rememberUpdatedState(requestSync)
     val saveStudyDayPolicy: suspend (String, Int) -> String? = save@{ timezoneId, dayStartHour ->
         val activeToken = token ?: return@save "Sign in before changing the account study day"
         try {
@@ -744,6 +746,9 @@ fun App(externalPluginsEnabled: Boolean = true) {
             discardSchedulerOptimizerCandidate = discardSchedulerOptimizerCandidate,
             setPluginRendererAssignment = setPluginRendererAssignment,
             resolveSyncConflict = resolveSyncConflict,
+            rwkvModel = remember(syncClient, interchangePlatform.documents) {
+                rwkvModelActions(syncClient, interchangePlatform.documents, { token }, { currentRequestSync() })
+            },
         ),
     )
 }

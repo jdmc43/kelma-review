@@ -32,4 +32,5 @@ internal data class AppContentActions(
     val discardSchedulerOptimizerCandidate: suspend () -> String?,
     val setPluginRendererAssignment: suspend (PluginRendererScope, String, String?) -> String?,
     val resolveSyncConflict: (SyncUploadConflict, Boolean) -> Unit,
+    val rwkvModel: RwkvModelActions? = null,
 )
