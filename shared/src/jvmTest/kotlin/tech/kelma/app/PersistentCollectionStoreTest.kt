@@ -495,7 +495,7 @@ class PersistentCollectionStoreTest {
         queries.upsertLocalCardFlagIntent("note", 0L, 42L, 1L, "3B2C1D0E-1111-4222-8333-ABCDEF012345", 2_000L)
         queries.upsertLocalNoteMark("note", 1L, "C0FFEE00-2222-4333-9444-0123456789AB", 3_000L)
 
-        KelmaDatabase.Schema.migrate(driver, 38, KelmaDatabase.Schema.version)
+        KelmaDatabase.Schema.migrate(driver, 38, 39)
 
         assertEquals("9a6d4e1e-aaff-4a37-9f4d-f74e2392afc5", queries.selectLocalReviewRetractions().executeAsOne().intent_id)
         assertEquals("3b2c1d0e-1111-4222-8333-abcdef012345", queries.selectLocalCardFlagIntents().executeAsOne().intent_id)

@@ -80,6 +80,7 @@ internal class LocalNoteActions(
             queries.deleteLocalCardResetsForNote(noteGuid)
             queries.deleteLocalCardDueOverridesForNote(noteGuid)
             queries.deleteLocalCardFlagIntentsForNote(noteGuid)
+            queries.deleteLocalCardMovesForNote(noteGuid)
             queries.deleteLocalNoteBury(noteGuid)
             cardIds.forEach { cardId ->
                 queries.deleteLocalSchedule(cardId)

@@ -125,6 +125,20 @@ internal fun JsonObject.fieldNames(fieldCount: Int): List<String> {
 private fun JsonObject.isClozeNotetype(): Boolean =
     int("type") == 1 || template(0)?.string("qfmt")?.contains(ClozeReference) == true
 
+internal fun JsonObject.isClozeDefinition(): Boolean = isClozeNotetype()
+
+/** The card ordinals a normal note type's templates define, in template order. */
+internal fun JsonObject.templateOrdinals(): List<Int> =
+    array("tmpls").ifEmpty { array("templates") }.mapIndexedNotNull { index, element ->
+        runCatching { element.jsonObject }.getOrNull()?.let { it.int("ord") ?: index }
+    }
+
+/** Cloze numbers (1-based) used anywhere in [fields]. */
+internal fun clozeNumbers(fields: List<String>): Set<Int> =
+    fields.flatMap { field -> ClozeToken.findAll(field).mapNotNull { it.groupValues[1].toIntOrNull() } }
+        .filter { it > 0 }
+        .toSet()
+
 private val ClozeReference = Regex("""\{\{\s*cloze\s*:""", RegexOption.IGNORE_CASE)
 
 private fun JsonObject.template(ordinal: Int): JsonObject? {

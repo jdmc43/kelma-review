@@ -45,6 +45,9 @@ class PersistentCollectionStore(
     )
     private val stringList = ListSerializer(String.serializer())
 
+    /** Batch note creation for any note type, card moves, and note-type edits. */
+    internal val contentEditor = CollectionContentEditor(database, json, ::loadCollection, ::loadLocalContent)
+
     fun load(
         nowMillis: Long = currentEpochMillis(),
         recoverOptimizerJobs: Boolean = false,
@@ -737,6 +740,8 @@ class PersistentCollectionStore(
             queries.clearLocalNoteSync()
             queries.clearLocalNoteMarks()
             queries.clearLocalDeckSync()
+            queries.clearLocalCardMoves()
+            queries.clearLocalNotetypeEdits()
             schedulerProfiles.clearAccount()
             studyDayPolicies.clearAccount()
             schedulerOptimizer.clear()
