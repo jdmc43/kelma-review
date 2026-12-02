@@ -36,9 +36,12 @@ fun App(externalPluginsEnabled: Boolean = true) {
         KelmaColorSchemeState.save = accountRegistry::setColorScheme
         KelmaReviewRoundTimerState.enabled = accountRegistry.showReviewRoundTimer()
         KelmaReviewRoundTimerState.save = accountRegistry::setShowReviewRoundTimer
+        KelmaReviewFinishedCountState.enabled = accountRegistry.showReviewFinishedCount()
+        KelmaReviewFinishedCountState.save = accountRegistry::setShowReviewFinishedCount
         onDispose {
             KelmaColorSchemeState.save = null
             KelmaReviewRoundTimerState.save = null
+            KelmaReviewFinishedCountState.save = null
         }
     }
     var databaseName by remember { mutableStateOf(accountRegistry.activeDatabaseName()) }
