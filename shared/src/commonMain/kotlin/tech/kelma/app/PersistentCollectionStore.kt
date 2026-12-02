@@ -834,8 +834,14 @@ class PersistentCollectionStore(
         response: SchedulerProfileResponse,
         nowMillis: Long = currentEpochMillis(),
     ): SchedulerProfileState {
+        val serverDatesBefore = schedulerProfiles.load().cloud?.usesServerDates == true
         schedulerProfiles.observeCloud(response, nowMillis)
-        return schedulerProfiles.load()
+        val state = schedulerProfiles.load()
+        // Switching to or from a server-only model (RWKV) changes which cards take KelmaSync's dates.
+        if ((state.cloud?.usesServerDates == true) != serverDatesBefore) {
+            database.transaction { scheduleProjection.rebuild() }
+        }
+        return state
     }
 
     fun applyAccountSchedulerProfile(
