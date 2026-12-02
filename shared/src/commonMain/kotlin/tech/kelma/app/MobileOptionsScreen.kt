@@ -274,6 +274,7 @@ private fun MobileDeckOptionsEditor(
         MobileOptionSection("Appearance") {
             ColorSchemeOption(desktop = false)
             ReviewRoundTimerOption(desktop = false)
+            ReviewFinishedCountOption(desktop = false)
         }
         MobileOptionSection("Account study day") {
             MobileStudyDayPolicyControls(
