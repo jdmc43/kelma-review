@@ -66,6 +66,7 @@ internal fun MobileOptionsScreen(
     onApplyAccountProfile: suspend (DeckOptions, Boolean) -> String? = { _, _ -> null },
     schedulerSwitch: SchedulerSwitchActions = SchedulerSwitchActions(),
     onApplyCloudProfile: suspend () -> String? = { null },
+    rwkvModel: RwkvModelActions? = null,
     onSaveStudyDayPolicy: suspend (String, Int) -> String? = { _, _ -> null },
     onStartOptimization: () -> Unit = {},
     onCancelOptimization: () -> Unit = {},
@@ -120,6 +121,7 @@ internal fun MobileOptionsScreen(
                     onApplyAccountProfile = onApplyAccountProfile,
                         schedulerSwitch = schedulerSwitch,
                     onApplyCloudProfile = onApplyCloudProfile,
+                    rwkvModel = rwkvModel,
                     onSaveStudyDayPolicy = onSaveStudyDayPolicy,
                     onStartOptimization = onStartOptimization,
                     onCancelOptimization = onCancelOptimization,
@@ -179,6 +181,7 @@ private fun MobileDeckOptionsEditor(
     onApplyAccountProfile: suspend (DeckOptions, Boolean) -> String?,
     schedulerSwitch: SchedulerSwitchActions,
     onApplyCloudProfile: suspend () -> String?,
+    rwkvModel: RwkvModelActions?,
     onSaveStudyDayPolicy: suspend (String, Int) -> String?,
     onStartOptimization: () -> Unit,
     onCancelOptimization: () -> Unit,
@@ -393,6 +396,7 @@ private fun MobileDeckOptionsEditor(
                 },
                 onApplyCloud = onApplyCloudProfile,
             )
+            rwkvModel?.let { MobileRwkvModelSection(it) }
         }
         MobileOptionSection("Presets") {
             DeckPresetControls(

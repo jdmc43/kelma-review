@@ -67,6 +67,7 @@ fun DesktopOptionsScreen(
     onApplyAccountProfile: suspend (DeckOptions, Boolean) -> String? = { _, _ -> null },
     schedulerSwitch: SchedulerSwitchActions = SchedulerSwitchActions(),
     onApplyCloudProfile: suspend () -> String? = { null },
+    rwkvModel: RwkvModelActions? = null,
     onSaveStudyDayPolicy: suspend (String, Int) -> String? = { _, _ -> null },
     onStartOptimization: () -> Unit = {},
     onCancelOptimization: () -> Unit = {},
@@ -129,6 +130,7 @@ fun DesktopOptionsScreen(
                         onApplyAccountProfile = onApplyAccountProfile,
                         schedulerSwitch = schedulerSwitch,
                         onApplyCloudProfile = onApplyCloudProfile,
+                        rwkvModel = rwkvModel,
                         onSaveStudyDayPolicy = onSaveStudyDayPolicy,
                         onStartOptimization = onStartOptimization,
                         onCancelOptimization = onCancelOptimization,
@@ -162,6 +164,7 @@ private fun DeckOptionsEditor(
     onApplyAccountProfile: suspend (DeckOptions, Boolean) -> String?,
     schedulerSwitch: SchedulerSwitchActions,
     onApplyCloudProfile: suspend () -> String?,
+    rwkvModel: RwkvModelActions?,
     onSaveStudyDayPolicy: suspend (String, Int) -> String?,
     onStartOptimization: () -> Unit,
     onCancelOptimization: () -> Unit,
@@ -370,6 +373,7 @@ private fun DeckOptionsEditor(
                         },
                         onApplyCloud = onApplyCloudProfile,
                     )
+                    rwkvModel?.let { DesktopRwkvModelSection(it) }
                     DisabledOption("Evaluate parameters")
                     DisabledOption("FSRS simulator")
                 }
