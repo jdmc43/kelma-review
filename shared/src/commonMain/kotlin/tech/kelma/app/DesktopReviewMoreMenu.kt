@@ -71,6 +71,7 @@ internal enum class ReviewMoreAction(val label: String) {
     RecordOwnVoice("Record Own Voice"),
     ReplayOwnVoice("Replay Own Voice"),
     AutoAdvance("Auto Advance"),
+    AskAssistant("Ask about this card"),
 }
 
 private data class ReviewMoreItem(
@@ -80,6 +81,7 @@ private data class ReviewMoreItem(
 )
 
 private val CardActions = listOf(
+    ReviewMoreItem(ReviewMoreAction.AskAssistant),
     ReviewMoreItem(ReviewMoreAction.BuryCard, "-"),
     ReviewMoreItem(ReviewMoreAction.ResetCard, "⌥⌘N"),
     ReviewMoreItem(ReviewMoreAction.SetDueDate, "⇧⌘D"),

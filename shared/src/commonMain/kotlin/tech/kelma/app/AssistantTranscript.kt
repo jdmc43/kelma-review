@@ -1,0 +1,251 @@
+package tech.kelma.app
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import tech.kelma.app.assistant.AssistantCardContext
+import tech.kelma.app.assistant.AssistantConnection
+import tech.kelma.app.assistant.AssistantEntry
+import tech.kelma.app.assistant.AssistantProvider
+import tech.kelma.app.assistant.AssistantUiState
+
+/** The conversation: learner messages, replies, tool activity (what was read), and proposals. */
+@Composable
+internal fun AssistantTranscript(
+    state: AssistantUiState,
+    palette: AssistantPalette,
+    listState: LazyListState,
+    modifier: Modifier = Modifier,
+    empty: @Composable () -> Unit,
+    proposal: @Composable (String) -> Unit,
+) {
+    LaunchedEffect(state.entries.size, state.busy) {
+        val last = state.entries.size + if (state.busy) 1 else 0
+        if (last > 0) listState.animateScrollToItem(last - 1)
+    }
+    if (state.entries.isEmpty()) {
+        Box(modifier) { empty() }
+        return
+    }
+    LazyColumn(
+        modifier = modifier.testTag("assistant-transcript"),
+        state = listState,
+        contentPadding = PaddingValues(vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        items(state.entries, key = AssistantEntry::key) { entry ->
+            when (entry) {
+                is AssistantEntry.User -> UserMessage(entry, palette)
+                is AssistantEntry.Reply -> Text(assistantMarkdown(entry.text), color = palette.text, fontSize = 15.sp, lineHeight = 22.sp)
+                is AssistantEntry.Activity -> ActivityLine(entry.text, palette)
+                is AssistantEntry.Proposal -> proposal(entry.proposalId)
+            }
+        }
+        if (state.busy) {
+            item(key = "busy") {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CircularProgressIndicator(Modifier.size(16.dp), color = palette.accent, strokeWidth = 2.dp)
+                    Text("Thinking…", color = palette.muted, fontSize = 13.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UserMessage(entry: AssistantEntry.User, palette: AssistantPalette) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+        Surface(
+            Modifier.widthIn(max = 560.dp),
+            color = palette.surfaceHigh,
+            shape = RoundedCornerShape(14.dp),
+        ) {
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                entry.card?.let { Text("About this card: ${it.front.oneLine(80)}", color = palette.muted, fontSize = 12.sp) }
+                if (entry.text.isNotEmpty()) Text(entry.text, color = palette.text, fontSize = 15.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActivityLine(text: String, palette: AssistantPalette) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        val icon = if (text.startsWith("Prepared")) Icons.Rounded.Edit else Icons.Rounded.Search
+        Icon(icon, contentDescription = null, tint = palette.muted, modifier = Modifier.size(14.dp))
+        Text(text, color = palette.muted, fontSize = 12.sp)
+    }
+}
+
+/** Says exactly what leaves the device and where it goes; expandable for details. */
+@Composable
+internal fun AssistantPrivacyNotice(
+    connection: AssistantConnection,
+    palette: AssistantPalette,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+) {
+    val where = when (connection.provider) {
+        AssistantProvider.Kelma -> "Kelma (${connection.destination.ifBlank { "kelma.tech" }}) and the AI model chosen for your account"
+        AssistantProvider.Custom -> "your endpoint ${connection.destination}"
+    }
+    Column(
+        Modifier.fillMaxWidth().clickable(onClick = onToggle).semantics { contentDescription = "What the assistant sends" },
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(Icons.Rounded.Lock, contentDescription = null, tint = palette.muted, modifier = Modifier.size(14.dp))
+            Text(
+                "Sends your messages and only the cards it looks up to $where. ${if (expanded) "Less" else "Details"}",
+                color = palette.muted,
+                fontSize = 12.sp,
+            )
+        }
+        if (expanded) {
+            Text(
+                AssistantPrivacyDetails,
+                Modifier.padding(start = 20.dp, top = 4.dp),
+                color = palette.muted,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+            )
+        }
+    }
+}
+
+internal const val AssistantPrivacyDetails =
+    "• Sent: what you type, and the notes, note types, deck names, deck options and review statistics the " +
+        "assistant reads to answer — each read is listed in the chat. \"Ask about this card\" adds that card's " +
+        "front and back.\n" +
+        "• Not sent: the rest of your collection, media files, your KelmaSync password or token.\n" +
+        "• The chat stays on this device until you start a new chat or close the app; Kelma does not store it.\n" +
+        "• Nothing in your collection changes until you apply a proposal, and an applied proposal can be undone."
+
+@Composable
+internal fun AssistantInput(
+    text: String,
+    onTextChange: (String) -> Unit,
+    card: AssistantCardContext?,
+    onRemoveCard: () -> Unit,
+    busy: Boolean,
+    onSend: () -> Unit,
+    palette: AssistantPalette,
+    desktop: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+    // Phones: put the keyboard away on send so the answer and its preview have the screen.
+    val submit = {
+        if (!desktop) {
+            keyboard?.hide()
+            focus.clearFocus()
+        }
+        onSend()
+    }
+    Column(modifier) {
+        card?.let {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Card attached: ${it.front.oneLine(60)}", Modifier.weight(1f), color = palette.secondary, fontSize = 12.sp)
+                IconButton(onClick = onRemoveCard) { Icon(Icons.Rounded.Close, contentDescription = "Remove the attached card", tint = palette.muted) }
+            }
+        }
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = text,
+                onValueChange = onTextChange,
+                modifier = Modifier.weight(1f).heightIn(min = 52.dp, max = 180.dp).testTag("assistant-input")
+                    .onPreviewKeyEvent { event ->
+                        val send = desktop && event.type == KeyEventType.KeyDown && event.key == Key.Enter &&
+                            (event.isMetaPressed || event.isCtrlPressed)
+                        if (send && !busy) submit()
+                        send
+                    },
+                placeholder = { Text(if (card != null) "Ask about this card…" else "Ask or describe a change…", color = palette.muted) },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = palette.text,
+                    unfocusedTextColor = palette.text,
+                    focusedBorderColor = palette.accent,
+                    unfocusedBorderColor = palette.border,
+                    cursorColor = palette.accent,
+                ),
+                shape = RoundedCornerShape(12.dp),
+            )
+            IconButton(onClick = submit, enabled = !busy && (text.isNotBlank() || card != null), modifier = Modifier.testTag("assistant-send")) {
+                if (busy) {
+                    CircularProgressIndicator(Modifier.size(20.dp), color = palette.accent, strokeWidth = 2.dp)
+                } else {
+                    Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send", tint = palette.accent)
+                }
+            }
+        }
+        if (desktop) Text("⌘/Ctrl + Enter to send", color = palette.muted, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
+    }
+}
+
+/** A failure with the fix next to it (sign in, allow AI processing, retry). */
+@Composable
+internal fun AssistantErrorBanner(
+    message: String,
+    actionLabel: String?,
+    onAction: () -> Unit,
+    onDismiss: () -> Unit,
+    palette: AssistantPalette,
+) {
+    Surface(color = palette.surfaceHigh, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, palette.bad)) {
+        Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(message, Modifier.weight(1f).padding(vertical = 8.dp), color = palette.text, fontSize = 13.sp)
+            actionLabel?.let { TextButton(onClick = onAction) { Text(it, color = palette.accent, fontWeight = FontWeight.SemiBold) } }
+            IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, contentDescription = "Dismiss", tint = palette.muted) }
+        }
+    }
+}
+
+private val Whitespace = Regex("\\s+")
+
+internal fun String.oneLine(limit: Int): String = replace(Whitespace, " ").trim().let { if (it.length > limit) it.take(limit - 1) + "…" else it }
