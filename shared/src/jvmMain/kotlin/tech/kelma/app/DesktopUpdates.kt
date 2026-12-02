@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.InputStream
+import java.nio.file.FileSystemException
 import java.security.MessageDigest
 
 /**
@@ -115,10 +116,43 @@ fun saveVerifiedDownload(input: InputStream, release: ReleaseFile, target: File,
         partial.delete()
         throw UpdateVerificationException("The download did not match the published checksum.")
     }
-    target.delete()
-    if (!partial.renameTo(target)) throw UpdateVerificationException("Could not save the update in ${target.parent}.")
-    return target
+    return publishVerifiedDownload(partial, target)
 }
+
+/**
+ * Moves the verified [partial] download to [target]. When an earlier copy of
+ * the same installer is still open (Windows refuses to replace an MSI that
+ * msiexec or an antivirus holds), the update is saved next to it as
+ * `name (1).ext` instead of failing.
+ */
+internal fun publishVerifiedDownload(partial: File, target: File): File {
+    val candidates = sequenceOf(target) + (1..MaximumAlternativeDownloadNames).asSequence().map { index ->
+        File(target.parentFile, "${target.nameWithoutExtension} ($index)" +
+            target.extension.takeIf { it.isNotEmpty() }?.let { ".$it" }.orEmpty())
+    }
+    var lastFailure: Exception? = null
+    for (candidate in candidates) {
+        try {
+            replaceFileWithRetry(partial.toPath(), candidate.toPath(), attempts = 4)
+            return candidate
+        } catch (failure: FileSystemException) {
+            lastFailure = failure
+        }
+    }
+    partial.delete()
+    throw UpdateVerificationException(
+        "Could not save the update in ${target.parent} (${lastFailure?.javaClass?.simpleName ?: "unknown error"}).",
+    )
+}
+
+/** A release file name that cannot escape the download folder or be invalid on Windows. */
+internal fun safeDownloadFileName(name: String, fallback: String): String {
+    val leaf = name.substringAfterLast('/').substringAfterLast('\\').trim().trimEnd('.', ' ')
+    val valid = leaf.isNotEmpty() && leaf != ".." && leaf.none { it in "<>:\"|?*" || it.code < 32 }
+    return if (valid) leaf else fallback
+}
+
+private const val MaximumAlternativeDownloadNames = 20
 
 /** The command that opens a downloaded update with the system installer. */
 fun installerCommand(kind: DesktopInstallKind, file: File): List<String> = when (kind) {
