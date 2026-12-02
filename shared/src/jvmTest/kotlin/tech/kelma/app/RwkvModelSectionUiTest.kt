@@ -86,4 +86,30 @@ class RwkvModelSectionUiTest {
         onNodeWithTag("rwkv-delete-confirm").performClick()
         waitUntil { deletes.get() == 1 }
     }
+
+    @Test
+    fun aPausedBigModelSaysWhyAndLinksToPlans() = runComposeUiTest {
+        val paused = RwkvModelStatus(
+            state = "plan_required",
+            suspendedWeights = RwkvWeightsInfo(
+                format = "f32", modelLabel = "sm91s2-big-showtime", sizeBytes = 11_082_637,
+                sizeClass = "big", parameterCount = 2_762_884, stateBytesPerCard = 25_616,
+            ),
+            notice = "The Big RWKV model needs a paid plan, so it is paused.",
+            big = RwkvBigInfo(policy = "paid", billing = true, plansUrl = "https://kelma.tech/#pricing"),
+        )
+        setContent {
+            KelmaTheme {
+                MobileRwkvModelSection(
+                    RwkvModelActions(loadStatus = { paused }, pickAndUpload = { null }, delete = { RwkvModelStatus() }, setRwkvScheduling = {}),
+                )
+            }
+        }
+        waitUntil { runCatching { onNodeWithText("Big model paused: it needs a paid plan").assertIsDisplayed() }.isSuccess }
+        onNodeWithTag("rwkv-notice").assertIsDisplayed()
+        onNodeWithTag("rwkv-plans").assertIsDisplayed()
+        onNodeWithTag("rwkv-suspended").assertIsDisplayed()
+        onNodeWithTag("rwkv-use-rwkv").assertIsNotEnabled()
+        onNodeWithTag("rwkv-delete").assertIsDisplayed()
+    }
 }

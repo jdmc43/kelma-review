@@ -20,6 +20,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -152,15 +153,33 @@ private fun RwkvModelDetails(status: RwkvModelStatus, textSize: androidx.compose
             modifier = Modifier.fillMaxWidth().testTag("rwkv-replay-progress"),
         )
     }
-    status.weights?.let { weights ->
-        val name = weights.modelLabel.ifBlank { weights.architecture.ifBlank { "RWKV" } }
-        val megabytes = weights.sizeBytes / 1_048_576.0
-        Text(
-            "$name · ${weights.format} · ${(megabytes * 10).toLong() / 10.0} MB",
-            fontSize = textSize,
-            color = KelmaColors.TextMuted,
-        )
+    status.weights?.let { RwkvWeightsLines(it, "", textSize, "rwkv-weights") }
+    status.suspendedWeights?.let { RwkvWeightsLines(it, "Paused: ", textSize, "rwkv-suspended") }
+    if (status.notice.isNotBlank()) {
+        Text(status.notice, fontSize = textSize, color = KelmaColors.Bad, modifier = Modifier.testTag("rwkv-notice"))
     }
+    if (status.bigNote.isNotBlank()) {
+        Text(status.bigNote, fontSize = textSize, color = KelmaColors.TextMuted, modifier = Modifier.testTag("rwkv-big-note"))
+    }
+    status.plansUrl?.let { url ->
+        val uriHandler = LocalUriHandler.current
+        TextButton(onClick = { uriHandler.openUri(url) }, modifier = Modifier.testTag("rwkv-plans")) {
+            Text("Plans", fontSize = textSize)
+        }
+    }
+}
+
+@Composable
+private fun RwkvWeightsLines(weights: RwkvWeightsInfo, prefix: String, textSize: androidx.compose.ui.unit.TextUnit, tag: String) {
+    val name = weights.modelLabel.ifBlank { weights.architecture.ifBlank { "RWKV" } }
+    val megabytes = weights.sizeBytes / 1_048_576.0
+    val file = "$name · ${weights.format} · ${(megabytes * 10).toLong() / 10.0} MB"
+    Text(
+        prefix + listOf(weights.sizeLine, file).filter { it.isNotBlank() }.joinToString("\n"),
+        fontSize = textSize,
+        color = KelmaColors.TextMuted,
+        modifier = Modifier.testTag(tag),
+    )
 }
 
 @Composable
@@ -173,7 +192,7 @@ private fun RwkvModelButtons(
     onDelete: () -> Unit,
     onSwitch: (Boolean) -> Unit,
 ) {
-    val hasWeights = status?.weights != null
+    val hasWeights = status?.weights != null || status?.suspendedWeights != null
     val label = if (hasWeights) "Replace model package (.zip)" else "Upload model package (.zip)"
     val size = if (compact) 11.sp else 14.sp
     OutlinedButton(
