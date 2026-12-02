@@ -160,7 +160,6 @@ data class SchedulerProfileSettings(
 data class CloudSchedulerProfile(
     val version: Long = 0,
     val algorithm: String = "fsrs-6",
-    @SerialName("fallback_algorithm") val fallbackAlgorithm: String = "",
     @SerialName("scheduler_implementation") val schedulerImplementation: String = "kelma-go-fsrs",
     @SerialName("scheduler_version") val schedulerVersion: String = "",
     @SerialName("idempotency_key") val idempotencyKey: String = "",
