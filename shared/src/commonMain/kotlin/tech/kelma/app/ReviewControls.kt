@@ -38,6 +38,7 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -149,9 +150,9 @@ internal fun DesktopReviewFooter(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.fillMaxWidth().height(23.dp)) {
-            answerTimer?.roundStartedAtMillis?.let { roundStart ->
-                ReviewRoundTimer(
-                    startedAtMillis = roundStart,
+            answerTimer?.let {
+                RoundStatus(
+                    spec = it,
                     color = KelmaDesktopColors.TextPrimary,
                     fontSize = 15.sp,
                     modifier = Modifier.align(Alignment.CenterStart).padding(start = 24.dp),
@@ -242,6 +243,19 @@ internal fun DesktopReviewFooter(
     }
 }
 
+/** The round timer and the finished-cards count, each shown when its option is on. */
+@Composable
+private fun RoundStatus(spec: AnswerTimerSpec, color: Color, fontSize: TextUnit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        spec.roundStartedAtMillis?.let { ReviewRoundTimer(startedAtMillis = it, color = color, fontSize = fontSize) }
+        spec.finishedCards?.let { ReviewFinishedCount(count = it, color = color, fontSize = fontSize) }
+    }
+}
+
 @Composable
 private fun FooterCount(value: Int, color: Color) {
     Text(value.toString(), color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -262,11 +276,9 @@ internal fun MobileReviewControls(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         answerTimer?.let {
-            // The review round's time on the left, the current card's on the right.
+            // The review round's time and finished cards on the left, the current card's time on the right.
             Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                it.roundStartedAtMillis?.let { roundStart ->
-                    ReviewRoundTimer(startedAtMillis = roundStart, color = KelmaColors.TextPrimary, fontSize = 16.sp)
-                }
+                RoundStatus(spec = it, color = KelmaColors.TextPrimary, fontSize = 16.sp)
                 Spacer(Modifier.weight(1f))
                 ReviewAnswerTimer(
                     startedAtMillis = it.startedAtMillis,

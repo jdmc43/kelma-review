@@ -35,6 +35,26 @@ object KelmaReviewRoundTimerState {
 /** Options' Appearance switch for the review round timer. */
 @Composable
 internal fun ReviewRoundTimerOption(desktop: Boolean) {
+    ReviewOptionSwitch(
+        title = "Review round timer",
+        description = "Time since you started this review, on the left above the answer buttons.",
+        checked = KelmaReviewRoundTimerState.enabled,
+        onCheckedChange = KelmaReviewRoundTimerState::choose,
+        testTag = "review-round-timer-option",
+        desktop = desktop,
+    )
+}
+
+/** One Appearance switch for the reviewer, styled for the desktop or phone Options screen. */
+@Composable
+internal fun ReviewOptionSwitch(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    testTag: String,
+    desktop: Boolean,
+) {
     val primary = if (desktop) KelmaDesktopColors.TextPrimary else KelmaColors.TextPrimary
     val muted = if (desktop) KelmaDesktopColors.TextMuted else KelmaColors.TextMuted
     Row(
@@ -43,17 +63,13 @@ internal fun ReviewRoundTimerOption(desktop: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Review round timer", color = primary, fontSize = if (desktop) 13.sp else 15.sp)
-            Text(
-                "Time since you started this review, on the left above the answer buttons.",
-                color = muted,
-                fontSize = if (desktop) 11.sp else 13.sp,
-            )
+            Text(title, color = primary, fontSize = if (desktop) 13.sp else 15.sp)
+            Text(description, color = muted, fontSize = if (desktop) 11.sp else 13.sp)
         }
         Switch(
-            checked = KelmaReviewRoundTimerState.enabled,
-            onCheckedChange = KelmaReviewRoundTimerState::choose,
-            modifier = Modifier.testTag("review-round-timer-option"),
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = Modifier.testTag(testTag),
         )
     }
 }
