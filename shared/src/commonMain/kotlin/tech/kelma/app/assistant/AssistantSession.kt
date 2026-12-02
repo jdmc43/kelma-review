@@ -39,6 +39,8 @@ internal data class AssistantUiState(
     val error: AssistantError? = null,
     val promptTokens: Int = 0,
     val completionTokens: Int = 0,
+    /** Summed provider-reported cost in US dollars; null until a reply reports one. */
+    val costUsd: Double? = null,
     /** The most recently applied proposal; only it offers Undo, so undo order stays consistent. */
     val undoableProposalId: String? = null,
 )
@@ -133,6 +135,7 @@ internal class AssistantSession(
                     it.copy(
                         promptTokens = it.promptTokens + (reply.usage?.promptTokens ?: 0),
                         completionTokens = it.completionTokens + (reply.usage?.completionTokens ?: 0),
+                        costUsd = reply.usage?.cost?.let { cost -> (it.costUsd ?: 0.0) + cost } ?: it.costUsd,
                     )
                 }
                 val calls = reply.message.toolCalls.orEmpty()

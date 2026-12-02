@@ -28,9 +28,18 @@ the assistant prepares the change instead of the learner editing HTML.
     prompt, bills the account like the kelma.tech assistant and requires account-level AI consent (the app
     asks and records it with `PUT /user/ai-consent`). It needs a kelma.tech sign-in (KelmaSync tokens are not
     accepted by the API); only the returned token is kept, in the OS credential vault.
-  - *My own endpoint*: any OpenAI-compatible `…/chat/completions` (`OpenAiCompatibleClient`) with a model
-    name and an optional key (vault). Requests go directly from the device; https only, except local
-    servers.
+  - *OpenRouter (your own key)*: needs **no** Kelma or KelmaSync account. `openRouterClient` sends to
+    `https://openrouter.ai/api/v1` (the base URL is shown only under *Advanced*) with OpenRouter's
+    `HTTP-Referer: https://kelma.tech` / `X-Title: Kelma Review` headers and `usage: {include: true}`, so the
+    reply's `usage.cost` appears under the chat ("This chat: … · $0.0023"). The key is checked with
+    `GET /key` before it is stored, lives only in the OS vault under `assistant-openrouter:<base URL>` (a key
+    is never sent to another URL) and has *Remove key*. The model picker reads the public
+    `GET /models?supported_parameters=tools`, keeps tool-capable models, and searches ids and names; the
+    default is `google/gemini-3.1-flash-lite` (Kelma's default, tested with these tools). OpenRouter's 402
+    is the learner's OpenRouter credit, not a Kelma plan.
+  - *Other OpenAI-compatible endpoint* (under *Advanced*): any `…/chat/completions` (`OpenAiCompatibleClient`)
+    with a model name and an optional key (vault). Requests go directly from the device; https only, except
+    local servers.
 - **Contract.** `docs/assistant/review-assistant-spec.v1.json` (prompt lines + tools) is generated from
   Kotlin (`AssistantSpecFixtureTest`, `KELMA_WRITE_ASSISTANT_SPEC=1`) and checked in byte-identical on the
   server (`anki_ai_fastify/services/review-assistant-spec.v1.json`, hash pinned in its tests).
@@ -40,12 +49,18 @@ the assistant prepares the change instead of the learner editing HTML.
 Only what the task needs leaves the device: the learner's messages, the tool results the model asked for
 (each read is listed in the chat) and, for "Ask about this card", that card's front and back. Media files,
 the rest of the collection and KelmaSync credentials are never sent. The chat stays in memory on the device;
-the Kelma server does not store it. The notice above the chat says where requests go.
+the Kelma server does not store it. The notice above the chat says where requests go; with OpenRouter it
+names OpenRouter and the chosen model's provider and says the requests do not go to Kelma.
 
 ## Tests
 
 `ContentEditOutboxTest`, `ContentEditPushContractTest` (persistence and sync of moves/note-type edits/batch
 notes), `AssistantToolExecutorTest`, `AssistantSessionTest` (scripted model), `AssistantClientContractTest`
-(Ktor `MockEngine`), `AssistantSpecFixtureTest`, `AssistantScreenUiTest`, `AssistantMarkdownTest`.
+(Ktor `MockEngine`), `AssistantSpecFixtureTest`, `AssistantScreenUiTest`, `AssistantMarkdownTest`,
+`OpenRouterAssistantTest` and `AssistantOpenRouterUiTest` (fake OpenRouter: headers, cost, key only in the
+vault, model picker, a full signed-out conversation). `SignedOutOpenRouterAcceptanceTest` (opt-in) runs the
+whole `App()` on a fresh, signed-out desktop profile with the real OS vault against a local mock
+OpenRouter (`KELMA_SIGNED_OUT_HOME`, `KELMA_OPENROUTER_MOCK_BASE`, `KELMA_OPENROUTER_MOCK_KEY`,
+`KELMA_SIGNED_OUT_OUT`).
 `RealAssistantAcceptanceTest` runs real conversations against a real endpoint and a **copy** of a collection
 only when `KELMA_ASSISTANT_LIVE_DB`, `KELMA_ASSISTANT_LIVE_TOKEN` and `KELMA_ASSISTANT_LIVE_OUT` are set.
