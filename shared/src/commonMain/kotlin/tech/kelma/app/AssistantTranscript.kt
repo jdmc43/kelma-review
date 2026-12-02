@@ -133,6 +133,7 @@ internal fun AssistantPrivacyNotice(
 ) {
     val where = when (connection.provider) {
         AssistantProvider.Kelma -> "Kelma (${connection.destination.ifBlank { "kelma.tech" }}) and the AI model chosen for your account"
+        AssistantProvider.OpenRouter -> openRouterDestination(connection)
         AssistantProvider.Custom -> "your endpoint ${connection.destination}"
     }
     Column(
@@ -148,7 +149,7 @@ internal fun AssistantPrivacyNotice(
         }
         if (expanded) {
             Text(
-                AssistantPrivacyDetails,
+                if (connection.provider == AssistantProvider.Kelma) AssistantPrivacyDetails else AssistantOwnKeyPrivacyDetails,
                 Modifier.padding(start = 20.dp, top = 4.dp),
                 color = palette.muted,
                 fontSize = 12.sp,
@@ -157,6 +158,25 @@ internal fun AssistantPrivacyNotice(
         }
     }
 }
+
+/** OpenRouter mode: content goes to OpenRouter and the chosen model's provider, never to Kelma. */
+internal fun openRouterDestination(connection: AssistantConnection): String {
+    val via = if (connection.destination == "openrouter.ai") "OpenRouter" else "OpenRouter at ${connection.destination}"
+    val model = connection.openRouterModel.ifBlank { "the model you chose" }
+    return "$via and the provider of $model (not to Kelma)"
+}
+
+internal const val AssistantOwnKeyPrivacyDetails =
+    "• Sent: what you type, and the notes, note types, deck names, deck options and review statistics the " +
+        "assistant reads to answer — each read is listed in the chat. \"Ask about this card\" adds that card's " +
+        "front and back.\n" +
+        "• Where: straight from this device to the service you set up (for OpenRouter: OpenRouter and the " +
+        "provider of the model you chose). Their terms and privacy policies apply. Kelma does not receive, " +
+        "store or bill these requests.\n" +
+        "• Not sent: the rest of your collection, media files, your KelmaSync password or token. Your API key " +
+        "stays in this device's keychain and is sent only to that service.\n" +
+        "• The chat stays on this device until you start a new chat or close the app.\n" +
+        "• Nothing in your collection changes until you apply a proposal, and an applied proposal can be undone."
 
 internal const val AssistantPrivacyDetails =
     "• Sent: what you type, and the notes, note types, deck names, deck options and review statistics the " +
@@ -249,3 +269,24 @@ internal fun AssistantErrorBanner(
 private val Whitespace = Regex("\\s+")
 
 internal fun String.oneLine(limit: Int): String = replace(Whitespace, " ").trim().let { if (it.length > limit) it.take(limit - 1) + "…" else it }
+
+/** "This chat: 12,345 tokens in · 456 out · $0.0041" when the provider reports usage (and cost). */
+internal fun assistantUsageText(state: AssistantUiState): String? {
+    if (state.promptTokens == 0 && state.completionTokens == 0 && state.costUsd == null) return null
+    val tokens = "This chat: ${groupThousands(state.promptTokens)} tokens in · ${groupThousands(state.completionTokens)} out"
+    return state.costUsd?.let { "$tokens · ${formatUsd(it)}" } ?: tokens
+}
+
+internal fun formatUsd(value: Double): String {
+    if (value > 0 && value < 0.0001) return "<\$0.0001"
+    val scaled = kotlin.math.round(value * 10_000).toLong()
+    return "\$${scaled / 10_000}.${(scaled % 10_000).toString().padStart(4, '0')}"
+}
+
+private fun groupThousands(value: Int): String = value.toString().reversed().chunked(3).joinToString(",").reversed()
+
+@Composable
+internal fun AssistantUsageLine(state: AssistantUiState, palette: AssistantPalette) {
+    val text = assistantUsageText(state) ?: return
+    Text(text, color = palette.muted, fontSize = 12.sp, modifier = Modifier.testTag("assistant-usage"))
+}

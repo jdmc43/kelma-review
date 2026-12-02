@@ -68,6 +68,7 @@ internal fun DesktopAssistantScreen(
                         empty = { AssistantEmptyState(model, settings, connection, palette) },
                         proposal = { id -> state.proposals[id]?.let { DesktopProposalRow(it, it.id == model.selectedProposalId, palette) { model.selectedProposalId = id } } },
                     )
+                    AssistantUsageLine(state, palette)
                     AssistantInput(
                         text = model.input,
                         onTextChange = { model.input = it },

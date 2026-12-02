@@ -193,7 +193,11 @@ internal fun AssistantEmptyState(
             fontSize = 14.sp,
         )
         if (!connection.ready) {
-            val hint = if (settings.provider == AssistantProvider.Kelma) "Sign in to kelma.tech" else "Set up your endpoint"
+            val hint = when (settings.provider) {
+                AssistantProvider.Kelma -> "Sign in to kelma.tech or add an OpenRouter key"
+                AssistantProvider.OpenRouter -> "Add your OpenRouter key"
+                AssistantProvider.Custom -> "Set up your endpoint"
+            }
             TextButton(onClick = { model.showSettings = true }) { Text("$hint to start", color = palette.accent) }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

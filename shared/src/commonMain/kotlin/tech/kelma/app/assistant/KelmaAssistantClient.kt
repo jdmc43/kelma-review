@@ -22,6 +22,11 @@ import tech.kelma.app.userMessage
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 
 internal const val KelmaAiConsentVersion = "2026-08-12"
 private const val Distribution = "kelma-review"
@@ -70,7 +75,7 @@ internal class KelmaAssistantClient(
         }
         response.throwIfFailed()
         val body = response.body<ReviewChatResponse>()
-        return AssistantModelReply(body.message, body.model, body.usage?.let { AssistantUsage(it.promptTokens, it.completionTokens) })
+        return AssistantModelReply(body.message, body.model, body.usage?.let { AssistantUsage(it.promptTokens, it.completionTokens, it.cost) })
     }
 }
 
@@ -129,17 +134,26 @@ internal suspend fun call(request: suspend () -> HttpResponse): HttpResponse = t
     )
 }
 
-/** Maps Fastify's status codes and error codes to something the learner can act on. */
+/**
+ * Maps status codes and error bodies to something the learner can act on. Understands Fastify's
+ * `{error, message, code}` and the OpenAI/OpenRouter `{error: {message, code}}` shapes. With
+ * [paymentRequired] (a third-party provider), 402 is that provider's credit problem, not a Kelma plan.
+ */
 internal suspend fun HttpResponse.throwIfFailed(
     unauthorized: String = "Your kelma.tech sign-in expired. Sign in again.",
+    paymentRequired: String? = null,
 ) {
     if (status.isSuccess()) return
-    val error = runCatching { AssistantJson.decodeFromString<ServerError>(bodyAsText()) }.getOrNull()
+    val error = runCatching { serverError(AssistantJson.parseToJsonElement(bodyAsText())) }.getOrNull()
     val message = error?.error?.ifBlank { null } ?: error?.message?.ifBlank { null } ?: "The assistant failed (HTTP ${status.value})."
+    if (paymentRequired != null && status.value == 402) {
+        throw AssistantModelException(AssistantModelException.Kind.Invalid, paymentRequired)
+    }
     val kind = when {
         status.value == 401 -> AssistantModelException.Kind.SignInRequired
         status.value == 428 || error?.code == "AI_CONSENT_REQUIRED" -> AssistantModelException.Kind.ConsentRequired
-        status.value == 402 || error?.code.orEmpty().startsWith("AI_CREDIT") -> AssistantModelException.Kind.PlanRequired
+        paymentRequired == null && (status.value == 402 || error?.code.orEmpty().startsWith("AI_CREDIT")) ->
+            AssistantModelException.Kind.PlanRequired
         status.value == 429 -> AssistantModelException.Kind.Busy
         status.value in 400..499 -> AssistantModelException.Kind.Invalid
         else -> AssistantModelException.Kind.Unavailable
@@ -165,6 +179,8 @@ private data class ReviewChatResponse(
 internal data class UsageBody(
     @SerialName("prompt_tokens") val promptTokens: Int = 0,
     @SerialName("completion_tokens") val completionTokens: Int = 0,
+    /** US dollars, when the provider reports it (OpenRouter usage accounting). */
+    val cost: Double? = null,
 )
 
 @Serializable
@@ -179,5 +195,15 @@ private data class ConsentStatus(val accepted: Boolean = false, val version: Str
 @Serializable
 private data class ConsentRequest(val version: String)
 
-@Serializable
 private data class ServerError(val error: String = "", val message: String = "", val code: String = "")
+
+private fun serverError(body: JsonElement): ServerError {
+    val root = body.jsonObject
+    fun JsonObject.text(name: String) = (this[name] as? JsonPrimitive)?.contentOrNull.orEmpty()
+    val nested = root["error"] as? JsonObject
+    return if (nested != null) {
+        ServerError(message = nested.text("message"), code = nested.text("code"))
+    } else {
+        ServerError(error = root.text("error"), message = root.text("message"), code = root.text("code"))
+    }
+}
