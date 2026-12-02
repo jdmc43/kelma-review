@@ -671,9 +671,11 @@ fun App(externalPluginsEnabled: Boolean = true) {
         }
     }
 
+    val assistantController = rememberAssistantController(store, appState, accountRegistry, credentialVault)
     AppContent(
         state = appState,
         store = store,
+        assistantController = assistantController,
         accountRegistry = accountRegistry,
         accountService = accountClient,
         scope = scope,
