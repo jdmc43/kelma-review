@@ -1,9 +1,9 @@
 name: Verify
 
-# Pull requests get fast gates (JVM/Android, Windows vault, iOS compile).
-# The slow iOS release checks (Kotlin/Native release link, Lua-symbol scan,
-# App Store Xcode settings, signed Simulator app) run after merge on pushes to
-# rolling and main, nightly, and on demand. They were moved, not removed.
+# Pull requests get fast gates (JVM/Android, Windows vault, iOS compile and
+# debug link). The slow iOS release checks (Kotlin/Native release link,
+# Lua-symbol scan, signed Simulator app) run in `ios-full` after merge on
+# pushes to rolling and main, nightly, and on demand. Moved, not removed.
 on:
   push:
     branches:
@@ -93,12 +93,13 @@ jobs:
             --artifact androidApp/build/outputs/bundle/play/androidApp-play.aab \
             --kind android-play
 
-  # Fast iOS gate for every event (the PR-level iOS check): iOS main and test
-  # compilation (including kelma-fsrs-v6) and a debug framework link.
+  # Fast iOS gate for pull requests: iOS main and test compilation (including
+  # kelma-fsrs-v6), a debug framework link, and the App Store Xcode settings.
   ios:
+    if: github.event_name == 'pull_request'
+    timeout-minutes: 30
     # Compose 1.11 links UIKit symbols provided by the Xcode 26 SDK.
     runs-on: macos-26
-    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -110,6 +111,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      # ~/.konan holds the toolchain, LLVM, and the dependency static caches
+      # that make the debug link take ~40 s instead of ~11 min (~570 MB packed).
+      # Only ios-full (rolling, main) saves it; pull requests restore it.
       - name: Restore Kotlin/Native toolchain and dependency caches
         id: konan
         uses: actions/cache/restore@v4
@@ -130,22 +134,17 @@ jobs:
           :shared:linkDebugFrameworkIosSimulatorArm64
       - name: Verify store build policy and App Store Xcode settings
         run: python3 scripts/check_store_build.py --check-xcode
-      # ~/.konan (toolchain, LLVM, and the dependency static caches that make
-      # the debug link take ~40 s instead of ~11 min) is about 570 MB packed.
-      # Only rolling and main save it; pull requests restore their base's copy.
-      - name: Save Kotlin/Native caches
-        if: github.event_name != 'pull_request' && steps.konan.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml', 'kelma-fsrs-v6/gradle/libs.versions.toml') }}
 
-  # Full iOS verification, split in two parallel jobs. Not run on pull requests.
-  ios-release-framework:
+  # Full iOS verification (the gate above plus the release-only checks) on
+  # pushes to rolling and main, nightly, and on demand. One sequential job
+  # keeps a rolling push at three macOS jobs with the rolling previews, leaving
+  # hosted macOS runners for pull requests.
+  ios-full:
     if: github.event_name != 'pull_request'
-    runs-on: macos-26
     # Kotlin/Native release linking alone takes 16-22 minutes on hosted macOS runners.
-    timeout-minutes: 45
+    timeout-minutes: 60
+    # Compose 1.11 links UIKit symbols provided by the Xcode 26 SDK.
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -157,6 +156,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      # ~/.konan holds the toolchain, LLVM, and the dependency static caches
+      # that make the debug link take ~40 s instead of ~11 min (~570 MB packed).
+      # Only ios-full (rolling, main) saves it; pull requests restore it.
       - name: Restore Kotlin/Native toolchain and dependency caches
         id: konan
         uses: actions/cache/restore@v4
@@ -168,6 +170,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY }}
+      - name: Compile iOS main and test sources and link the debug framework
+        run: >-
+          ./gradlew
+          -PkelmaFsrsPath=kelma-fsrs-v6
+          :shared:compileKotlinIosSimulatorArm64
+          :shared:compileTestKotlinIosSimulatorArm64
+          :shared:linkDebugFrameworkIosSimulatorArm64
+      - name: Verify store build policy and App Store Xcode settings
+        run: python3 scripts/check_store_build.py --check-xcode
+      - name: Save Kotlin/Native caches
+        if: steps.konan.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml', 'kelma-fsrs-v6/gradle/libs.versions.toml') }}
       - name: Link plugin-free App Store framework for iOS Simulator
         run: >-
           ./gradlew
@@ -178,35 +195,6 @@ jobs:
         run: |
           test -z "$(nm -gj shared/build/bin/iosSimulatorArm64/releaseFramework/Shared.framework/Shared | \
             grep -E 'kelma_lua|luaL_newstate' || true)"
-      - name: Verify store build policy and App Store Xcode settings
-        run: python3 scripts/check_store_build.py --check-xcode
-
-  ios-simulator-app:
-    if: github.event_name != 'pull_request'
-    runs-on: macos-26
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: jdmc43/kelma-fsrs-v6
-          ref: 9c4f256271fc710f01a1e1d6c408aa9568a1169b
-          path: kelma-fsrs-v6
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-      - name: Restore Kotlin/Native toolchain and dependency caches
-        id: konan
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml', 'kelma-fsrs-v6/gradle/libs.versions.toml') }}
-          restore-keys: |
-            konan-${{ runner.os }}-${{ runner.arch }}-
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY }}
       - name: Verify signed Keychain-capable Simulator app
         env:
           IOS_SIMULATOR_BUILD_ONLY: "1"
