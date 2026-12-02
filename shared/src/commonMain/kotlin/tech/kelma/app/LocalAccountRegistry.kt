@@ -24,6 +24,8 @@ private data class LocalAccountRegistryState(
     val colorScheme: String? = null,
     // Whether the reviewer shows the review round timer on this device (null: on, the default).
     val showReviewRoundTimer: Boolean? = null,
+    // Whether the reviewer shows how many cards this review finished for today (null: on, the default).
+    val showReviewFinishedCount: Boolean? = null,
 )
 
 internal interface LocalAccountRegistryStorage {
@@ -111,6 +113,14 @@ internal class LocalAccountRegistry(
     fun setShowReviewRoundTimer(show: Boolean) {
         if (state.showReviewRoundTimer == show) return
         state = state.copy(showReviewRoundTimer = show)
+        persist()
+    }
+
+    fun showReviewFinishedCount(): Boolean = state.showReviewFinishedCount ?: true
+
+    fun setShowReviewFinishedCount(show: Boolean) {
+        if (state.showReviewFinishedCount == show) return
+        state = state.copy(showReviewFinishedCount = show)
         persist()
     }
 

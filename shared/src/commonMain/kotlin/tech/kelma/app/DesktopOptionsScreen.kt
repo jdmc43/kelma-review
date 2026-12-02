@@ -276,6 +276,7 @@ private fun DeckOptionsEditor(
                 OptionsSection("Appearance") {
                     ColorSchemeOption(desktop = true)
                     ReviewRoundTimerOption(desktop = true)
+                    ReviewFinishedCountOption(desktop = true)
                 }
                 OptionsSection("Daily limits") {
                     NumberOption("New cards/day", newLimit, { newLimit = it }, "options-new-limit")
