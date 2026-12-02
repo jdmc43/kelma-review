@@ -842,7 +842,14 @@ class PersistentCollectionStore(
         settings: SchedulerProfileSettings,
         publishToCloud: Boolean,
         nowMillis: Long = currentEpochMillis(),
-    ): SchedulerProfileState = schedulerProfiles.applyLocal(settings, publishToCloud, nowMillis)
+        spreadDays: Int = 0,
+    ): SchedulerProfileState = schedulerProfiles.applyLocal(settings, publishToCloud, nowMillis, spreadDays)
+
+    /** How switching the account scheduler to [options] would move due dates (read-only). */
+    fun previewSchedulerSwitch(
+        options: DeckOptions,
+        nowMillis: Long = currentEpochMillis(),
+    ): SchedulerSwitchPreview = scheduleProjection.previewSwitch(options.validated(), nowMillis)
 
     fun applyCloudSchedulerProfileLocally(
         nowMillis: Long = currentEpochMillis(),

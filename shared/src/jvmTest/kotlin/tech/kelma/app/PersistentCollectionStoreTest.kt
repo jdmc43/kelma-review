@@ -432,7 +432,8 @@ class PersistentCollectionStoreTest {
             0,
         )
 
-        KelmaDatabase.Schema.migrate(driver, 34, KelmaDatabase.Schema.version)
+        // Through 38 only: later migrations alter tables this legacy fixture doesn't have.
+        KelmaDatabase.Schema.migrate(driver, 34, 39)
         val queries = KelmaDatabase(driver).kelmaQueries
         queries.insertNote(
             "note",
@@ -495,6 +496,7 @@ class PersistentCollectionStoreTest {
         queries.upsertLocalCardFlagIntent("note", 0L, 42L, 1L, "3B2C1D0E-1111-4222-8333-ABCDEF012345", 2_000L)
         queries.upsertLocalNoteMark("note", 1L, "C0FFEE00-2222-4333-9444-0123456789AB", 3_000L)
 
+        // Only 38 is re-run over the current schema; later migrations add columns and tables.
         KelmaDatabase.Schema.migrate(driver, 38, 39)
 
         assertEquals("9a6d4e1e-aaff-4a37-9f4d-f74e2392afc5", queries.selectLocalReviewRetractions().executeAsOne().intent_id)
@@ -1289,7 +1291,7 @@ class PersistentCollectionStoreTest {
         assertEquals(localSchedule, store.loadLocalReviews(2_000L).schedules[55L])
 
         database.kelmaQueries.upsertLocalSchedule(
-            55L, ReviewPhase.Review.name, 999_999L, 999.0, 9.0, 999L, 999L, 99L, 999L, null,
+            55L, ReviewPhase.Review.name, 999_999L, 999.0, 9.0, 999L, 999L, 99L, 999L, null, null,
         )
         val reopened = PersistentCollectionStore(database).load(2_000L)
         assertEquals(localSchedule, reopened.localReviews.schedules[55L])

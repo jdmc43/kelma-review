@@ -1,0 +1,2 @@
+-- FSRS-7's fast memory trace for local schedules (NULL under FSRS-6).
+ALTER TABLE local_card_schedules ADD COLUMN stability_fast REAL;

@@ -1,10 +1,13 @@
 package tech.kelma.app
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import tech.kelma.fsrs.Scheduler
 import tech.kelma.fsrs.SchedulerConfig
+import tech.kelma.fsrs.validateParameters7
 import kotlin.time.Duration.Companion.seconds
 
 @Serializable
@@ -17,6 +20,39 @@ enum class SchedulerProfileSource {
 
     @SerialName("manual")
     Manual,
+
+    /** FSRS-7 parameters optimized by KelmaSync's fsrs-rs optimizer. */
+    @SerialName("server_optimized")
+    ServerOptimized,
+}
+
+/** FSRS-7 parameters and their provenance; kept beside the FSRS-6 set so switching back loses nothing. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class Fsrs7ProfileSettings(
+    // Always sent: KelmaSync requires both, and Json here omits defaults.
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val parameters: List<Double> = DefaultFsrs7Parameters,
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+    @SerialName("parameter_source")
+    val parameterSource: SchedulerProfileSource = SchedulerProfileSource.Default,
+    val optimizer: String = "",
+    @SerialName("optimizer_version") val optimizerVersion: String = "",
+    @SerialName("optimization_history_hash") val optimizationHistoryHash: String = "",
+    @SerialName("optimization_through_review_id") val optimizationThroughReviewId: Long? = null,
+    @SerialName("quality_metrics") val qualityMetrics: JsonObject = JsonObject(emptyMap()),
+) {
+    fun validated(): Fsrs7ProfileSettings {
+        validateParameters7(parameters)
+        if (parameterSource == SchedulerProfileSource.ServerOptimized ||
+            parameterSource == SchedulerProfileSource.ClientOptimized
+        ) {
+            require(
+                optimizer.isNotBlank() && optimizerVersion.isNotBlank() &&
+                    optimizationHistoryHash.isNotBlank() && optimizationThroughReviewId != null,
+            ) { "Optimized FSRS-7 parameters require optimizer and history provenance" }
+        }
+        return this
+    }
 }
 
 @Serializable
@@ -36,11 +72,15 @@ data class SchedulerProfileSettings(
     val optimizationHistoryHash: String = "",
     val optimizationThroughReviewId: Long? = null,
     val qualityMetrics: JsonObject = JsonObject(emptyMap()),
+    /** FSRS-7 parameter set; required when [algorithm] is FSRS-7, kept otherwise. */
+    val fsrs7: Fsrs7ProfileSettings? = null,
 ) {
     fun validated(forCloud: Boolean = false): SchedulerProfileSettings {
-        require(algorithm == SchedulerAlgorithm.Fsrs6) {
-            "Account scheduler profiles currently require FSRS-6"
+        require(algorithm == SchedulerAlgorithm.Fsrs6 || algorithm == SchedulerAlgorithm.Fsrs7) {
+            "Account scheduler profiles use FSRS-6 or FSRS-7"
         }
+        require(algorithm != SchedulerAlgorithm.Fsrs7 || fsrs7 != null) { "FSRS-7 needs its parameters" }
+        fsrs7?.validated()
         require(desiredRetention in 0.70..0.99) {
             "Desired retention must be between 70% and 99%"
         }
@@ -75,6 +115,7 @@ data class SchedulerProfileSettings(
         desiredRetention = desiredRetention,
         fsrsParameters = parameters,
         schedulerAlgorithm = algorithm,
+        fsrs7Parameters = fsrs7?.parameters ?: DefaultFsrs7Parameters,
         maximumIntervalDays = maximumInterval,
         fsrsLearningStepsSeconds = learningStepsSeconds,
         fsrsRelearningStepsSeconds = relearningStepsSeconds,
@@ -85,12 +126,24 @@ data class SchedulerProfileSettings(
             options: DeckOptions,
             parameterSource: SchedulerProfileSource = SchedulerProfileSource.Manual,
             retentionSource: SchedulerProfileSource = SchedulerProfileSource.Manual,
+            fsrs7: Fsrs7ProfileSettings? = null,
         ): SchedulerProfileSettings {
             val validated = options.validated()
-            require(validated.effectiveSchedulerAlgorithm == SchedulerAlgorithm.Fsrs6) {
+            require(validated.effectiveSchedulerAlgorithm != SchedulerAlgorithm.Fsrs5) {
                 "Legacy FSRS-5 settings cannot be published as FSRS-6"
             }
+            val fsrs7Settings = fsrs7?.takeIf { it.parameters == validated.fsrs7Parameters }
+                ?: Fsrs7ProfileSettings(
+                    parameters = validated.fsrs7Parameters,
+                    parameterSource = if (validated.fsrs7Parameters == DefaultFsrs7Parameters) {
+                        SchedulerProfileSource.Default
+                    } else {
+                        SchedulerProfileSource.Manual
+                    },
+                ).takeIf { validated.effectiveSchedulerAlgorithm == SchedulerAlgorithm.Fsrs7 || fsrs7 != null }
             return SchedulerProfileSettings(
+                algorithm = validated.effectiveSchedulerAlgorithm,
+                fsrs7 = fsrs7Settings,
                 parameters = validated.fsrsParameters,
                 parameterSource = parameterSource,
                 desiredRetention = validated.desiredRetention,
@@ -126,10 +179,21 @@ data class CloudSchedulerProfile(
     @SerialName("optimization_through_review_id") val optimizationThroughReviewId: Long? = null,
     @SerialName("quality_metrics") val qualityMetrics: JsonObject = JsonObject(emptyMap()),
     @SerialName("created_at") val createdAt: String = "",
+    val fsrs7: Fsrs7ProfileSettings? = null,
+    /** Set by KelmaSync when it shows this client a different algorithm than the account's (e.g. RWKV). */
+    @SerialName("account_algorithm") val accountAlgorithm: String = "",
 ) {
+    /** The account's real algorithm name. */
+    val effectiveAccountAlgorithm: String
+        get() = accountAlgorithm.ifBlank { algorithm }
+
     fun asSettings(): SchedulerProfileSettings {
-        require(algorithm == "fsrs-6") { "KelmaSync returned an unsupported scheduler algorithm" }
+        val local = requireNotNull(SchedulerAlgorithm.fromProfileName(algorithm)) {
+            "KelmaSync returned an unsupported scheduler algorithm"
+        }
         return SchedulerProfileSettings(
+            algorithm = local,
+            fsrs7 = fsrs7,
             parameters = parameters,
             parameterSource = parameterSource,
             desiredRetention = desiredRetention,
@@ -148,6 +212,24 @@ data class CloudSchedulerProfile(
     }
 }
 
+/** A KelmaSync FSRS-7 optimization result (`POST /v2/scheduler-profile/fsrs7-optimizations`). */
+@Serializable
+data class Fsrs7Optimization(
+    val run: Fsrs7OptimizationRun = Fsrs7OptimizationRun(),
+    val fsrs7: Fsrs7ProfileSettings? = null,
+)
+
+@Serializable
+data class Fsrs7OptimizationRun(
+    val status: String = "",
+    @SerialName("review_count") val reviewCount: Long = 0,
+    @SerialName("quality_metrics") val qualityMetrics: JsonObject = JsonObject(emptyMap()),
+)
+
+/** Algorithms this app schedules, sent to KelmaSync with every scheduler profile request. */
+internal const val SupportedSchedulerAlgorithms = "fsrs-6,fsrs-7"
+internal const val SchedulerAlgorithmsHeader = "X-Kelma-Scheduler-Algorithms"
+
 @Serializable
 data class SchedulerProjectionSummary(
     val pending: Long = 0,
@@ -164,6 +246,7 @@ data class SchedulerProfileResponse(
     val projections: SchedulerProjectionSummary = SchedulerProjectionSummary(),
 )
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class SchedulerProfileCandidate(
     @SerialName("base_profile_version") val baseProfileVersion: Long,
@@ -182,6 +265,11 @@ data class SchedulerProfileCandidate(
     @SerialName("optimization_history_hash") val optimizationHistoryHash: String = "",
     @SerialName("optimization_through_review_id") val optimizationThroughReviewId: Long? = null,
     @SerialName("quality_metrics") val qualityMetrics: JsonObject = JsonObject(emptyMap()),
+    // Always sent: KelmaSync keeps the account's algorithm when it is omitted.
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val algorithm: String = "fsrs-6",
+    val fsrs7: Fsrs7ProfileSettings? = null,
+    /** Request option: spread cards the switch makes due soon over this many days (KelmaSync). */
+    @SerialName("spread_days") val spreadDays: Int = 0,
 )
 
 @Serializable
@@ -217,8 +305,12 @@ data class SchedulerProfileState(
 internal fun SchedulerProfileSettings.toCandidate(
     baseVersion: Long,
     idempotencyKey: String,
+    spreadDays: Int = 0,
 ): SchedulerProfileCandidate = validated(forCloud = true).let { settings ->
     SchedulerProfileCandidate(
+        algorithm = checkNotNull(settings.algorithm.profileName),
+        fsrs7 = settings.fsrs7,
+        spreadDays = spreadDays,
         baseProfileVersion = baseVersion,
         idempotencyKey = idempotencyKey,
         parameters = settings.parameters,
