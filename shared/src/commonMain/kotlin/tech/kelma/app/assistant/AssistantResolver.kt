@@ -47,7 +47,7 @@ internal class AssistantResolver(
     }
 
     fun allDeckNames(): List<String> = (snapshot.collection.deckNames + snapshot.collection.cards.values.map { it.deckName })
-        .toSortedSet(String.CASE_INSENSITIVE_ORDER).toList()
+        .distinctBy(String::lowercase).sortedWith(String.CASE_INSENSITIVE_ORDER)
 
     fun stateOf(card: SyncCard): String {
         if (card.studyState == CardStudyState.Suspended) return "suspended"

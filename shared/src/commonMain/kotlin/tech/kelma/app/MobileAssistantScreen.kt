@@ -54,7 +54,12 @@ internal fun MobileAssistantScreen(
                 title = if (model.showSettings) "Assistant settings" else "Assistant",
                 subtitle = if (connection.ready) "via ${connection.destination}" else "not set up",
                 palette = palette,
-                onBack = { if (model.showSettings) model.showSettings = false else navigation.onDecks() },
+                onBack = {
+                    when {
+                        model.showSettings -> model.showSettings = false
+                        else -> (navigation.onBackToReview ?: navigation.onDecks)()
+                    }
+                },
                 onNewChat = model::newChat.takeIf { !model.showSettings && state.entries.isNotEmpty() },
                 onSettings = { model.showSettings = true }.takeIf { !model.showSettings },
             )
@@ -67,7 +72,7 @@ internal fun MobileAssistantScreen(
                 connection,
                 model.defaultEmail,
                 palette,
-                Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+                Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
             )
             return@Scaffold
         }

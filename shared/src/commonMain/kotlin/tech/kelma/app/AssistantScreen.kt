@@ -42,6 +42,8 @@ internal data class AssistantNavigation(
     val onOptions: () -> Unit,
     val onSync: () -> Unit,
     val syncing: Boolean,
+    /** Set when the assistant was opened from a review: returns to that review. */
+    val onBackToReview: (() -> Unit)? = null,
 )
 
 /** Everything one presentation (desktop or mobile) renders and calls back into. */
@@ -67,7 +69,8 @@ internal class AssistantScreenModel(
     fun send(connection: AssistantConnection) {
         when {
             !connection.ready -> showSettings = true
-            connection.provider == AssistantProvider.Kelma && connection.consentAccepted != true -> showConsent = true
+            // Unknown (still checking) sends anyway: the server answers 428 and the prompt opens then.
+            connection.provider == AssistantProvider.Kelma && connection.consentAccepted == false -> showConsent = true
             else -> {
                 val text = input
                 val attached = card
@@ -115,6 +118,9 @@ internal fun AssistantScreen(
             onCardTaken()
         }
     }
+    LaunchedEffect(state.error) {
+        if (state.error?.kind == AssistantModelException.Kind.ConsentRequired) model.showConsent = true
+    }
     LaunchedEffect(state.proposals.size) {
         state.entries.filterIsInstance<AssistantEntry.Proposal>().lastOrNull()?.let { model.selectedProposalId = it.proposalId }
     }
@@ -133,7 +139,14 @@ internal fun AssistantScreen(
                     model.showConsent = false
                     scope.launch {
                         val failure = controller.acceptConsent()
-                        if (failure == null) model.send(controller.connection.value) else model.showSettings = true
+                        when {
+                            failure != null -> model.showSettings = true
+                            model.input.isNotBlank() -> model.send(controller.connection.value)
+                            else -> {
+                                controller.session.dismissError()
+                                controller.session.retry()
+                            }
+                        }
                     }
                 }) { Text("Allow") }
             },

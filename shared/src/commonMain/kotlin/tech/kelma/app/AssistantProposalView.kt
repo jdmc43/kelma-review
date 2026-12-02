@@ -140,8 +140,8 @@ internal fun AssistantCardPreviewPanel(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            PreviewToggle("Front", !back, palette) { back = false }
-            PreviewToggle("Back", back, palette) { back = true }
+            PreviewToggle("Question", !back, palette) { back = false }
+            PreviewToggle("Answer", back, palette) { back = true }
             if (preview.before != null) {
                 Spacer(Modifier.width(10.dp))
                 PreviewToggle("Before", before, palette) { before = true }

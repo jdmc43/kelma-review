@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -27,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -136,15 +138,23 @@ private fun KelmaSection(
         color = palette.secondary,
         fontSize = 13.sp,
     )
-    SettingsField("Email", email, { email = it }, palette, keyboardType = KeyboardType.Email)
-    SettingsField("Password", password, { password = it }, palette, secret = true)
-    SettingsField("Kelma server", endpoint, { endpoint = it }, palette, keyboardType = KeyboardType.Uri)
+    val signIn = { run { controller.signIn(endpoint, email, password).also { if (it == null) password = "" } } }
+    SettingsField("Email", email, { email = it }, palette, keyboardType = KeyboardType.Email, imeAction = ImeAction.Next)
+    SettingsField(
+        "Password",
+        password,
+        { password = it },
+        palette,
+        secret = true,
+        onDone = { if (!working && email.isNotBlank() && password.isNotBlank()) signIn() },
+    )
     Button(
-        onClick = { run { controller.signIn(endpoint, email, password).also { if (it == null) password = "" } } },
+        onClick = signIn,
         enabled = !working && email.isNotBlank() && password.isNotBlank(),
         colors = accentButton(palette),
         modifier = Modifier.testTag("assistant-sign-in"),
     ) { Text("Sign in") }
+    SettingsField("Kelma server", endpoint, { endpoint = it }, palette, keyboardType = KeyboardType.Uri)
 }
 
 @Composable
@@ -195,6 +205,8 @@ private fun SettingsField(
     secret: Boolean = false,
     placeholder: String = "",
     keyboardType: KeyboardType = KeyboardType.Text,
+    imeAction: ImeAction = ImeAction.Default,
+    onDone: (() -> Unit)? = null,
 ) {
     OutlinedTextField(
         value = value,
@@ -203,7 +215,12 @@ private fun SettingsField(
         placeholder = { if (placeholder.isNotEmpty()) Text(placeholder, color = palette.muted) },
         singleLine = true,
         visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-        keyboardOptions = KeyboardOptions(keyboardType = if (secret) KeyboardType.Password else keyboardType, autoCorrectEnabled = false),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (secret) KeyboardType.Password else keyboardType,
+            autoCorrectEnabled = false,
+            imeAction = if (onDone != null) ImeAction.Done else imeAction,
+        ),
+        keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
         modifier = Modifier.fillMaxWidth(),
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = palette.text,

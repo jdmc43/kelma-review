@@ -57,7 +57,7 @@ internal fun DesktopAssistantScreen(
             )
             Row(Modifier.fillMaxSize().padding(start = 28.dp, end = 28.dp, bottom = 18.dp)) {
                 Column(Modifier.weight(1f).widthIn(max = 860.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DesktopAssistantHeader(model, connection, palette)
+                    DesktopAssistantHeader(model, connection, palette, navigation.onBackToReview)
                     AssistantPrivacyNotice(connection, palette, model.privacyExpanded) { model.privacyExpanded = !model.privacyExpanded }
                     AssistantErrorArea(model, state, palette)
                     AssistantTranscript(
@@ -99,7 +99,12 @@ internal fun DesktopAssistantScreen(
 }
 
 @Composable
-private fun DesktopAssistantHeader(model: AssistantScreenModel, connection: AssistantConnection, palette: AssistantPalette) {
+private fun DesktopAssistantHeader(
+    model: AssistantScreenModel,
+    connection: AssistantConnection,
+    palette: AssistantPalette,
+    onBackToReview: (() -> Unit)?,
+) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Text("Assistant", color = palette.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.width(12.dp))
@@ -112,6 +117,7 @@ private fun DesktopAssistantHeader(model: AssistantScreenModel, connection: Assi
             fontSize = 13.sp,
         )
         Spacer(Modifier.weight(1f))
+        onBackToReview?.let { TextButton(onClick = it) { Text("Back to review", color = palette.accent) } }
         TextButton(onClick = model::newChat) { Text("New chat", color = palette.secondary) }
         TextButton(onClick = { model.showSettings = true }, modifier = Modifier.testTag("assistant-settings")) {
             Text("Settings", color = palette.secondary)

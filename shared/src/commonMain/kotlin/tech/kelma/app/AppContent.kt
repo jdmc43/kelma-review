@@ -252,8 +252,6 @@ internal fun AppContent(
     val openAssistant = { destination = destination.navigate(CollectionNavigationAction.OpenAssistant) }
     val askAssistant: (ReviewCard) -> Unit = { card ->
         state.assistantCard.value = card.assistantContext(displayCollection.cards[card.id]?.deckName.orEmpty())
-        selectedDeck = null
-        desktopStudyStarted = false
         openAssistant()
     }
     CompositionLocalProvider(
@@ -324,7 +322,12 @@ internal fun AppContent(
                 defaultEmail = accountDeviceActions.username
                     ?.takeIf { accountDeviceActions.endpoint == null || accountDeviceActions.endpoint == DefaultKelmaSyncEndpoint },
                 loadMedia = store::loadDownloadedMedia,
-                navigation = AssistantNavigation(openDecks, openAdd, openBrowse, openOptions, openSync, working),
+                navigation = AssistantNavigation(
+                    openDecks, openAdd, openBrowse, openOptions, openSync, working,
+                    onBackToReview = {
+                        destination = destination.navigate(CollectionNavigationAction.OpenDecks)
+                    }.takeIf { selectedDeck != null },
+                ),
             )
             destination == CollectionDestination.Add -> AddScreen(
                 deckNames = availableDeckNames,

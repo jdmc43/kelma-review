@@ -46,6 +46,7 @@ class RealAssistantAcceptanceTest {
     @Test
     fun liveScenarios() {
         if (database == null || tokenFile == null || out == null) return
+        File(out).mkdirs()
         val dbFile = File(database)
         val store = PersistentCollectionStore(
             KelmaDatabase(openDesktopDatabase(dbFile)),
