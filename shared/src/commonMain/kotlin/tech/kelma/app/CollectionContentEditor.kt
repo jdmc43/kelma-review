@@ -13,6 +13,9 @@ data class NewNoteDraft(
     val tags: List<String> = emptyList(),
 )
 
+/** Replacement fields and tags for an existing note. */
+data class NoteFieldsUpdate(val noteGuid: String, val fields: List<String>, val tags: List<String>)
+
 /** One created note and the card ordinals its fields generated. */
 data class CreatedNote(val noteGuid: String, val cardIds: List<Long>)
 
@@ -59,6 +62,39 @@ internal class CollectionContentEditor(
             queries.markBrowseIndexDirty()
         }
         return planned.map { (guid, _, ords) -> CreatedNote(guid, ords.map { localCardId(guid, it) }) }
+    }
+
+    /**
+     * Rewrites notes' fields and tags in one transaction. Local notes change in place; downloaded notes get
+     * an override row with the downloaded checksum as the optimistic upload base.
+     */
+    fun updateNotes(updates: List<NoteFieldsUpdate>, nowMillis: Long = currentEpochMillis()) {
+        updates.forEach { update ->
+            require(update.fields.firstOrNull()?.isNotBlank() == true) { "The first field cannot be empty" }
+        }
+        database.transaction {
+            updates.forEach { update ->
+                val fieldsJson = json.encodeToString(stringList, update.fields)
+                val tagsJson = json.encodeToString(stringList, update.tags.normalizedTags())
+                when {
+                    queries.countLocalNote(update.noteGuid).executeAsOne() > 0 -> {
+                        queries.updateLocalNote(fieldsJson = fieldsJson, tagsJson = tagsJson, guid = update.noteGuid)
+                        queries.upsertLocalNoteSync(update.noteGuid, "upsert", "", nowMillis)
+                    }
+                    queries.countSyncNote(update.noteGuid).executeAsOne() > 0 -> {
+                        queries.upsertLocalNoteOverride(update.noteGuid, fieldsJson, tagsJson, nowMillis)
+                        queries.upsertLocalNoteSync(
+                            update.noteGuid,
+                            "upsert",
+                            queries.selectSyncNoteChecksum(update.noteGuid).executeAsOne(),
+                            nowMillis,
+                        )
+                    }
+                    else -> error("This note no longer exists")
+                }
+            }
+            queries.markBrowseIndexDirty()
+        }
     }
 
     fun moveCards(cards: List<SyncCard>, deckName: String, nowMillis: Long = currentEpochMillis()) {
