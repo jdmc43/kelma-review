@@ -1,5 +1,7 @@
 package tech.kelma.app.assistant
 
+import io.ktor.http.Url
+import io.ktor.http.protocolWithAuthority
 import kotlinx.serialization.Serializable
 
 /**
@@ -43,6 +45,18 @@ internal data class AssistantDeviceSettings(
 }
 
 internal const val DefaultAssistantKelmaEndpoint = "https://kelma.tech/async"
+
+/**
+ * Where "Plans" goes: the pricing section of the Kelma site that serves the account's API (for the default
+ * endpoint https://kelma.tech/#pricing, the link the site's own AI limit notice uses).
+ */
+internal fun kelmaPlansUrl(endpoint: String): String {
+    val origin = endpoint.trim().takeIf { "://" in it }?.let { runCatching { Url(it) }.getOrNull() }
+        ?.takeIf { it.host.isNotBlank() && it.protocol.name.startsWith("http") }
+        ?.protocolWithAuthority
+        ?: "https://kelma.tech"
+    return "$origin/#pricing"
+}
 
 internal interface AssistantSettingsStorage {
     fun loadAssistantSettings(): AssistantDeviceSettings

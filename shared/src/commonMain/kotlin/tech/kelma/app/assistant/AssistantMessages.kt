@@ -55,11 +55,15 @@ internal interface AssistantModelClient {
     suspend fun complete(messages: List<AssistantApiMessage>): AssistantModelReply
 }
 
-/** A failure the UI can explain. [kind] drives the suggested fix (sign in, accept consent, upgrade…). */
+/**
+ * A failure the UI can explain. [kind] drives the suggested fix (sign in, accept consent, upgrade…);
+ * [retryAfterMillis] is how long a rate limit asks to wait (the response's Retry-After), when it says.
+ */
 internal class AssistantModelException(
     val kind: Kind,
     message: String,
     cause: Throwable? = null,
+    val retryAfterMillis: Long? = null,
 ) : Exception(message, cause) {
     enum class Kind { SignInRequired, ConsentRequired, PlanRequired, Busy, Unavailable, Invalid }
 }

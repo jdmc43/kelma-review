@@ -1,5 +1,7 @@
 package tech.kelma.app.assistant
 
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import tech.kelma.app.CardStudyState
 import tech.kelma.app.DeckOptions
 import tech.kelma.app.NewNoteDraft
@@ -35,9 +37,15 @@ internal sealed interface AssistantChange {
     /**
      * Generated media for one note field. The bytes stay in memory until applied; applying saves the file
      * (the collection may rename it on a checksum clash), points the field at the saved name and edits the
-     * note. Its inverse is a plain field edit, so Undo restores the field.
+     * note. Undo restores the field and withdraws the file it added ([RemoveMedia]).
      */
     class AddMedia(val media: StagedMedia, val before: NoteContent, val after: NoteContent) : AssistantChange
+
+    /**
+     * Only produced as the inverse of [AddMedia]: restores the note and withdraws [addedFile] (the file that
+     * proposal added, if it did) before it uploads, unless something else references it.
+     */
+    data class RemoveMedia(val restore: NoteContent, val addedFile: String?) : AssistantChange
 }
 
 internal data class CardMove(val card: SyncCard, val fromDeck: String, val toDeck: String)
@@ -90,10 +98,22 @@ internal suspend fun AssistantCollection.apply(change: AssistantChange): Assista
     }
     is AssistantChange.AddMedia -> {
         val saved = saveMedia(change.media)
+        val addedFile = saved.filename.takeIf { saved.added }
         val placeholder = change.media.marker()
-        val after = change.after.copy(fields = change.after.fields.map { it.replace(placeholder, change.media.marker(saved)) })
-        updateNotes(listOf(after))
-        AssistantChange.UpdateNotes(before = listOf(after), after = listOf(change.before))
+        val after = change.after.copy(fields = change.after.fields.map { it.replace(placeholder, change.media.marker(saved.filename)) })
+        try {
+            updateNotes(listOf(after))
+        } catch (failure: Exception) {
+            // A failed Apply leaves nothing behind: the file it just added must not upload on its own.
+            addedFile?.let { withContext(NonCancellable) { withdrawMedia(it) } }
+            throw failure
+        }
+        AssistantChange.RemoveMedia(restore = change.before, addedFile = addedFile)
+    }
+    is AssistantChange.RemoveMedia -> {
+        updateNotes(listOf(change.restore))
+        change.addedFile?.let { withdrawMedia(it) }
+        null
     }
 }
 
@@ -111,4 +131,5 @@ internal val AssistantChange.size: Int
         is AssistantChange.Bury -> cardIds.size
         is AssistantChange.SetFlags -> after.size
         is AssistantChange.AddMedia -> 1
+        is AssistantChange.RemoveMedia -> 1
     }

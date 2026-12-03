@@ -70,9 +70,15 @@ internal interface AssistantCollection {
 
     suspend fun setFlags(flags: Map<Long, Int>)
 
-    /** Saves a media file and returns the name it was saved under (renamed when the name holds other bytes). */
-    suspend fun saveMedia(media: StagedMedia): String
+    /** Saves a media file under its name, or a new one when the name holds other bytes. */
+    suspend fun saveMedia(media: StagedMedia): SavedMedia
+
+    /** Withdraws a saved file before it uploads, unless a note still references it. */
+    suspend fun withdrawMedia(filename: String)
 }
+
+/** Where a staged file was saved, and whether saving added it (false: the collection already had it). */
+internal data class SavedMedia(val filename: String, val added: Boolean)
 
 /** A note's complete fields and tags (edits always write both). */
 internal data class NoteContent(val noteGuid: String, val fields: List<String>, val tags: List<String>)

@@ -276,6 +276,10 @@ class PersistentCollectionStore(
         nowMillis: Long = currentEpochMillis(),
     ): SavedMediaAttachment = mediaAttachments.save(requestedFilename, mimeType, bytes, nowMillis)
 
+    /** Withdraws a not-yet-uploaded local attachment (see [MediaAttachmentPersistence.withdrawPending]). */
+    fun withdrawPendingMedia(filename: String): LocalContentSnapshot? =
+        if (mediaAttachments.withdrawPending(filename)) loadLocalContent() else null
+
     fun queueMissingRemoteMedia(
         filenames: Set<String>,
         nowMillis: Long = currentEpochMillis(),
