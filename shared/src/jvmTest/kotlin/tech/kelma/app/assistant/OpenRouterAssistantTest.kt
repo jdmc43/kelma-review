@@ -194,7 +194,8 @@ class OpenRouterAssistantTest {
         val controller = controller(http, fixture = fixture)
         assertNull(controller.saveOpenRouterKey(goodKey))
         controller.chooseOpenRouterModel("anthropic/claude-haiku-4.5")
-        assertEquals("anthropic/claude-haiku-4.5", controller.connection.value.openRouterModel)
+        assertEquals("anthropic/claude-haiku-4.5", controller.connection.value.chatModel)
+        assertNull(controller.acceptConsent())
 
         controller.session.send("Turn this into a card: Baum - tree")
         val state = controller.session.state.value
@@ -208,9 +209,53 @@ class OpenRouterAssistantTest {
         val chats = seen.filter { it.url.encodedPath.endsWith("/chat/completions") }
         assertEquals(2, chats.size)
         assertTrue(chats.all { it.bodyJson().getValue("model").jsonPrimitive.content == "anthropic/claude-haiku-4.5" })
+        val offered = chats.first().bodyJson().getValue("tools").toString()
+        assertTrue("generate_image" in offered && "generate_speech" in offered, "OpenRouter can generate media")
         assertEquals(setOf("openrouter.ai"), seen.map { it.url.host }.toSet(), "no request reaches Kelma or KelmaSync")
         assertEquals(0.00142, controller.session.state.value.costUsd!!, 1e-9)
         assertEquals(5200, controller.session.state.value.promptTokens)
+    }
+
+    @Test
+    fun thirdPartyConsentIsAskedOncePerProviderAndBaseUrlAndCanBeRevoked() = runBlocking {
+        val storage = InMemoryAssistantSettingsStorage()
+        val vault = InMemoryCredentialVault()
+        val http = fakeOpenRouter(listOf(textTurn("Hello")))
+        val controller = controller(http, vault, storage)
+        assertNull(controller.saveOpenRouterKey(goodKey))
+        assertEquals(false, controller.connection.value.consentAccepted)
+
+        controller.session.send("Hi")
+        assertEquals(AssistantModelException.Kind.ConsentRequired, controller.session.state.value.error?.kind)
+        assertTrue(seen.none { it.url.encodedPath.endsWith("/chat/completions") }, "nothing is sent before consent")
+
+        assertNull(controller.acceptConsent())
+        assertEquals(setOf("openrouter:$OpenRouterBaseUrl"), storage.loadAssistantSettings().providerConsents)
+        val reopened = controller(http, vault, storage).apply { refresh() }
+        assertEquals(true, reopened.connection.value.consentAccepted, "remembered on this device")
+
+        assertNull(controller.setOpenRouterBaseUrl("https://router.example.com/api/v1"))
+        assertEquals(false, controller.connection.value.consentAccepted, "another base URL asks again")
+        assertNull(controller.setOpenRouterBaseUrl(OpenRouterBaseUrl))
+        assertEquals(true, controller.connection.value.consentAccepted)
+
+        controller.revokeConsent()
+        assertEquals(false, controller.connection.value.consentAccepted)
+        assertTrue(storage.loadAssistantSettings().providerConsents.isEmpty())
+    }
+
+    @Test
+    fun mediaFollowsTheProvider() = runBlocking {
+        val controller = controller(fakeOpenRouter())
+        controller.refresh()
+        assertEquals(AssistantMediaKind.entries.toSet(), controller.connection.value.media, "Kelma generates both")
+        controller.chooseProvider(AssistantProvider.OpenRouter)
+        assertEquals(AssistantMediaKind.entries.toSet(), controller.connection.value.media)
+        assertEquals(DefaultOpenRouterImageModel, controller.connection.value.imageModel)
+        controller.chooseOpenRouterSpeechModel(OpenRouterModel("elevenlabs/eleven-flash-v2.5", "Eleven", voices = listOf("sarah", "adam")))
+        assertEquals("sarah", controller.settings.value.openRouterSpeechVoice, "a new speech model starts with its first voice")
+        controller.chooseProvider(AssistantProvider.Custom)
+        assertEquals(emptySet(), controller.connection.value.media, "a custom endpoint generates nothing")
     }
 
     @Test

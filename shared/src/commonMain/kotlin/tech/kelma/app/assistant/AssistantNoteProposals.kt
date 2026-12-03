@@ -12,11 +12,15 @@ import tech.kelma.app.asPlainCardText
 import tech.kelma.app.generatedCardOrds
 import tech.kelma.app.isClozeDefinition
 
-/** A change ready for review, with extra facts for the model (for example the rendered preview text). */
+/**
+ * A change ready for review, with extra facts for the model (for example the rendered preview text) and
+ * what preparing it cost (generated media), when the provider reports it.
+ */
 internal data class AssistantProposalDraft(
     val change: AssistantChange,
     val preview: AssistantPreview,
     val facts: JsonObject = JsonObject(emptyMap()),
+    val costUsd: Double? = null,
 )
 
 internal fun AssistantResolver.proposeCreateNotes(arguments: JsonObject): AssistantProposalDraft {

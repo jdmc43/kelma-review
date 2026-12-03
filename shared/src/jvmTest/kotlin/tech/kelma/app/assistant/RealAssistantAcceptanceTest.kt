@@ -18,6 +18,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import tech.kelma.app.AssistantNavigation
 import tech.kelma.app.AssistantScreen
+import tech.kelma.app.rememberAssistantScreenModel
 import tech.kelma.app.InMemoryCredentialVault
 import tech.kelma.app.JvmMediaCache
 import tech.kelma.app.KelmaTheme
@@ -140,7 +141,7 @@ class RealAssistantAcceptanceTest {
 
     private fun screenshot(controller: AssistantController, name: String) = runDesktopComposeUiTest(1440, 960) {
         setContent {
-            KelmaTheme { AssistantScreen(controller, null, {}, null, { null }, AssistantNavigation({}, {}, {}, {}, {}, false)) }
+            KelmaTheme { AssistantScreen(rememberAssistantScreenModel(controller, null) { null }, AssistantNavigation({}, {}, {}, {}, {}, false)) }
         }
         waitForIdle()
         ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", File(out, "live-$name.png"))

@@ -76,7 +76,21 @@ internal fun OpenRouterSection(
             modifier = Modifier.testTag("assistant-openrouter-save-key"),
         ) { Text("Save key") }
     }
-    OpenRouterModelPicker(controller, settings.openRouterModel, palette)
+    OpenRouterModelPicker("Chat model", settings.openRouterModel, "assistant-openrouter", palette, controller::openRouterModels) {
+        controller.chooseOpenRouterModel(it.id)
+    }
+    OpenRouterModelPicker("Image model (\"add a picture\")", settings.openRouterImageModel, "assistant-openrouter-image", palette, controller::openRouterImageModels) {
+        controller.chooseOpenRouterImageModel(it.id)
+    }
+    OpenRouterModelPicker(
+        "Speech model (\"add audio\")",
+        listOf(settings.openRouterSpeechModel, settings.openRouterSpeechVoice.takeIf(String::isNotBlank)?.let { "voice $it" })
+            .filterNotNull().joinToString(" · "),
+        "assistant-openrouter-speech",
+        palette,
+        controller::openRouterSpeechModels,
+    ) { controller.chooseOpenRouterSpeechModel(it) }
+    ProviderConsentRow("OpenRouter", connection, palette, working) { run { controller.revokeConsent(); null } }
     if (advanced) {
         var baseUrl by remember(settings.openRouterBaseUrl) { mutableStateOf(settings.openRouterBaseUrl) }
         SettingsField("OpenRouter base URL", baseUrl, { baseUrl = it }, palette, keyboardType = KeyboardType.Uri, tag = "assistant-openrouter-base-url")
@@ -95,9 +109,19 @@ internal fun OpenRouterSection(
     }
 }
 
-/** Current model plus a searchable list of OpenRouter's tool-capable models, loaded on demand. */
+/**
+ * The current model plus a searchable list of OpenRouter's models (chat models that use tools, image or
+ * speech models), loaded on demand. Test tags start with [tag].
+ */
 @Composable
-private fun OpenRouterModelPicker(controller: AssistantController, current: String, palette: AssistantPalette) {
+private fun OpenRouterModelPicker(
+    label: String,
+    current: String,
+    tag: String,
+    palette: AssistantPalette,
+    loadModels: suspend () -> Result<List<OpenRouterModel>>,
+    onChoose: suspend (OpenRouterModel) -> Unit,
+) {
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
@@ -108,7 +132,7 @@ private fun OpenRouterModelPicker(controller: AssistantController, current: Stri
         loading = true
         failure = null
         scope.launch {
-            controller.openRouterModels()
+            loadModels()
                 .onSuccess { models = it }
                 .onFailure { failure = it.message ?: "Could not load OpenRouter's models." }
             loading = false
@@ -117,15 +141,15 @@ private fun OpenRouterModelPicker(controller: AssistantController, current: Stri
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row {
             Column(Modifier.weight(1f)) {
-                Text("Model", color = palette.muted, fontSize = 12.sp)
-                Text(current, color = palette.text, fontSize = 14.sp, modifier = Modifier.testTag("assistant-openrouter-model"))
+                Text(label, color = palette.muted, fontSize = 12.sp)
+                Text(current, color = palette.text, fontSize = 14.sp, modifier = Modifier.testTag("$tag-model"))
             }
             TextButton(
                 onClick = {
                     open = !open
                     if (open && models == null && !loading) load()
                 },
-                modifier = Modifier.testTag("assistant-openrouter-choose-model"),
+                modifier = Modifier.testTag("$tag-choose-model"),
             ) { Text(if (open) "Close" else "Change", color = palette.accent) }
         }
         if (!open) return@Column
@@ -137,18 +161,18 @@ private fun OpenRouterModelPicker(controller: AssistantController, current: Stri
             }
             else -> {
                 val all = models.orEmpty()
-                SettingsField("Search models", query, { query = it }, palette, placeholder = "gemini, claude, gpt…", tag = "assistant-openrouter-model-search")
+                SettingsField("Search models", query, { query = it }, palette, placeholder = "gemini, claude, gpt…", tag = "$tag-model-search")
                 val matches = all.matching(query)
                 Text(
-                    "${matches.size} of ${all.size} models that can use tools" +
+                    "${matches.size} of ${all.size} models" +
                         if (matches.size > ModelPickerRows) " · showing $ModelPickerRows, search to narrow" else "",
                     color = palette.muted,
                     fontSize = 12.sp,
                 )
                 matches.take(ModelPickerRows).forEach { model ->
-                    ModelRow(model, model.id == current, palette) {
+                    ModelRow(model, current == model.id || current.startsWith("${model.id} "), "$tag-model-${model.id}", palette) {
                         open = false
-                        scope.launch { controller.chooseOpenRouterModel(model.id) }
+                        scope.launch { onChoose(model) }
                     }
                     HorizontalDivider(color = palette.border)
                 }
@@ -158,12 +182,12 @@ private fun OpenRouterModelPicker(controller: AssistantController, current: Stri
 }
 
 @Composable
-private fun ModelRow(model: OpenRouterModel, selected: Boolean, palette: AssistantPalette, onSelect: () -> Unit) {
+private fun ModelRow(model: OpenRouterModel, selected: Boolean, tag: String, palette: AssistantPalette, onSelect: () -> Unit) {
     Column(
         Modifier.fillMaxWidth()
             .clickable(role = Role.RadioButton, onClick = onSelect)
             .semantics { this.selected = selected }
-            .testTag("assistant-openrouter-model-${model.id}")
+            .testTag(tag)
             .padding(vertical = 6.dp),
     ) {
         Text(
@@ -173,5 +197,23 @@ private fun ModelRow(model: OpenRouterModel, selected: Boolean, palette: Assista
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
         )
         Text(listOfNotNull(model.id, model.priceLabel).joinToString(" · "), color = palette.muted, fontSize = 12.sp)
+    }
+}
+
+/** "Sending to OpenRouter is allowed on this device · Revoke": the consent given on first use. */
+@Composable
+internal fun ProviderConsentRow(
+    service: String,
+    connection: AssistantConnection,
+    palette: AssistantPalette,
+    working: Boolean,
+    onRevoke: () -> Unit,
+) {
+    if (connection.consentAccepted != true) return
+    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text("Sending to $service is allowed on this device.", color = palette.secondary, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        TextButton(onClick = onRevoke, enabled = !working, modifier = Modifier.testTag("assistant-revoke-consent")) {
+            Text("Revoke", color = palette.secondary)
+        }
     }
 }
