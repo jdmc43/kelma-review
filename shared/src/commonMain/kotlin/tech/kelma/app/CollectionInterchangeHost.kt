@@ -78,10 +78,11 @@ internal fun CollectionInterchangeHost(
                             presets = localContent.deckPresets,
                             schedules = localReviews.schedules,
                             localReviews = store.loadLocalReviewExports(),
+                            cardLinks = localContent.cardLinks,
                         )
                     }
                     if (documents.save(export.filename, export.mimeType, export.bytes)) {
-                        onMessage("Exported ${export.filename}")
+                        onMessage(export.message)
                     }
                     null
                 } catch (exception: Exception) {

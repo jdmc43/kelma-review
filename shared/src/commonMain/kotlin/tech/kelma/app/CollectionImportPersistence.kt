@@ -19,6 +19,7 @@ internal class CollectionImportPersistence(
     private val queries = database.kelmaQueries
     private val studyDayPolicies = StudyDayPolicyPersistence(database, json)
     private val stringList = ListSerializer(String.serializer())
+    private val cardLinks = CardLinkPersistence(queries)
 
     fun import(plan: CollectionImportPlan, nowMillis: Long): CollectionImportResult {
         var result: CollectionImportResult? = null
@@ -35,6 +36,14 @@ internal class CollectionImportPersistence(
                 plan.cards,
                 notes.sourceGuids,
                 raw.withLocalContent(loadLocalContentSnapshot(queries, json)),
+                nowMillis,
+            )
+            val (addedLinks, skippedLinks) = cardLinks.import(
+                plan.cardLinks.mapNotNull { link ->
+                    val prerequisite = cards.sourceCards[link.prerequisiteCardSourceId] ?: return@mapNotNull null
+                    val dependent = cards.sourceCards[link.dependentCardSourceId] ?: return@mapNotNull null
+                    CardLink(prerequisite.cardKey, dependent.cardKey)
+                },
                 nowMillis,
             )
             plan.decks.forEach { deck -> deckHierarchyNames(deck).forEach { queries.insertLocalDeck(it, nowMillis) } }
@@ -73,6 +82,8 @@ internal class CollectionImportPersistence(
                 skippedReviewConflicts = reviewResult.conflicts,
                 addedMedia = mediaSave.added,
                 renamedMedia = mediaSave.renamed,
+                addedCardLinks = addedLinks,
+                skippedCardLinks = skippedLinks,
                 warnings = plan.warnings + if (preservedDeckOptions > 0) {
                     listOf("Existing local options were preserved for $preservedDeckOptions deck(s).")
                 } else {
