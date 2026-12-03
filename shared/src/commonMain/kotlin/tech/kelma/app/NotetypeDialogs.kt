@@ -126,6 +126,16 @@ internal fun notetypeChanges(original: NotetypeDraft, draft: NotetypeDraft, note
         if (sides.isNotEmpty()) add("Changes the ${sides.joinToString(" and ")} of ${template.name}.")
     }
     if (original.css != draft.css) add("Changes the styling (CSS).")
+    if (original.definition.formattingRules() != draft.definition.formattingRules()) {
+        add("Changes the formatting rules (${draft.definition.formattingRules().size} after saving).")
+    }
+    draft.fields.forEach { field ->
+        val before = field.baseIndex?.let { original.fields[it].config.typing() }
+        val after = field.config.typing()
+        if (before != after) {
+            add(after?.typingScheme()?.let { "Types ${field.name} as ${it.name}." } ?: "Turns typing conversion off for ${field.name}.")
+        }
+    }
     if (noteCount > 0) add("Affects the cards of $noteCount ${if (noteCount == 1) "note" else "notes"}.")
 }
 

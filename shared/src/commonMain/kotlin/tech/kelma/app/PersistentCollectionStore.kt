@@ -403,12 +403,6 @@ class PersistentCollectionStore(
         return loadLocalContent()
     }
 
-    /** Saves a note-type edit (formatting rules, field settings) through the note-type outbox. */
-    fun saveNotetype(notetype: SyncNotetype, nowMillis: Long = currentEpochMillis()): LocalContentSnapshot {
-        contentEditor.saveNotetype(notetype, nowMillis)
-        return loadLocalContent()
-    }
-
     fun setNoteMarked(
         noteGuid: String,
         marked: Boolean,

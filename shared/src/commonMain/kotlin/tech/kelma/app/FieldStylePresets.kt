@@ -16,18 +16,16 @@ data class FieldColorPreset(val id: String, val label: String, val light: String
 internal data class ThemedCss(val light: String, val dark: String)
 
 object FieldStylePresets {
-    // The same names and light/dark values as the card designer's palette, so rules and designed cards match.
-    val colors: List<FieldColorPreset> = listOf(
-        FieldColorPreset("blue", "Blue", "#2563eb", "#93c5fd", "#60a5fa"),
-        FieldColorPreset("red", "Red", "#dc2626", "#fca5a5", "#f87171"),
-        FieldColorPreset("green", "Green", "#15803d", "#86efac", "#4ade80"),
-        FieldColorPreset("orange", "Orange", "#c2410c", "#fdba74", "#fb923c"),
-        FieldColorPreset("purple", "Purple", "#7e22ce", "#d8b4fe", "#c084fc"),
-        FieldColorPreset("teal", "Teal", "#0f766e", "#5eead4", "#2dd4bf"),
-        FieldColorPreset("pink", "Pink", "#be185d", "#f9a8d4", "#f472b6"),
-        FieldColorPreset("amber", "Amber", "#a16207", "#fde047", "#facc15"),
-        FieldColorPreset("grey", "Grey", "#4b5563", "#d1d5db", "#9ca3af"),
+    // Declared first: [colors] reads it while the object initialises.
+    private val HighlightTints = mapOf(
+        "red" to "#f87171", "orange" to "#fb923c", "amber" to "#facc15", "green" to "#4ade80", "teal" to "#2dd4bf",
+        "blue" to "#60a5fa", "purple" to "#c084fc", "pink" to "#f472b6", "grey" to "#9ca3af",
     )
+
+    /** The card designer's palette ([CardPalette]) with a highlight tint each, so rules and designed cards match. */
+    val colors: List<FieldColorPreset> = CardPalette.colours.map { colour ->
+        FieldColorPreset(colour.name, colour.label, colour.light.lowercase(), colour.dark.lowercase(), HighlightTints.getValue(colour.name))
+    }
 
     /** Colours offered first for a new value row, in order: the classic der/die/das blue, red, green. */
     val sequence: List<String> = listOf("blue", "red", "green", "orange", "purple", "teal", "pink", "amber")
