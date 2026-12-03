@@ -213,6 +213,7 @@ private fun MobileDeckOptionsEditor(
     var buryNewSiblings by remember { mutableStateOf(initial.buryNewSiblings) }
     var buryReviewSiblings by remember { mutableStateOf(initial.buryReviewSiblings) }
     var buryInterdaySiblings by remember { mutableStateOf(initial.buryInterdayLearningSiblings) }
+    var usePrerequisites by remember { mutableStateOf(initial.usePrerequisites) }
     var saving by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var messageIsError by remember { mutableStateOf(false) }
@@ -241,6 +242,7 @@ private fun MobileDeckOptionsEditor(
         buryNewSiblings = buryNewSiblings,
         buryReviewSiblings = buryReviewSiblings,
         buryInterdayLearningSiblings = buryInterdaySiblings,
+        usePrerequisites = usePrerequisites,
     ).validated()
 
     fun save() {
@@ -313,6 +315,12 @@ private fun MobileDeckOptionsEditor(
                 buryInterdaySiblings,
                 "mobile-options-bury-interday",
             ) { buryInterdaySiblings = it }
+        }
+        MobileOptionSection("Prerequisites") {
+            MobileToggleOption("Hold back cards until their prerequisites", usePrerequisites, "mobile-options-prerequisites") {
+                usePrerequisites = it
+            }
+            Text(PrerequisitesWhy, color = KelmaColors.TextMuted, fontSize = 13.sp, lineHeight = 18.sp)
         }
         MobileOptionSection("Audio and timer") {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

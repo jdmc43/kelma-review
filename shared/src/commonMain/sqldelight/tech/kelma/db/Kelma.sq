@@ -1912,6 +1912,10 @@ WHERE NOT EXISTS (
             i.study_state = 'suspended'
             OR (i.effective_due IS NOT NULL AND i.effective_due > :nowMillis)
         ))
+        OR (t.kind = 'waiting' AND NOT EXISTS (
+            SELECT 1 FROM browse_query_terms w
+            WHERE w.query_id = :queryId AND w.kind = 'waiting_card' AND w.value = CAST(i.card_id AS TEXT)
+        ))
         OR (t.kind = 'state' AND (
             (t.value = 'new' AND (i.study_state = 'suspended' OR i.schedule_phase IS NOT NULL))
             OR (t.value = 'learning' AND (

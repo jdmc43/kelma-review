@@ -80,9 +80,32 @@ internal fun AppContent(
     var syncLogs by state.syncLogs
     val restored by state.restored
     val interchangeUiState = rememberCollectionInterchangeUiState()
-    val browsePageLoader = remember(store, ProjectionIdentity(displayCollection), working) {
+    // Card prerequisites for Browse, the reviewer and card info (the queue computes the same frontier).
+    val cardPrerequisites = remember(
+        ProjectionIdentity(displayCollection),
+        ProjectionIdentity(localContent.cardLinks),
+        ProjectionIdentity(localReviews.schedules),
+        ProjectionIdentity(localContent.deckOptions),
+    ) {
+        CardPrerequisites(displayCollection, localContent.cardLinks, localReviews.schedules, localContent.deckOptions)
+    }
+    val cardPrerequisitesHost = remember(cardPrerequisites) {
+        CardPrerequisitesHost(cardPrerequisites) { links, linked ->
+            try {
+                localContent = withContext(Dispatchers.Default) { store.setCardLinks(links, linked) }
+                null
+            } catch (refused: IllegalArgumentException) {
+                refused.message ?: "The link could not be saved"
+            }
+        }
+    }
+    val browsePageLoader = remember(store, ProjectionIdentity(displayCollection), working, cardPrerequisites) {
         BrowsePageLoader { request ->
-            store.loadBrowsePage(displayCollection, request, rebuildIfDirty = !working)
+            store.loadBrowsePage(
+                displayCollection,
+                request.copy(waitingCardIds = cardPrerequisites.waitingCardIds),
+                rebuildIfDirty = !working,
+            )
         }
     }
     val syncSummary by rememberKelmaSyncSummary(collection, displayCollection)
@@ -269,6 +292,7 @@ internal fun AppContent(
         LocalBrowsePageLoader provides browsePageLoader,
         LocalOpenAssistant provides openAssistant,
         LocalReviewAssistant provides reviewAssistant,
+        LocalCardPrerequisites provides cardPrerequisitesHost,
     ) {
         KelmaTheme {
         Box(
@@ -586,6 +610,10 @@ internal fun AppContent(
                 onBrowse = openBrowse,
                 onOptions = openOptions,
                 onStudy = { desktopStudyStarted = true },
+                onShowWaiting = {
+                    initialBrowseQuery = browseQualifier("deck", activeDeck.name) + " is:waiting"
+                    destination = destination.navigate(CollectionNavigationAction.OpenBrowse)
+                },
             )
             activeDeck != null && !activeDeck.queueLoaded -> DeckQueueLoadingScreen(
                 deckName = activeDeck.name,
@@ -621,7 +649,7 @@ internal fun AppContent(
                         cloudSchedulerProfileVersion = schedulerProfile.cloud?.version,
                         schedulerProfileStatus = schedulerProfile.syncStatus.cardInfoLabel,
                         recentReviews = recentReviews,
-                    )
+                    )?.copy(waitingFor = cardPrerequisites.waitingLabel(cardId))
                 },
                 loadMedia = store::loadDownloadedMedia,
                 onSync = if (isDesktopApp) openSync else requestSync,

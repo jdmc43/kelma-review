@@ -37,6 +37,7 @@ private val RemainingCardActions = listOf(
     ReviewMoreAction.Options,
     ReviewMoreAction.CardInfo,
     ReviewMoreAction.PreviousCardInfo,
+    ReviewMoreAction.Prerequisites,
 )
 
 private val RemainingNoteActions = listOf(
