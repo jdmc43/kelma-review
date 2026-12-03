@@ -55,6 +55,7 @@ fun DeckListScreen(
     syncing: Boolean,
     syncMessage: String?,
     syncMessageIsError: Boolean,
+    storageFull: KelmaStorageFull? = null,
     studiedToday: Int,
     studiedMillisToday: Long = 0,
     localCardCount: Int,
@@ -97,6 +98,7 @@ fun DeckListScreen(
             syncing = syncing,
             syncMessage = syncMessage,
             syncMessageIsError = syncMessageIsError,
+            storageFull = storageFull,
             studiedToday = studiedToday,
             studiedMillisToday = studiedMillisToday,
             localCardCount = localCardCount,
@@ -127,6 +129,7 @@ fun DeckListScreen(
             syncing = syncing,
             syncMessage = syncMessage,
             syncMessageIsError = syncMessageIsError,
+            storageFull = storageFull,
             studiedSummary = studiedTodaySummary(studiedToday, studiedMillisToday),
             canUndo = canUndo,
             collapsedDeckIds = collapsedDeckIds,
@@ -200,6 +203,7 @@ private fun MobileDeckListScreen(
     syncing: Boolean,
     syncMessage: String?,
     syncMessageIsError: Boolean,
+    storageFull: KelmaStorageFull?,
     studiedSummary: String,
     canUndo: Boolean,
     collapsedDeckIds: Set<String>,
@@ -264,6 +268,7 @@ private fun MobileDeckListScreen(
                     )
                 }
             }
+            storageFull?.let { item { KelmaStorageFullNotice(it, Modifier.padding(bottom = 16.dp)) } }
             item { MobileDeckHeader() }
             items(rows, key = { it.deck.id }) { row ->
                 MobileDeckRow(
