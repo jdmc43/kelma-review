@@ -142,6 +142,40 @@ class AssistantMediaTest {
     }
 
     @Test
+    fun retryWaitsOutARateLimitThenAsksTheAssistantAgain() = runBlocking {
+        val fixture = AssistantFixture()
+        var now = 1_000_000L
+        val limited = AssistantModelException(AssistantModelException.Kind.Busy, "Try again in 2 min.", retryAfterMillis = 120_000L)
+        var media: AssistantMediaClient = FakeMedia(failure = limited)
+        val model = ScriptedModel(
+            listOf(
+                toolTurn(AssistantToolNames.GenerateImage to pictureCall()),
+                textTurn("Too many pictures right now."),
+                toolTurn(AssistantToolNames.GenerateImage to pictureCall()),
+                textTurn("Here it is."),
+            ),
+        )
+        val session = AssistantSession({ model }, fixture.collection, media = { media }, now = { now })
+
+        session.send("add a picture")
+        val error = session.state.value.error
+        assertEquals(AssistantModelException.Kind.Busy, error?.kind)
+        assertEquals(now + 120_000L, error?.retryAtMillis)
+        assertTrue(error?.inTool == true)
+
+        now += 60_000L
+        session.retry()
+        assertEquals(2, model.requests.size, "no retry before Retry-After")
+
+        now += 60_000L
+        media = FakeMedia()
+        session.retry()
+        assertEquals(RetryRequest, model.requests[2].last { it.role == "user" }.content)
+        assertEquals(AssistantProposal.Status.Pending, session.state.value.proposals.values.single().status)
+        assertNull(session.state.value.error)
+    }
+
+    @Test
     fun aProviderFailureReachesTheModelAndTheLearnerWithItsFix() = runBlocking {
         val fixture = AssistantFixture()
         val failure = AssistantModelException(AssistantModelException.Kind.PlanRequired, "Pictures need a paid plan.")

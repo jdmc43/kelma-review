@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import tech.kelma.app.currentEpochMillis
 
 /**
  * The card on screen in the reviewer, attached to the learner's messages (only this card). [fields] are
@@ -35,7 +36,16 @@ internal sealed interface AssistantEntry {
     data class Proposal(override val key: String, val proposalId: String) : AssistantEntry
 }
 
-internal data class AssistantError(val kind: AssistantModelException.Kind?, val message: String)
+/**
+ * A failure shown above the chat. [retryAtMillis] is when a rate limit allows the next try; [inTool] marks a
+ * provider failure inside a tool (the model has already answered), so trying again asks the assistant again.
+ */
+internal data class AssistantError(
+    val kind: AssistantModelException.Kind?,
+    val message: String,
+    val retryAtMillis: Long? = null,
+    val inTool: Boolean = false,
+)
 
 internal data class AssistantUiState(
     val entries: List<AssistantEntry> = emptyList(),
@@ -60,6 +70,7 @@ internal class AssistantSession(
     private val collection: AssistantCollection,
     private val maxRounds: Int = 10,
     media: () -> AssistantMediaClient = { NoAssistantMedia },
+    private val now: () -> Long = ::currentEpochMillis,
 ) {
     private val mutex = Mutex()
     private val history = mutableListOf<AssistantApiMessage>()
@@ -73,17 +84,27 @@ internal class AssistantSession(
     suspend fun send(text: String, card: AssistantCardContext? = null) {
         val trimmed = text.trim()
         if (trimmed.isEmpty() && card == null) return
-        mutex.withLock {
-            add(AssistantEntry.User(key(), trimmed, card))
-            history += AssistantApiMessage.user(composeUserMessage(trimmed, card))
-            decisions.clear()
-            run()
+        mutex.withLock { ask(trimmed, card) }
+    }
+
+    /**
+     * Tries again after a failure: re-runs the model when the failure stopped it, or asks the assistant to
+     * try again when a provider failed inside a tool. Does nothing before a rate limit's Retry-After.
+     */
+    suspend fun retry() = mutex.withLock {
+        val error = state.value.error
+        if ((error?.retryAtMillis ?: 0L) > now()) return@withLock
+        when {
+            history.lastOrNull()?.role in setOf("user", "tool") -> run()
+            error?.inTool == true -> ask(RetryRequest, card = null)
         }
     }
 
-    /** Re-runs the model after a failure, without adding a message. */
-    suspend fun retry() = mutex.withLock {
-        if (history.lastOrNull()?.role in setOf("user", "tool")) run()
+    private suspend fun ask(text: String, card: AssistantCardContext?) {
+        add(AssistantEntry.User(key(), text, card))
+        history += AssistantApiMessage.user(composeUserMessage(text, card))
+        decisions.clear()
+        run()
     }
 
     suspend fun apply(proposalId: String) = mutex.withLock {
@@ -158,7 +179,7 @@ internal class AssistantSession(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: AssistantModelException) {
-            mutableState.update { it.copy(error = AssistantError(failure.kind, failure.message.orEmpty())) }
+            mutableState.update { it.copy(error = failure.toError(inTool = false)) }
         } finally {
             mutableState.update { it.copy(busy = false) }
         }
@@ -169,7 +190,7 @@ internal class AssistantSession(
         history += AssistantApiMessage.toolResult(call.id, outcome.result)
         add(AssistantEntry.Activity(key(), outcome.activity))
         outcome.costUsd?.let { cost -> mutableState.update { it.copy(costUsd = (it.costUsd ?: 0.0) + cost) } }
-        outcome.problem?.let { problem -> mutableState.update { it.copy(error = AssistantError(problem.kind, problem.message.orEmpty())) } }
+        outcome.problem?.let { problem -> mutableState.update { it.copy(error = problem.toError(inTool = true)) } }
         outcome.proposal?.let { proposal ->
             setProposal(proposal)
             add(AssistantEntry.Proposal(key(), proposal.id))
@@ -204,6 +225,9 @@ internal class AssistantSession(
         }
     }
 
+    private fun AssistantModelException.toError(inTool: Boolean) =
+        AssistantError(kind, message.orEmpty(), retryAfterMillis?.let { now() + it }, inTool)
+
     private fun add(entry: AssistantEntry) = mutableState.update { it.copy(entries = it.entries + entry) }
 
     private fun setProposal(proposal: AssistantProposal) =
@@ -211,3 +235,6 @@ internal class AssistantSession(
 
     private fun key(): String = "e${state.value.entries.size}"
 }
+
+/** What "Retry" says to the assistant after a provider failed inside a tool. */
+internal const val RetryRequest = "Please try that again."
