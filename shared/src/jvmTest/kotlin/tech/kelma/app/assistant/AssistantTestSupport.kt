@@ -29,20 +29,30 @@ internal fun toolTurn(vararg calls: Pair<String, JsonObject>) = AssistantApiMess
 
 internal fun textTurn(text: String) = AssistantApiMessage(role = "assistant", content = text)
 
-/** A real SQLite store with the shared test collection, exposed through the production adapter. */
-internal class AssistantFixture(val store: PersistentCollectionStore = newStore()) {
+/**
+ * A real SQLite store with the shared test collection, exposed through the production adapter.
+ * [onChanged] runs after every applied write (the app republishes its state there).
+ */
+internal class AssistantFixture(
+    val store: PersistentCollectionStore = newStore(),
+    private val onChanged: () -> Unit = {},
+    downloaded: tech.kelma.app.SyncedCollection = downloaded(),
+) {
     var changes = 0
         private set
 
     init {
-        store.replaceCollection(downloaded(), nowMillis = 1_000L)
+        store.replaceCollection(downloaded, nowMillis = 1_000L)
     }
 
     val collection = StoreAssistantCollection(
         store = store,
         dispatcher = Dispatchers.Unconfined,
         currentSnapshot = ::snapshot,
-        onChanged = { _, _ -> changes += 1 },
+        onChanged = { _, _ ->
+            changes += 1
+            onChanged()
+        },
         now = { Now },
     )
 

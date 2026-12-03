@@ -34,6 +34,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -162,17 +164,20 @@ internal fun AssistantPrivacyNotice(
 /** OpenRouter mode: content goes to OpenRouter and the chosen model's provider, never to Kelma. */
 internal fun openRouterDestination(connection: AssistantConnection): String {
     val via = if (connection.destination == "openrouter.ai") "OpenRouter" else "OpenRouter at ${connection.destination}"
-    val model = connection.openRouterModel.ifBlank { "the model you chose" }
+    val model = connection.chatModel.ifBlank { "the model you chose" }
     return "$via and the provider of $model (not to Kelma)"
 }
 
 internal const val AssistantOwnKeyPrivacyDetails =
     "• Sent: what you type, and the notes, note types, deck names, deck options and review statistics the " +
-        "assistant reads to answer — each read is listed in the chat. \"Ask about this card\" adds that card's " +
-        "front and back.\n" +
+        "assistant reads to answer — each read is listed in the chat. While you review, the card on screen (its " +
+        "fields) goes with your message unless you remove it.\n" +
         "• Where: straight from this device to the service you set up (for OpenRouter: OpenRouter and the " +
         "provider of the model you chose). Their terms and privacy policies apply. Kelma does not receive, " +
         "store or bill these requests.\n" +
+        "• Pictures and audio you ask for: the picture's description or the text to speak goes to the image or " +
+        "speech model you chose there, and the generated file comes back to this device. It is saved to your " +
+        "collection only when you apply the proposal, then syncs like a file you attached.\n" +
         "• Not sent: the rest of your collection, media files, your KelmaSync password or token. Your API key " +
         "stays in this device's keychain and is sent only to that service.\n" +
         "• The chat stays on this device until you start a new chat or close the app.\n" +
@@ -180,8 +185,11 @@ internal const val AssistantOwnKeyPrivacyDetails =
 
 internal const val AssistantPrivacyDetails =
     "• Sent: what you type, and the notes, note types, deck names, deck options and review statistics the " +
-        "assistant reads to answer — each read is listed in the chat. \"Ask about this card\" adds that card's " +
-        "front and back.\n" +
+        "assistant reads to answer — each read is listed in the chat. While you review, the card on screen (its " +
+        "fields) goes with your message unless you remove it.\n" +
+        "• Pictures and audio you ask for: the picture's description or the text to speak goes to Kelma and the " +
+        "image or speech provider it uses; the generated file comes back to this device and Kelma does not keep " +
+        "either. It is saved to your collection only when you apply the proposal.\n" +
         "• Not sent: the rest of your collection, media files, your KelmaSync password or token.\n" +
         "• The chat stays on this device until you start a new chat or close the app; Kelma does not store it.\n" +
         "• Nothing in your collection changes until you apply a proposal, and an applied proposal can be undone."
@@ -197,6 +205,7 @@ internal fun AssistantInput(
     palette: AssistantPalette,
     desktop: Boolean,
     modifier: Modifier = Modifier,
+    focusRequester: FocusRequester? = null,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
@@ -209,17 +218,13 @@ internal fun AssistantInput(
         onSend()
     }
     Column(modifier) {
-        card?.let {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Card attached: ${it.front.oneLine(60)}", Modifier.weight(1f), color = palette.secondary, fontSize = 12.sp)
-                IconButton(onClick = onRemoveCard) { Icon(Icons.Rounded.Close, contentDescription = "Remove the attached card", tint = palette.muted) }
-            }
-        }
+        card?.let { CardChip(it, onRemoveCard, palette) }
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = text,
                 onValueChange = onTextChange,
                 modifier = Modifier.weight(1f).heightIn(min = 52.dp, max = 180.dp).testTag("assistant-input")
+                    .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                     .onPreviewKeyEvent { event ->
                         val send = desktop && event.type == KeyEventType.KeyDown && event.key == Key.Enter &&
                             (event.isMetaPressed || event.isCtrlPressed)
@@ -245,6 +250,30 @@ internal fun AssistantInput(
             }
         }
         if (desktop) Text("⌘/Ctrl + Enter to send", color = palette.muted, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
+    }
+}
+
+/** "This card · Hund": the card on screen goes with every message until removed; the next card comes back. */
+@Composable
+private fun CardChip(card: AssistantCardContext, onRemove: () -> Unit, palette: AssistantPalette) {
+    Surface(
+        color = palette.surfaceHigh,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, palette.border),
+        modifier = Modifier.padding(bottom = 6.dp).testTag("assistant-card-chip"),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 12.dp)) {
+            Text(
+                "This card · ${card.front.oneLine(48).ifEmpty { "(empty)" }}",
+                color = palette.text,
+                fontSize = 12.sp,
+                modifier = Modifier.widthIn(max = 320.dp),
+                maxLines = 1,
+            )
+            IconButton(onClick = onRemove, modifier = Modifier.size(32.dp).testTag("assistant-card-chip-remove")) {
+                Icon(Icons.Rounded.Close, contentDescription = "Don't attach this card", tint = palette.muted, modifier = Modifier.size(16.dp))
+            }
+        }
     }
 }
 

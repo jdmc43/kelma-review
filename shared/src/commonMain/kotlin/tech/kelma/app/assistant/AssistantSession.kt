@@ -8,13 +8,18 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** The card being studied when the learner chose "Ask about this card". Only this card is attached. */
+/**
+ * The card on screen in the reviewer, attached to the learner's messages (only this card). [fields] are
+ * the note's fields by name, so "fix the answer" can become an edit without another lookup.
+ */
 internal data class AssistantCardContext(
     val cardId: Long,
     val noteGuid: String,
     val deckName: String,
     val front: String,
     val back: String,
+    val noteType: String = "",
+    val fields: List<Pair<String, String>> = emptyList(),
 )
 
 internal sealed interface AssistantEntry {
@@ -54,12 +59,14 @@ internal class AssistantSession(
     private val client: () -> AssistantModelClient,
     private val collection: AssistantCollection,
     private val maxRounds: Int = 10,
+    media: () -> AssistantMediaClient = { NoAssistantMedia },
 ) {
     private val mutex = Mutex()
     private val history = mutableListOf<AssistantApiMessage>()
     private val decisions = mutableListOf<String>()
     private var counter = 0
-    private val executor = AssistantToolExecutor(collection) { "p${++counter}" }
+    private var lastCardId: Long? = null
+    private val executor = AssistantToolExecutor(collection, media) { "p${++counter}" }
     private val mutableState = MutableStateFlow(AssistantUiState())
     val state: StateFlow<AssistantUiState> = mutableState.asStateFlow()
 
@@ -121,6 +128,7 @@ internal class AssistantSession(
     suspend fun reset() = mutex.withLock {
         history.clear()
         decisions.clear()
+        lastCardId = null
         mutableState.value = AssistantUiState()
     }
 
@@ -160,6 +168,8 @@ internal class AssistantSession(
         val outcome = executor.execute(call)
         history += AssistantApiMessage.toolResult(call.id, outcome.result)
         add(AssistantEntry.Activity(key(), outcome.activity))
+        outcome.costUsd?.let { cost -> mutableState.update { it.copy(costUsd = (it.costUsd ?: 0.0) + cost) } }
+        outcome.problem?.let { problem -> mutableState.update { it.copy(error = AssistantError(problem.kind, problem.message.orEmpty())) } }
         outcome.proposal?.let { proposal ->
             setProposal(proposal)
             add(AssistantEntry.Proposal(key(), proposal.id))
@@ -169,12 +179,29 @@ internal class AssistantSession(
     private fun composeUserMessage(text: String, card: AssistantCardContext?): String = buildString {
         if (decisions.isNotEmpty()) appendLine("[${decisions.joinToString(" ")}]").appendLine()
         if (card != null) {
-            appendLine("I'm studying this card (card_id ${card.cardId}, note_id ${card.noteGuid}, deck ${card.deckName}).")
-            appendLine("Front: ${card.front.truncated(1_000)}")
-            appendLine("Back: ${card.back.truncated(1_000)}")
+            appendCard(card, again = card.cardId == lastCardId)
             appendLine()
         }
+        lastCardId = card?.cardId
         append(text.ifEmpty { "Help me with this card." })
+    }
+
+    /** The whole card the first time; while the learner stays on it, only its ids. */
+    private fun StringBuilder.appendCard(card: AssistantCardContext, again: Boolean) {
+        val ids = "card_id ${card.cardId}, note_id ${card.noteGuid}"
+        if (again) {
+            appendLine("(Still the same card: $ids.)")
+            return
+        }
+        val type = card.noteType.takeIf(String::isNotBlank)?.let { ", note type $it" }.orEmpty()
+        appendLine("I'm studying this card ($ids, deck ${card.deckName}$type).")
+        appendLine("Question side shows: ${card.front.truncated(400)}")
+        if (card.fields.isEmpty()) {
+            appendLine("Answer side shows: ${card.back.truncated(1_000)}")
+        } else {
+            appendLine("Fields:")
+            card.fields.forEach { (name, value) -> appendLine("- $name: ${value.truncated(600)}") }
+        }
     }
 
     private fun add(entry: AssistantEntry) = mutableState.update { it.copy(entries = it.entries + entry) }

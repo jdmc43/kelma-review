@@ -28,7 +28,7 @@ class AssistantSpecFixtureTest {
     @Test
     fun everyToolHasAUniqueNameAndAStrictObjectSchema() {
         assertEquals(AssistantTools.size, AssistantSpec.toolNames.size)
-        assertEquals(ReadToolLabels.keys + changeToolNames(), AssistantSpec.toolNames)
+        assertEquals(ReadToolLabels.keys + changeToolNames() + mediaToolNames(), AssistantSpec.toolNames)
         val document = AssistantSpec.document().toString()
         assertTrue("\"additionalProperties\":false" in document)
         assertTrue(AssistantSpec.systemPrompt("2026-12-01").endsWith("Today is 2026-12-01."))
@@ -39,6 +39,16 @@ class AssistantSpecFixtureTest {
         AssistantToolNames.EditNoteType, AssistantToolNames.MoveCards, AssistantToolNames.RenameDeck,
         AssistantToolNames.SetDeckOptions, AssistantToolNames.ChangeCards,
     )
+
+    @Test
+    fun providersOfferOnlyTheMediaToolsTheyCanRun() {
+        val names = { media: Set<AssistantMediaKind> -> assistantTools(media).mapNotNull(::assistantToolName).toSet() }
+        assertEquals(ReadToolLabels.keys + changeToolNames(), names(emptySet()))
+        assertEquals(names(emptySet()) + AssistantToolNames.GenerateImage, names(setOf(AssistantMediaKind.Image)))
+        assertEquals(AssistantSpec.toolNames, names(AssistantMediaKind.entries.toSet()))
+    }
+
+    private fun mediaToolNames() = setOf(AssistantToolNames.GenerateImage, AssistantToolNames.GenerateSpeech)
 
     private fun sha256(text: String): String =
         MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }

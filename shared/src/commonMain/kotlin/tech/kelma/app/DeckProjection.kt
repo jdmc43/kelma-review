@@ -36,7 +36,9 @@ internal fun rememberBaseDeckProjection(
         mutableStateOf(CachedDeckProjection(), referentialEqualityPolicy())
     }
     val sourceMatches = cached.source === collection
-    val visible = if (sourceMatches) cached.decks else emptyList()
+    // The open deck keeps its last projection while a content change (an edit, an assistant proposal) is
+    // re-projected, so the reviewer updates its cards in place instead of reloading the queue.
+    val visible = if (sourceMatches || selectedDeckId != null) cached.decks else emptyList()
 
     LaunchedEffect(
         foreground,

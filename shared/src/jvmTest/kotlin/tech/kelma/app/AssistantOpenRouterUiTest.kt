@@ -97,7 +97,7 @@ class AssistantOpenRouterUiTest {
 
         onNodeWithTag("assistant-openrouter-choose-model").performClick()
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithTag("assistant-openrouter-model-anthropic/claude-haiku-4.5").fetchSemanticsNodes().isNotEmpty() }
-        onNodeWithText("2 of 2 models that can use tools").assertExists()
+        onNodeWithText("2 of 2 models").assertExists()
         onNodeWithTag("assistant-openrouter-model-search").performTextInput("haiku")
         waitForIdle()
         onAllNodesWithTag("assistant-openrouter-model-google/gemini-3.1-flash-lite").assertCountEquals(0)

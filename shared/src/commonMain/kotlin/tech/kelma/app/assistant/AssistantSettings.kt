@@ -22,9 +22,25 @@ internal data class AssistantDeviceSettings(
     val kelmaEmail: String = "",
     val openRouterBaseUrl: String = OpenRouterBaseUrl,
     val openRouterModel: String = DefaultOpenRouterModel,
+    val openRouterImageModel: String = DefaultOpenRouterImageModel,
+    val openRouterSpeechModel: String = DefaultOpenRouterSpeechModel,
+    val openRouterSpeechVoice: String = DefaultOpenRouterSpeechVoice,
     val customBaseUrl: String = "",
     val customModel: String = "",
-)
+    /**
+     * Third-party services the learner allowed to receive assistant requests from this device, one entry
+     * per provider and base URL ([consentKey]). The Kelma provider's consent lives on the Kelma account.
+     */
+    val providerConsents: Set<String> = emptySet(),
+) {
+    /** The consent entry for the chosen third-party provider; null for Kelma (account-level consent). */
+    val consentKey: String?
+        get() = when (provider) {
+            AssistantProvider.Kelma -> null
+            AssistantProvider.OpenRouter -> "openrouter:${openRouterBaseUrl.trimEnd('/')}"
+            AssistantProvider.Custom -> customBaseUrl.takeIf(String::isNotBlank)?.let { "custom:${it.trimEnd('/')}" }
+        }
+}
 
 internal const val DefaultAssistantKelmaEndpoint = "https://kelma.tech/async"
 

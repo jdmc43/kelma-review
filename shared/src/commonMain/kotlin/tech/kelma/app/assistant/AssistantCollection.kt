@@ -69,6 +69,9 @@ internal interface AssistantCollection {
     suspend fun unburyCards(cardIds: List<Long>)
 
     suspend fun setFlags(flags: Map<Long, Int>)
+
+    /** Saves a media file and returns the name it was saved under (renamed when the name holds other bytes). */
+    suspend fun saveMedia(media: StagedMedia): String
 }
 
 /** A note's complete fields and tags (edits always write both). */

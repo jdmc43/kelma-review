@@ -81,7 +81,7 @@ private data class ReviewMoreItem(
 )
 
 private val CardActions = listOf(
-    ReviewMoreItem(ReviewMoreAction.AskAssistant),
+    ReviewMoreItem(ReviewMoreAction.AskAssistant, "⌘J"),
     ReviewMoreItem(ReviewMoreAction.BuryCard, "-"),
     ReviewMoreItem(ReviewMoreAction.ResetCard, "⌥⌘N"),
     ReviewMoreItem(ReviewMoreAction.SetDueDate, "⇧⌘D"),

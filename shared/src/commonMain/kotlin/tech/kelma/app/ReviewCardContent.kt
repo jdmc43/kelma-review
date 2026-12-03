@@ -145,10 +145,10 @@ internal fun CardContent(
         delay(MaximumVoiceRecordingMillis)
         if (voiceRecording) finishVoiceRecording()
     }
-    val askAssistant = LocalAskAssistant.current
+    val assistantPanel = LocalReviewAssistantPanel.current
     val onMoreAction: (ReviewMoreAction) -> Unit = { action ->
         when (action) {
-            ReviewMoreAction.AskAssistant -> askAssistant?.invoke(card)
+            ReviewMoreAction.AskAssistant -> assistantPanel?.open()
                 ?: run { moreMessage = "The assistant is not available here." }
             ReviewMoreAction.BuryCard -> onBuryCard()
             ReviewMoreAction.ResetCard -> resetConfirmationCard = card

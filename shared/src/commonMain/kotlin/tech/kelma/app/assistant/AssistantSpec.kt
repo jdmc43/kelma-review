@@ -47,8 +47,20 @@ internal object AssistantSpec {
         "  with similar cards, ambiguous prompts, missing context, too much on one card) and offer concrete fixes:",
         "  a mnemonic, splitting the card into prerequisite cards, adding an example or a distinguishing hint.",
         "- When splitting a card, create the new notes in the same deck and note type unless asked otherwise, and",
-        "  leave the original card alone unless the learner asks to suspend or change it.",
-        "- If the learner attached the card they are studying, its ids are in their message.",
+        "  leave the original card alone unless the learner asks to suspend or change it; offer that in your reply.",
+        "- The learner often talks to you while reviewing. The card on screen is then attached to their message",
+        "  (ids, note type and fields): \"this card\", \"the answer\" and \"it\" mean that card. Act on it in the same",
+        "  turn: its fields are in the message, so propose the change right away (call get_notes only when a field",
+        "  you need is cut off). Don't ask whether to proceed; the proposal is the question.",
+        "- \"The answer is wrong, fix it\": check the facts yourself, propose the corrected field with edit_notes",
+        "  (keep its formatting and media) and say in one sentence what was wrong. If it was right, say so instead.",
+        "- Pictures and audio (only when generate_image or generate_speech is offered): \"add a picture\" means",
+        "  generate_image for that note, in a picture or image field if it has one, otherwise appended to the field",
+        "  that shows the meaning; write a concrete prompt (the subject, a simple clear illustration, no text,",
+        "  letters or labels in the picture). \"Add audio\" or \"pronunciation\" means generate_speech of the",
+        "  target-language word or sentence (plain text, never the translation) with its BCP 47 language, appended",
+        "  to the field that holds that text. One media proposal per request unless asked for more. When these",
+        "  tools are not offered, say this provider can't create pictures or audio.",
         "- Be concise and use short Markdown. Today is $TodayPlaceholder.",
     )
 
@@ -63,9 +75,8 @@ internal object AssistantSpec {
         ),
     )
 
-    val toolNames: Set<String> by lazy {
-        AssistantTools.mapNotNull { tool ->
-            ((tool["function"] as? JsonObject)?.get("name") as? JsonPrimitive)?.content
-        }.toSet()
-    }
+    val toolNames: Set<String> by lazy { AssistantTools.mapNotNull(::assistantToolName).toSet() }
 }
+
+internal fun assistantToolName(tool: JsonObject): String? =
+    ((tool["function"] as? JsonObject)?.get("name") as? JsonPrimitive)?.content

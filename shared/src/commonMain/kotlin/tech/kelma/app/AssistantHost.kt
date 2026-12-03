@@ -14,9 +14,6 @@ import tech.kelma.app.assistant.assistantHttpClient
 /** Opens the assistant (desktop toolbar, mobile deck list). */
 internal val LocalOpenAssistant = staticCompositionLocalOf<(() -> Unit)?> { null }
 
-/** "Ask about this card" from the reviewer's More menu; null where the assistant is unavailable. */
-internal val LocalAskAssistant = staticCompositionLocalOf<((ReviewCard) -> Unit)?> { null }
-
 /**
  * One assistant per open collection: it reads the in-memory app state and writes through [store], then
  * publishes fresh local state so every screen (and the next sync) sees applied changes.
@@ -69,6 +66,18 @@ internal fun assistantSnapshot(state: AppState): AssistantSnapshot {
     )
 }
 
-/** The reviewer's current card as assistant context: ids plus the rendered front and back text. */
-internal fun ReviewCard.assistantContext(deckName: String): AssistantCardContext =
-    AssistantCardContext(id, noteGuid, deckName, front, back)
+/** The reviewer's current card as assistant context: ids, the rendered sides, and its note's fields by name. */
+internal fun ReviewCard.assistantContext(collection: SyncedCollection): AssistantCardContext {
+    val note = collection.notes[noteGuid]
+    val notetype = note?.let { collection.notetypes[it.notetypeId] }
+    val names = notetype?.definition?.fieldNames(note.fields.size).orEmpty()
+    return AssistantCardContext(
+        cardId = id,
+        noteGuid = noteGuid,
+        deckName = collection.cards[id]?.deckName.orEmpty(),
+        front = front,
+        back = back,
+        noteType = notetype?.name.orEmpty(),
+        fields = names.zip(note?.fields.orEmpty()),
+    )
+}

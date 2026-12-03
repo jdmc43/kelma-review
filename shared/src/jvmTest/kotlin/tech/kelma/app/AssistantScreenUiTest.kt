@@ -36,7 +36,12 @@ import kotlin.test.assertTrue
 class AssistantScreenUiTest {
     private fun controller(fixture: AssistantFixture, model: ScriptedModel) = AssistantController(
         storage = InMemoryAssistantSettingsStorage(
-            AssistantDeviceSettings(AssistantProvider.Custom, customBaseUrl = "https://fake.invalid/v1", customModel = "fake"),
+            AssistantDeviceSettings(
+                AssistantProvider.Custom,
+                customBaseUrl = "https://fake.invalid/v1",
+                customModel = "fake",
+                providerConsents = setOf("custom:https://fake.invalid/v1"),
+            ),
         ),
         vault = InMemoryCredentialVault(),
         collection = fixture.collection,
@@ -67,7 +72,7 @@ class AssistantScreenUiTest {
         val fixture = AssistantFixture()
         val controller = controller(fixture, script())
         setContent {
-            KelmaTheme { AssistantScreen(controller, null, {}, null, { null }, navigation) }
+            KelmaTheme { AssistantScreen(rememberAssistantScreenModel(controller, null) { null }, navigation) }
         }
         waitForIdle()
         save("desktop-empty")

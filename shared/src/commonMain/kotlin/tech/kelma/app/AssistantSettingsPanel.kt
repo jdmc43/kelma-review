@@ -40,12 +40,6 @@ import tech.kelma.app.assistant.AssistantDeviceSettings
 import tech.kelma.app.assistant.AssistantProvider
 import tech.kelma.app.assistant.OpenRouterBaseUrl
 
-internal const val AssistantConsentText =
-    "Kelma sends the text needed for your request — your messages and the cards the assistant looks up — to " +
-        "Kelma infrastructure and the AI provider chosen for your account (for example OpenRouter, OpenAI or " +
-        "Google). Output may be inaccurate. Consent is saved to your Kelma account and can be withdrawn in " +
-        "Account settings on kelma.tech."
-
 @Composable
 internal fun AssistantSettingsPanel(
     controller: AssistantController,
@@ -217,6 +211,9 @@ private fun CustomSection(
         if (connection.customKeySaved) {
             TextButton(onClick = { run { controller.forgetCustomKey(); null } }, enabled = !working) { Text("Forget key", color = palette.secondary) }
         }
+    }
+    ProviderConsentRow(connection.destination.ifBlank { "your endpoint" }, connection, palette, working) {
+        run { controller.revokeConsent(); null }
     }
 }
 

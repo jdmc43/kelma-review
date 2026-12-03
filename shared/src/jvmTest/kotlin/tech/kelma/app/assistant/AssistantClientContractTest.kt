@@ -95,7 +95,7 @@ class AssistantClientContractTest {
     @Test
     fun openAiCompatibleClientSendsPromptAndToolsAndDropsUnknownTools() = runBlocking {
         val http = client {
-            json("""{"model":"gpt-x","choices":[{"message":{"role":"assistant","content":"ok","tool_calls":[{"id":"a","type":"function","function":{"name":"get_collection_overview","arguments":"{}"}},{"id":"b","type":"function","function":{"name":"rm_rf","arguments":"{}"}}]}}],"usage":{"prompt_tokens":10,"completion_tokens":2}}""")
+            json("""{"model":"gpt-x","choices":[{"message":{"role":"assistant","content":"ok","tool_calls":[{"id":"a","type":"function","function":{"name":"get_collection_overview","arguments":"{}"}},{"id":"b","type":"function","function":{"name":"rm_rf","arguments":"{}"}},{"id":"c","type":"function","function":{"name":"generate_image","arguments":"{}"}}]}}],"usage":{"prompt_tokens":10,"completion_tokens":2}}""")
         }
         val client = OpenAiCompatibleClient("https://api.example.com/v1/chat/completions", "gpt-x", { "sk-test" }, http) { "2026-12-01" }
         val reply = client.complete(listOf(AssistantApiMessage.user("hi"), AssistantApiMessage(role = "assistant", content = "x", reasoningDetails = Json.parseToJsonElement("[1]"))))
@@ -108,7 +108,10 @@ class AssistantClientContractTest {
         assertEquals("system", messages.first().jsonObject.getValue("role").jsonPrimitive.content)
         assertTrue(messages.first().jsonObject.getValue("content").jsonPrimitive.content.endsWith("Today is 2026-12-01."))
         assertNull(messages.last().jsonObject["reasoning_details"])
-        assertEquals(AssistantTools.size, body.getValue("tools").jsonArray.size)
+        // A custom endpoint cannot generate media: no media tools are offered and a media call is dropped.
+        val offered = body.getValue("tools").jsonArray.map { it.jsonObject.getValue("function").jsonObject.getValue("name").jsonPrimitive.content }
+        assertEquals(AssistantTools.size - AssistantMediaTools.size, offered.size)
+        assertTrue(AssistantToolNames.GenerateImage !in offered)
         assertEquals(listOf("get_collection_overview"), reply.message.toolCalls?.map { it.function.name })
         assertEquals("api.example.com", client.destination)
     }

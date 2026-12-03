@@ -106,7 +106,7 @@ internal fun MobileAssistantScreen(
                 text = model.input,
                 onTextChange = { model.input = it },
                 card = model.card,
-                onRemoveCard = { model.card = null },
+                onRemoveCard = model::detachCard,
                 busy = state.busy,
                 onSend = { model.send(connection) },
                 palette = palette,

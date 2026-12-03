@@ -29,7 +29,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 
 internal const val KelmaAiConsentVersion = "2026-08-12"
-private const val Distribution = "kelma-review"
+internal const val KelmaReviewDistribution = "kelma-review"
 
 internal val AssistantJson = Json {
     ignoreUnknownKeys = true
@@ -68,7 +68,7 @@ internal class KelmaAssistantClient(
         val response = call {
             httpClient.post("$base/user/assistant/review/chat") {
                 bearerAuth(bearer)
-                header("X-Kelma-Distribution", Distribution)
+                header("X-Kelma-Distribution", KelmaReviewDistribution)
                 contentType(ContentType.Application.Json)
                 setBody(ReviewChatRequest(messages, AssistantSpec.Version))
             }
@@ -86,7 +86,7 @@ internal class KelmaAssistantAccount(endpoint: String, private val httpClient: H
     suspend fun signIn(email: String, password: String): String {
         val response = call {
             httpClient.post("$base/anon/log_in") {
-                header("X-Kelma-Distribution", Distribution)
+                header("X-Kelma-Distribution", KelmaReviewDistribution)
                 contentType(ContentType.Application.Json)
                 setBody(LoginRequest(email.trim().lowercase(), password))
             }

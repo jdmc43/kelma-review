@@ -75,6 +75,7 @@ internal fun ReviewHeader(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        LocalReviewAssistantPanel.current?.let { MobileReviewAssistantButton(it) }
         IconButton(onClick = onUndo, enabled = undoEnabled) {
             Icon(
                 Icons.AutoMirrored.Rounded.Undo,
@@ -162,6 +163,7 @@ internal fun DesktopReviewFooter(
                 ReviewAnswerTimer(
                     startedAtMillis = it.startedAtMillis,
                     maximumMillis = it.maximumMillis,
+                    pausedAtMillis = it.pausedAtMillis,
                     color = KelmaDesktopColors.TextPrimary,
                     fontSize = 15.sp,
                     modifier = Modifier.align(Alignment.CenterEnd).padding(end = 24.dp),
@@ -187,6 +189,7 @@ internal fun DesktopReviewFooter(
             }
         }
         }
+        val assistantPanel = LocalReviewAssistantPanel.current
         Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             if (canUndo && !savingReview) {
                 DesktopUtilityButton(
@@ -196,27 +199,38 @@ internal fun DesktopReviewFooter(
                     onClick = onUndo,
                 )
             }
-            if (savingReview) {
-                Text("Working…", color = KelmaDesktopColors.TextMuted, fontSize = 12.sp)
-            } else if (showingAnswer) {
-                RatingButtons(
-                    desktopLayout = true,
-                    ratingIntervals = ratingIntervals,
-                    onRate = onRate,
-                )
-            } else {
-                DesktopGoldButton(
-                    "Show Answer",
-                    width = 300.dp,
-                    height = 40.dp,
-                    modifier = Modifier.focusProperties { canFocus = false },
-                    shortcut = "Space",
-                    onClick = onReveal,
-                )
-            }
+            // The answer controls stay centred between the side buttons, so they shrink rather than overlap
+            // when the assistant panel narrows the card.
             Box(
-                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp),
+                Modifier.fillMaxWidth().padding(horizontal = if (assistantPanel != null) 212.dp else 116.dp),
+                contentAlignment = Alignment.Center,
             ) {
+                if (savingReview) {
+                    Text("Working…", color = KelmaDesktopColors.TextMuted, fontSize = 12.sp)
+                } else if (showingAnswer) {
+                    RatingButtons(
+                        desktopLayout = true,
+                        ratingIntervals = ratingIntervals,
+                        onRate = onRate,
+                    )
+                } else {
+                    DesktopGoldButton(
+                        "Show Answer",
+                        width = 300.dp,
+                        height = 40.dp,
+                        modifier = Modifier.focusProperties { canFocus = false },
+                        shortcut = "Space",
+                        onClick = onReveal,
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                assistantPanel?.let { DesktopReviewAssistantButton(it) }
+                Box {
                 DesktopUtilityButton(
                     label = "More",
                     width = 84.dp,
@@ -238,6 +252,7 @@ internal fun DesktopReviewFooter(
                         onFlag(flag)
                     },
                 )
+                }
             }
         }
     }
@@ -283,6 +298,7 @@ internal fun MobileReviewControls(
                 ReviewAnswerTimer(
                     startedAtMillis = it.startedAtMillis,
                     maximumMillis = it.maximumMillis,
+                    pausedAtMillis = it.pausedAtMillis,
                     color = KelmaColors.TextPrimary,
                     fontSize = 16.sp,
                 )

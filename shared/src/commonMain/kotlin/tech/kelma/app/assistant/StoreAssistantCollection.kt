@@ -85,6 +85,9 @@ internal class StoreAssistantCollection(
 
     override suspend fun setFlags(flags: Map<Long, Int>) = write { store.setCardFlags(flags, now()) }
 
+    override suspend fun saveMedia(media: StagedMedia): String =
+        write { store.saveMediaAttachment(media.filename, media.contentType, media.bytes, now()).filename }
+
     private suspend fun <T> write(operation: () -> T): T {
         val (result, content, reviews) = withContext(dispatcher) {
             val value = operation()
