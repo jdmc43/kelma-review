@@ -106,14 +106,7 @@ private class RichCardContainer(initialSurface: Color) : UIView(CGRectMake(0.0, 
         requestedUpdateScript = updateScript
         if (requestedHtml == html) return
         requestedHtml = html
-        when {
-            documentReady -> applyDocument(html, updateScript)
-            !documentLoading -> {
-                documentLoading = true
-                displayedHtml = html
-                webView.loadHTMLString(html, null)
-            }
-        }
+        show(html, updateScript)
     }
 
     fun release() {
@@ -129,15 +122,21 @@ private class RichCardContainer(initialSurface: Color) : UIView(CGRectMake(0.0, 
     private fun documentDidFinish() {
         documentLoading = false
         documentReady = true
-        requestedHtml?.takeIf { it != displayedHtml }?.let { html ->
-            applyDocument(html, requestedUpdateScript)
-        }
+        requestedHtml?.let { html -> show(html, requestedUpdateScript) }
     }
 
-    private fun applyDocument(html: String, updateScript: String) {
+    /** Swaps the card into the loaded document, or loads it in full when it brings the maths engine. */
+    private fun show(html: String, updateScript: String) {
         if (displayedHtml == html) return
-        displayedHtml = html
-        webView.evaluateJavaScript(updateScript, completionHandler = null)
+        if (documentReady && !cardDocumentNeedsFullLoad(html)) {
+            displayedHtml = html
+            webView.evaluateJavaScript(updateScript, completionHandler = null)
+        } else if (!documentLoading) {
+            documentLoading = true
+            documentReady = false
+            displayedHtml = html
+            webView.loadHTMLString(cardDocumentForLoading(html), null)
+        }
     }
 }
 
