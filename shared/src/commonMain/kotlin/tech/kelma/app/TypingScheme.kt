@@ -124,7 +124,7 @@ data class TypingScheme(
             val key = rawKey.map(::normalizeKey).joinToString("")
             if (key.isEmpty()) return@forEach
             val context = comparable(convertWith(compiled.ordered(), key.dropLast(1)))
-            compiled.getOrPut(key.last()) { mutableMapOf() }.putIfAbsent(context, output)
+            compiled.getOrPut(key.last()) { mutableMapOf() }.getOrPut(context) { output }
         }
         return compiled.ordered()
     }
