@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import tech.kelma.app.NotetypeFormatting
 import tech.kelma.app.SyncNote
 import tech.kelma.app.SyncNotetype
 
@@ -40,8 +41,9 @@ internal fun AssistantResolver.proposeEditNoteType(arguments: JsonObject): Assis
     val definition = JsonObject(
         notetype.definition + ("tmpls" to JsonArray(updated)) + listOfNotNull(css?.let { "css" to JsonPrimitive(it) }),
     )
-    if (definition == notetype.definition) toolError("Nothing would change: the note type already looks like that")
-    val after = notetype.copy(definition = definition)
+    // Formatting rules stay applied to the new templates and CSS.
+    val after = notetype.copy(definition = NotetypeFormatting.compile(definition))
+    if (after.definition == notetype.definition) toolError("Nothing would change: the note type already looks like that")
     val sample = previewNote(notetype, arguments.optString("preview_note_id"))
     val ords = (changedOrds.ifEmpty { listOf(0) }).distinct().take(MaxPreviewCards)
     val cards = sample?.let { (note, deck) ->
@@ -58,13 +60,16 @@ internal fun AssistantResolver.proposeEditNoteType(arguments: JsonObject): Assis
         val new = updated[index]
         AssistantDiff(
             "Template ${old.text("name")}",
-            listOfNotNull(
-                AssistantDiffRow("Front", old.text("qfmt"), new.text("qfmt")).takeIf { old.text("qfmt") != new.text("qfmt") },
-                AssistantDiffRow("Back", old.text("afmt"), new.text("afmt")).takeIf { old.text("afmt") != new.text("afmt") },
-            ),
+            listOf("Front" to "qfmt", "Back" to "afmt").mapNotNull { (label, side) ->
+                val before = NotetypeFormatting.stripWrappers(old.text(side))
+                val changed = NotetypeFormatting.stripWrappers(new.text(side))
+                AssistantDiffRow(label, before, changed).takeIf { before != changed }
+            },
         )
     } + listOfNotNull(
-        css?.let { AssistantDiff("Styling (CSS)", listOf(AssistantDiffRow("CSS", notetype.definition.text("css"), it))) },
+        css?.let {
+            AssistantDiff("Styling (CSS)", listOf(AssistantDiffRow("CSS", NotetypeFormatting.stripCss(notetype.definition.text("css")), it)))
+        },
     )
     val noteCount = snapshot.collection.notes.values.count { it.notetypeId == notetype.notetypeId }
     return AssistantProposalDraft(
