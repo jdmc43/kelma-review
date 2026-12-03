@@ -27,7 +27,8 @@ internal fun AssistantResolver.proposeCreateNotes(arguments: JsonObject): Assist
     val deck = deckName(arguments.requireString("deck"), mustExist = false)
     val notetype = notetype(arguments.requireString("note_type"))
     val names = fieldNames(notetype)
-    val drafts = arguments.objectList("notes", 500).mapIndexed { index, item ->
+    val notes = arguments.objectList("notes", 500)
+    val drafts = notes.mapIndexed { index, item ->
         val fields = orderedFields(names, item.fieldMap("fields"), base = List(names.size) { "" }, "note ${index + 1}")
         val tags = item.stringList("tags", 30).normalizedTags()
         if (fields.firstOrNull().isNullOrBlank()) toolError("Note ${index + 1}: the first field (${names.first()}) is empty")
@@ -37,6 +38,7 @@ internal fun AssistantResolver.proposeCreateNotes(arguments: JsonObject): Assist
         NewNoteDraft(notetype.notetypeId, deck, fields, tags)
     }
     if (drafts.isEmpty()) toolError("`notes` is empty")
+    val links = draftLinks(notes)
     val cardCount = drafts.sumOf { generatedCardOrds(notetype, it.fields, deck).size }
     val (diffs, hidden) = drafts.mapIndexed { index, draft ->
         AssistantDiff(
@@ -45,6 +47,9 @@ internal fun AssistantResolver.proposeCreateNotes(arguments: JsonObject): Assist
                 AssistantDiffRow(name, null, previewValue(value))
             } + listOfNotNull(draft.tags.takeIf { it.isNotEmpty() }?.let { AssistantDiffRow("Tags", null, it.joinToString(" ")) }),
         )
+    }.let { diffs ->
+        val linkRows = draftLinkRows(links)
+        if (linkRows.isEmpty()) diffs else listOf(AssistantDiff("Prerequisites", linkRows.take(60))) + diffs
     }.bounded()
     val cards = drafts.take(MaxPreviewCards).mapIndexed { index, draft ->
         val note = SyncNote("preview-$index", notetype.notetypeId, draft.fields, draft.tags)
@@ -53,10 +58,11 @@ internal fun AssistantResolver.proposeCreateNotes(arguments: JsonObject): Assist
     }
     val title = "Add ${drafts.size.plural("note")} (${cardCount.plural("card")}) to $deck"
     return AssistantProposalDraft(
-        AssistantChange.CreateNotes(notetype, drafts),
+        AssistantChange.CreateNotes(notetype, drafts, links),
         AssistantPreview(title, listOf("Note type: ${notetype.name}"), diffs, hidden, cards),
         buildJsonObject {
             put("cards", cardCount)
+            if (links.isNotEmpty()) put("prerequisite_links", links.size)
             put("first_card_front", cards.firstOrNull()?.after?.front.orEmpty().truncated(200))
         },
     )

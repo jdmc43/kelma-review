@@ -66,6 +66,7 @@ internal class AssistantFixture(
             cardFlags = state.localContent.cardFlags,
             deckOptions = state.localContent.deckOptions,
             nowMillis = Now,
+            cardLinks = state.localContent.cardLinks,
         )
     }
 
