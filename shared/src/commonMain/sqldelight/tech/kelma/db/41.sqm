@@ -1,0 +1,32 @@
+-- Card prerequisites: KelmaSync's link rows, this device's link intents, the links' manifest cursor, and each
+-- schedule's latest rating (the frontier needs only that from the history).
+ALTER TABLE local_card_schedules ADD COLUMN last_rating TEXT;
+
+CREATE TABLE sync_card_links (
+    prerequisite_note_guid TEXT NOT NULL,
+    prerequisite_ord INTEGER NOT NULL,
+    dependent_note_guid TEXT NOT NULL,
+    dependent_ord INTEGER NOT NULL,
+    linked INTEGER NOT NULL CHECK (linked IN (0, 1)),
+    intent_id TEXT NOT NULL,
+    client_modified_at TEXT NOT NULL,
+    modified_at TEXT NOT NULL,
+    PRIMARY KEY (prerequisite_note_guid, prerequisite_ord, dependent_note_guid, dependent_ord)
+);
+
+CREATE TABLE local_card_link_outbox (
+    prerequisite_note_guid TEXT NOT NULL,
+    prerequisite_ord INTEGER NOT NULL,
+    dependent_note_guid TEXT NOT NULL,
+    dependent_ord INTEGER NOT NULL,
+    linked INTEGER NOT NULL CHECK (linked IN (0, 1)),
+    intent_id TEXT NOT NULL UNIQUE,
+    client_modified_at_ms INTEGER NOT NULL,
+    upload_state TEXT NOT NULL DEFAULT 'pending' CHECK (upload_state IN ('pending', 'uploaded')),
+    PRIMARY KEY (prerequisite_note_guid, prerequisite_ord, dependent_note_guid, dependent_ord)
+);
+
+CREATE TABLE card_link_sync_state (
+    singleton_id INTEGER NOT NULL PRIMARY KEY CHECK (singleton_id = 1),
+    cursor TEXT NOT NULL
+);

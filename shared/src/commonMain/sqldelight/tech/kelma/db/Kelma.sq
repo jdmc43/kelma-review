@@ -124,7 +124,8 @@ CREATE TABLE local_card_schedules (
     lapses INTEGER NOT NULL,
     last_review_at_ms INTEGER NOT NULL,
     step INTEGER,
-    stability_fast REAL
+    stability_fast REAL,
+    last_rating TEXT
 );
 
 CREATE TABLE local_card_flags (
@@ -1002,20 +1003,20 @@ DELETE FROM local_cards;
 
 selectLocalSchedules:
 SELECT card_id, phase, due_at_ms, stability, difficulty, scheduled_days,
-       repetitions, lapses, last_review_at_ms, step, stability_fast
+       repetitions, lapses, last_review_at_ms, step, stability_fast, last_rating
 FROM local_card_schedules;
 
 selectLocalSchedule:
 SELECT card_id, phase, due_at_ms, stability, difficulty, scheduled_days,
-       repetitions, lapses, last_review_at_ms, step, stability_fast
+       repetitions, lapses, last_review_at_ms, step, stability_fast, last_rating
 FROM local_card_schedules
 WHERE card_id = ?;
 
 upsertLocalSchedule:
 INSERT OR REPLACE INTO local_card_schedules(
     card_id, phase, due_at_ms, stability, difficulty, scheduled_days,
-    repetitions, lapses, last_review_at_ms, step, stability_fast
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+    repetitions, lapses, last_review_at_ms, step, stability_fast, last_rating
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 deleteLocalSchedule:
 DELETE FROM local_card_schedules WHERE card_id = ?;
@@ -2143,3 +2144,87 @@ SELECT count(*) FROM (
     UNION ALL
     SELECT notetype_id FROM local_notetype_edits WHERE upload_state = 'uploaded'
 );
+
+-- Card prerequisites (ReviewFrontier.kt). KelmaSync's link rows (one per pair ever linked; linked = 0 keeps a
+-- removal's clock), this device's link intents waiting to upload, and the links' own manifest cursor.
+CREATE TABLE sync_card_links (
+    prerequisite_note_guid TEXT NOT NULL,
+    prerequisite_ord INTEGER NOT NULL,
+    dependent_note_guid TEXT NOT NULL,
+    dependent_ord INTEGER NOT NULL,
+    linked INTEGER NOT NULL CHECK (linked IN (0, 1)),
+    intent_id TEXT NOT NULL,
+    client_modified_at TEXT NOT NULL,
+    modified_at TEXT NOT NULL,
+    PRIMARY KEY (prerequisite_note_guid, prerequisite_ord, dependent_note_guid, dependent_ord)
+);
+
+CREATE TABLE local_card_link_outbox (
+    prerequisite_note_guid TEXT NOT NULL,
+    prerequisite_ord INTEGER NOT NULL,
+    dependent_note_guid TEXT NOT NULL,
+    dependent_ord INTEGER NOT NULL,
+    linked INTEGER NOT NULL CHECK (linked IN (0, 1)),
+    intent_id TEXT NOT NULL UNIQUE,
+    client_modified_at_ms INTEGER NOT NULL,
+    upload_state TEXT NOT NULL DEFAULT 'pending' CHECK (upload_state IN ('pending', 'uploaded')),
+    PRIMARY KEY (prerequisite_note_guid, prerequisite_ord, dependent_note_guid, dependent_ord)
+);
+
+CREATE TABLE card_link_sync_state (
+    singleton_id INTEGER NOT NULL PRIMARY KEY CHECK (singleton_id = 1),
+    cursor TEXT NOT NULL
+);
+
+selectSyncCardLinks:
+SELECT prerequisite_note_guid, prerequisite_ord, dependent_note_guid, dependent_ord, linked, intent_id,
+       client_modified_at, modified_at
+FROM sync_card_links;
+
+upsertSyncCardLink:
+INSERT OR REPLACE INTO sync_card_links(
+    prerequisite_note_guid, prerequisite_ord, dependent_note_guid, dependent_ord, linked, intent_id,
+    client_modified_at, modified_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+clearSyncCardLinks:
+DELETE FROM sync_card_links;
+
+selectCardLinkCursor:
+SELECT cursor FROM card_link_sync_state WHERE singleton_id = 1;
+
+setCardLinkCursor:
+INSERT OR REPLACE INTO card_link_sync_state(singleton_id, cursor) VALUES (1, ?);
+
+clearCardLinkCursor:
+DELETE FROM card_link_sync_state;
+
+selectLocalCardLinkIntents:
+SELECT prerequisite_note_guid, prerequisite_ord, dependent_note_guid, dependent_ord, linked, intent_id,
+       client_modified_at_ms, upload_state
+FROM local_card_link_outbox;
+
+selectPendingLocalCardLinks:
+SELECT prerequisite_note_guid, prerequisite_ord, dependent_note_guid, dependent_ord, linked, intent_id,
+       client_modified_at_ms
+FROM local_card_link_outbox
+WHERE upload_state = 'pending'
+ORDER BY client_modified_at_ms, intent_id;
+
+upsertLocalCardLinkIntent:
+INSERT OR REPLACE INTO local_card_link_outbox(
+    prerequisite_note_guid, prerequisite_ord, dependent_note_guid, dependent_ord, linked, intent_id,
+    client_modified_at_ms, upload_state
+) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending');
+
+markLocalCardLinkUploaded:
+UPDATE local_card_link_outbox SET upload_state = 'uploaded' WHERE intent_id = ?;
+
+retryLocalCardLink:
+UPDATE local_card_link_outbox SET upload_state = 'pending' WHERE intent_id = ?;
+
+deleteLocalCardLinkIntent:
+DELETE FROM local_card_link_outbox WHERE intent_id = ?;
+
+clearLocalCardLinkIntents:
+DELETE FROM local_card_link_outbox;

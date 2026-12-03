@@ -1215,8 +1215,8 @@ class PersistentCollectionStoreTest {
 
         val upload = store.prepareSyncUpload().decks.single()
         val uploadedConfig = upload.targetBody?.config ?: error("Missing deck config")
-        assertEquals(12, uploadedConfig.syncedDailyLimits().newCardsPerDay)
-        assertEquals(90, uploadedConfig.syncedDailyLimits().maximumReviewsPerDay)
+        assertEquals(12, uploadedConfig.syncedDeckSettings().newCardsPerDay)
+        assertEquals(90, uploadedConfig.syncedDeckSettings().maximumReviewsPerDay)
         assertEquals("preserved", uploadedConfig["opaque"]?.toString()?.trim('"'))
         assertTrue("kelma_options" !in uploadedConfig)
 
@@ -1291,7 +1291,7 @@ class PersistentCollectionStoreTest {
         assertEquals(localSchedule, store.loadLocalReviews(2_000L).schedules[55L])
 
         database.kelmaQueries.upsertLocalSchedule(
-            55L, ReviewPhase.Review.name, 999_999L, 999.0, 9.0, 999L, 999L, 99L, 999L, null, null,
+            55L, ReviewPhase.Review.name, 999_999L, 999.0, 9.0, 999L, 999L, 99L, 999L, null, null, null,
         )
         val reopened = PersistentCollectionStore(database).load(2_000L)
         assertEquals(localSchedule, reopened.localReviews.schedules[55L])
@@ -1439,9 +1439,9 @@ class PersistentCollectionStoreTest {
         )
         val optionsUpload = store.prepareSyncUpload()
         assertTrue(optionsUpload.reviews.isEmpty())
-        assertEquals(20, optionsUpload.decks.single().targetBody?.config?.syncedDailyLimits()?.newCardsPerDay)
+        assertEquals(20, optionsUpload.decks.single().targetBody?.config?.syncedDeckSettings()?.newCardsPerDay)
         assertEquals(200, optionsUpload.decks.single().targetBody?.config
-            ?.syncedDailyLimits()?.maximumReviewsPerDay)
+            ?.syncedDeckSettings()?.maximumReviewsPerDay)
         driver.close()
     }
 

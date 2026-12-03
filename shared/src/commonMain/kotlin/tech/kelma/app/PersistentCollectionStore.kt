@@ -47,6 +47,7 @@ class PersistentCollectionStore(
 
     /** Batch note creation for any note type, card moves, and note-type edits. */
     internal val contentEditor = CollectionContentEditor(database, json, ::loadCollection, ::loadLocalContent)
+    private val cardLinks = CardLinkPersistence(queries)
 
     fun load(
         nowMillis: Long = currentEpochMillis(),
@@ -128,6 +129,7 @@ class PersistentCollectionStore(
                     queries.clearLocalSchedules()
                     queries.clearLocalCardFlags()
                     queries.clearLocalCardFlagIntents()
+                    cardLinks.clear(includeIntents = true)
                     queries.clearLocalCardBuries()
                     queries.clearLocalNoteBuries()
                     queries.clearLocalCardDueOverrides()
@@ -455,6 +457,21 @@ class PersistentCollectionStore(
         }
     }
 
+    /** Links or unlinks cards as prerequisites (ReviewFrontier.kt); refuses loops and over-limit links. */
+    internal fun setCardLinks(
+        links: Collection<CardLink>,
+        linked: Boolean,
+        nowMillis: Long = currentEpochMillis(),
+    ): LocalContentSnapshot {
+        database.transaction { cardLinks.change(links, linked, nowMillis) }
+        return loadLocalContent()
+    }
+
+    /** Stores the link rows a pull brought, with their cursor, and retires the link intents KelmaSync shows. */
+    internal fun applyPulledCardLinks(report: PullReport) {
+        database.transaction { cardLinks.applyPulled(report.cardLinks, report.collection.cardLinksCursor) }
+    }
+
     fun buryCard(
         cardId: Long,
         nowMillis: Long = currentEpochMillis(),
@@ -624,7 +641,7 @@ class PersistentCollectionStore(
                 reviewedAtMillis,
                 null,
                 options,
-            ).alignedToStudyDay(policy)
+            ).alignedToStudyDay(policy).copy(lastRating = rating)
             upsertLocalSchedule(queries, schedule)
             queries.insertLocalReviewEvent(
                 card.cardId,
@@ -725,6 +742,7 @@ class PersistentCollectionStore(
             queries.clearLocalSchedules()
             queries.clearLocalCardFlags()
             queries.clearLocalCardFlagIntents()
+            cardLinks.clear(includeIntents = true)
             queries.clearLocalCardBuries()
             queries.clearLocalNoteBuries()
             queries.clearLocalCardDueOverrides()

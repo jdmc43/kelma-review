@@ -62,6 +62,7 @@ internal class KelmaSyncPusher(
             .mapTo(mutableSetOf(), PendingCardDueDateUpload::key)
         val uploadableFlags = plan.cardFlags.filter { !it.requiresCardUpload || it.cardId in uploadedCardIds }
         val uploadedCardFlags = uploadCardFlags(token, uploadableFlags, onProgress)
+        val cardLinks = uploadCardLinks(plan.cardLinks, post, onProgress)
         val uploadedDecks = finishDecks(token, decks, onProgress)
         val profile = uploadSchedulerProfile(token, plan.schedulerProfile, conflicts, onProgress)
         return SyncPushResult(
@@ -76,6 +77,8 @@ internal class KelmaSyncPusher(
             uploadedDeckSources = uploadedDecks,
             uploadedMediaFilenames = media.uploaded,
             storageFull = media.storageFull,
+            uploadedCardLinkIntentIds = cardLinks.uploadedIntentIds,
+            refusedCardLinks = cardLinks.refused,
             acknowledgedSchedulerProfile = profile,
             conflicts = conflicts,
             uploadedCardMoves = plan.cardMoves.filter { it.cardId in uploadedCardIds },

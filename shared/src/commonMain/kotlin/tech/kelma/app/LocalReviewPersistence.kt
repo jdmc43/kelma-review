@@ -22,7 +22,7 @@ internal fun loadLocalReviewSnapshot(
     studyDayPolicy: AccountStudyDayPolicy,
 ): LocalReviewSnapshot {
     val schedules = queries.selectLocalSchedules { cardId, phase, dueAt, stability, difficulty,
-            scheduledDays, repetitions, lapses, lastReviewAt, step, stabilityFast ->
+            scheduledDays, repetitions, lapses, lastReviewAt, step, stabilityFast, lastRating ->
         LocalCardSchedule(
             cardId = cardId,
             phase = phase.asReviewPhase(),
@@ -35,6 +35,7 @@ internal fun loadLocalReviewSnapshot(
             lastReviewAtMillis = lastReviewAt,
             step = step?.toInt(),
             stabilityFast = stabilityFast,
+            lastRating = lastRating?.asRating(),
         )
     }.executeAsList().associateBy(LocalCardSchedule::cardId).toPersistentMap()
     val remoteDueDates = queries.selectSyncCardDueOverrides { cardId, dueAtMillis, clientModifiedAt ->
@@ -184,7 +185,7 @@ internal fun loadLocalReviewSnapshot(
 
 internal fun loadLocalSchedule(queries: KelmaQueries, cardId: Long): LocalCardSchedule? =
     queries.selectLocalSchedule(cardId) { id, phase, dueAt, stability, difficulty,
-            scheduledDays, repetitions, lapses, lastReviewAt, step, stabilityFast ->
+            scheduledDays, repetitions, lapses, lastReviewAt, step, stabilityFast, lastRating ->
         LocalCardSchedule(
             id,
             phase.asReviewPhase(),
@@ -197,6 +198,7 @@ internal fun loadLocalSchedule(queries: KelmaQueries, cardId: Long): LocalCardSc
             lastReviewAt,
             step?.toInt(),
             stabilityFast,
+            lastRating?.asRating(),
         )
     }.executeAsOneOrNull()
 
@@ -213,8 +215,11 @@ internal fun upsertLocalSchedule(queries: KelmaQueries, schedule: LocalCardSched
         schedule.lastReviewAtMillis,
         schedule.step?.toLong(),
         schedule.stabilityFast,
+        schedule.lastRating?.name,
     )
 }
+
+private fun String.asRating(): Rating? = Rating.entries.firstOrNull { it.name == this }
 
 internal fun String.asReviewPhase(): ReviewPhase =
     ReviewPhase.entries.firstOrNull { it.name == this } ?: ReviewPhase.Review
