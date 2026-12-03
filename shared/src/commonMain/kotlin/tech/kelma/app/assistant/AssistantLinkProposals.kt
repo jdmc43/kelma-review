@@ -5,12 +5,12 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import tech.kelma.app.CardKey
 import tech.kelma.app.CardLink
+import tech.kelma.app.CardLinkGraph
 import tech.kelma.app.CardPrerequisites
 import tech.kelma.app.MaximumPrerequisitesPerCard
 import tech.kelma.app.SyncCard
 import tech.kelma.app.cardKey
 import tech.kelma.app.label
-import tech.kelma.app.leadsFrom
 
 private const val MaxLinksPerProposal = 500
 
@@ -38,7 +38,7 @@ internal fun AssistantResolver.proposeLinkCards(arguments: JsonObject): Assistan
     if (changing.isEmpty()) {
         toolError("Nothing would change: those cards are ${if (linked) "already linked" else "not linked"}")
     }
-    if (linked) checkNoLoops(current, changing.map { it.prerequisite to it.dependent })
+    if (linked) checkLinks(current, changing.map { it.prerequisite to it.dependent })
     val after = prerequisites(if (linked) current + changing else current - changing.toSet())
     val names = prerequisites()
     fun front(key: CardKey) = snapshot.collection.cards.values.firstOrNull { it.cardKey == key }
@@ -95,7 +95,7 @@ internal fun AssistantResolver.draftLinks(notes: List<JsonObject>): List<DraftLi
         is DraftCardRef.Existing -> ref.key
         is DraftCardRef.NewNote -> CardKey("new:${ref.index + 1}", -1)
     }
-    checkNoLoops(snapshot.cardLinks, links.map { node(it.prerequisite) to node(it.dependent) })
+    checkLinks(snapshot.cardLinks, links.map { node(it.prerequisite) to node(it.dependent) })
     return links
 }
 
@@ -118,13 +118,12 @@ private fun AssistantResolver.linkCards(arguments: JsonObject, name: String): Li
     }
 }
 
-/** Refuses links that would make a loop (cards that build on each other), as the app and KelmaSync do. */
-private fun checkNoLoops(current: Set<CardLink>, added: List<Pair<CardKey, CardKey>>) {
-    val graph = current.toMutableSet()
+/** Refuses links that would make a loop or pass the limit, as the app and KelmaSync do. */
+private fun checkLinks(current: Set<CardLink>, added: List<Pair<CardKey, CardKey>>) {
+    val graph = CardLinkGraph(current)
     added.forEach { (prerequisite, dependent) ->
-        if (prerequisite == dependent || graph.leadsFrom(dependent, prerequisite)) {
-            toolError("That would make a loop: those cards would build on each other")
-        }
-        graph += CardLink(prerequisite, dependent)
+        val link = CardLink(prerequisite, dependent)
+        graph.refusal(link)?.let(::toolError)
+        graph.add(link)
     }
 }

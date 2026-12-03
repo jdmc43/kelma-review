@@ -25,7 +25,30 @@ internal class CardLinkPersistence(private val queries: KelmaQueries) {
     fun change(links: Collection<CardLink>, linked: Boolean, nowMillis: Long) {
         val current = effective()
         val changed = links.distinct().filter { (it in current) != linked }
-        if (linked) checkNewLinks(current, changed)
+        if (linked) {
+            val graph = CardLinkGraph(current)
+            changed.forEach { link ->
+                graph.refusal(link)?.let { throw IllegalArgumentException(it) }
+                graph.add(link)
+            }
+        }
+        write(changed, linked, nowMillis)
+    }
+
+    /**
+     * Links what an import carries. A link that would make a loop or pass the limit is skipped, not refused, so
+     * the rest of the file still arrives. Returns how many new links were added and how many were skipped.
+     */
+    fun import(links: Collection<CardLink>, nowMillis: Long): Pair<Int, Int> {
+        val current = effective()
+        val graph = CardLinkGraph(current)
+        val new = links.distinct().filter { it !in current }
+        val added = new.filter { link -> graph.refusal(link) == null && graph.add(link) }
+        write(added, true, nowMillis)
+        return added.size to new.size - added.size
+    }
+
+    private fun write(changed: List<CardLink>, linked: Boolean, nowMillis: Long) {
         val latest = latestTimes()
         changed.forEach { link ->
             queries.upsertLocalCardLinkIntent(
@@ -120,36 +143,48 @@ internal class CardLinkPersistence(private val queries: KelmaQueries) {
                 uploadState == "uploaded",
             )
         }.executeAsList()
-
-    private fun checkNewLinks(current: Set<CardLink>, added: List<CardLink>) {
-        val graph = current.toMutableSet()
-        added.forEach { link ->
-            require(link.prerequisite != link.dependent) { "A card can't be its own prerequisite" }
-            require(!graph.leadsFrom(link.dependent, link.prerequisite)) {
-                "This link would make a loop: the cards already build on each other"
-            }
-            graph += link
-        }
-        val perCard = graph.groupingBy(CardLink::dependent).eachCount()
-        require(added.all { (perCard[it.dependent] ?: 0) <= MaximumPrerequisitesPerCard }) {
-            "A card can have at most $MaximumPrerequisitesPerCard prerequisites"
-        }
-    }
 }
 
 internal const val MaximumPrerequisitesPerCard = 100
 
-/** Whether [target] can be reached from [start] by following links from prerequisite to dependent. */
-internal fun Set<CardLink>.leadsFrom(start: CardKey, target: CardKey): Boolean {
-    val dependents = groupBy(CardLink::prerequisite, CardLink::dependent)
-    val seen = mutableSetOf(start)
-    val pending = mutableListOf(start)
-    while (pending.isNotEmpty()) {
-        val card = pending.removeAt(pending.lastIndex)
-        if (card == target) return true
-        dependents[card].orEmpty().forEach { if (seen.add(it)) pending.add(it) }
+/** Links as a graph that grows one link at a time, refusing what KelmaSync refuses. */
+internal class CardLinkGraph(links: Collection<CardLink>) {
+    private val dependents = mutableMapOf<CardKey, MutableSet<CardKey>>()
+    private val prerequisiteCounts = mutableMapOf<CardKey, Int>()
+
+    init {
+        links.forEach(::add)
     }
-    return false
+
+    /** Why [link] can't join: a self link, a loop, or a card past [MaximumPrerequisitesPerCard]; null if it can. */
+    fun refusal(link: CardLink): String? = when {
+        link.prerequisite == link.dependent -> "A card can't be its own prerequisite"
+        link.dependent in dependents[link.prerequisite].orEmpty() -> null
+        reaches(link.dependent, link.prerequisite) ->
+            "This link would make a loop: the cards already build on each other"
+        (prerequisiteCounts[link.dependent] ?: 0) >= MaximumPrerequisitesPerCard ->
+            "A card can have at most $MaximumPrerequisitesPerCard prerequisites"
+        else -> null
+    }
+
+    /** Adds [link] without checking it; returns whether it was new. */
+    fun add(link: CardLink): Boolean {
+        val added = dependents.getOrPut(link.prerequisite) { mutableSetOf() }.add(link.dependent)
+        if (added) prerequisiteCounts[link.dependent] = (prerequisiteCounts[link.dependent] ?: 0) + 1
+        return added
+    }
+
+    /** Whether [target] can be reached from [start] by following links from prerequisite to dependent. */
+    private fun reaches(start: CardKey, target: CardKey): Boolean {
+        val seen = mutableSetOf(start)
+        val pending = mutableListOf(start)
+        while (pending.isNotEmpty()) {
+            val card = pending.removeAt(pending.lastIndex)
+            if (card == target) return true
+            dependents[card].orEmpty().forEach { if (seen.add(it)) pending.add(it) }
+        }
+        return false
+    }
 }
 
 data class PendingCardLinkUpload(
