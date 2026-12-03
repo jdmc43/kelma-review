@@ -172,6 +172,7 @@ private suspend fun runSinglePass(
             replaceLatest = true,
         ),
     )
+    pushed.storageFull?.let { onProgress(SyncProgress(SyncLogLevel.Warning, "UPLOAD", it.message)) }
 
     val acknowledgementStarted = clock()
     onProgress(SyncProgress(phase = "LOCAL", message = "Saving server acknowledgements"))

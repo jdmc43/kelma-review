@@ -109,6 +109,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
     var working by appState.working
     var error by appState.error
     var syncMessage by appState.syncMessage
+    var storageFull by appState.storageFull
     var syncConflicts by appState.syncConflicts
     var syncLogs by appState.syncLogs
     var restored by appState.restored
@@ -136,6 +137,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
             studyDayPolicy = completed.studyDayPolicy
             studyStats = withContext(Dispatchers.Default) { store.loadStudyStats(nowMillis) }
             syncConflicts = completed.conflicts
+            storageFull = completed.pushed.storageFull
         }
         try {
             if (pending == null) {
@@ -195,6 +197,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
                 studyDayPolicy = initialized.studyDayPolicy
                 schedulerOptimizer = initialized.schedulerOptimizer
                 syncConflicts = initialized.conflicts
+                storageFull = initialized.storageFull
                 syncLogs = initialized.syncLogs
                 pluginRendererAssignments = initialized.pluginRendererAssignments
                 pluginRenderedCards = emptyMap()
@@ -374,6 +377,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
                 studyStats = withContext(Dispatchers.Default) { store.loadStudyStats(nowMillis) }
                 schedulerOptimizer = withContext(Dispatchers.Default) { store.loadSchedulerOptimizer() }
                 syncConflicts = completed.conflicts
+                storageFull = completed.pushed.storageFull
                 if (completed.conflicts.isEmpty()) {
                     syncMessage = completed.report.syncMessage(
                         uploaded = completed.pushed.uploadedCount,

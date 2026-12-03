@@ -24,6 +24,8 @@ fun AddScreen(
     onOptions: () -> Unit = {},
     mediaPicker: MediaPicker? = null,
     onAttach: suspend (PickedMediaFile) -> String = { it.filename },
+    /** Set when KelmaSync's storage is full: attached media then waits on this device. */
+    storageFull: KelmaStorageFull? = null,
     onSave: suspend (AddNoteDraft) -> String?,
 ) {
     var notetype by remember { mutableStateOf(editing?.let { NotetypeCatalog.forId(it.notetypeId) } ?: NotetypeCatalog.basic) }
@@ -88,8 +90,8 @@ fun AddScreen(
                 fields = fields.mapIndexed { index, value ->
                     if (index == focusedField) value.copy(value = updated) else value
                 }
-                message = "Attached $savedFilename"
-                messageIsError = false
+                message = storageFull?.let { "Attached $savedFilename. ${it.message}" } ?: "Attached $savedFilename"
+                messageIsError = storageFull != null
             } catch (exception: Exception) {
                 message = exception.message ?: "Could not attach media"
                 messageIsError = true

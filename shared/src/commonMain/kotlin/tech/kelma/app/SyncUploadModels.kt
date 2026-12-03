@@ -354,6 +354,8 @@ data class SyncPushResult(
     val conflicts: List<SyncUploadConflict> = emptyList(),
     val uploadedCardMoves: List<PendingCardMoveUpload> = emptyList(),
     val uploadedNotetypeEdits: List<PendingNotetypeEditUpload> = emptyList(),
+    /** KelmaSync refused new media: the account's storage is full. The files wait on this device. */
+    val storageFull: KelmaStorageFull? = null,
 ) {
     val uploadedCount: Int
         get() = uploadedReviewIds.size + uploadedReviewRetractionIntentIds.size + uploadedNoteMarkIntentIds.size + uploadedCardFlagIntentIds.size + uploadedCardStudyKeys.size + uploadedCardResetKeys.size +
@@ -378,4 +380,5 @@ internal fun SyncPushResult.mergedWith(other: SyncPushResult): SyncPushResult = 
     conflicts = conflicts + other.conflicts,
     uploadedCardMoves = uploadedCardMoves + other.uploadedCardMoves,
     uploadedNotetypeEdits = uploadedNotetypeEdits + other.uploadedNotetypeEdits,
+    storageFull = other.storageFull ?: storageFull,
 )
