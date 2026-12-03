@@ -4,6 +4,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 @Composable
 fun SyncConflictDialog(
@@ -15,6 +18,7 @@ fun SyncConflictDialog(
         "note" -> "note ${conflict.resourceKey}"
         "deck" -> "deck ${conflict.resourceKey}"
         SchedulerProfileConflictKind -> "account scheduler profile"
+        NotetypeConflictKind -> "note type ${notetypeConflictName(conflict.serverJson) ?: conflict.resourceKey}"
         else -> "review ${conflict.resourceKey}"
     }
     AlertDialog(
@@ -43,3 +47,8 @@ fun SyncConflictDialog(
         },
     )
 }
+
+/** The note type's name in a conflict's server copy. */
+private fun notetypeConflictName(serverJson: String): String? = runCatching {
+    (Json.parseToJsonElement(serverJson) as? JsonObject)?.get("name")?.jsonPrimitive?.content
+}.getOrNull()?.takeIf(String::isNotBlank)

@@ -1,0 +1,3 @@
+-- Note type edits that add, delete or reorder fields remember how fields moved since the synced version, so
+-- that type's notes wait for the note type on upload and come back if the edit is discarded.
+ALTER TABLE local_notetype_edits ADD COLUMN field_map_json TEXT;
