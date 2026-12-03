@@ -59,6 +59,7 @@ internal enum class ReviewMoreAction(val label: String) {
     Options("Options"),
     CardInfo("Card Info"),
     PreviousCardInfo("Previous Card Info"),
+    Prerequisites("Prerequisites…"),
     MarkNote("Mark Note"),
     BuryNote("Bury Note"),
     SuspendNote("Suspend Note"),
@@ -90,6 +91,7 @@ private val CardActions = listOf(
     ReviewMoreItem(ReviewMoreAction.Options, "O"),
     ReviewMoreItem(ReviewMoreAction.CardInfo, "I"),
     ReviewMoreItem(ReviewMoreAction.PreviousCardInfo, "⌥⌘I"),
+    ReviewMoreItem(ReviewMoreAction.Prerequisites),
 )
 private val NoteActions = listOf(
     ReviewMoreItem(ReviewMoreAction.MarkNote, "*"),
