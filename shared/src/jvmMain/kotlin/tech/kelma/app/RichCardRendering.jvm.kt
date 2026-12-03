@@ -253,7 +253,7 @@ private class DesktopBrowserCardPanel : JLayeredPane() {
         // A complete document load isolates every card side from scripts,
         // styles, and DOM mutations left by the previous card. The WebView is
         // retained, but its document is not.
-        engine.loadUtf8Html(html)
+        engine.loadUtf8Html(cardDocumentForLoading(html))
     }
 
     private fun resetBlockedNavigation(engine: WebEngine) {

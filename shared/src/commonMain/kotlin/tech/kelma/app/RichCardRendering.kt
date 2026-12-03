@@ -88,6 +88,10 @@ internal fun buildCardHtmlDocument(
     } else {
         "max-width:100%!important"
     }
+    // Maths brings its engine when the host loads the document (see CardMathEngine).
+    val math = CardMathEngine.loaded && CardMath.contains(face.body)
+    val mathEngine = if (math) CardMathEngine.Placeholder else ""
+    val mathTypeset = if (math) CardMathEngine.TypesetScript else ""
     val answerScrollScript = if (scrollToAnswer) {
         "window.addEventListener('load',function(){requestAnimationFrame(function(){var a=document.getElementById('answer');if(a)a.scrollIntoView({block:'start',inline:'nearest'});});});"
     } else {
@@ -104,7 +108,7 @@ html,body{margin:0;padding:0;min-height:100%;background:transparent;color:$foreg
 body{box-sizing:border-box;min-height:100vh;font-size:${if (desktop) 20 else 22}px;line-height:1.5;text-align:center;$bodyLayout}
 #kelma-card-content{box-sizing:border-box;width:100%;$contentLayout}
 pre{white-space:pre-wrap;text-align:left} blockquote{margin-left:1em;border-left:3px solid $accent;padding-left:.8em}
-a{color:$link} $RichCardAccessibilityCss
+a{color:$link} $RichCardAccessibilityCss ${TypeAnswerComparison.Css}
 ${face.css}
 html,body.card{background:transparent!important} body.card{color:$foreground!important;$bodyLayout}
 #kelma-card-content{$contentLayout}
@@ -113,9 +117,9 @@ img{$imageBounds;height:auto!important;object-fit:contain!important} table{max-w
 .kelma-missing-media{display:inline-block!important;padding:6px 9px!important;border:1px solid #FF6B73!important;border-radius:6px!important;color:#FFB0B5!important;font:13px/1.3 sans-serif!important}
 a.kelma-audio{all:initial!important;box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:38px!important;height:38px!important;margin:2px 4px!important;border-radius:50%!important;border:1px solid $link!important;background:$accent!important;vertical-align:middle!important;cursor:pointer!important}
 a.kelma-audio .kelma-audio-play{all:initial!important;display:block!important;box-sizing:border-box!important;width:0!important;height:0!important;margin-left:3px!important;border-top:7px solid transparent!important;border-bottom:7px solid transparent!important;border-left:11px solid $onAccent!important}
-</style>
+</style>$mathEngine
 </head>
-<body class="${cardBodyClasses(foregroundColor)}" style="background-color:transparent!important;color:$foreground!important"><!--kelma-card-body-start--><main id="kelma-card-content">$body</main><!--kelma-card-body-end-->
+<body class="${cardBodyClasses(foregroundColor)}" style="background-color:transparent!important;color:$foreground!important"><!--kelma-card-body-start--><main id="kelma-card-content">$body</main><!--kelma-card-body-end-->$mathTypeset
 <script id="kelma-host-script">$answerScrollScript (function(){if(window.__kelmaTapBound)return;window.__kelmaTapBound=1;var SLOP=12,LONG=600,sx=0,sy=0,st=0,moved=false,active=false,handledAt=0;function playAudio(n){if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.kelmaAudio){window.webkit.messageHandlers.kelmaAudio.postMessage(n);}else if(window.kelmaHost){window.kelmaHost.playAudio(n);}else{window.location.href='kelma-audio:'+encodeURIComponent(n);}}function cardTap(x){if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.kelmaCardTap){window.webkit.messageHandlers.kelmaCardTap.postMessage(x);}else if(window.kelmaHost){window.kelmaHost.cardTap(x);}else{window.location.href='kelma-tap:'+x;}}function pointerCursor(t){for(var i=0;t&&t.nodeType===1&&i<8;i++){if(window.getComputedStyle&&getComputedStyle(t).cursor==='pointer')return true;t=t.parentElement;}return false;}function interactive(t){if(!t||!t.closest)return false;if(t.closest('a,button,input,textarea,select,label,summary,details,video,audio,iframe,object,embed,[contenteditable=true],[role=button],[role=link],[onclick],[tabindex]'))return true;return pointerCursor(t);}function resolve(t,cx){var b=t&&t.closest?t.closest('[data-kelma-audio]'):null;if(b){playAudio(b.getAttribute('data-kelma-audio'));return true;}if(interactive(t))return false;cardTap(Math.max(0,Math.min(1,cx/Math.max(1,window.innerWidth))));return true;}document.addEventListener('touchstart',function(e){if(e.touches.length!==1){active=false;return;}var t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();moved=false;active=true;},{passive:true});document.addEventListener('touchmove',function(e){if(!active)return;var t=e.touches[0];if(Math.abs(t.clientX-sx)>SLOP||Math.abs(t.clientY-sy)>SLOP)moved=true;},{passive:true});document.addEventListener('touchend',function(e){if(!active)return;active=false;var endedAt=Date.now();if(moved||endedAt-st>LONG)return;if(resolve(e.target,sx)){handledAt=endedAt;e.preventDefault();}},{passive:false});document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a'):null;var b=e.target&&e.target.closest?e.target.closest('[data-kelma-audio]'):null;if(!b&&interactive(e.target)){if(a)e.preventDefault();return;}if(Date.now()-handledAt<700){e.preventDefault();return;}if(a)e.preventDefault();resolve(e.target,e.clientX);});})();</script>
 </body>
 </html>"""
