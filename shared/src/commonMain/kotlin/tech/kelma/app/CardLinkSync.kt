@@ -77,7 +77,8 @@ internal suspend fun uploadCardLinks(
             val reason = refusedIntents[pending.intentId]
             if (reason == null) uploaded += pending.intentId else refused += RefusedCardLink(pending.intentId, reason)
         }
-        progress(SyncPushProgress(SyncPushResource.CardLinks, uploaded.size + refused.size, links.size))
+        val done = uploaded.size + refused.size
+        progress(SyncPushProgress(SyncPushResource.CardLinks, done, links.size, uploaded.size, refused.size))
     }
     return CardLinkUploadResult(uploaded, refused)
 }

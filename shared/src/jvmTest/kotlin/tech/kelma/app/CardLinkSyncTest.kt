@@ -136,8 +136,15 @@ class CardLinkSyncTest {
         }
         val client = syncClient(engine)
 
-        val result = client.push("token", SyncUploadPlan(cardLinks = listOf(accepted, loop)))
+        val log = mutableListOf<SyncProgress>()
+        val result = client.push(
+            "token",
+            SyncUploadPlan(cardLinks = listOf(accepted, loop)),
+            { log += it.toSyncProgress(replaceLatest = false) },
+        )
 
+        assertEquals("Finished card prerequisites · 1 accepted · 1 conflicts", log.last().message)
+        assertEquals(SyncLogLevel.Warning, log.last().level, "a refused link is not counted as accepted")
         assertEquals(setOf(accepted.intentId), result.uploadedCardLinkIntentIds)
         assertEquals(listOf(RefusedCardLink(loop.intentId, "cycle")), result.refusedCardLinks)
         assertTrue(result.refusedCardLinks.refusalMessage().contains("loop"))
