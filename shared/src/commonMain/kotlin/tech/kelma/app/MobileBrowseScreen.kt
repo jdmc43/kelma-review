@@ -57,12 +57,14 @@ private val MobileBrowseStateFlags = listOf(
     "Learning" to "is:learning",
     "Review" to "is:review",
     "Suspended" to "is:suspended",
+    "Waiting" to "is:waiting",
     "On this device" to "is:local",
 )
 
 @Composable
 internal fun MobileBrowseScreen(state: BrowseUiState, actions: BrowseActions) {
     var confirmDelete by remember { mutableStateOf<BrowseCardRow?>(null) }
+    var prerequisitesCardId by remember { mutableStateOf<Long?>(null) }
     var editingId by remember { mutableStateOf<Long?>(null) }
     val deckOptions = remember(state.decks) {
         state.decks.map { (name, count) -> DeckPickerOption(name, deckHierarchyNames(name).lastIndex, count) }
@@ -101,6 +103,7 @@ internal fun MobileBrowseScreen(state: BrowseUiState, actions: BrowseActions) {
                             onStartEdit = { editingId = selected.cardId },
                             onStopEdit = { editingId = null },
                             onDelete = { confirmDelete = selected },
+                            onPrerequisites = { prerequisitesCardId = selected.cardId },
                         )
                     }
                 }
@@ -118,6 +121,7 @@ internal fun MobileBrowseScreen(state: BrowseUiState, actions: BrowseActions) {
         }
     }
 
+    prerequisitesCardId?.let { CardPrerequisitesDialog(it) { prerequisitesCardId = null } }
     confirmDelete?.let { row ->
         DeleteNoteDialog(
             row = row,
@@ -341,6 +345,7 @@ private fun MobileBrowseDetail(
     onStartEdit: () -> Unit,
     onStopEdit: () -> Unit,
     onDelete: () -> Unit,
+    onPrerequisites: () -> Unit,
 ) {
     val detailScroll = rememberScrollState()
     MobileBrowseHeader(
@@ -401,6 +406,7 @@ private fun MobileBrowseDetail(
             MobileDetailLine("Note type", row.notetype)
             MobileDetailLine("Deck", row.deck)
             MobileDetailLine("State", row.state.label)
+            LocalCardPrerequisites.current?.model?.waitingLabel(row.cardId)?.let { MobileDetailLine("Waiting for", it) }
             MobileDetailLine("Due", row.dueMillis?.let(::formatDueDate) ?: "—")
             MobileDetailLine("Created", row.createdAtMillis?.let(::formatDueDate) ?: "Unknown")
             MobileDetailLine("Tags", row.tags.joinToString(", ").ifBlank { "—" })
@@ -416,8 +422,9 @@ private fun MobileBrowseDetail(
             ) {
                 Text("Study deck", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
             }
-            if (row.isLocal) {
-                Row(modifier = Modifier.padding(top = 10.dp)) {
+            Row(modifier = Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MobileDetailAction("Prerequisites", Modifier.weight(1f), onClick = onPrerequisites)
+                if (row.isLocal) {
                     MobileDetailAction("Delete", Modifier.weight(1f), destructive = true, onClick = onDelete)
                 }
             }
