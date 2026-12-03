@@ -53,6 +53,8 @@ internal fun AssistantProposalView(
     actions: AssistantProposalActions,
     loadMedia: (String) -> ByteArray?,
     includePreview: Boolean = true,
+    /** Desktop has one native card browser: the review panel previews with the lightweight renderer. */
+    richPreview: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -72,7 +74,13 @@ internal fun AssistantProposalView(
                 Text("…and ${proposal.preview.hiddenDiffs} more", color = palette.muted, fontSize = 12.sp)
             }
             if (includePreview && proposal.preview.cards.isNotEmpty()) {
-                AssistantCardPreviewPanel(proposal.preview.cards, palette, desktop, loadMedia)
+                AssistantCardPreviewPanel(
+                    proposal.preview.cards,
+                    palette,
+                    desktop,
+                    loadMedia,
+                    showRichPreview = richPreview,
+                )
             }
             proposal.error?.let { Text(it, color = palette.bad, fontSize = 13.sp) }
             ProposalButtons(proposal, canUndo, palette, actions)
@@ -123,7 +131,7 @@ internal fun AssistantCardPreviewPanel(
     showRichPreview: Boolean = true,
 ) {
     var index by remember(cards) { mutableStateOf(0) }
-    var back by remember(cards) { mutableStateOf(false) }
+    var back by remember(cards) { mutableStateOf(cards.first().answerSide) }
     var before by remember(cards) { mutableStateOf(false) }
     val preview = cards[index.coerceIn(cards.indices)]
     val raw = if (before && preview.before != null) preview.before else preview.after

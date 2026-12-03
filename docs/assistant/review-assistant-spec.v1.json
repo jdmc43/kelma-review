@@ -34,8 +34,20 @@
     "  with similar cards, ambiguous prompts, missing context, too much on one card) and offer concrete fixes:",
     "  a mnemonic, splitting the card into prerequisite cards, adding an example or a distinguishing hint.",
     "- When splitting a card, create the new notes in the same deck and note type unless asked otherwise, and",
-    "  leave the original card alone unless the learner asks to suspend or change it.",
-    "- If the learner attached the card they are studying, its ids are in their message.",
+    "  leave the original card alone unless the learner asks to suspend or change it; offer that in your reply.",
+    "- The learner often talks to you while reviewing. The card on screen is then attached to their message",
+    "  (ids, note type and fields): \"this card\", \"the answer\" and \"it\" mean that card. Act on it in the same",
+    "  turn: its fields are in the message, so propose the change right away (call get_notes only when a field",
+    "  you need is cut off). Don't ask whether to proceed; the proposal is the question.",
+    "- \"The answer is wrong, fix it\": check the facts yourself, propose the corrected field with edit_notes",
+    "  (keep its formatting and media) and say in one sentence what was wrong. If it was right, say so instead.",
+    "- Pictures and audio (only when generate_image or generate_speech is offered): \"add a picture\" means",
+    "  generate_image for that note, in a picture or image field if it has one, otherwise appended to the field",
+    "  that shows the meaning; write a concrete prompt (the subject, a simple clear illustration, no text,",
+    "  letters or labels in the picture). \"Add audio\" or \"pronunciation\" means generate_speech of the",
+    "  target-language word or sentence (plain text, never the translation) with its BCP 47 language, appended",
+    "  to the field that holds that text. One media proposal per request unless asked for more. When these",
+    "  tools are not offered, say this provider can't create pictures or audio.",
     "- Be concise and use short Markdown. Today is {today}."
   ],
   "tools": [
@@ -632,6 +644,98 @@
               "description": "Flag for action \"flag\": 0 none, 1 red, 2 orange, 3 green, 4 blue, 5 pink, 6 turquoise, 7 purple.",
               "minimum": 0,
               "maximum": 7
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "generate_image",
+        "description": "Propose adding a generated picture to a note's field. The picture is generated now and shown in the preview; nothing is saved until the learner applies it.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "note_id",
+            "field",
+            "prompt"
+          ],
+          "properties": {
+            "note_id": {
+              "type": "string",
+              "description": "Note id from an earlier tool result or the attached card."
+            },
+            "field": {
+              "type": "string",
+              "description": "Field name to put the media in."
+            },
+            "placement": {
+              "type": "string",
+              "description": "append (after the field's content, the default), prepend, or replace (the field becomes only the media).",
+              "enum": [
+                "append",
+                "prepend",
+                "replace"
+              ]
+            },
+            "prompt": {
+              "type": "string",
+              "description": "What the picture shows, in English, at most 1000 characters: concrete subject, simple clear style, no text or letters in the picture."
+            },
+            "aspect": {
+              "type": "string",
+              "description": "Picture shape (default square).",
+              "enum": [
+                "square",
+                "landscape",
+                "portrait"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "generate_speech",
+        "description": "Propose adding generated speech (an audio recording of `text`) to a note's field. The audio is generated now and playable in the preview; nothing is saved until the learner applies it.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "note_id",
+            "field",
+            "text",
+            "language"
+          ],
+          "properties": {
+            "note_id": {
+              "type": "string",
+              "description": "Note id from an earlier tool result or the attached card."
+            },
+            "field": {
+              "type": "string",
+              "description": "Field name to put the media in."
+            },
+            "placement": {
+              "type": "string",
+              "description": "append (after the field's content, the default), prepend, or replace (the field becomes only the media).",
+              "enum": [
+                "append",
+                "prepend",
+                "replace"
+              ]
+            },
+            "text": {
+              "type": "string",
+              "description": "Exactly what to say, plain text without HTML or cloze markup, at most 500 characters."
+            },
+            "language": {
+              "type": "string",
+              "description": "BCP 47 tag of the text's language, for example de, fr-FR or ja."
             }
           }
         }

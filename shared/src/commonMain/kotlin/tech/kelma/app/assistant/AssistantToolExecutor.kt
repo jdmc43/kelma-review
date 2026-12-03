@@ -18,11 +18,16 @@ internal data class AssistantProposal(
     enum class Status { Pending, Applying, Applied, Discarded, Undone, Failed }
 }
 
-/** The result for the model, a one-line transcript entry for the learner, and any new proposal. */
+/**
+ * The result for the model, a one-line transcript entry for the learner, and any new proposal. Generated
+ * media reports its [costUsd]; a provider failure the learner can fix (consent, plan, key) is [problem].
+ */
 internal data class AssistantToolOutcome(
     val result: String,
     val activity: String,
     val proposal: AssistantProposal? = null,
+    val costUsd: Double? = null,
+    val problem: AssistantModelException? = null,
 )
 
 /** Server limit for one tool result is 24 000 characters; stay well under it. */
@@ -30,10 +35,12 @@ internal const val MaxToolResultChars = 20_000
 
 /**
  * Runs the model's tool calls against the local collection. Reads answer immediately; change tools only
- * build a [AssistantProposal]. Mistakes in arguments come back to the model as `{"error": …}`.
+ * build a [AssistantProposal]; media tools generate through [media] first. Mistakes in arguments come back
+ * to the model as `{"error": …}`, and so do provider failures, so the conversation stays consistent.
  */
 internal class AssistantToolExecutor(
     private val collection: AssistantCollection,
+    private val media: () -> AssistantMediaClient = { NoAssistantMedia },
     private val nextProposalId: () -> String,
 ) {
     suspend fun execute(call: AssistantToolCall): AssistantToolOutcome {
@@ -53,6 +60,8 @@ internal class AssistantToolExecutor(
             failed(name, failure.message ?: "Invalid request")
         } catch (failure: IllegalStateException) {
             failed(name, failure.message ?: "The collection changed; try again")
+        } catch (failure: AssistantModelException) {
+            failed(name, failure.message.orEmpty()).copy(problem = failure)
         }
     }
 
@@ -79,6 +88,8 @@ internal class AssistantToolExecutor(
             AssistantToolNames.RenameDeck -> resolver.proposeRenameDeck(arguments)
             AssistantToolNames.SetDeckOptions -> resolver.proposeDeckOptions(arguments)
             AssistantToolNames.ChangeCards -> resolver.proposeChangeCards(arguments)
+            AssistantToolNames.GenerateImage, AssistantToolNames.GenerateSpeech ->
+                resolver.proposeGeneratedMedia(name, arguments, media())
             else -> toolError("Unknown tool $name")
         }
         val proposal = AssistantProposal(nextProposalId(), draft.change, draft.preview)
@@ -89,7 +100,7 @@ internal class AssistantToolExecutor(
                 put("summary", draft.preview.title)
             } + draft.facts,
         )
-        return AssistantToolOutcome(fit(result), "Prepared: ${draft.preview.title}", proposal)
+        return AssistantToolOutcome(fit(result), "Prepared: ${draft.preview.title}", proposal, draft.costUsd)
     }
 
     private fun failed(name: String, message: String) = AssistantToolOutcome(

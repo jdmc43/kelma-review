@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -251,15 +252,22 @@ internal fun AppContent(
         leaveAccount = actions.signOut,
     )
     val openAssistant = { destination = destination.navigate(CollectionNavigationAction.OpenAssistant) }
-    val askAssistant: (ReviewCard) -> Unit = { card ->
-        state.assistantCard.value = card.assistantContext(displayCollection.cards[card.id]?.deckName.orEmpty())
-        openAssistant()
+    // One conversation for the Assistant screen and the reviewer's panel.
+    val assistantModel = rememberAssistantScreenModel(
+        assistantController,
+        defaultEmail = accountDeviceActions.username
+            ?.takeIf { accountDeviceActions.endpoint == null || accountDeviceActions.endpoint == DefaultKelmaSyncEndpoint },
+        loadMedia = store::loadDownloadedMedia,
+    )
+    val currentCollection by rememberUpdatedState(displayCollection)
+    val reviewAssistant = remember(assistantModel) {
+        ReviewAssistant(assistantModel) { card -> card.assistantContext(currentCollection) }
     }
     CompositionLocalProvider(
         LocalOpenStats provides openStats,
         LocalBrowsePageLoader provides browsePageLoader,
         LocalOpenAssistant provides openAssistant,
-        LocalAskAssistant provides askAssistant,
+        LocalReviewAssistant provides reviewAssistant,
     ) {
         KelmaTheme {
         Box(
@@ -317,12 +325,7 @@ internal fun AppContent(
                 },
             )
             destination == CollectionDestination.Assistant -> AssistantScreen(
-                controller = assistantController,
-                pendingCard = state.assistantCard.value,
-                onCardTaken = { state.assistantCard.value = null },
-                defaultEmail = accountDeviceActions.username
-                    ?.takeIf { accountDeviceActions.endpoint == null || accountDeviceActions.endpoint == DefaultKelmaSyncEndpoint },
-                loadMedia = store::loadDownloadedMedia,
+                model = assistantModel,
                 navigation = AssistantNavigation(
                     openDecks, openAdd, openBrowse, openOptions, openSync, working,
                     onBackToReview = {
