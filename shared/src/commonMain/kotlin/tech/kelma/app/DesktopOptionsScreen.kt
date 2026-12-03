@@ -196,6 +196,7 @@ private fun DeckOptionsEditor(
     var buryNewSiblings by remember { mutableStateOf(initial.buryNewSiblings) }
     var buryReviewSiblings by remember { mutableStateOf(initial.buryReviewSiblings) }
     var buryInterdaySiblings by remember { mutableStateOf(initial.buryInterdayLearningSiblings) }
+    var usePrerequisites by remember { mutableStateOf(initial.usePrerequisites) }
     var saving by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var messageIsError by remember { mutableStateOf(false) }
@@ -224,6 +225,7 @@ private fun DeckOptionsEditor(
         buryNewSiblings = buryNewSiblings,
         buryReviewSiblings = buryReviewSiblings,
         buryInterdayLearningSiblings = buryInterdaySiblings,
+        usePrerequisites = usePrerequisites,
     ).validated()
 
     fun save() {
@@ -397,6 +399,12 @@ private fun DeckOptionsEditor(
                     ToggleOption("Bury interday learning siblings", buryInterdaySiblings, "options-bury-interday") {
                         buryInterdaySiblings = it
                     }
+                }
+                OptionsSection("Prerequisites") {
+                    ToggleOption("Hold back cards until their prerequisites", usePrerequisites, "options-prerequisites") {
+                        usePrerequisites = it
+                    }
+                    Text(PrerequisitesWhy, color = KelmaDesktopColors.TextMuted, fontSize = 12.sp)
                 }
                 OptionsSection("Audio") {
                     ToggleOption("Automatically play audio", autoplay) { autoplay = it }

@@ -46,6 +46,24 @@ class BrowseIndexPersistenceTest {
     }
 
     @Test
+    fun isWaitingShowsTheCardsWaitingForTheirPrerequisites() = runBlocking {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        KelmaDatabase.Schema.create(driver)
+        val store = PersistentCollectionStore(KelmaDatabase(driver))
+        val collection = indexedCollection(10)
+        val ids = collection.cards.keys.sorted()
+        val request = BrowsePageRequest("is:waiting", BrowseSorting(), 1_000L, offset = 0, limit = 50)
+
+        val waiting = store.loadBrowsePage(collection, request.copy(waitingCardIds = setOf(ids[2], ids[5])))
+        assertEquals(listOf(ids[2], ids[5]), waiting.rows.map(BrowseCardRow::cardId).sorted())
+        val none = store.loadBrowsePage(collection, request.copy(waitingCardIds = emptySet()))
+        assertEquals(0, none.totalCount)
+        val all = store.loadBrowsePage(collection, request.copy(query = "", waitingCardIds = setOf(ids[2])))
+        assertEquals(10, all.totalCount, "without is:waiting nothing is filtered")
+        driver.close()
+    }
+
+    @Test
     fun pageRowsRenderTemplatesOnlyAfterSqlSelectsTheirIds() = runBlocking {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         KelmaDatabase.Schema.create(driver)

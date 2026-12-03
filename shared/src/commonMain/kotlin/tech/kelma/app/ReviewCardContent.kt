@@ -76,6 +76,7 @@ internal fun CardContent(
     var moreMessage by remember(card.id) { mutableStateOf<String?>(null) }
     var moreMenuExpanded by remember(card.id) { mutableStateOf(false) }
     var infoCard by remember(card.id) { mutableStateOf<ReviewCardInfo?>(null) }
+    var prerequisitesCardId by remember(card.id) { mutableStateOf<Long?>(null) }
     var infoLoading by remember(card.id) { mutableStateOf(false) }
     var resetConfirmationCard by remember(card.id) { mutableStateOf<ReviewCard?>(null) }
     var setDueDateCard by remember(card.id) { mutableStateOf<ReviewCard?>(null) }
@@ -134,6 +135,7 @@ internal fun CardContent(
         }
     }
     val actionSurfaceOpen = moreMenuExpanded || voiceDialogOpen || infoCard != null || infoLoading ||
+        prerequisitesCardId != null ||
         resetConfirmationCard != null || setDueDateCard != null || copyConfirmationCard != null ||
         deleteConfirmationCard != null || dialogOpen
     LaunchedEffect(autoAdvanceEnabled, card.id, session.showingAnswer, savingReview, actionSurfaceOpen) {
@@ -164,6 +166,7 @@ internal fun CardContent(
             ReviewMoreAction.Options -> onOptions()
             ReviewMoreAction.CardInfo -> openCardInfo(card)
             ReviewMoreAction.PreviousCardInfo -> openCardInfo(session.previousReviewedCard)
+            ReviewMoreAction.Prerequisites -> prerequisitesCardId = card.id
             ReviewMoreAction.ReplayAudio -> {
                 val audio = if (session.showingAnswer) card.backAudio else card.frontAudio
                 audio.firstOrNull()?.let {
@@ -427,6 +430,7 @@ internal fun CardContent(
             },
         )
     }
+    prerequisitesCardId?.let { CardPrerequisitesDialog(it) { prerequisitesCardId = null } }
     infoCard?.let { shownCard ->
         ReviewCardInfoDialog(shownCard, onDismiss = { infoCard = null })
     }
