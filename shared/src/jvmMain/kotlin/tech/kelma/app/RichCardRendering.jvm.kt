@@ -57,8 +57,13 @@ internal actual fun PlatformHtmlCardFace(
         )
         return
     }
-    // The card canvas follows the colour scheme in use (read here: switching recomposes).
-    val surface = DesktopCardSurface(KelmaDesktopColors.Background, KelmaDesktopColors.TextPrimary)
+    // The card canvas follows the colour scheme in use (read here: switching recomposes), or is white for a
+    // light card (the card designer's light preview).
+    val surface = if (isLightCardDocument(html)) {
+        DesktopCardSurface(ComposeColor.White, ComposeColor.Black)
+    } else {
+        DesktopCardSurface(KelmaDesktopColors.Background, KelmaDesktopColors.TextPrimary)
+    }
     SwingPanel(
         factory = {
             val panel = retainedDesktopBrowserPanel ?: DesktopBrowserCardPanel().also {

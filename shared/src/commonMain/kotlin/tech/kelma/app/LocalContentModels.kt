@@ -80,16 +80,6 @@ data class AddNoteDraft(
     val cardOrds: List<Int> = listOf(0),
 )
 
-/** Identifies a locally authored note being edited, with its current values for prefilling the editor. */
-data class EditNoteTarget(
-    val noteGuid: String,
-    val deckName: String,
-    val front: String,
-    val back: String,
-    val tags: List<String>,
-    val notetypeId: Long,
-)
-
 data class AddedLocalNote(
     val cardId: Long,
     val noteGuid: String,

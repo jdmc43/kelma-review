@@ -9,6 +9,7 @@ internal enum class CollectionDestination {
     Stats,
     Sync,
     Assistant,
+    NoteTypes,
 }
 
 internal enum class CollectionNavigationAction {
@@ -20,6 +21,7 @@ internal enum class CollectionNavigationAction {
     OpenStats,
     OpenSync,
     OpenAssistant,
+    OpenNoteTypes,
 }
 
 /** A single destination replaces stack-like combinations of independent visibility flags. */
@@ -32,4 +34,5 @@ internal fun CollectionDestination.navigate(action: CollectionNavigationAction):
     CollectionNavigationAction.OpenStats -> CollectionDestination.Stats
     CollectionNavigationAction.OpenSync -> CollectionDestination.Sync
     CollectionNavigationAction.OpenAssistant -> CollectionDestination.Assistant
+    CollectionNavigationAction.OpenNoteTypes -> CollectionDestination.NoteTypes
 }

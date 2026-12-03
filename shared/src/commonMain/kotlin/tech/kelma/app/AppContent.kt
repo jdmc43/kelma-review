@@ -69,6 +69,8 @@ internal fun AppContent(
     var destination by state.destination
     var preferredAddDeck by state.preferredAddDeck
     var preferredOptionsDeck by state.preferredOptionsDeck
+    var notetypeTarget by state.notetypeTarget
+    var preferredAddNotetype by state.preferredAddNotetype
     var initialBrowseQuery by state.initialBrowseQuery
     var showSignIn by state.showSignIn
     var working by state.working
@@ -195,6 +197,10 @@ internal fun AppContent(
     val discardSchedulerOptimizerCandidate = actions.discardSchedulerOptimizerCandidate
     val setPluginRendererAssignment = actions.setPluginRendererAssignment
     val resolveSyncConflict = actions.resolveSyncConflict
+    val openNotetypes = { target: NotetypeTarget ->
+        notetypeTarget = target
+        destination = destination.navigate(CollectionNavigationAction.OpenNoteTypes)
+    }
 
     fun runPluginOperation(operation: suspend () -> PluginHostState) {
         if (pluginWorking || runningCommandId != null) return
@@ -244,6 +250,7 @@ internal fun AppContent(
                         OpenAddCommand -> openAdd()
                         OpenBrowseCommand -> openBrowse()
                         OpenOptionsCommand -> openOptions()
+                        OpenNoteTypesCommand -> openNotetypes(NotetypeTarget(null))
                         OpenStatsCommand -> openStats()
                         OpenSyncLogCommand -> openSync()
                         OpenPluginsCommand -> openPlugins()
@@ -286,6 +293,19 @@ internal fun AppContent(
         leaveAccount = actions.signOut,
     )
     val openAssistant = { destination = destination.navigate(CollectionNavigationAction.OpenAssistant) }
+    val notetypeHost = remember(ProjectionIdentity(displayCollection), ProjectionIdentity(localContent.notetypeEdits)) {
+        NotetypeEditorHost(displayCollection, localContent.notetypeEdits.keys, store::loadDownloadedMedia) { notetype, fieldMap ->
+            try {
+                localContent = withContext(Dispatchers.Default) {
+                    store.contentEditor.saveNotetype(notetype, fieldMap = fieldMap)
+                    store.loadLocalContent()
+                }
+                null
+            } catch (exception: Exception) {
+                exception.message ?: "Could not save the note type"
+            }
+        }
+    }
     // One conversation for the Assistant screen and the reviewer's panel.
     val assistantModel = rememberAssistantScreenModel(
         assistantController,
@@ -369,15 +389,37 @@ internal fun AppContent(
                     }.takeIf { selectedDeck != null },
                 ),
             )
+            destination == CollectionDestination.NoteTypes -> NotetypesScreen(
+                host = notetypeHost,
+                target = notetypeTarget,
+                syncing = working,
+                navigation = NotetypesNavigation(
+                    onBack = { destination = destination.navigate(notetypeTarget.returnTo) },
+                    onDecks = openDecks,
+                    onAdd = openAdd,
+                    onBrowse = openBrowse,
+                    onOptions = openOptions,
+                    onSync = openSync,
+                ),
+            )
             destination == CollectionDestination.Add -> AddScreen(
                 deckNames = availableDeckNames,
+                notetypes = remember(ProjectionIdentity(displayCollection.notetypes)) {
+                    displayCollection.listedNotetypes().map(AddNotetype::of)
+                },
                 syncing = working,
                 initialDeckName = preferredAddDeck,
+                initialNotetypeId = preferredAddNotetype,
                 onBack = openDecks,
                 onSync = if (isDesktopApp) openSync else requestSync,
                 onOpenSync = openSync,
                 onBrowse = openBrowse,
                 onOptions = openOptions,
+                onEditNotetype = { id, cards ->
+                    preferredAddNotetype = id
+                    val tab = if (cards) NotetypeTab.Cards else NotetypeTab.Fields
+                    openNotetypes(NotetypeTarget(id, tab, CollectionNavigationAction.OpenAdd))
+                },
                 onAttach = { media ->
                     val saved = withContext(Dispatchers.Default) {
                         store.saveMediaAttachment(media.filename, media.mimeType, media.bytes)
@@ -387,11 +429,12 @@ internal fun AppContent(
                 },
                 storageFull = storageFull,
                 onSave = { draft ->
-                    try {
-                        localContent = withContext(Dispatchers.Default) { store.addLocalNote(draft) }.content
-                        null
-                    } catch (exception: Exception) {
-                        exception.message ?: "Could not save the note"
+                    runCatching {
+                        val (created, content) = withContext(Dispatchers.Default) {
+                            store.contentEditor.addNotes(listOf(draft)).single() to store.loadLocalContent()
+                        }
+                        localContent = content
+                        created.cardIds.size
                     }
                 },
             )
@@ -541,6 +584,7 @@ internal fun AppContent(
                 onBrowse = openBrowse,
                 onSync = openSync,
                 onCommands = { showCommandPalette = true },
+                onNoteTypes = { openNotetypes(NotetypeTarget(null)) },
                 onPlugins = openPlugins.takeIf { externalPluginsEnabled },
                 onSave = { deckName, options ->
                     try {
@@ -584,6 +628,7 @@ internal fun AppContent(
                 onAdd = openAdd,
                 onSyncLog = openSync,
                 onSyncNow = requestSync,
+                onNoteTypes = { openNotetypes(NotetypeTarget(null)) },
                 onPlugins = openPlugins.takeIf { externalPluginsEnabled },
                 onSave = { deckName, options ->
                     try {

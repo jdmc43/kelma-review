@@ -24,6 +24,9 @@ internal class AppState {
     val destination = mutableStateOf(CollectionDestination.Decks)
     val preferredAddDeck = mutableStateOf<String?>(null)
     val preferredOptionsDeck = mutableStateOf<String?>(null)
+    val notetypeTarget = mutableStateOf(NotetypeTarget(null))
+    /** The note type Add had open when it went to the Note types screen. */
+    val preferredAddNotetype = mutableStateOf<Long?>(null)
     val initialBrowseQuery = mutableStateOf("")
     val showSignIn = mutableStateOf(false)
     val working = mutableStateOf(false)

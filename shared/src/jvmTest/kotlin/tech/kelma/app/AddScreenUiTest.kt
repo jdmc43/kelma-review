@@ -21,7 +21,7 @@ import kotlin.test.assertEquals
 class AddScreenUiTest {
     @Test
     fun desktopEditorValidatesSavesAndClearsTheDraft() = runComposeUiTest {
-        val saved = AtomicReference<AddNoteDraft?>(null)
+        val saved = AtomicReference<NewNoteDraft?>(null)
         setContent {
             KelmaTheme {
                 AddScreen(
@@ -29,7 +29,7 @@ class AddScreenUiTest {
                     onBack = {},
                     onSave = { draft ->
                         saved.set(draft)
-                        null
+                        Result.success(1)
                     },
                 )
             }
@@ -44,12 +44,46 @@ class AddScreenUiTest {
 
         waitUntil(timeoutMillis = 5_000) { saved.get() != null }
         assertEquals(
-            AddNoteDraft("Travel", "bonjour", "hello", listOf("french", "greeting")),
+            NewNoteDraft(NotetypeCatalog.BasicId, "Travel", listOf("bonjour", "hello"), listOf("french", "greeting")),
             saved.get(),
         )
         onNodeWithText("Added to Travel").assertIsDisplayed()
         onNodeWithTag("add-front").assertIsDisplayed()
         onNodeWithTag("add-back").assertIsDisplayed()
+    }
+
+    @Test
+    fun anyNoteTypeCanBeAddedIncludingCloze() = runComposeUiTest {
+        val cloze = AddNotetype.of(NotetypePreset.Cloze.create("Cloze", emptySet(), 7))
+        val saved = AtomicReference<NewNoteDraft?>(null)
+        setContent {
+            KelmaTheme {
+                AddScreen(
+                    deckNames = listOf("Science"),
+                    notetypes = NotetypeCatalog.builtIns + cloze,
+                    onBack = {},
+                    onSave = { draft ->
+                        saved.set(draft)
+                        Result.success(2)
+                    },
+                )
+            }
+        }
+
+        onNodeWithText("Basic").performClick()
+        onNodeWithText("Cloze").performClick()
+        onNodeWithTag("add-front").performTextInput("Water boils at 100 °C")
+        onNodeWithTag("add-save").performClick()
+        onNodeWithText("Add a cloze deletion: select text and press […] (or type {{c1::text}})").assertIsDisplayed()
+        // The button wraps the selection (here the empty cursor at the end) in the next deletion number.
+        onNodeWithContentDescription("Cloze deletion c1").performClick()
+        onNodeWithTag("add-front").assertTextContains("Water boils at 100 °C{{c1::}}")
+        onNodeWithContentDescription("Cloze deletion c2").assertIsDisplayed()
+        onNodeWithTag("add-save").performClick()
+
+        waitUntil(timeoutMillis = 5_000) { saved.get() != null }
+        assertEquals(NewNoteDraft(7, "Science", listOf("Water boils at 100 °C{{c1::}}", ""), emptyList()), saved.get())
+        onNodeWithText("Added 2 cards to Science").assertIsDisplayed()
     }
 
     @Test
@@ -60,7 +94,7 @@ class AddScreenUiTest {
                     deckNames = listOf("French", "Travel"),
                     initialDeckName = "Travel",
                     onBack = {},
-                    onSave = { null },
+                    onSave = { Result.success(1) },
                 )
             }
         }
@@ -82,7 +116,7 @@ class AddScreenUiTest {
                     mediaPicker = picker,
                     onBack = {},
                     onAttach = { media -> attached.set(media); media.filename },
-                    onSave = { null },
+                    onSave = { Result.success(1) },
                 )
             }
         }

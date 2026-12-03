@@ -14,7 +14,6 @@ data class AddFieldState(
 data class AddUiState(
     val notetypes: List<AddNotetype>,
     val notetype: AddNotetype,
-    val notetypeLocked: Boolean = false,
     val deckNames: List<String>,
     val deckName: String,
     val fields: List<AddFieldState>,
@@ -61,4 +60,7 @@ class AddActions(
     val onOptions: () -> Unit = {},
     val onToggleTyping: (Int) -> Unit = {},
     val onChooseTyping: (Int, FieldTypingSetting?) -> Unit = { _, _ -> },
+    /** Opens the note type's fields (Fields…) or its card design (Cards…) on the Note types screen. */
+    val onEditFields: () -> Unit = {},
+    val onEditCards: () -> Unit = {},
 )

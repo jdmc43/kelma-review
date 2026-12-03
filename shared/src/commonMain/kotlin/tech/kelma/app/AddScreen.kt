@@ -1,67 +1,74 @@
 package tech.kelma.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.TextFieldValue
 import kotlinx.coroutines.launch
 
 private val TagSeparators = Regex("[,\\s]+")
 
+/**
+ * Add: a note of any note type, with one editor per field. [onSave] stores the note and returns how many
+ * cards it made, or the reason it couldn't (a cloze note without a deletion, an empty first field).
+ */
 @Composable
 fun AddScreen(
     deckNames: List<String>,
+    notetypes: List<AddNotetype> = NotetypeCatalog.builtIns,
     syncing: Boolean = false,
     initialDeckName: String? = null,
-    editing: EditNoteTarget? = null,
+    /** The note type to start with (the one last used, when coming back from Note types). */
+    initialNotetypeId: Long? = null,
     onBack: () -> Unit,
     onSync: () -> Unit = {},
     onOpenSync: () -> Unit = onSync,
     onBrowse: () -> Unit = {},
     onOptions: () -> Unit = {},
+    /** Opens the note type's fields or card design (the Fields… and Cards… buttons). */
+    onEditNotetype: (Long, Boolean) -> Unit = { _, _ -> },
     mediaPicker: MediaPicker? = null,
     onAttach: suspend (PickedMediaFile) -> String = { it.filename },
     /** Set when KelmaSync's storage is full: attached media then waits on this device. */
     storageFull: KelmaStorageFull? = null,
-    onSave: suspend (AddNoteDraft) -> String?,
+    onSave: suspend (NewNoteDraft) -> Result<Int>,
 ) {
-    var notetype by remember { mutableStateOf(editing?.let { NotetypeCatalog.forId(it.notetypeId) } ?: NotetypeCatalog.basic) }
+    var notetypeId by remember { mutableStateOf(initialNotetypeId) }
+    // Follows the collection: a note type renamed or given other fields on the Note types screen shows as it is now.
+    val notetype = notetypes.firstOrNull { it.id == notetypeId }
+        ?: notetypes.firstOrNull { it.id == NotetypeCatalog.BasicId }
+        ?: notetypes.firstOrNull { it.name == NotetypeCatalog.basic.name }
+        ?: notetypes.firstOrNull()
+        ?: NotetypeCatalog.basic
     var deckName by remember {
         mutableStateOf(
-            editing?.deckName ?: initialDeckName?.takeIf { requested ->
+            initialDeckName?.takeIf { requested ->
                 deckNames.any { it.equals(requested, ignoreCase = true) }
             } ?: deckNames.firstOrNull().orEmpty(),
         )
     }
-    var fields by remember {
-        mutableStateOf(
-            notetype.fieldNames.mapIndexed { index, name ->
-                val initial = when (index) {
-                    0 -> editing?.front.orEmpty()
-                    1 -> editing?.back.orEmpty()
-                    else -> ""
-                }
-                AddFieldState(name, TextFieldValue(initial))
-            },
-        )
+    var fields by remember { mutableStateOf(notetype.fieldNames.map { AddFieldState(it) }) }
+    LaunchedEffect(notetype.fieldNames) {
+        if (notetype.fieldNames != fields.map(AddFieldState::name)) fields = notetype.fieldNames.withValuesFrom(fields)
     }
     var focusedField by remember { mutableStateOf(0) }
-    var tags by remember { mutableStateOf(editing?.tags ?: emptyList()) }
+    var tags by remember { mutableStateOf(emptyList<String>()) }
     var tagInput by remember { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var messageIsError by remember { mutableStateOf(false) }
     var history by remember { mutableStateOf(emptyList<String>()) }
     val scope = rememberCoroutineScope()
-    val notetypes = LocalNotetypes.current
+    val notetypeHost = LocalNotetypes.current
     var typingOff by remember { mutableStateOf(emptySet<Int>()) }
-    val fieldTyping = if (notetypes == null) {
+    val fieldTyping = if (notetypeHost == null) {
         emptyList()
     } else {
-        fields.indices.map { index -> FieldTypingUi(notetypes.typing(notetype.id, index), on = index !in typingOff) }
+        fields.indices.map { index -> FieldTypingUi(notetypeHost.typing(notetype.id, index), on = index !in typingOff) }
     }
     val platformMediaPicker = rememberMediaPicker()
     val attachmentPicker = mediaPicker ?: platformMediaPicker
@@ -108,13 +115,13 @@ fun AddScreen(
 
     val save = {
         if (!saving) {
-            val front = fields.getOrNull(0)?.value?.text?.trim().orEmpty()
-            val back = fields.getOrNull(1)?.value?.text?.trim().orEmpty()
+            val values = fields.map { it.value.text.trim() }
             val allTags = (tags + parseTags(tagInput)).distinct()
             val validation = when {
                 deckName.isBlank() -> "Choose or enter a deck"
-                front.isBlank() -> "Add a front for the card"
-                back.isBlank() -> "Add a back for the card"
+                values.firstOrNull().isNullOrBlank() -> "Fill in ${notetype.fieldNames.firstOrNull() ?: "the first field"}"
+                notetype.cloze && clozeNumbers(values).isEmpty() ->
+                    "Add a cloze deletion: select text and press […] (or type {{c1::text}})"
                 else -> null
             }
             if (validation != null) {
@@ -124,27 +131,18 @@ fun AddScreen(
                 saving = true
                 message = null
                 scope.launch {
-                    val error = onSave(
-                        AddNoteDraft(deckName.trim(), front, back, allTags, notetype.id, notetype.cardOrds),
-                    )
+                    val result = onSave(NewNoteDraft(notetype.id, deckName.trim(), values, allTags))
                     saving = false
-                    if (error == null) {
-                        if (editing != null) {
-                            message = "Note updated"
-                            tags = allTags
-                            tagInput = ""
-                        } else {
-                            val count = notetype.cardOrds.size
-                            message = if (count > 1) "Added $count cards to ${deckName.trim()}" else "Added to ${deckName.trim()}"
-                            history = (listOf("$front  ·  ${deckName.trim()}") + history).take(20)
-                            tags = allTags
-                            tagInput = ""
-                            fields = fields.map { if (it.sticky) it else it.copy(value = TextFieldValue()) }
-                            focusedField = 0
-                        }
+                    result.onSuccess { count ->
+                        message = if (count > 1) "Added $count cards to ${deckName.trim()}" else "Added to ${deckName.trim()}"
+                        history = (listOf("${values.first()}  ·  ${deckName.trim()}") + history).take(20)
+                        tags = allTags
+                        tagInput = ""
+                        fields = fields.map { if (it.sticky) it else it.copy(value = TextFieldValue()) }
+                        focusedField = 0
                         messageIsError = false
-                    } else {
-                        message = error
+                    }.onFailure { failure ->
+                        message = failure.message ?: "Could not save the note"
                         messageIsError = true
                     }
                 }
@@ -153,9 +151,8 @@ fun AddScreen(
     }
 
     val state = AddUiState(
-        notetypes = NotetypeCatalog.builtIns,
+        notetypes = notetypes,
         notetype = notetype,
-        notetypeLocked = editing != null,
         deckNames = deckNames,
         deckName = deckName,
         fields = fields,
@@ -169,16 +166,12 @@ fun AddScreen(
         fieldTyping = fieldTyping,
     )
     val actions = AddActions(
-        onSelectNotetype = onSelectNotetype@{ selected ->
-            if (editing != null) return@onSelectNotetype
+        onSelectNotetype = { selected ->
             if (selected.fieldNames != fields.map(AddFieldState::name)) {
-                fields = selected.fieldNames.mapIndexed { index, name ->
-                    val existing = fields.getOrNull(index)
-                    AddFieldState(name, existing?.value ?: TextFieldValue(), existing?.sticky ?: false)
-                }
+                fields = selected.fieldNames.withValuesFrom(fields)
                 focusedField = 0
             }
-            notetype = selected
+            notetypeId = selected.id
             message = null
         },
         onDeckNameChange = { deckName = it; message = null },
@@ -215,12 +208,14 @@ fun AddScreen(
         onChooseTyping = { index, setting ->
             typingOff = typingOff - index
             scope.launch {
-                notetypes?.saveTyping(notetype.id, index, setting)?.let { failure ->
+                notetypeHost?.saveTyping(notetype.id, index, setting)?.let { failure ->
                     message = failure
                     messageIsError = true
                 }
             }
         },
+        onEditFields = { if (!saving) onEditNotetype(notetype.id, false) },
+        onEditCards = { if (!saving) onEditNotetype(notetype.id, true) },
     )
 
     if (isDesktopApp) {
@@ -231,3 +226,9 @@ fun AddScreen(
 }
 
 private fun String.asHtmlAttribute(): String = replace("&", "&amp;").replace("\"", "&quot;")
+
+/** Fields for another note type, keeping what was typed position by position. */
+private fun List<String>.withValuesFrom(fields: List<AddFieldState>): List<AddFieldState> = mapIndexed { index, name ->
+    val existing = fields.getOrNull(index)
+    AddFieldState(name, existing?.value ?: TextFieldValue(), existing?.sticky ?: false)
+}
