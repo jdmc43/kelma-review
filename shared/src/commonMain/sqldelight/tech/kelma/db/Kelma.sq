@@ -1023,10 +1023,12 @@ INSERT INTO local_review_events(
     before_json, after_json, was_new, consumed_review_limit, review_id, upload_state
 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending');
 
+-- Undo reaches only reviews whose card still exists: a deleted deck keeps its history.
 selectLatestLocalReviewEvent:
 SELECT event_id, card_id, before_json
 FROM local_review_events
 WHERE deck_name = ? AND upload_state = 'pending'
+  AND (card_id IN (SELECT card_id FROM local_cards) OR card_id IN (SELECT card_id FROM sync_cards))
 ORDER BY event_id DESC
 LIMIT 1;
 
@@ -1100,6 +1102,7 @@ DELETE FROM local_review_events WHERE event_id = ?;
 selectLatestLocalReviewDeck:
 SELECT deck_name FROM local_review_events
 WHERE upload_state = 'pending'
+  AND (card_id IN (SELECT card_id FROM local_cards) OR card_id IN (SELECT card_id FROM sync_cards))
 ORDER BY event_id DESC LIMIT 1;
 
 selectLatestLocalReviewDuration:
