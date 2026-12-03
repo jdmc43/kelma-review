@@ -20,6 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -92,6 +94,9 @@ fun ReviewScreen(
     var menuShortcut by remember(deck.id) { mutableStateOf<ReviewMenuShortcut?>(null) }
     var editTarget by remember(deck.id) { mutableStateOf<BrowseEditTarget?>(null) }
     val focusRequester = remember { FocusRequester() }
+    // A typed-answer card's box takes the keyboard on its question side: plain keys type, not review.
+    val typeAnswerInput = remember(session.currentCard?.id, session.reviewedCount) { TypeAnswerInput() }
+    val typing = !session.showingAnswer && session.currentCard?.typeAnswer != null
     val scope = rememberCoroutineScope()
 
     val reveal = reveal@{
@@ -268,7 +273,7 @@ fun ReviewScreen(
     }
 
     LaunchedEffect(deck.id) {
-        if (desktopLayout) focusRequester.requestFocus()
+        if (desktopLayout && !typing) focusRequester.requestFocus()
     }
     LaunchedEffect(
         deck.cards,
@@ -306,7 +311,7 @@ fun ReviewScreen(
         answerClock = answerClock.restarted(clock())
     }
     LaunchedEffect(session.currentCard?.id, session.showingAnswer) {
-        if (desktopLayout) {
+        if (desktopLayout && !typing) {
             delay(1L)
             focusRequester.requestFocus()
         }
@@ -317,9 +322,11 @@ fun ReviewScreen(
     LaunchedEffect(assistantEngaged) {
         answerClock = if (assistantEngaged) answerClock.paused(clock()) else answerClock.resumed(clock())
     }
-    // Closing the panel gives the keyboard back to the card.
+    // Closing the panel gives the keyboard back to the card (or to its answer box).
     LaunchedEffect(assistantPanel?.open, assistantPanel?.expanded) {
-        if (desktopLayout && assistantPanel?.open == false) focusRequester.requestFocus()
+        if (desktopLayout && assistantPanel?.open == false) {
+            if (typing) typeAnswerInput.focusRequester.requestFocus() else focusRequester.requestFocus()
+        }
     }
     val answerTimer = AnswerTimerSpec(
         answerClock.startedAtMillis,
@@ -354,6 +361,7 @@ fun ReviewScreen(
                 queueClockMillis = queueClockMillis,
                 answerTimer = answerTimer,
                 dialogOpen = dialogOpen,
+                typeAnswerInput = typeAnswerInput,
                 onReveal = reveal,
                 onRate = rate,
                 onUndo = requestUndo,
@@ -388,6 +396,7 @@ fun ReviewScreen(
                     // Typing in the panel must not answer or edit the card.
                     if (assistantPanel?.focused == true || assistantPanel?.expanded == true) return@onPreviewKeyEvent false
                     if (savingReview || syncing || editTarget != null) return@onPreviewKeyEvent false
+                    if (typing && !event.isCtrlPressed && !event.isMetaPressed) return@onPreviewKeyEvent false
                     event.toReviewMenuCommand()?.let { command ->
                         dispatchMenuCommand(command)
                         return@onPreviewKeyEvent true
@@ -468,6 +477,7 @@ private fun ReviewBody(
     queueClockMillis: Long,
     answerTimer: AnswerTimerSpec? = null,
     dialogOpen: Boolean = false,
+    typeAnswerInput: TypeAnswerInput,
     onReveal: () -> Unit,
     onRate: (Rating) -> Unit,
     onUndo: () -> Unit,
@@ -521,6 +531,7 @@ private fun ReviewBody(
                 ratingIntervals = ratingIntervals,
                 answerTimer = answerTimer,
                 dialogOpen = dialogOpen,
+                typeAnswerInput = typeAnswerInput,
                 loadCardInfo = loadCardInfo,
                 loadMedia = loadMedia,
                 onReveal = onReveal,

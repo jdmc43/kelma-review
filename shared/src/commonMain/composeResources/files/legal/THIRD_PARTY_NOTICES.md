@@ -15,6 +15,9 @@ the complete license texts supplied by their dependency artifacts.
 - **OkHttp, Okio, Guava, Touchlab SQLiter/Stately, and kotlinx-io transitive runtime components** — Apache License 2.0.
 - **Square Zstd-KMP** — Apache License 2.0; its bundled Zstandard native library is BSD-3-Clause.
 - **SLF4J** — MIT License.
+- **MathJax 3.2.2** (`tex-svg-full.js`, bundled to typeset maths on cards) — Apache License 2.0, Copyright
+  (c) 2009–2022 The MathJax Consortium. It includes mhchemParser (Apache License 2.0, Copyright (c)
+  2015–2021 Martin Hensel) and mj-context-menu (Apache License 2.0, The MathJax Consortium).
 - **OpenJFX / JavaFX WebKit desktop runtime** — GNU General Public License 2.0 with the Classpath Exception.
 - **JUnit 4** (test only) — Eclipse Public License 1.0.
 

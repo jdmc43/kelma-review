@@ -8,6 +8,16 @@ import sys
 
 from dependency_licenses import license_for_group
 
+VENDORED_COMPONENTS = (
+    {
+        "type": "library",
+        "name": "mathjax",
+        "version": "3.2.2",
+        "purl": "pkg:npm/mathjax@3.2.2",
+        "licenses": [{"license": {"id": "Apache-2.0"}}],
+    },
+)
+
 COORDINATE = re.compile(r"^[+\\]--- ([A-Za-z0-9_.-]+):([A-Za-z0-9_.-]+):([^ (]+)(?: -> ([^ (]+))?")
 
 
@@ -65,6 +75,10 @@ def main() -> int:
                     "purl": f"pkg:maven/{group}/{name}@{version}",
                     "licenses": [{"license": {"id": license_for_group(group)}}],
                 }
+
+    # Third-party files bundled as resources rather than resolved by Gradle.
+    for component in VENDORED_COMPONENTS:
+        components["", component["name"], component["version"]] = component
 
     document = {
         "bomFormat": "CycloneDX",
