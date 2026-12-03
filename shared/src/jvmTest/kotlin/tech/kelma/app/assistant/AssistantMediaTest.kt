@@ -2,7 +2,10 @@ package tech.kelma.app.assistant
 
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.put
+import tech.kelma.app.NewNoteDraft
+import tech.kelma.app.SyncPushResult
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
@@ -75,6 +78,77 @@ class AssistantMediaTest {
 
         fixture.collection.apply(inverse ?: error("no inverse"))
         assertEquals("dog", fixture.snapshot().collection.notes.getValue("note-hund").fields[1], "Undo restores the field")
+        assertTrue(fixture.store.loadLocalContent().media.isEmpty(), "and withdraws the picture it added")
+    }
+
+    private suspend fun appliedPicture(fixture: AssistantFixture, collection: AssistantCollection = fixture.collection): Pair<String, AssistantChange> {
+        val outcome = AssistantToolExecutor(fixture.collection, { FakeMedia() }) { "p1" }.run(AssistantToolNames.GenerateImage, pictureCall())
+        val change = assertIs<AssistantChange.AddMedia>(outcome.proposal?.change)
+        return change.media.filename to (collection.apply(change) ?: error("no inverse"))
+    }
+
+    @Test
+    fun undoWithdrawsTheAddedPictureBeforeItUploads() = runBlocking {
+        val fixture = AssistantFixture()
+        val (file, undo) = appliedPicture(fixture)
+        assertEquals(listOf(file), fixture.store.prepareSyncUpload().media.map { it.filename }, "Apply queues the upload")
+
+        fixture.collection.apply(undo)
+
+        assertTrue(fixture.store.prepareSyncUpload().media.isEmpty(), "nothing left to upload")
+        assertTrue(fixture.store.loadLocalContent().media.isEmpty())
+    }
+
+    @Test
+    fun undoKeepsAFileTheCollectionAlreadyHad() = runBlocking {
+        val fixture = AssistantFixture()
+        val staged = FakeMedia().lastStagedName()
+        fixture.store.saveMediaAttachment(staged, "image/png", FakeMedia.Png)
+        val (file, undo) = appliedPicture(fixture)
+        assertEquals(staged, file)
+
+        fixture.collection.apply(undo)
+
+        assertEquals(setOf(staged), fixture.store.loadLocalContent().media.keys)
+    }
+
+    @Test
+    fun undoKeepsAFileAnotherNoteUses() = runBlocking {
+        val fixture = AssistantFixture()
+        val (file, undo) = appliedPicture(fixture)
+        val vocab = fixture.snapshot().collection.notetypes.values.first { it.name == "Vocab" }.notetypeId
+        fixture.collection.addNotes(listOf(NewNoteDraft(vocab, "German", listOf("Katze", "<img src=\"$file\">", ""), emptyList())))
+
+        fixture.collection.apply(undo)
+
+        assertEquals("dog", fixture.snapshot().collection.notes.getValue("note-hund").fields[1])
+        assertEquals(setOf(file), fixture.store.loadLocalContent().media.keys, "the other note still shows it")
+    }
+
+    @Test
+    fun undoAfterTheUploadLeavesTheFile() = runBlocking {
+        val fixture = AssistantFixture()
+        val (file, undo) = appliedPicture(fixture)
+        fixture.store.applySyncPushResult(SyncPushResult(uploadedMediaFilenames = setOf(file)))
+
+        fixture.collection.apply(undo)
+
+        assertEquals("dog", fixture.snapshot().collection.notes.getValue("note-hund").fields[1])
+        assertEquals("uploaded", fixture.store.loadLocalContent().media.getValue(file).uploadState, "already on the server")
+    }
+
+    @Test
+    fun aFailedApplyLeavesNoFileBehind() = runBlocking {
+        val fixture = AssistantFixture()
+        val failing = object : AssistantCollection by fixture.collection {
+            override suspend fun updateNotes(updates: List<NoteContent>) = throw IllegalStateException("The note was deleted")
+        }
+
+        assertFailsWith<IllegalStateException> { appliedPicture(fixture, failing) }
+
+        assertTrue(fixture.store.prepareSyncUpload().media.isEmpty())
+        assertTrue(fixture.store.loadLocalContent().media.isEmpty())
+        assertEquals("dog", fixture.snapshot().collection.notes.getValue("note-hund").fields[1])
     }
 
     @Test

@@ -58,7 +58,9 @@ limits" — and the assistant prepares the change instead of the learner editing
   shows the card before/after with the picture visible or the audio playable, opened on the side that changes.
   Nothing is written until Apply, so a discarded proposal leaves no file and no upload. Apply saves through
   `saveMediaAttachment` (which renames on a checksum clash), points the field at the saved name and edits the
-  note; Undo restores the field. Fields use the collection's conventions: `<img src="…">` (on its own line)
+  note. Undo restores the field and withdraws the file the proposal added from the media outbox, so it never
+  uploads, unless the collection already had it, another note uses it, or it has already been uploaded; a
+  failed Apply withdraws it the same way. Fields use the collection's conventions: `<img src="…">` (on its own line)
   and `[sound:…]`. Provider failures (credits, consent) go back to the model as a tool error and show the
   usual banner with its fix. Generated media's cost is added to the chat's cost line.
 - **Apply and undo.** Applying runs the app's normal transactional, outboxed writes, so changes sync like
