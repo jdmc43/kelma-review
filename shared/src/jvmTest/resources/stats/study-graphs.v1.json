@@ -1,0 +1,2023 @@
+{
+ "description": "Kelma Review stats (StudyStats.kt, StudyGraphs.kt) for a synthetic collection; the web review (src/review-core/study-stats.js) must show the same numbers. Identical copies: kelma-review shared/src/jvmTest/resources/stats/study-graphs.v1.json, anki_ai_frontend tests/fixtures/study-graphs.v1.json.",
+ "policy": {
+  "timezone_id": "America/New_York",
+  "day_start_hour": 4
+ },
+ "now_millis": 1796052600000,
+ "reviews": [
+  {
+   "review_id": 1761310020000,
+   "ease": 3,
+   "taken_millis": 3507,
+   "review_kind": 1,
+   "last_interval": -600,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1761648900000,
+   "ease": 2,
+   "taken_millis": 5530,
+   "review_kind": 3,
+   "last_interval": 200,
+   "deck_name": "spanish::Nouns"
+  },
+  {
+   "review_id": 1761934560000,
+   "ease": 1,
+   "taken_millis": 17219,
+   "review_kind": 1,
+   "last_interval": 200,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1762241880000,
+   "ease": 1,
+   "taken_millis": 23591,
+   "review_kind": 1,
+   "last_interval": 21,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1763685900000,
+   "ease": 4,
+   "taken_millis": 19853,
+   "review_kind": 1,
+   "last_interval": 200,
+   "deck_name": "Spanish::Verbs"
+  },
+  {
+   "review_id": 1764280380000,
+   "ease": 1,
+   "taken_millis": 3261,
+   "review_kind": 2,
+   "last_interval": 1,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1764350100000,
+   "ease": 1,
+   "taken_millis": 5323,
+   "review_kind": 3,
+   "last_interval": 20,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1764949020000,
+   "ease": 2,
+   "taken_millis": 13383,
+   "review_kind": 1,
+   "last_interval": 200,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1765936020000,
+   "ease": 3,
+   "taken_millis": 11041,
+   "review_kind": 1,
+   "last_interval": 20,
+   "deck_name": "Spanish::Verbs"
+  },
+  {
+   "review_id": 1766008740000,
+   "ease": 2,
+   "taken_millis": 12028,
+   "review_kind": 0,
+   "last_interval": 20,
+   "deck_name": "spanish::Nouns"
+  },
+  {
+   "review_id": 1766431080000,
+   "ease": 4,
+   "taken_millis": 15372,
+   "review_kind": 0,
+   "last_interval": -86400,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1766474820000,
+   "ease": 2,
+   "taken_millis": 12836,
+   "review_kind": 1,
+   "last_interval": 21,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1767213060000,
+   "ease": 4,
+   "taken_millis": 13544,
+   "review_kind": 1,
+   "last_interval": 21,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1767728280000,
+   "ease": 3,
+   "taken_millis": 2447,
+   "review_kind": 3,
+   "last_interval": -600,
+   "deck_name": "spanish::Nouns"
+  },
+  {
+   "review_id": 1767769260000,
+   "ease": 3,
+   "taken_millis": 6932,
+   "review_kind": 0,
+   "last_interval": 1,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1767787140000,
+   "ease": 4,
+   "taken_millis": 11860,
+   "review_kind": 1,
+   "last_interval": 5,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1768284720000,
+   "ease": 1,
+   "taken_millis": 18778,
+   "review_kind": 1,
+   "last_interval": 200,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1768445040000,
+   "ease": 3,
+   "taken_millis": 22199,
+   "review_kind": 1,
+   "last_interval": 20,
+   "deck_name": "Spanish::Verbs"
+  },
+  {
+   "review_id": 1769875380000,
+   "ease": 2,
+   "taken_millis": 12297,
+   "review_kind": 0,
+   "last_interval": 20,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1770155340000,
+   "ease": 3,
+   "taken_millis": 7681,
+   "review_kind": 2,
+   "last_interval": -600,
+   "deck_name": "spanish::Nouns"
+  },
+  {
+   "review_id": 1771413480000,
+   "ease": 2,
+   "taken_millis": 23736,
+   "review_kind": 0,
+   "last_interval": -86400,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1773963540000,
+   "ease": 4,
+   "taken_millis": 11305,
+   "review_kind": 0,
+   "last_interval": 21,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1774052400000,
+   "ease": 4,
+   "taken_millis": 9182,
+   "review_kind": 0,
+   "last_interval": 5,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1775696760000,
+   "ease": 3,
+   "taken_millis": 1878,
+   "review_kind": 3,
+   "last_interval": -86400,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1775714340000,
+   "ease": 2,
+   "taken_millis": 20183,
+   "review_kind": 1,
+   "last_interval": 4,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1775756940000,
+   "ease": 2,
+   "taken_millis": 23205,
+   "review_kind": 3,
+   "last_interval": -600,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1777527480000,
+   "ease": 2,
+   "taken_millis": 9302,
+   "review_kind": 2,
+   "last_interval": 30,
+   "deck_name": "Spanish::Verbs"
+  },
+  {
+   "review_id": 1777650000000,
+   "ease": 4,
+   "taken_millis": 15898,
+   "review_kind": 1,
+   "last_interval": -86400,
+   "deck_name": "Spanish::Verbs"
+  },
+  {
+   "review_id": 1779259500000,
+   "ease": 4,
+   "taken_millis": 4327,
+   "review_kind": 1,
+   "last_interval": 21,
+   "deck_name": "Spanish::Verbs"
+  },
+  {
+   "review_id": 1779375180000,
+   "ease": 1,
+   "taken_millis": 2546,
+   "review_kind": 1,
+   "last_interval": 200,
+   "deck_name": "Spanish::Verbs"
+  },
+  {
+   "review_id": 1779731820000,
+   "ease": 1,
+   "taken_millis": 14480,
+   "review_kind": 1,
+   "last_interval": 20,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1780083060000,
+   "ease": 3,
+   "taken_millis": 8156,
+   "review_kind": 1,
+   "last_interval": -86400,
+   "deck_name": "spanish::Nouns"
+  },
+  {
+   "review_id": 1780103160000,
+   "ease": 3,
+   "taken_millis": 6750,
+   "review_kind": 3,
+   "last_interval": 200,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1780673400000,
+   "ease": 1,
+   "taken_millis": 10352,
+   "review_kind": 2,
+   "last_interval": 5,
+   "deck_name": "Spanish::Verbs"
+  },
+  {
+   "review_id": 1781249700000,
+   "ease": 4,
+   "taken_millis": 20452,
+   "review_kind": 2,
+   "last_interval": 1,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1781396040000,
+   "ease": 2,
+   "taken_millis": 5227,
+   "review_kind": 1,
+   "last_interval": 1,
+   "deck_name": "spanish::Nouns"
+  },
+  {
+   "review_id": 1781518920000,
+   "ease": 1,
+   "taken_millis": 21566,
+   "review_kind": 1,
+   "last_interval": 5,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1781907180000,
+   "ease": 3,
+   "taken_millis": 24205,
+   "review_kind": 2,
+   "last_interval": -600,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1782456180000,
+   "ease": 1,
+   "taken_millis": 2394,
+   "review_kind": 1,
+   "last_interval": 30,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1782465720000,
+   "ease": 4,
+   "taken_millis": 6578,
+   "review_kind": 2,
+   "last_interval": 200,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1782489660000,
+   "ease": 2,
+   "taken_millis": 23515,
+   "review_kind": 1,
+   "last_interval": 21,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1782839700000,
+   "ease": 4,
+   "taken_millis": 4373,
+   "review_kind": 1,
+   "last_interval": 30,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1782989520000,
+   "ease": 3,
+   "taken_millis": 15694,
+   "review_kind": 1,
+   "last_interval": 20,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1783605180000,
+   "ease": 2,
+   "taken_millis": 1654,
+   "review_kind": 1,
+   "last_interval": 30,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1783674900000,
+   "ease": 2,
+   "taken_millis": 18662,
+   "review_kind": 3,
+   "last_interval": 5,
+   "deck_name": "spanish::Nouns"
+  },
+  {
+   "review_id": 1783715400000,
+   "ease": 2,
+   "taken_millis": 14646,
+   "review_kind": 3,
+   "last_interval": 5,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1783729380000,
+   "ease": 3,
+   "taken_millis": 2281,
+   "review_kind": 1,
+   "last_interval": 30,
+   "deck_name": "spanish::Nouns"
+  },
+  {
+   "review_id": 1784638080000,
+   "ease": 4,
+   "taken_millis": 16926,
+   "review_kind": 1,
+   "last_interval": -600,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1785241740000,
+   "ease": 1,
+   "taken_millis": 22499,
+   "review_kind": 1,
+   "last_interval": 21,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1786630380000,
+   "ease": 1,
+   "taken_millis": 24923,
+   "review_kind": 1,
+   "last_interval": 30,
+   "deck_name": "Spanish::Verbs"
+  },
+  {
+   "review_id": 1786705800000,
+   "ease": 3,
+   "taken_millis": 8902,
+   "review_kind": 1,
+   "last_interval": 5,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1786904700000,
+   "ease": 4,
+   "taken_millis": 19809,
+   "review_kind": 1,
+   "last_interval": 1,
+   "deck_name": "Spanish::Verbs"
+  },
+  {
+   "review_id": 1788325860000,
+   "ease": 1,
+   "taken_millis": 1927,
+   "review_kind": 2,
+   "last_interval": 5,
+   "deck_name": "Spanish::Verbs"
+  },
+  {
+   "review_id": 1788859620000,
+   "ease": 4,
+   "taken_millis": 18695,
+   "review_kind": 0,
+   "last_interval": -86400,
+   "deck_name": "spanish::Nouns"
+  },
+  {
+   "review_id": 1789078260000,
+   "ease": 4,
+   "taken_millis": 14265,
+   "review_kind": 2,
+   "last_interval": 30,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1789592280000,
+   "ease": 4,
+   "taken_millis": 19058,
+   "review_kind": 1,
+   "last_interval": 21,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1790051100000,
+   "ease": 4,
+   "taken_millis": 22425,
+   "review_kind": 1,
+   "last_interval": 1,
+   "deck_name": "Spanish::Verbs"
+  },
+  {
+   "review_id": 1790108820000,
+   "ease": 4,
+   "taken_millis": 17735,
+   "review_kind": 1,
+   "last_interval": 5,
+   "deck_name": "spanish::Nouns"
+  },
+  {
+   "review_id": 1790349300000,
+   "ease": 4,
+   "taken_millis": 15195,
+   "review_kind": 1,
+   "last_interval": -86400,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1791220200000,
+   "ease": 1,
+   "taken_millis": 3314,
+   "review_kind": 1,
+   "last_interval": 5,
+   "deck_name": "Spanish::Verbs"
+  },
+  {
+   "review_id": 1791768420000,
+   "ease": 1,
+   "taken_millis": 3096,
+   "review_kind": 1,
+   "last_interval": -600,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1792078320000,
+   "ease": 2,
+   "taken_millis": 10661,
+   "review_kind": 1,
+   "last_interval": -600,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1792283880000,
+   "ease": 4,
+   "taken_millis": 3130,
+   "review_kind": 1,
+   "last_interval": 20,
+   "deck_name": "spanish::Nouns"
+  },
+  {
+   "review_id": 1792709520000,
+   "ease": 4,
+   "taken_millis": 17929,
+   "review_kind": 1,
+   "last_interval": -86400,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1792893180000,
+   "ease": 4,
+   "taken_millis": 21616,
+   "review_kind": 1,
+   "last_interval": 1,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1793060460000,
+   "ease": 1,
+   "taken_millis": 2947,
+   "review_kind": 1,
+   "last_interval": 5,
+   "deck_name": "spanish::Nouns"
+  },
+  {
+   "review_id": 1793448480000,
+   "ease": 2,
+   "taken_millis": 10787,
+   "review_kind": 2,
+   "last_interval": -600,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1793510100000,
+   "ease": 1,
+   "taken_millis": 10903,
+   "review_kind": 1,
+   "last_interval": 21,
+   "deck_name": "Spanish::Verbs"
+  },
+  {
+   "review_id": 1793937240000,
+   "ease": 4,
+   "taken_millis": 24880,
+   "review_kind": 3,
+   "last_interval": -86400,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1794174720000,
+   "ease": 1,
+   "taken_millis": 16219,
+   "review_kind": 1,
+   "last_interval": 200,
+   "deck_name": "Spanish::Verbs"
+  },
+  {
+   "review_id": 1795036620000,
+   "ease": 2,
+   "taken_millis": 5550,
+   "review_kind": 2,
+   "last_interval": 30,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1795242660000,
+   "ease": 3,
+   "taken_millis": 18356,
+   "review_kind": 1,
+   "last_interval": 21,
+   "deck_name": "spanish::Nouns"
+  },
+  {
+   "review_id": 1795355100000,
+   "ease": 3,
+   "taken_millis": 1705,
+   "review_kind": 2,
+   "last_interval": 0,
+   "deck_name": "spanish::Nouns"
+  },
+  {
+   "review_id": 1795371960000,
+   "ease": 1,
+   "taken_millis": 16095,
+   "review_kind": 0,
+   "last_interval": 21,
+   "deck_name": "Spanish::Verbs"
+  },
+  {
+   "review_id": 1795407000000,
+   "ease": 1,
+   "taken_millis": 7344,
+   "review_kind": 1,
+   "last_interval": -600,
+   "deck_name": "Spanish::Verbs"
+  },
+  {
+   "review_id": 1795407900000,
+   "ease": 2,
+   "taken_millis": 4458,
+   "review_kind": 1,
+   "last_interval": 3,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1795419360000,
+   "ease": 3,
+   "taken_millis": 2372,
+   "review_kind": 1,
+   "last_interval": -600,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1795441200000,
+   "ease": 4,
+   "taken_millis": 4058,
+   "review_kind": 2,
+   "last_interval": 45,
+   "deck_name": "spanish::Nouns"
+  },
+  {
+   "review_id": 1795525740000,
+   "ease": 2,
+   "taken_millis": 17345,
+   "review_kind": 0,
+   "last_interval": 12,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1795529400000,
+   "ease": 1,
+   "taken_millis": 11785,
+   "review_kind": 0,
+   "last_interval": 0,
+   "deck_name": "spanish::Nouns"
+  },
+  {
+   "review_id": 1795529460000,
+   "ease": 4,
+   "taken_millis": 18247,
+   "review_kind": 1,
+   "last_interval": 3,
+   "deck_name": "spanish::Nouns"
+  },
+  {
+   "review_id": 1795593060000,
+   "ease": 2,
+   "taken_millis": 7351,
+   "review_kind": 2,
+   "last_interval": 45,
+   "deck_name": "spanish::Nouns"
+  },
+  {
+   "review_id": 1795632660000,
+   "ease": 2,
+   "taken_millis": 12252,
+   "review_kind": 1,
+   "last_interval": 45,
+   "deck_name": "spanish::Nouns"
+  },
+  {
+   "review_id": 1795632780000,
+   "ease": 4,
+   "taken_millis": 5317,
+   "review_kind": 2,
+   "last_interval": 21,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1795633020000,
+   "ease": 2,
+   "taken_millis": 13919,
+   "review_kind": 2,
+   "last_interval": 3,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1795679700000,
+   "ease": 1,
+   "taken_millis": 22103,
+   "review_kind": 1,
+   "last_interval": 0,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1795786020000,
+   "ease": 3,
+   "taken_millis": 10606,
+   "review_kind": 2,
+   "last_interval": 21,
+   "deck_name": "spanish::Nouns"
+  },
+  {
+   "review_id": 1795788720000,
+   "ease": 4,
+   "taken_millis": 19060,
+   "review_kind": 1,
+   "last_interval": 0,
+   "deck_name": "spanish::Nouns"
+  },
+  {
+   "review_id": 1795791600000,
+   "ease": 0,
+   "taken_millis": 15882,
+   "review_kind": 4,
+   "last_interval": 0,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1795839360000,
+   "ease": 4,
+   "taken_millis": 1500,
+   "review_kind": 1,
+   "last_interval": 3,
+   "deck_name": "spanish::Nouns"
+  },
+  {
+   "review_id": 1795875120000,
+   "ease": 4,
+   "taken_millis": 4755,
+   "review_kind": 1,
+   "last_interval": 0,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1795876200000,
+   "ease": 2,
+   "taken_millis": 16891,
+   "review_kind": 1,
+   "last_interval": 0,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1795933800000,
+   "ease": 3,
+   "taken_millis": 8411,
+   "review_kind": 1,
+   "last_interval": 25,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1795939440000,
+   "ease": 1,
+   "taken_millis": 17827,
+   "review_kind": 1,
+   "last_interval": 3,
+   "deck_name": "French"
+  },
+  {
+   "review_id": 1795961640000,
+   "ease": 4,
+   "taken_millis": 14066,
+   "review_kind": 1,
+   "last_interval": 12,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1796025600000,
+   "ease": 3,
+   "taken_millis": 12421,
+   "review_kind": 2,
+   "last_interval": 21,
+   "deck_name": "Spanish"
+  },
+  {
+   "review_id": 1796062740000,
+   "ease": 1,
+   "taken_millis": 19408,
+   "review_kind": 1,
+   "last_interval": 21,
+   "deck_name": "Spanish::Verbs"
+  }
+ ],
+ "retracted_review_ids": [
+  1795875120000
+ ],
+ "cards": [
+  {
+   "card_id": 1,
+   "deck_name": "Spanish",
+   "study_state": "active",
+   "schedule": {
+    "phase": "review",
+    "due_at_millis": 1795597200000,
+    "scheduled_days": 1
+   },
+   "due_override_millis": 0
+  },
+  {
+   "card_id": 2,
+   "deck_name": "Spanish::Verbs",
+   "study_state": "active",
+   "schedule": {
+    "phase": "review",
+    "due_at_millis": 1796029200000,
+    "scheduled_days": 3
+   },
+   "due_override_millis": 0
+  },
+  {
+   "card_id": 3,
+   "deck_name": "Spanish::Verbs",
+   "study_state": "active",
+   "schedule": {
+    "phase": "review",
+    "due_at_millis": 1796113800000,
+    "scheduled_days": 10
+   },
+   "due_override_millis": 0
+  },
+  {
+   "card_id": 4,
+   "deck_name": "French",
+   "study_state": "active",
+   "schedule": {
+    "phase": "review",
+    "due_at_millis": 1798534800000,
+    "scheduled_days": 200
+   },
+   "due_override_millis": 0
+  },
+  {
+   "card_id": 5,
+   "deck_name": "French",
+   "study_state": "active",
+   "schedule": {
+    "phase": "review",
+    "due_at_millis": 1799917200000,
+    "scheduled_days": 400
+   },
+   "due_override_millis": 0
+  },
+  {
+   "card_id": 6,
+   "deck_name": "Spanish",
+   "study_state": "active",
+   "schedule": {
+    "phase": "learning",
+    "due_at_millis": 1796072400000,
+    "scheduled_days": 0
+   },
+   "due_override_millis": 0
+  },
+  {
+   "card_id": 7,
+   "deck_name": "spanish::Nouns",
+   "study_state": "active",
+   "schedule": {
+    "phase": "relearning",
+    "due_at_millis": 1796053200000,
+    "scheduled_days": 0
+   },
+   "due_override_millis": 0
+  },
+  {
+   "card_id": 8,
+   "deck_name": "Spanish",
+   "study_state": "active",
+   "schedule": null,
+   "due_override_millis": 0
+  },
+  {
+   "card_id": 9,
+   "deck_name": "Spanish",
+   "study_state": "suspended",
+   "schedule": {
+    "phase": "review",
+    "due_at_millis": 1796202000000,
+    "scheduled_days": 30
+   },
+   "due_override_millis": 0
+  },
+  {
+   "card_id": 10,
+   "deck_name": "Spanish",
+   "study_state": "active",
+   "schedule": {
+    "phase": "review",
+    "due_at_millis": 1796893200000,
+    "scheduled_days": 21
+   },
+   "due_override_millis": 1796288400000
+  },
+  {
+   "card_id": 11,
+   "deck_name": "French",
+   "study_state": "active",
+   "schedule": {
+    "phase": "review",
+    "due_at_millis": 1795942800000,
+    "scheduled_days": 90
+   },
+   "due_override_millis": 0
+  },
+  {
+   "card_id": 12,
+   "deck_name": "Spanish::Verbs",
+   "study_state": "active",
+   "schedule": {
+    "phase": "review",
+    "due_at_millis": 1796634000000,
+    "scheduled_days": 181
+   },
+   "due_override_millis": 0
+  }
+ ],
+ "expected": {
+  "": {
+   "today": 20787,
+   "summary": {
+    "total_reviews": 95,
+    "reviews_today": 1,
+    "studied_millis_today": 19408,
+    "total_studied_millis": 1177517,
+    "recalled_reviews": 71,
+    "forgotten_reviews": 24,
+    "current_streak_days": 4
+   },
+   "cards": {
+    "cards": 12,
+    "new_cards": 1,
+    "learning_cards": 2,
+    "review_cards": 8,
+    "due_cards": 3,
+    "mature_cards": 5
+   },
+   "daily_reviews": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    1,
+    0,
+    5,
+    1,
+    4,
+    4,
+    0,
+    3,
+    3,
+    2,
+    1
+   ],
+   "heatmap": {
+    "first_epoch_day": 20417,
+    "days": [
+     {
+      "epoch_day": 20419,
+      "reviews": 1,
+      "studied_millis": 3261
+     },
+     {
+      "epoch_day": 20420,
+      "reviews": 1,
+      "studied_millis": 5323
+     },
+     {
+      "epoch_day": 20427,
+      "reviews": 1,
+      "studied_millis": 13383
+     },
+     {
+      "epoch_day": 20438,
+      "reviews": 1,
+      "studied_millis": 11041
+     },
+     {
+      "epoch_day": 20439,
+      "reviews": 1,
+      "studied_millis": 12028
+     },
+     {
+      "epoch_day": 20444,
+      "reviews": 2,
+      "studied_millis": 28208
+     },
+     {
+      "epoch_day": 20453,
+      "reviews": 1,
+      "studied_millis": 13544
+     },
+     {
+      "epoch_day": 20459,
+      "reviews": 2,
+      "studied_millis": 9379
+     },
+     {
+      "epoch_day": 20460,
+      "reviews": 1,
+      "studied_millis": 11860
+     },
+     {
+      "epoch_day": 20465,
+      "reviews": 1,
+      "studied_millis": 18778
+     },
+     {
+      "epoch_day": 20467,
+      "reviews": 1,
+      "studied_millis": 22199
+     },
+     {
+      "epoch_day": 20484,
+      "reviews": 1,
+      "studied_millis": 12297
+     },
+     {
+      "epoch_day": 20487,
+      "reviews": 1,
+      "studied_millis": 7681
+     },
+     {
+      "epoch_day": 20502,
+      "reviews": 1,
+      "studied_millis": 23736
+     },
+     {
+      "epoch_day": 20531,
+      "reviews": 1,
+      "studied_millis": 11305
+     },
+     {
+      "epoch_day": 20532,
+      "reviews": 1,
+      "studied_millis": 9182
+     },
+     {
+      "epoch_day": 20551,
+      "reviews": 2,
+      "studied_millis": 22061
+     },
+     {
+      "epoch_day": 20552,
+      "reviews": 1,
+      "studied_millis": 23205
+     },
+     {
+      "epoch_day": 20572,
+      "reviews": 1,
+      "studied_millis": 9302
+     },
+     {
+      "epoch_day": 20574,
+      "reviews": 1,
+      "studied_millis": 15898
+     },
+     {
+      "epoch_day": 20592,
+      "reviews": 1,
+      "studied_millis": 4327
+     },
+     {
+      "epoch_day": 20594,
+      "reviews": 1,
+      "studied_millis": 2546
+     },
+     {
+      "epoch_day": 20598,
+      "reviews": 1,
+      "studied_millis": 14480
+     },
+     {
+      "epoch_day": 20602,
+      "reviews": 2,
+      "studied_millis": 14906
+     },
+     {
+      "epoch_day": 20609,
+      "reviews": 1,
+      "studied_millis": 10352
+     },
+     {
+      "epoch_day": 20615,
+      "reviews": 1,
+      "studied_millis": 20452
+     },
+     {
+      "epoch_day": 20617,
+      "reviews": 1,
+      "studied_millis": 5227
+     },
+     {
+      "epoch_day": 20619,
+      "reviews": 1,
+      "studied_millis": 21566
+     },
+     {
+      "epoch_day": 20623,
+      "reviews": 1,
+      "studied_millis": 24205
+     },
+     {
+      "epoch_day": 20629,
+      "reviews": 1,
+      "studied_millis": 2394
+     },
+     {
+      "epoch_day": 20630,
+      "reviews": 2,
+      "studied_millis": 30093
+     },
+     {
+      "epoch_day": 20634,
+      "reviews": 1,
+      "studied_millis": 4373
+     },
+     {
+      "epoch_day": 20636,
+      "reviews": 1,
+      "studied_millis": 15694
+     },
+     {
+      "epoch_day": 20643,
+      "reviews": 1,
+      "studied_millis": 1654
+     },
+     {
+      "epoch_day": 20644,
+      "reviews": 3,
+      "studied_millis": 35589
+     },
+     {
+      "epoch_day": 20655,
+      "reviews": 1,
+      "studied_millis": 16926
+     },
+     {
+      "epoch_day": 20662,
+      "reviews": 1,
+      "studied_millis": 22499
+     },
+     {
+      "epoch_day": 20678,
+      "reviews": 1,
+      "studied_millis": 24923
+     },
+     {
+      "epoch_day": 20679,
+      "reviews": 1,
+      "studied_millis": 8902
+     },
+     {
+      "epoch_day": 20681,
+      "reviews": 1,
+      "studied_millis": 19809
+     },
+     {
+      "epoch_day": 20697,
+      "reviews": 1,
+      "studied_millis": 1927
+     },
+     {
+      "epoch_day": 20704,
+      "reviews": 1,
+      "studied_millis": 18695
+     },
+     {
+      "epoch_day": 20706,
+      "reviews": 1,
+      "studied_millis": 14265
+     },
+     {
+      "epoch_day": 20712,
+      "reviews": 1,
+      "studied_millis": 19058
+     },
+     {
+      "epoch_day": 20717,
+      "reviews": 1,
+      "studied_millis": 22425
+     },
+     {
+      "epoch_day": 20718,
+      "reviews": 1,
+      "studied_millis": 17735
+     },
+     {
+      "epoch_day": 20721,
+      "reviews": 1,
+      "studied_millis": 15195
+     },
+     {
+      "epoch_day": 20731,
+      "reviews": 1,
+      "studied_millis": 3314
+     },
+     {
+      "epoch_day": 20737,
+      "reviews": 1,
+      "studied_millis": 3096
+     },
+     {
+      "epoch_day": 20741,
+      "reviews": 1,
+      "studied_millis": 10661
+     },
+     {
+      "epoch_day": 20743,
+      "reviews": 1,
+      "studied_millis": 3130
+     },
+     {
+      "epoch_day": 20748,
+      "reviews": 1,
+      "studied_millis": 17929
+     },
+     {
+      "epoch_day": 20750,
+      "reviews": 1,
+      "studied_millis": 21616
+     },
+     {
+      "epoch_day": 20752,
+      "reviews": 1,
+      "studied_millis": 2947
+     },
+     {
+      "epoch_day": 20757,
+      "reviews": 2,
+      "studied_millis": 21690
+     },
+     {
+      "epoch_day": 20762,
+      "reviews": 1,
+      "studied_millis": 24880
+     },
+     {
+      "epoch_day": 20765,
+      "reviews": 1,
+      "studied_millis": 16219
+     },
+     {
+      "epoch_day": 20775,
+      "reviews": 1,
+      "studied_millis": 5550
+     },
+     {
+      "epoch_day": 20777,
+      "reviews": 1,
+      "studied_millis": 18356
+     },
+     {
+      "epoch_day": 20779,
+      "reviews": 5,
+      "studied_millis": 31974
+     },
+     {
+      "epoch_day": 20780,
+      "reviews": 1,
+      "studied_millis": 4058
+     },
+     {
+      "epoch_day": 20781,
+      "reviews": 4,
+      "studied_millis": 54728
+     },
+     {
+      "epoch_day": 20782,
+      "reviews": 4,
+      "studied_millis": 53591
+     },
+     {
+      "epoch_day": 20784,
+      "reviews": 3,
+      "studied_millis": 31166
+     },
+     {
+      "epoch_day": 20785,
+      "reviews": 3,
+      "studied_millis": 43129
+     },
+     {
+      "epoch_day": 20786,
+      "reviews": 2,
+      "studied_millis": 26487
+     },
+     {
+      "epoch_day": 20787,
+      "reviews": 1,
+      "studied_millis": 19408
+     }
+    ]
+   },
+   "longest_streak_days": 4,
+   "days_studied_last_year": 65,
+   "future_due": [
+    6,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "retention": [
+    {
+     "label": "Today",
+     "young_passed": 0,
+     "young_total": 0,
+     "mature_passed": 0,
+     "mature_total": 1
+    },
+    {
+     "label": "Yesterday",
+     "young_passed": 1,
+     "young_total": 1,
+     "mature_passed": 0,
+     "mature_total": 0
+    },
+    {
+     "label": "Last week",
+     "young_passed": 5,
+     "young_total": 7,
+     "mature_passed": 2,
+     "mature_total": 3
+    },
+    {
+     "label": "Last month",
+     "young_passed": 7,
+     "young_total": 10,
+     "mature_passed": 3,
+     "mature_total": 5
+    },
+    {
+     "label": "Last year",
+     "young_passed": 25,
+     "young_total": 33,
+     "mature_passed": 12,
+     "mature_total": 20
+    },
+    {
+     "label": "All time",
+     "young_passed": 26,
+     "young_total": 34,
+     "mature_passed": 13,
+     "mature_total": 23
+    }
+   ],
+   "answer_buttons": [
+    {
+     "label": "Learning",
+     "counts": [
+      4,
+      9,
+      6,
+      9
+     ]
+    },
+    {
+     "label": "Young",
+     "counts": [
+      8,
+      5,
+      6,
+      14
+     ]
+    },
+    {
+     "label": "Mature",
+     "counts": [
+      8,
+      5,
+      3,
+      4
+     ]
+    }
+   ],
+   "hours": {
+    "reviews": [
+     0,
+     2,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0,
+     4,
+     5,
+     0,
+     0,
+     0,
+     5,
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     3
+    ],
+    "correct": [
+     0,
+     2,
+     2,
+     1,
+     0,
+     0,
+     0,
+     0,
+     4,
+     4,
+     0,
+     0,
+     0,
+     3,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     2
+    ]
+   },
+   "intervals": [
+    {
+     "label": "1 day",
+     "count": 1
+    },
+    {
+     "label": "2–3 days",
+     "count": 1
+    },
+    {
+     "label": "4–7 days",
+     "count": 0
+    },
+    {
+     "label": "1–2 weeks",
+     "count": 1
+    },
+    {
+     "label": "2–4 weeks",
+     "count": 1
+    },
+    {
+     "label": "1–3 months",
+     "count": 1
+    },
+    {
+     "label": "3–6 months",
+     "count": 0
+    },
+    {
+     "label": "6–12 months",
+     "count": 2
+    },
+    {
+     "label": "Over a year",
+     "count": 1
+    }
+   ]
+  },
+  "Spanish": {
+   "today": 20787,
+   "summary": {
+    "total_reviews": 71,
+    "reviews_today": 1,
+    "studied_millis_today": 19408,
+    "total_studied_millis": 865963,
+    "recalled_reviews": 54,
+    "forgotten_reviews": 17,
+    "current_streak_days": 4
+   },
+   "cards": {
+    "cards": 9,
+    "new_cards": 1,
+    "learning_cards": 2,
+    "review_cards": 5,
+    "due_cards": 2,
+    "mature_cards": 2
+   },
+   "daily_reviews": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    4,
+    1,
+    4,
+    4,
+    0,
+    3,
+    1,
+    2,
+    1
+   ],
+   "heatmap": {
+    "first_epoch_day": 20417,
+    "days": [
+     {
+      "epoch_day": 20420,
+      "reviews": 1,
+      "studied_millis": 5323
+     },
+     {
+      "epoch_day": 20427,
+      "reviews": 1,
+      "studied_millis": 13383
+     },
+     {
+      "epoch_day": 20438,
+      "reviews": 1,
+      "studied_millis": 11041
+     },
+     {
+      "epoch_day": 20439,
+      "reviews": 1,
+      "studied_millis": 12028
+     },
+     {
+      "epoch_day": 20453,
+      "reviews": 1,
+      "studied_millis": 13544
+     },
+     {
+      "epoch_day": 20459,
+      "reviews": 2,
+      "studied_millis": 9379
+     },
+     {
+      "epoch_day": 20460,
+      "reviews": 1,
+      "studied_millis": 11860
+     },
+     {
+      "epoch_day": 20467,
+      "reviews": 1,
+      "studied_millis": 22199
+     },
+     {
+      "epoch_day": 20487,
+      "reviews": 1,
+      "studied_millis": 7681
+     },
+     {
+      "epoch_day": 20502,
+      "reviews": 1,
+      "studied_millis": 23736
+     },
+     {
+      "epoch_day": 20531,
+      "reviews": 1,
+      "studied_millis": 11305
+     },
+     {
+      "epoch_day": 20552,
+      "reviews": 1,
+      "studied_millis": 23205
+     },
+     {
+      "epoch_day": 20572,
+      "reviews": 1,
+      "studied_millis": 9302
+     },
+     {
+      "epoch_day": 20574,
+      "reviews": 1,
+      "studied_millis": 15898
+     },
+     {
+      "epoch_day": 20592,
+      "reviews": 1,
+      "studied_millis": 4327
+     },
+     {
+      "epoch_day": 20594,
+      "reviews": 1,
+      "studied_millis": 2546
+     },
+     {
+      "epoch_day": 20602,
+      "reviews": 2,
+      "studied_millis": 14906
+     },
+     {
+      "epoch_day": 20609,
+      "reviews": 1,
+      "studied_millis": 10352
+     },
+     {
+      "epoch_day": 20615,
+      "reviews": 1,
+      "studied_millis": 20452
+     },
+     {
+      "epoch_day": 20617,
+      "reviews": 1,
+      "studied_millis": 5227
+     },
+     {
+      "epoch_day": 20623,
+      "reviews": 1,
+      "studied_millis": 24205
+     },
+     {
+      "epoch_day": 20629,
+      "reviews": 1,
+      "studied_millis": 2394
+     },
+     {
+      "epoch_day": 20636,
+      "reviews": 1,
+      "studied_millis": 15694
+     },
+     {
+      "epoch_day": 20644,
+      "reviews": 2,
+      "studied_millis": 20943
+     },
+     {
+      "epoch_day": 20655,
+      "reviews": 1,
+      "studied_millis": 16926
+     },
+     {
+      "epoch_day": 20678,
+      "reviews": 1,
+      "studied_millis": 24923
+     },
+     {
+      "epoch_day": 20681,
+      "reviews": 1,
+      "studied_millis": 19809
+     },
+     {
+      "epoch_day": 20697,
+      "reviews": 1,
+      "studied_millis": 1927
+     },
+     {
+      "epoch_day": 20704,
+      "reviews": 1,
+      "studied_millis": 18695
+     },
+     {
+      "epoch_day": 20717,
+      "reviews": 1,
+      "studied_millis": 22425
+     },
+     {
+      "epoch_day": 20718,
+      "reviews": 1,
+      "studied_millis": 17735
+     },
+     {
+      "epoch_day": 20721,
+      "reviews": 1,
+      "studied_millis": 15195
+     },
+     {
+      "epoch_day": 20731,
+      "reviews": 1,
+      "studied_millis": 3314
+     },
+     {
+      "epoch_day": 20737,
+      "reviews": 1,
+      "studied_millis": 3096
+     },
+     {
+      "epoch_day": 20741,
+      "reviews": 1,
+      "studied_millis": 10661
+     },
+     {
+      "epoch_day": 20743,
+      "reviews": 1,
+      "studied_millis": 3130
+     },
+     {
+      "epoch_day": 20748,
+      "reviews": 1,
+      "studied_millis": 17929
+     },
+     {
+      "epoch_day": 20750,
+      "reviews": 1,
+      "studied_millis": 21616
+     },
+     {
+      "epoch_day": 20752,
+      "reviews": 1,
+      "studied_millis": 2947
+     },
+     {
+      "epoch_day": 20757,
+      "reviews": 2,
+      "studied_millis": 21690
+     },
+     {
+      "epoch_day": 20762,
+      "reviews": 1,
+      "studied_millis": 24880
+     },
+     {
+      "epoch_day": 20765,
+      "reviews": 1,
+      "studied_millis": 16219
+     },
+     {
+      "epoch_day": 20777,
+      "reviews": 1,
+      "studied_millis": 18356
+     },
+     {
+      "epoch_day": 20779,
+      "reviews": 4,
+      "studied_millis": 29602
+     },
+     {
+      "epoch_day": 20780,
+      "reviews": 1,
+      "studied_millis": 4058
+     },
+     {
+      "epoch_day": 20781,
+      "reviews": 4,
+      "studied_millis": 54728
+     },
+     {
+      "epoch_day": 20782,
+      "reviews": 4,
+      "studied_millis": 53591
+     },
+     {
+      "epoch_day": 20784,
+      "reviews": 3,
+      "studied_millis": 31166
+     },
+     {
+      "epoch_day": 20785,
+      "reviews": 1,
+      "studied_millis": 8411
+     },
+     {
+      "epoch_day": 20786,
+      "reviews": 2,
+      "studied_millis": 26487
+     },
+     {
+      "epoch_day": 20787,
+      "reviews": 1,
+      "studied_millis": 19408
+     }
+    ]
+   },
+   "longest_streak_days": 4,
+   "days_studied_last_year": 50,
+   "future_due": [
+    5,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "retention": [
+    {
+     "label": "Today",
+     "young_passed": 0,
+     "young_total": 0,
+     "mature_passed": 0,
+     "mature_total": 1
+    },
+    {
+     "label": "Yesterday",
+     "young_passed": 1,
+     "young_total": 1,
+     "mature_passed": 0,
+     "mature_total": 0
+    },
+    {
+     "label": "Last week",
+     "young_passed": 4,
+     "young_total": 5,
+     "mature_passed": 2,
+     "mature_total": 3
+    },
+    {
+     "label": "Last month",
+     "young_passed": 5,
+     "young_total": 7,
+     "mature_passed": 3,
+     "mature_total": 5
+    },
+    {
+     "label": "Last year",
+     "young_passed": 21,
+     "young_total": 26,
+     "mature_passed": 7,
+     "mature_total": 13
+    },
+    {
+     "label": "All time",
+     "young_passed": 22,
+     "young_total": 27,
+     "mature_passed": 8,
+     "mature_total": 15
+    }
+   ],
+   "answer_buttons": [
+    {
+     "label": "Learning",
+     "counts": [
+      4,
+      7,
+      6,
+      5
+     ]
+    },
+    {
+     "label": "Young",
+     "counts": [
+      5,
+      3,
+      4,
+      14
+     ]
+    },
+    {
+     "label": "Mature",
+     "counts": [
+      6,
+      2,
+      3,
+      2
+     ]
+    }
+   ],
+   "hours": {
+    "reviews": [
+     0,
+     2,
+     2,
+     1,
+     0,
+     0,
+     0,
+     0,
+     4,
+     4,
+     0,
+     0,
+     0,
+     5,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     3
+    ],
+    "correct": [
+     0,
+     2,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     4,
+     3,
+     0,
+     0,
+     0,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     2
+    ]
+   },
+   "intervals": [
+    {
+     "label": "1 day",
+     "count": 1
+    },
+    {
+     "label": "2–3 days",
+     "count": 1
+    },
+    {
+     "label": "4–7 days",
+     "count": 0
+    },
+    {
+     "label": "1–2 weeks",
+     "count": 1
+    },
+    {
+     "label": "2–4 weeks",
+     "count": 1
+    },
+    {
+     "label": "1–3 months",
+     "count": 0
+    },
+    {
+     "label": "3–6 months",
+     "count": 0
+    },
+    {
+     "label": "6–12 months",
+     "count": 1
+    },
+    {
+     "label": "Over a year",
+     "count": 0
+    }
+   ]
+  }
+ }
+}
