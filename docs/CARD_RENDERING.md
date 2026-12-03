@@ -1,9 +1,9 @@
-# Card rendering compatibility: maths and typed answers
+# Card rendering compatibility: maths, typed answers and formatting rules
 
 Kelma renders Anki cards the same way on every surface that shows them: Kelma Review (desktop JavaFX WebView,
 Android WebView, iOS WKWebView, and its plain fallback), the web review on kelma.tech, and Kelma Immersion's
-review breaks. This page covers maths and `{{type:}}` cards. Template, cloze, image occlusion and `{{tts}}`
-rendering are described in [DESIGN.md](DESIGN.md).
+review breaks. This page covers maths, `{{type:}}` cards and formatting rules. Template, cloze, image occlusion
+and `{{tts}}` rendering are described in [DESIGN.md](DESIGN.md).
 
 ## Maths (MathJax)
 
@@ -86,13 +86,44 @@ them. Rules shared by all surfaces:
 - Matching takes the longest common run first (on a tie, the earliest in the typed text), then the same on
   each side (Ratcliff/Obershelp). This gives Anki's results for ordinary typos.
 
+## Formatting rules (field-driven formatting)
+
+A note type's **Formatting rules** style fields by another field's value without code: "when **Gender** is
+**der**, **Word** is blue". They are stored in the note type (`kelmaFormatting`, synced and conflict-checked
+like any note-type edit, ignored by Anki) and **compiled into ordinary template markup and CSS** by
+`NotetypeFormatting.compile`, which runs on every note-type save (`CollectionContentEditor.saveNotetype`):
+
+- Every visible reference to a target field is wrapped once:
+  `<span class="kelma-fmt kelma-fmt-word" data-kelma-gender="{{text:Gender}}">{{Word}}</span>`. References inside
+  tags, `<script>`, `<style>` and comments, sections, `{{type:}}` and `{{tts}}` stay as they are.
+- The CSS gets one block between `/* kelma-formatting:begin … */` and `/* kelma-formatting:end */`, one rule per
+  value row: `.kelma-fmt-word[data-kelma-gender~="der" i] { color: #2563eb; }` plus `.nightMode`/`.night_mode`
+  variants with a lighter colour (named colours are readable at 4.5:1 on light and dark cards; a custom colour
+  is lightened for dark cards).
+- Attribute selectors instead of class names: any value works (spaces, punctuation, other scripts; CSS-escaped),
+  `i` ignores ASCII case (other scripts get their lower, upper and capitalised spellings), an empty field matches
+  nothing, "is" also matches one word of the field ("m f") or the word before a no-break space, and "starts
+  with" matches a first word (the article of "der Hund") or a prefix ending in punctuation (`l'`, `al-`).
+- `{{text:Field}}` is Anki's filter: the field without its HTML (quotes escaped, so it fits in an attribute).
+- Compiling strips the previous output first, so it is idempotent; a note type without stored rules (or one that
+  lost them on a trip through another app) is left exactly as it is. Clearing every rule removes the markup.
+
+No script is involved, so the rules render in Kelma Review, in the web review's script-free card frame (which
+keeps `data-kelma-*` attributes), in Immersion and in Anki after export or sync through the add-on. Rules are
+edited in the Formatting rules dialog (Browse › a card › Formatting…) with a rendered before/after preview and
+suggestions from the field's values in your notes, or proposed by the assistant (`set_formatting_rules`).
+
 ## Shared fixtures
 
 `shared/src/jvmTest/resources/compat/type-answer.v1.json` and `card-math.v1.json` are byte-identical with the
 web review's and Immersion's `tests/fixtures` copies (SHA-256 pinned in each repository's tests): typed-answer
 comparisons, expected-text extraction, prompts, maths regions, and cloze inside maths. Change all three
-together.
+together. `field-formatting.v1.json` (a note type with compiled formatting rules and Kelma Review's rendered
+cards, regenerated with `KELMA_WRITE_FORMATTING_FIXTURE=1`) is byte-identical with the web review's copy, which
+must render the same HTML.
 
 Tests: `CardMathTest`, `TypeAnswerTest`, `CardCompatFixturesTest`, `CardMathDocumentTest` (bundled engine
 SHA-256 `a4354ff9…`, document wiring), `DesktopCardMathAcceptanceTest` (JavaFX typesets SVG, cloze colour on the
-current scheme, colours, hidden MathML), `TypeAnswerReviewUiTest` (focus, Enter, keys never answer).
+current scheme, colours, hidden MathML), `TypeAnswerReviewUiTest` (focus, Enter, keys never answer),
+`NotetypeFormattingTest` (wrapping, CSS, escaping, idempotence, contrast), `DesktopFormattingRulesAcceptanceTest`
+(computed styles in JavaFX WebKit), `FieldFormattingFixtureTest`, `AssistantFormattingTest`, `FieldFormattingUiTest`.

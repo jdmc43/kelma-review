@@ -36,7 +36,7 @@ class AssistantSpecFixtureTest {
 
     private fun changeToolNames() = setOf(
         AssistantToolNames.CreateNotes, AssistantToolNames.EditNotes, AssistantToolNames.TagNotes,
-        AssistantToolNames.EditNoteType, AssistantToolNames.MoveCards, AssistantToolNames.RenameDeck,
+        AssistantToolNames.EditNoteType, AssistantToolNames.SetFormattingRules, AssistantToolNames.MoveCards, AssistantToolNames.RenameDeck,
         AssistantToolNames.SetDeckOptions, AssistantToolNames.ChangeCards, AssistantToolNames.LinkCards,
     )
 

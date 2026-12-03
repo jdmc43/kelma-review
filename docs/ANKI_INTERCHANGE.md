@@ -31,6 +31,8 @@ A legacy-compatible package uses `collection.anki21`, a JSON `media` map, and un
 
 As with Anki's importer, a `.apkg` import adds only the decks its cards land in, together with their parents. The cards of a filtered deck land in a normal deck of the same name, because Kelma has no filtered decks. A `.colpkg` restores every deck. Deleting a deck later keeps its review history, as in Anki: the reviews stay and sync, but they can no longer be undone.
 
+Note types keep keys Anki doesn't know, such as Kelma's formatting rules (`kelmaFormatting`) and per-field typing (`flds[i].kelmaInput`): Kelma writes them in the schema-11 model JSON, Anki 26.09 keeps them in the `other` JSON of the note-type and field configs (checked with the Anki library), and Kelma's schema-18 import reads that JSON back. The compiled formatting is ordinary template markup and CSS, so it shows in Anki either way.
+
 Kelma writes a deterministic schema-11 SQLite collection. Import reads schema-11 metadata and the normalized schema-18 `notetypes`, `fields`, `templates`, `decks`, and `deck_config` tables. ZIP paths, entry sizes, decompressed sizes, media names, media checksums, and aggregate media size are validated before persistence. Packages are limited to 512 MiB and 65,535 ZIP entries.
 
 The implementation is based on the public file-format contract and interoperability observations, including the Anki manual's [export](https://docs.ankiweb.net/exporting.html) and [text import](https://docs.ankiweb.net/importing/text-files.html) documentation and the published Anki Protobuf/SQLite schemas. Compatibility acceptance uses isolated, content-minimal collections in both directions.

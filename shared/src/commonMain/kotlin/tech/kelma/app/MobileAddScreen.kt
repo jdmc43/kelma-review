@@ -128,7 +128,7 @@ internal fun MobileAddScreen(state: AddUiState, actions: AddActions) {
                 Spacer(Modifier.height(16.dp))
                 state.fields.forEachIndexed { index, field ->
                     if (index > 0) Spacer(Modifier.height(13.dp))
-                    MobileFieldEditor(index, field, actions)
+                    MobileFieldEditor(index, field, state.fieldTyping.getOrNull(index), actions)
                 }
                 Spacer(Modifier.height(16.dp))
                 MobileTagsEditor(state, actions)
@@ -187,7 +187,7 @@ private fun MobileAddHeader(
 }
 
 @Composable
-private fun MobileFieldEditor(index: Int, field: AddFieldState, actions: AddActions) {
+private fun MobileFieldEditor(index: Int, field: AddFieldState, typing: FieldTypingUi?, actions: AddActions) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = KelmaColors.Surface,
@@ -198,6 +198,9 @@ private fun MobileFieldEditor(index: Int, field: AddFieldState, actions: AddActi
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(field.name, color = KelmaColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
+                typing?.let {
+                    FieldTypingButton(field.name, it, { actions.onToggleTyping(index) }, { setting -> actions.onChooseTyping(index, setting) })
+                }
                 MobileToggle(Icons.Rounded.RemoveRedEye, "Preview", field.showPreview) { actions.onTogglePreview(index) }
                 MobileToggle(Icons.Rounded.PushPin, "Pin field", field.sticky) { actions.onToggleSticky(index) }
             }

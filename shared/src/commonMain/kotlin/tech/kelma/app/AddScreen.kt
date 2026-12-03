@@ -56,6 +56,13 @@ fun AddScreen(
     var messageIsError by remember { mutableStateOf(false) }
     var history by remember { mutableStateOf(emptyList<String>()) }
     val scope = rememberCoroutineScope()
+    val notetypes = LocalNotetypes.current
+    var typingOff by remember { mutableStateOf(emptySet<Int>()) }
+    val fieldTyping = if (notetypes == null) {
+        emptyList()
+    } else {
+        fields.indices.map { index -> FieldTypingUi(notetypes.typing(notetype.id, index), on = index !in typingOff) }
+    }
     val platformMediaPicker = rememberMediaPicker()
     val attachmentPicker = mediaPicker ?: platformMediaPicker
 
@@ -159,6 +166,7 @@ fun AddScreen(
         message = message,
         messageIsError = messageIsError,
         history = history,
+        fieldTyping = fieldTyping,
     )
     val actions = AddActions(
         onSelectNotetype = onSelectNotetype@{ selected ->
@@ -175,7 +183,8 @@ fun AddScreen(
         },
         onDeckNameChange = { deckName = it; message = null },
         onFieldChange = { index, value ->
-            fields = fields.mapIndexed { i, field -> if (i == index) field.copy(value = value) else field }
+            val scheme = fieldTyping.getOrNull(index)?.activeScheme
+            fields = fields.mapIndexed { i, field -> if (i == index) field.copy(value = value.typedWith(scheme, field.value)) else field }
             message = null
         },
         onFocusField = { focusedField = it },
@@ -202,6 +211,16 @@ fun AddScreen(
         onOpenSync = { if (!saving) onOpenSync() },
         onBrowse = { if (!saving) onBrowse() },
         onOptions = { if (!saving) onOptions() },
+        onToggleTyping = { index -> typingOff = if (index in typingOff) typingOff - index else typingOff + index },
+        onChooseTyping = { index, setting ->
+            typingOff = typingOff - index
+            scope.launch {
+                notetypes?.saveTyping(notetype.id, index, setting)?.let { failure ->
+                    message = failure
+                    messageIsError = true
+                }
+            }
+        },
     )
 
     if (isDesktopApp) {
