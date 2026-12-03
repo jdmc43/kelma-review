@@ -64,6 +64,8 @@ data class LocalContentSnapshot(
     val cardMoves: Map<String, String> = emptyMap(),
     /** Note types whose templates or styling were edited on this device. */
     val notetypeEdits: Map<Long, SyncNotetype> = emptyMap(),
+    /** Card prerequisites: KelmaSync's links with this device's pending link changes (ReviewFrontier.kt). */
+    val cardLinks: Set<CardLink> = emptySet(),
 ) {
     val cardCount: Int
         get() = cards.size

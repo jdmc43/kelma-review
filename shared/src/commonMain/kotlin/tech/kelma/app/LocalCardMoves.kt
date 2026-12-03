@@ -1,6 +1,5 @@
 package tech.kelma.app
 
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import tech.kelma.db.KelmaDatabase
 
@@ -115,10 +114,12 @@ internal class LocalCardMovePersistence(private val database: KelmaDatabase) {
 
     private fun newDeckConfig(displayed: SyncedCollection, name: String, local: LocalContentSnapshot) =
         buildJsonObject {
-            displayed.deckRecords[name]?.config?.forEach { (key, value) -> put(key, value) }
-            local.deckOptions[name]?.let { options ->
-                put("newLimit", JsonPrimitive(options.newCardsPerDay))
-                put("reviewLimit", JsonPrimitive(options.maximumReviewsPerDay))
+            val existing = displayed.deckRecords[name]?.config.orEmpty()
+            val options = local.deckOptions[name]
+            if (options == null) {
+                existing.forEach { (key, value) -> put(key, value) }
+            } else {
+                putSyncedDeckSettings(options, existing)
             }
         }
 }

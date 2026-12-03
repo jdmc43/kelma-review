@@ -28,6 +28,8 @@ data class ReviewSession private constructor(
     val lastRating: Rating?,
     // Cards answered in this session that will not come back today (see finishedCount).
     private val finishedCardIds: Set<Long> = emptySet(),
+    // The deck's cards waiting for their prerequisites at the last reconcile (see followFrontier).
+    private val waitingCardIds: Set<Long> = emptySet(),
 ) {
     constructor(cards: List<ReviewCard>) : this(
         currentCard = cards.firstOrNull(),
@@ -137,6 +139,23 @@ data class ReviewSession private constructor(
             }
         }
         return updated.selectNext(nowMillis)
+    }
+
+    /**
+     * Follows the review frontier (ReviewFrontier.kt): cards that start waiting for their prerequisites leave the
+     * queues, though the card on screen stays; cards that stop waiting and are in the deck's queue ([admitted])
+     * join the end of this session. A learning card that stops waiting comes back with the learning queue.
+     */
+    fun followFrontier(admitted: List<ReviewCard>, waiting: Set<Long>, nowMillis: Long): ReviewSession {
+        if (waiting == waitingCardIds) return this
+        val unlocked = waitingCardIds - waiting
+        val seen = activeCardIds() + reviewedCards.map(ReviewCard::id)
+        return copy(
+            regularQueue = regularQueue.filterNot { it.id in waiting } +
+                admitted.filter { it.id in unlocked && it.id !in seen },
+            learningQueue = learningQueue.filterNot { it.card.id in waiting },
+            waitingCardIds = waiting,
+        ).selectNext(nowMillis)
     }
 
     fun mapCards(transform: (ReviewCard) -> ReviewCard): ReviewSession = copy(

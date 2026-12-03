@@ -143,6 +143,8 @@ data class BatchPushRequest(
     val reviews: List<ReviewPushBody> = emptyList(),
     val notetypes: List<BatchNotetypePushItem> = emptyList(),
     val decks: List<BatchDeckPushItem> = emptyList(),
+    /** Sent only to servers listing card_links_v1. */
+    @SerialName("card_links") val cardLinks: List<CardLinkPushBody> = emptyList(),
 )
 
 @Serializable
@@ -152,6 +154,7 @@ data class BatchPushResponse(
     @SerialName("note_marks") val noteMarks: List<NoteMarkPushResult> = emptyList(),
     @SerialName("card_flags") val cardFlags: List<CardFlagPushResult> = emptyList(),
     @SerialName("review_retractions") val reviewRetractions: List<ReviewRetractionPushResult> = emptyList(),
+    @SerialName("card_links") val cardLinks: List<CardLinkPushResult> = emptyList(),
 )
 
 @Serializable
@@ -184,6 +187,7 @@ data class SyncPushConflictEntry(
     @SerialName("review_id") val reviewId: Long = 0,
     @SerialName("notetype_id") val notetypeId: Long = 0,
     val name: String = "",
+    val reason: String = "",
     val server: JsonObject = JsonObject(emptyMap()),
     val client: JsonObject = JsonObject(emptyMap()),
 )
@@ -280,6 +284,7 @@ enum class SyncPushResource(val phase: String, val label: String) {
     Notes("NOTES", "notes"),
     NoteMarks("NOTE MARKS", "note marks"),
     CardFlags("CARD FLAGS", "card flags"),
+    CardLinks("CARD LINKS", "card prerequisites"),
     Cards("CARDS", "cards"),
     Decks("DECKS", "deck changes"),
     Media("MEDIA", "media files"),
@@ -326,11 +331,12 @@ data class SyncUploadPlan(
     val schedulerProfile: SchedulerProfileCandidate? = null,
     val cardMoves: List<PendingCardMoveUpload> = emptyList(),
     val notetypeEdits: List<PendingNotetypeEditUpload> = emptyList(),
+    val cardLinks: List<PendingCardLinkUpload> = emptyList(),
 ) {
     val isEmpty: Boolean
         get() = reviews.isEmpty() && reviewRetractions.isEmpty() && noteMarks.isEmpty() && cardFlags.isEmpty() && cardStudyStates.isEmpty() && cardScheduleResets.isEmpty() &&
             cardDueDates.isEmpty() && notes.isEmpty() && decks.isEmpty() && media.isEmpty() && schedulerProfile == null &&
-            cardMoves.isEmpty() && notetypeEdits.isEmpty()
+            cardMoves.isEmpty() && notetypeEdits.isEmpty() && cardLinks.isEmpty()
 }
 
 data class SyncUploadConflict(
@@ -356,11 +362,14 @@ data class SyncPushResult(
     val uploadedNotetypeEdits: List<PendingNotetypeEditUpload> = emptyList(),
     /** KelmaSync refused new media: the account's storage is full. The files wait on this device. */
     val storageFull: KelmaStorageFull? = null,
+    val uploadedCardLinkIntentIds: Set<String> = emptySet(),
+    /** Links KelmaSync refused (a loop or a limit); this device drops them. */
+    val refusedCardLinks: List<RefusedCardLink> = emptyList(),
 ) {
     val uploadedCount: Int
         get() = uploadedReviewIds.size + uploadedReviewRetractionIntentIds.size + uploadedNoteMarkIntentIds.size + uploadedCardFlagIntentIds.size + uploadedCardStudyKeys.size + uploadedCardResetKeys.size +
             uploadedCardDueDateKeys.size + uploadedNoteGuids.size + uploadedDeckSources.size + uploadedMediaFilenames.size +
-            uploadedCardMoves.size + uploadedNotetypeEdits.size +
+            uploadedCardMoves.size + uploadedNotetypeEdits.size + uploadedCardLinkIntentIds.size +
             if (acknowledgedSchedulerProfile == null) 0 else 1
 }
 
@@ -381,4 +390,6 @@ internal fun SyncPushResult.mergedWith(other: SyncPushResult): SyncPushResult = 
     uploadedCardMoves = uploadedCardMoves + other.uploadedCardMoves,
     uploadedNotetypeEdits = uploadedNotetypeEdits + other.uploadedNotetypeEdits,
     storageFull = other.storageFull ?: storageFull,
+    uploadedCardLinkIntentIds = uploadedCardLinkIntentIds + other.uploadedCardLinkIntentIds,
+    refusedCardLinks = refusedCardLinks + other.refusedCardLinks,
 )

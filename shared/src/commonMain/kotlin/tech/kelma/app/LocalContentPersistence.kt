@@ -78,7 +78,7 @@ internal fun loadLocalContentSnapshot(
             val config = syncedDeckConfigs.entries
                 .firstOrNull { it.key.equals(deckName, ignoreCase = true) }
                 ?.value
-            options.withSyncedAnkiDailyLimits(config)
+            options.withSyncedDeckSettings(config)
         }
     }
     val deckOverrides = queries.selectLocalDeckOverrides { source, replacement ->
@@ -167,6 +167,7 @@ internal fun loadLocalContentSnapshot(
         pendingSyncByDeck = pendingSyncByDeck,
         cardMoves = cardMoves.associate { (key, _, deck) -> key to deck },
         notetypeEdits = loadLocalNotetypeEdits(queries, json).associate { it.notetype.notetypeId to it.notetype },
+        cardLinks = CardLinkPersistence(queries).effective(),
     )
 }
 

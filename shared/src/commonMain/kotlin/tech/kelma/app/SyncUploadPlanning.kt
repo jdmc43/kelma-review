@@ -226,13 +226,8 @@ private fun deckConfig(
 ): JsonObject = deckConfigFrom(collection.deckRecords[deckName]?.config, options)
 
 private fun deckConfigFrom(source: JsonObject?, options: DeckOptions? = null): JsonObject = buildJsonObject {
-    source?.forEach { (key, value) ->
-        if (key != LegacySyncedDeckOptionsKey) put(key, value)
-    }
-    options?.let {
-        put("newLimit", it.newCardsPerDay)
-        put("reviewLimit", it.maximumReviewsPerDay)
-    }
+    val kept = source.orEmpty().filterKeys { it != LegacySyncedDeckOptionsKey }
+    if (options == null) kept.forEach { (key, value) -> put(key, value) } else putSyncedDeckSettings(options, kept)
 }
 
 private const val LegacySyncedDeckOptionsKey = "kelma_options"

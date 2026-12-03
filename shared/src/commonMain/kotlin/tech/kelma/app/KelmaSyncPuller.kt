@@ -57,6 +57,8 @@ internal class KelmaSyncPuller(
         val manifestResponse = httpClient.get("$baseUrl/v2/sync/manifest") {
             bearerAuth(token)
             current.serverTime?.let { url.parameters.append("since", it) }
+            // Links have their own cursor (empty = all of them); servers without links ignore it.
+            url.parameters.append("card_links_since", current.cardLinksCursor.orEmpty())
         }
         if (!manifestResponse.status.isSuccess()) {
             val error = runCatching { manifestResponse.body<SyncError>() }.getOrNull()
