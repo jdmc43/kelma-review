@@ -17,11 +17,20 @@ data class CollectionExportOptions(
     val supportOlderAnkiVersions: Boolean = false,
 )
 
+/** [leftOutCardLinks]: prerequisites left out of a deck export because one of their cards is outside the deck. */
 data class CollectionExportFile(
     val filename: String,
     val mimeType: String,
     val bytes: ByteArray,
-)
+    val leftOutCardLinks: Int = 0,
+) {
+    val message: String
+        get() = "Exported $filename" + when (leftOutCardLinks) {
+            0 -> ""
+            1 -> " · 1 prerequisite link to a card outside this deck was left out"
+            else -> " · $leftOutCardLinks prerequisite links to cards outside this deck were left out"
+        }
+}
 
 data class ImmutableReviewExport(
     val reviewId: Long,
@@ -47,7 +56,11 @@ data class CollectionImportPlan(
     val deckOptions: Map<String, ImportedDeckOptions> = emptyMap(),
     val presets: List<ImportedDeckOptions> = emptyList(),
     val warnings: List<String> = emptyList(),
+    val cardLinks: List<ImportedCardLink> = emptyList(),
 )
+
+/** A card prerequisite between two of the plan's cards ([ImportedCard.sourceId]). */
+data class ImportedCardLink(val prerequisiteCardSourceId: Long, val dependentCardSourceId: Long)
 
 data class ImportedNotetype(
     val sourceId: Long,
@@ -108,15 +121,21 @@ data class CollectionImportResult(
     val addedMedia: Int,
     val renamedMedia: Int,
     val warnings: List<String>,
+    val addedCardLinks: Int = 0,
+    val skippedCardLinks: Int = 0,
 ) {
     val message: String
         get() = buildString {
             append("Imported $addedNotes notes, $addedCards cards")
             if (addedReviews > 0) append(", $addedReviews reviews")
             if (addedMedia > 0) append(", $addedMedia media files")
+            if (addedCardLinks > 0) append(", $addedCardLinks prerequisite links")
             if (renamedMedia > 0) append(" · $renamedMedia media name collisions resolved")
             if (reusedNotes > 0) append(" · $reusedNotes existing notes matched")
             if (copiedConflicts > 0) append(" · $copiedConflicts GUID conflicts kept as copies")
             if (skippedReviewConflicts > 0) append(" · $skippedReviewConflicts review conflicts skipped")
+            if (skippedCardLinks > 0) {
+                append(" · $skippedCardLinks prerequisite links skipped (a loop or over the limit)")
+            }
         }
 }
