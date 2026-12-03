@@ -4,6 +4,9 @@ import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -17,6 +20,9 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import tech.kelma.app.assistant.AssistantController
 import tech.kelma.app.assistant.AssistantDeviceSettings
+import tech.kelma.app.assistant.AssistantError
+import tech.kelma.app.assistant.AssistantModelException
+import tech.kelma.app.assistant.AssistantUiState
 import tech.kelma.app.assistant.AssistantFixture
 import tech.kelma.app.assistant.AssistantProvider
 import tech.kelma.app.assistant.AssistantToolNames
@@ -113,6 +119,42 @@ class AssistantScreenUiTest {
         waitForIdle()
         onNodeWithText("Assistant settings").assertExists()
         assertEquals(0, model.requests.size, "nothing is sent before the endpoint is ready")
+    }
+
+    @Test
+    fun errorBannersOfferTheRightFix() = runDesktopComposeUiTest(700, 300) {
+        val fixture = AssistantFixture()
+        val controller = controller(fixture, script())
+        val opened = mutableListOf<String>()
+        val error = androidx.compose.runtime.mutableStateOf<AssistantError?>(null)
+        setContent {
+            KelmaTheme {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalUriHandler provides object : androidx.compose.ui.platform.UriHandler {
+                        override fun openUri(uri: String) {
+                            opened += uri
+                        }
+                    },
+                ) {
+                    val model = androidx.compose.runtime.remember { AssistantScreenModel(controller, kotlinx.coroutines.MainScope(), null, { null }) }
+                    AssistantErrorArea(model, AssistantUiState(error = error.value), assistantPalette(desktop = true))
+                }
+            }
+        }
+        error.value = AssistantError(AssistantModelException.Kind.PlanRequired, "The assistant's audio needs a Basic or Pro plan.")
+        waitForIdle()
+        onNodeWithText("Plans").performClick()
+        assertEquals(listOf("https://kelma.tech/#pricing"), opened)
+
+        // A billing outage is temporary: try again, not Plans.
+        error.value = AssistantError(AssistantModelException.Kind.Unavailable, "AI credits are unavailable right now.")
+        waitForIdle()
+        onNodeWithTag("assistant-error-action").assertTextEquals("Retry").assertIsEnabled()
+
+        // A rate limit waits out its Retry-After.
+        error.value = AssistantError(AssistantModelException.Kind.Busy, "Try again in 2 min.", retryAtMillis = currentEpochMillis() + 120_000L)
+        waitForIdle()
+        onNodeWithTag("assistant-error-action").assertTextEquals("Retry in 2:00").assertIsNotEnabled()
     }
 
     private fun SemanticsNodeInteractionsProvider.save(name: String) {

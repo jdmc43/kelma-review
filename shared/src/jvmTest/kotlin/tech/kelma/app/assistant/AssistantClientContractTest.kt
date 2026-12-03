@@ -76,6 +76,38 @@ class AssistantClientContractTest {
     }
 
     @Test
+    fun billingOutagesAreTemporaryAndRateLimitsSayWhenToRetry() = runBlocking {
+        suspend fun failure(status: HttpStatusCode, body: String, retryAfter: String? = null): AssistantModelException {
+            val headers = listOfNotNull(HttpHeaders.ContentType to listOf("application/json"), retryAfter?.let { HttpHeaders.RetryAfter to listOf(it) })
+            val http = client { respond(body, status, io.ktor.http.headersOf(*headers.toTypedArray())) }
+            return assertFailsWith {
+                KelmaMediaClient("https://kelma.invalid/async", { "jwt" }, http).image("A dog", AssistantImageAspect.Square)
+            }
+        }
+        val outage = failure(HttpStatusCode.ServiceUnavailable, """{"code":"AI_CREDIT_UNAVAILABLE","error":"Billing is unavailable."}""")
+        assertEquals(AssistantModelException.Kind.Unavailable, outage.kind, "a billing outage offers Retry, not Plans")
+        val plan = failure(HttpStatusCode.PaymentRequired, """{"code":"AI_CREDIT_PLAN_REQUIRED","error":"Needs a plan."}""")
+        assertEquals(AssistantModelException.Kind.PlanRequired, plan.kind)
+        val limited = failure(
+            HttpStatusCode.TooManyRequests,
+            """{"code":"ASSISTANT_MEDIA_RATE_LIMITED","error":"Try again in 2 min."}""",
+            retryAfter = "120",
+        )
+        assertEquals(AssistantModelException.Kind.Busy, limited.kind)
+        assertEquals(120_000L, limited.retryAfterMillis)
+        assertNull(failure(HttpStatusCode.TooManyRequests, """{"code":"ASSISTANT_MEDIA_BUSY","error":"Busy"}""").retryAfterMillis)
+        assertNull(failure(HttpStatusCode.TooManyRequests, "{}", retryAfter = "Wed, 21 Oct 2026 07:28:00 GMT").retryAfterMillis)
+    }
+
+    @Test
+    fun plansOpenThePricingSectionOfTheAccountsSite() {
+        assertEquals("https://kelma.tech/#pricing", kelmaPlansUrl(DefaultAssistantKelmaEndpoint))
+        assertEquals("https://rolling.kelma.tech/#pricing", kelmaPlansUrl("https://rolling.kelma.tech/async/"))
+        assertEquals("http://localhost:3001/#pricing", kelmaPlansUrl("http://localhost:3001/async"))
+        assertEquals("https://kelma.tech/#pricing", kelmaPlansUrl("not a url"))
+    }
+
+    @Test
     fun accountSignsInAndRecordsConsent() = runBlocking {
         val http = client { request ->
             when (request.url.encodedPath) {
