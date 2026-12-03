@@ -3,8 +3,9 @@
 A field can convert what you type: `chislo` becomes `число`, `mantha'nw` becomes `μανθάνω`, `k'Atab` becomes
 `כָּתַב`, letter by letter as you type, without switching keyboards and without scripts in the template.
 
-- **Where:** the keyboard button in the field's header (Add) or at the end of the field (Browse › Edit, the
-  reviewer's Edit) chooses the field's scheme; it is stored in the note type with the field
+- **Where:** the field's settings on the Note types screen (Fields › a field › Typing), or the keyboard button in
+  the field's header (Add) or at the end of the field (Browse › Edit, the reviewer's Edit), chooses the field's
+  scheme; it is stored in the note type with the field
   (`flds[i].kelmaInput = {"scheme": "ru", "map": {…}}`), so it syncs like any note-type edit, every device and the
   web review convert the same way, and Anki ignores it (it keeps the key in its `other` JSON, and Kelma's import
   reads it back). The web review converts with the field's scheme; choosing one happens in Kelma Review.

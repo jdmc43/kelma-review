@@ -65,8 +65,16 @@ data class NotetypeDraft(
                     back = TemplateFieldReferences.rename(it.back, old, clean),
                 )
             },
+            definition = definition.renameFormattingField(old, clean),
         )
     }
+
+    /** Field [index] with its typing conversion replaced (null turns it off). */
+    fun withFieldTyping(index: Int, setting: FieldTypingSetting?): NotetypeDraft =
+        copy(fields = fields.mapIndexed { i, field -> if (i == index) field.copy(config = field.config.withTyping(setting)) else field })
+
+    /** The note type's formatting rules replaced; saving compiles them into the templates and CSS. */
+    fun withFormattingRules(rules: List<FormattingRule>): NotetypeDraft = copy(definition = definition.withFormattingRules(rules))
 
     fun moveField(from: Int, to: Int): NotetypeDraft {
         if (from !in fields.indices || to !in fields.indices || from == to) return this
@@ -98,6 +106,7 @@ data class NotetypeDraft(
                     back = TemplateFieldReferences.remove(it.back, name),
                 )
             },
+            definition = definition.removeFormattingField(name),
         )
     }
 
@@ -177,17 +186,21 @@ data class NotetypeDraft(
             } else {
                 definition.fieldNames(0).mapIndexed { index, name -> DraftField(name, index) }
             }
+            // The markup formatting rules generate stays out of the draft; saving compiles it again.
+            val generated = FormattingKey in definition
+            fun source(html: String) = if (generated) NotetypeFormatting.stripWrappers(html) else html
             val templates = (definition["tmpls"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
                 .sortedBy { (it["ord"] as? JsonPrimitive)?.intOrNull ?: Int.MAX_VALUE }
                 .mapIndexed { index, template ->
                     DraftTemplate(
                         template.text("name").ifBlank { "Card ${index + 1}" },
-                        template.text("qfmt"),
-                        template.text("afmt"),
+                        source(template.text("qfmt")),
+                        source(template.text("afmt")),
                         template,
                     )
                 }
-            return NotetypeDraft(notetype.notetypeId, notetype.name, fields, templates, definition.text("css"), definition, fields.size)
+            val css = definition.text("css").let { if (generated) NotetypeFormatting.stripCss(it) else it }
+            return NotetypeDraft(notetype.notetypeId, notetype.name, fields, templates, css, definition, fields.size)
         }
 
         private fun JsonObject.text(key: String): String =

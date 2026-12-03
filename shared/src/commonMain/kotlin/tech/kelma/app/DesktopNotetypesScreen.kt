@@ -139,7 +139,10 @@ private fun DesktopNotetypeEditor(
                 when (model.tab) {
                     NotetypeTab.Fields -> NotetypeFieldsEditor(model, host, palette)
                     NotetypeTab.Cards -> TemplateDesignPane(model, palette)
-                    NotetypeTab.Styling -> StylingPane(model, palette)
+                    NotetypeTab.Styling -> {
+                        FormattingPane(model, host, palette)
+                        StylingPane(model, palette)
+                    }
                 }
             }
             if (model.tab != NotetypeTab.Fields) {

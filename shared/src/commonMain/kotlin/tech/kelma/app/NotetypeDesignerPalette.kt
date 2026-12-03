@@ -37,6 +37,10 @@ internal data class DesignerPalette(
 ) {
     /** Touch targets on phones, compact controls with the pointer. */
     val control get() = if (desktop) 32.dp else 44.dp
+
+    /** The same colours for controls shared with other screens (formatting rules, typing). */
+    fun semantic(): AssistantPalette =
+        AssistantPalette(background, surface, surfaceHigh, border, text, secondary, muted, accent, onAccent, KelmaColors.Good, bad)
 }
 
 internal fun designerPalette(desktop: Boolean): DesignerPalette = if (desktop) {

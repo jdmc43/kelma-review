@@ -55,19 +55,11 @@ internal fun FormattingRulesDialog(notetypeId: Long, desktop: Boolean = isDeskto
     val host = LocalNotetypes.current ?: return
     val notetype = host.notetype(notetypeId) ?: return
     val palette = assistantPalette(desktop)
-    val fieldNames = notetype.definition.formattingFieldNames()
     var rules by remember(notetypeId) { mutableStateOf(notetype.definition.formattingRules()) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val after = notetype.withCompiledFormatting(rules)
-    val suggestions by produceState(emptyMap<String, List<FieldValueCount>>(), host.collection, rules.map { it.field }) {
-        value = withContext(Dispatchers.Default) {
-            rules.map { it.field }.distinct().associateWith { field ->
-                fieldValueCounts(host.collection, notetypeId, fieldNames.indexOf(field))
-            }
-        }
-    }
     val previews by produceState(emptyList<AssistantCardPreview>(), after) {
         value = withContext(Dispatchers.Default) { formattingPreviews(host.collection, notetype, after, rules) }
     }
@@ -78,7 +70,7 @@ internal fun FormattingRulesDialog(notetypeId: Long, desktop: Boolean = isDeskto
         saving = true
         error = null
         scope.launch {
-            val failure = host.save(after)
+            val failure = host.save(after, null)
             saving = false
             if (failure == null) onDismiss() else error = failure
         }
@@ -99,7 +91,7 @@ internal fun FormattingRulesDialog(notetypeId: Long, desktop: Boolean = isDeskto
                 Text("Formatting rules · ${notetype.name}", color = palette.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text(FormattingWhy, color = palette.secondary, fontSize = 13.sp, lineHeight = 18.sp)
                 val editor = @Composable { modifier: Modifier ->
-                    RulesColumn(notetype, rules, fieldNames, suggestions, palette, desktop, host.collection, modifier) { rules = it }
+                    FormattingRulesEditor(notetype, rules, host.collection, palette, desktop, modifier) { rules = it }
                 }
                 val preview = @Composable { modifier: Modifier ->
                     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -125,6 +117,31 @@ internal fun FormattingRulesDialog(notetypeId: Long, desktop: Boolean = isDeskto
             }
         }
     }
+}
+
+/**
+ * The rules of [notetype] being edited, with suggestions from the values its notes have. Shared by the
+ * Formatting rules dialog (Browse) and the Note types screen's Formatting tab.
+ */
+@Composable
+internal fun FormattingRulesEditor(
+    notetype: SyncNotetype,
+    rules: List<FormattingRule>,
+    collection: SyncedCollection,
+    palette: AssistantPalette,
+    desktop: Boolean,
+    modifier: Modifier = Modifier,
+    onChange: (List<FormattingRule>) -> Unit,
+) {
+    val fieldNames = notetype.definition.formattingFieldNames()
+    val suggestions by produceState(emptyMap<String, List<FieldValueCount>>(), collection, notetype.notetypeId, rules.map { it.field }) {
+        value = withContext(Dispatchers.Default) {
+            rules.map { it.field }.distinct().associateWith { field ->
+                fieldValueCounts(collection, notetype.notetypeId, fieldNames.indexOf(field))
+            }
+        }
+    }
+    RulesColumn(notetype, rules, fieldNames, suggestions, palette, desktop, collection, modifier, onChange)
 }
 
 @Composable
@@ -215,4 +232,18 @@ internal fun formattingPreviews(
         before = CardTemplateRenderer.render(card, note, before, collection.media),
         after = CardTemplateRenderer.render(card, note, after, collection.media),
     )
+}
+
+/**
+ * Formatting rules on the Note types screen (Styling, above the raw CSS): they edit the open draft, and the screen's
+ * preview and Save show them.
+ */
+@Composable
+internal fun FormattingPane(model: NotetypeEditorModel, host: NotetypeEditorHost, palette: DesignerPalette) {
+    val draft = model.draft ?: return
+    DesignerHeading("Formatting rules", palette)
+    Note(FormattingWhy, palette)
+    FormattingRulesEditor(draft.toNotetype { 0L }, draft.definition.formattingRules(), host.collection, palette.semantic(), palette.desktop) { rules ->
+        model.edit { it.withFormattingRules(rules) }
+    }
 }

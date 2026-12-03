@@ -57,6 +57,7 @@ internal fun NotetypeFieldsEditor(model: NotetypeEditorModel, host: NotetypeEdit
                 canMoveUp = index > 0,
                 canMoveDown = index < draft.fields.lastIndex,
                 onDelete = { deleting = index },
+                onTyping = { setting -> model.edit { it.withFieldTyping(index, setting) } },
             )
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -99,6 +100,7 @@ private fun FieldRow(
     canMoveUp: Boolean,
     canMoveDown: Boolean,
     onDelete: () -> Unit,
+    onTyping: (FieldTypingSetting?) -> Unit,
 ) {
     Surface(
         Modifier.fillMaxWidth().testTag("field-row-$index"),
@@ -115,6 +117,7 @@ private fun FieldRow(
             ) {
                 Text("${index + 1}", Modifier.width(26.dp), color = palette.muted, fontSize = 13.sp)
                 Text(field.name, Modifier.weight(1f), color = palette.text, fontSize = if (palette.desktop) 14.sp else 16.sp, fontWeight = FontWeight.Medium)
+                field.config.typing()?.typingScheme()?.let { Text("⌨ ${it.shortName}", Modifier.padding(end = 8.dp), color = palette.muted, fontSize = 12.sp) }
                 if (field.baseIndex == null) Text("new", color = palette.accent, fontSize = 12.sp)
             }
             if (expanded) {
@@ -132,6 +135,7 @@ private fun FieldRow(
                         DesignerChip("Move down", false, palette, enabled = canMoveDown) { onMove(1) }
                         DesignerChip("Delete…", false, palette, modifier = Modifier.testTag("field-delete-$index"), onClick = onDelete)
                     }
+                    FieldTypingPicker(field.name, field.config.typing(), palette.semantic(), palette.desktop, onTyping)
                 }
             }
         }

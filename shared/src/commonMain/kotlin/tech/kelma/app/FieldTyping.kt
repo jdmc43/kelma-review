@@ -54,15 +54,21 @@ internal const val FieldTypingKey = "kelmaInput"
 
 /** Each field's typing setting in order (null where the field has none). */
 fun JsonObject.fieldTypingSettings(): List<FieldTypingSetting?> =
-    (this["flds"] as? JsonArray).orEmpty().map { element -> ((element as? JsonObject)?.get(FieldTypingKey) as? JsonObject)?.typingSetting() }
+    (this["flds"] as? JsonArray).orEmpty().map { element -> (element as? JsonObject)?.typing() }
 
 /** This definition with field [index]'s typing setting replaced (null turns it off). */
 fun JsonObject.withFieldTyping(index: Int, setting: FieldTypingSetting?): JsonObject {
     val fields = (this["flds"] as? JsonArray) ?: return this
     val field = fields.getOrNull(index) as? JsonObject ?: return this
-    val updated = if (setting == null) JsonObject(field - FieldTypingKey) else JsonObject(field + (FieldTypingKey to setting.json()))
-    return JsonObject(this + ("flds" to JsonArray(fields.toMutableList().also { it[index] = updated })))
+    return JsonObject(this + ("flds" to JsonArray(fields.toMutableList().also { it[index] = field.withTyping(setting) })))
 }
+
+/** The typing setting of one field object (`flds[i]`). */
+fun JsonObject.typing(): FieldTypingSetting? = (this[FieldTypingKey] as? JsonObject)?.typingSetting()
+
+/** One field object (`flds[i]`) with its typing setting replaced (null turns it off). */
+fun JsonObject.withTyping(setting: FieldTypingSetting?): JsonObject =
+    if (setting == null) JsonObject(this - FieldTypingKey) else JsonObject(this + (FieldTypingKey to setting.json()))
 
 private fun JsonObject.typingSetting(): FieldTypingSetting? {
     val scheme = (this["scheme"] as? JsonPrimitive)?.content?.takeIf(String::isNotBlank) ?: return null

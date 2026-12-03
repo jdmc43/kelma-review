@@ -29,7 +29,7 @@ class FieldFormattingUiTest {
         var collection by mutableStateOf(initial)
         val saved = mutableListOf<SyncNotetype>()
 
-        fun host() = NotetypesHost(collection, { null }) { notetype ->
+        fun host() = NotetypeEditorHost(collection, emptySet(), { null }) { notetype, _ ->
             saved += notetype
             collection = collection.copy(notetypes = collection.notetypes + (notetype.notetypeId to notetype))
             null
