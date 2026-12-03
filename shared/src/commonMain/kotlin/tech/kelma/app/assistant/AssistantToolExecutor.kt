@@ -88,6 +88,7 @@ internal class AssistantToolExecutor(
             AssistantToolNames.RenameDeck -> resolver.proposeRenameDeck(arguments)
             AssistantToolNames.SetDeckOptions -> resolver.proposeDeckOptions(arguments)
             AssistantToolNames.ChangeCards -> resolver.proposeChangeCards(arguments)
+            AssistantToolNames.LinkCards -> resolver.proposeLinkCards(arguments)
             AssistantToolNames.GenerateImage, AssistantToolNames.GenerateSpeech ->
                 resolver.proposeGeneratedMedia(name, arguments, media())
             else -> toolError("Unknown tool $name")

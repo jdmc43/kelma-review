@@ -20,6 +20,9 @@ internal class AssistantResolver(
     val snapshot: AssistantSnapshot,
     private val collection: AssistantCollection,
 ) {
+    /** Card prerequisites of the snapshot, for reads (what a card needs, unlocks and waits for). */
+    val cardPrerequisites by lazy { prerequisites() }
+
     private val cardsByNote: Map<String, List<SyncCard>> by lazy {
         snapshot.collection.cards.values.groupBy(SyncCard::noteGuid).mapValues { (_, cards) -> cards.sortedBy { it.ord } }
     }
