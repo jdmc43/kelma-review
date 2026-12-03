@@ -2,6 +2,8 @@ package tech.kelma.app.assistant
 
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import tech.kelma.app.CardKey
+import tech.kelma.app.CardLink
 import tech.kelma.app.CardStudyState
 import tech.kelma.app.DeckOptions
 import tech.kelma.app.NewNoteDraft
@@ -13,10 +15,18 @@ import tech.kelma.app.SyncNotetype
  * one step, through the same transactional, outboxed writes, and it syncs like any other edit.
  */
 internal sealed interface AssistantChange {
-    data class CreateNotes(val notetype: SyncNotetype, val drafts: List<NewNoteDraft>) : AssistantChange
+    /** New notes, and prerequisite links that name them ([DraftLink]) or existing cards. */
+    data class CreateNotes(
+        val notetype: SyncNotetype,
+        val drafts: List<NewNoteDraft>,
+        val links: List<DraftLink> = emptyList(),
+    ) : AssistantChange
 
-    /** Only produced as the inverse of [CreateNotes]. */
-    data class DeleteNotes(val noteGuids: List<String>) : AssistantChange
+    /** Only produced as the inverse of [CreateNotes]: unlinks what it linked, then deletes the notes. */
+    data class DeleteNotes(val noteGuids: List<String>, val links: List<CardLink> = emptyList()) : AssistantChange
+
+    /** Links (or unlinks) cards as prerequisites; its inverse undoes exactly the links that changed. */
+    data class SetCardLinks(val links: List<CardLink>, val linked: Boolean) : AssistantChange
 
     data class UpdateNotes(val before: List<NoteContent>, val after: List<NoteContent>) : AssistantChange
 
@@ -50,17 +60,32 @@ internal sealed interface AssistantChange {
 
 internal data class CardMove(val card: SyncCard, val fromDeck: String, val toDeck: String)
 
+/** A card in a proposal: an existing card, or every card of the proposal's new note [index] (0-based). */
+internal sealed interface DraftCardRef {
+    data class Existing(val key: CardKey) : DraftCardRef
+
+    data class NewNote(val index: Int) : DraftCardRef
+}
+
+internal data class DraftLink(val prerequisite: DraftCardRef, val dependent: DraftCardRef)
+
 internal data class StudyStateChange(val card: SyncCard, val before: CardStudyState, val after: CardStudyState)
 
 /** Applies [change] and returns the change that undoes it (null when it cannot be undone). */
 internal suspend fun AssistantCollection.apply(change: AssistantChange): AssistantChange? = when (change) {
     is AssistantChange.CreateNotes -> {
         val created = addNotes(change.drafts)
-        AssistantChange.DeleteNotes(created.map { it.noteGuid })
+        val linked = if (change.links.isEmpty()) emptySet() else setCardLinks(change.links.expand(created), true)
+        AssistantChange.DeleteNotes(created.map { it.noteGuid }, linked.toList())
     }
     is AssistantChange.DeleteNotes -> {
+        if (change.links.isNotEmpty()) setCardLinks(change.links, false)
         deleteNotes(change.noteGuids)
         null
+    }
+    is AssistantChange.SetCardLinks -> {
+        val changed = setCardLinks(change.links, change.linked)
+        AssistantChange.SetCardLinks(changed.toList(), !change.linked).takeIf { changed.isNotEmpty() }
     }
     is AssistantChange.UpdateNotes -> {
         updateNotes(change.after)
@@ -130,6 +155,16 @@ internal val AssistantChange.size: Int
         is AssistantChange.SetStudyStates -> changes.size
         is AssistantChange.Bury -> cardIds.size
         is AssistantChange.SetFlags -> after.size
+        is AssistantChange.SetCardLinks -> links.size
         is AssistantChange.AddMedia -> 1
         is AssistantChange.RemoveMedia -> 1
     }
+
+/** The proposal's links with each new note's reference turned into its created cards. */
+private fun List<DraftLink>.expand(created: List<tech.kelma.app.CreatedNote>): List<CardLink> {
+    fun keys(ref: DraftCardRef): List<CardKey> = when (ref) {
+        is DraftCardRef.Existing -> listOf(ref.key)
+        is DraftCardRef.NewNote -> created[ref.index].let { note -> note.cardOrds.map { CardKey(note.noteGuid, it) } }
+    }
+    return flatMap { link -> keys(link.prerequisite).flatMap { p -> keys(link.dependent).map { d -> CardLink(p, d) } } }
+}

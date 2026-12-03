@@ -1,6 +1,7 @@
 package tech.kelma.app.assistant
 
 import tech.kelma.app.BrowseCardRow
+import tech.kelma.app.CardLink
 import tech.kelma.app.CardStudyState
 import tech.kelma.app.CreatedNote
 import tech.kelma.app.DeckOptions
@@ -21,6 +22,8 @@ internal data class AssistantSnapshot(
     val deckOptions: Map<String, DeckOptions> = emptyMap(),
     val defaultDeckOptions: DeckOptions = DeckOptions(),
     val nowMillis: Long,
+    /** Card prerequisites in force (ReviewFrontier.kt). */
+    val cardLinks: Set<CardLink> = emptySet(),
 ) {
     fun optionsFor(deckName: String): DeckOptions =
         deckOptions.entries.firstOrNull { it.key.equals(deckName, ignoreCase = true) }?.value ?: defaultDeckOptions
@@ -69,6 +72,9 @@ internal interface AssistantCollection {
     suspend fun unburyCards(cardIds: List<Long>)
 
     suspend fun setFlags(flags: Map<Long, Int>)
+
+    /** Links or unlinks cards as prerequisites; returns the links that changed (refuses loops). */
+    suspend fun setCardLinks(links: Collection<CardLink>, linked: Boolean): Set<CardLink>
 
     /** Saves a media file under its name, or a new one when the name holds other bytes. */
     suspend fun saveMedia(media: StagedMedia): SavedMedia

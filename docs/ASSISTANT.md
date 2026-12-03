@@ -48,7 +48,12 @@ limits" — and the assistant prepares the change instead of the learner editing
 - **Change tools only propose**: `create_notes` (any note type, batches up to 500, cards generated from the
   templates/cloze numbers), `edit_notes`, `tag_notes`, `edit_note_type` (templates/CSS, checked field
   references and balanced sections), `move_cards`, `rename_deck`, `set_deck_options`, `change_cards`
-  (suspend, unsuspend, bury, flag). Each returns an `AssistantProposal` with a preview: field-level diffs and
+  (suspend, unsuspend, bury, flag), `link_cards` (make cards prerequisites of other cards, or remove such
+  links; the preview says which cards would wait). `create_notes` takes per note `prerequisite_of` and
+  `requires` (card ids, or `new:N` for note N of the same call), so "split this card" is one proposal: the
+  parts are created and linked as the card's prerequisites on Apply, and Undo unlinks and deletes them.
+  `get_notes` shows each card's prerequisites, the cards it unlocks and what it waits for; searches take
+  `is:waiting`. Each returns an `AssistantProposal` with a preview: field-level diffs and
   rendered cards (before/after for edits and note-type changes, rendered by the reviewer's renderer).
 - **Media tools** (offered only when the provider can generate that kind; the tool list sent to the model
   follows `AssistantMediaClient.capabilities`): `generate_image {note_id, field, prompt, aspect?,

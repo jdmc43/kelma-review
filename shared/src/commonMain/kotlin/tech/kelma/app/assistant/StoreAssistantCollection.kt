@@ -4,6 +4,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import tech.kelma.app.BrowsePageRequest
 import tech.kelma.app.BrowseSorting
+import tech.kelma.app.CardLink
+import tech.kelma.app.CardPrerequisites
 import tech.kelma.app.CardStudyState
 import tech.kelma.app.CreatedNote
 import tech.kelma.app.DeckOptions
@@ -32,9 +34,15 @@ internal class StoreAssistantCollection(
 
     override suspend fun search(query: String, offset: Int, limit: Int): AssistantSearchPage = withContext(dispatcher) {
         val snapshot = currentSnapshot()
+        val waiting = if ("is:waiting" in query.lowercase()) {
+            CardPrerequisites(snapshot.collection, snapshot.cardLinks, snapshot.schedules, snapshot.deckOptions)
+                .waitingCardIds
+        } else {
+            emptySet()
+        }
         val page = store.loadBrowsePage(
             snapshot.collection,
-            BrowsePageRequest(query, BrowseSorting(), snapshot.nowMillis, offset, limit),
+            BrowsePageRequest(query, BrowseSorting(), snapshot.nowMillis, offset, limit, waitingCardIds = waiting),
         )
         AssistantSearchPage(page.rows, page.totalCount)
     }
@@ -84,6 +92,12 @@ internal class StoreAssistantCollection(
     override suspend fun unburyCards(cardIds: List<Long>) = write { store.unburyCards(cardIds, now()); Unit }
 
     override suspend fun setFlags(flags: Map<Long, Int>) = write { store.setCardFlags(flags, now()) }
+
+    override suspend fun setCardLinks(links: Collection<CardLink>, linked: Boolean): Set<CardLink> = write {
+        val before = store.loadLocalContent().cardLinks
+        val after = store.setCardLinks(links, linked, now()).cardLinks
+        if (linked) after - before else before - after
+    }
 
     override suspend fun saveMedia(media: StagedMedia): SavedMedia = write {
         store.saveMediaAttachment(media.filename, media.contentType, media.bytes, now()).let { SavedMedia(it.filename, it.added) }

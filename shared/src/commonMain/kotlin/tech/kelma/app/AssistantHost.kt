@@ -63,6 +63,7 @@ internal fun assistantSnapshot(state: AppState): AssistantSnapshot {
         deckOptions = deckNames.associateWith { collection.effectiveDeckOptions(it, local.deckOptions, defaults) },
         defaultDeckOptions = defaults,
         nowMillis = currentEpochMillis(),
+        cardLinks = local.cardLinks,
     )
 }
 

@@ -14,6 +14,7 @@ import tech.kelma.app.SyncNote
 import tech.kelma.app.asPlainCardText
 import tech.kelma.app.fieldNames
 import tech.kelma.app.formatMinuteSteps
+import tech.kelma.app.label
 import kotlin.math.roundToInt
 
 private const val MaxOverviewDecks = 150
@@ -161,6 +162,7 @@ private fun JsonObjectBuilder.noteSummary(
                 put("template", templateName(type, card.ord))
                 put("deck", card.deckName)
                 put("state", stateOf(card))
+                if (card.cardId in cardPrerequisites.waitingCardIds) put("waiting_for_prerequisites", true)
                 dueDate(card)?.let { put("due", it) }
                 if (detailedCards) cardDetails(resolver, card)
             }
@@ -180,6 +182,21 @@ private fun JsonObjectBuilder.cardDetails(resolver: AssistantResolver, card: Syn
     val flag = snapshot.cardFlags[card.cardId] ?: card.flag?.flag ?: 0
     if (flag != 0) put("flag", flag)
     if (card.cardId in snapshot.buriedCardIds) put("buried", true)
+    cardPrerequisites.view(card.cardId)?.takeIf { it.needs.isNotEmpty() || it.unlocks.isNotEmpty() }?.let { view ->
+        putJsonArray("needs") { view.needs.mapNotNull { it.cardId }.forEach { add(it.toString()) } }
+        putJsonArray("unlocks") { view.unlocks.mapNotNull { it.cardId }.forEach { add(it.toString()) } }
+        if (view.waitingFor.isNotEmpty()) {
+            putJsonArray("waits_for") {
+                view.waitingFor.forEach { (blocker, reason) ->
+                    addJsonObject {
+                        blocker.cardId?.let { put("card_id", it.toString()) }
+                        put("front", blocker.front.truncated(80))
+                        put("why", reason.label)
+                    }
+                }
+            }
+        }
+    }
 }
 
 private fun AssistantResolver.isDue(card: SyncCard): Boolean {

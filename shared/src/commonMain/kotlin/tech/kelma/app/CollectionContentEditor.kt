@@ -17,7 +17,7 @@ data class NewNoteDraft(
 data class NoteFieldsUpdate(val noteGuid: String, val fields: List<String>, val tags: List<String>)
 
 /** One created note and the card ordinals its fields generated. */
-data class CreatedNote(val noteGuid: String, val cardIds: List<Long>)
+data class CreatedNote(val noteGuid: String, val cardIds: List<Long>, val cardOrds: List<Int> = emptyList())
 
 /**
  * Content writes beyond the Add screen's two-field editor: notes of any note type (in batches), single-card
@@ -61,7 +61,7 @@ internal class CollectionContentEditor(
             }
             queries.markBrowseIndexDirty()
         }
-        return planned.map { (guid, _, ords) -> CreatedNote(guid, ords.map { localCardId(guid, it) }) }
+        return planned.map { (guid, _, ords) -> CreatedNote(guid, ords.map { localCardId(guid, it) }, ords) }
     }
 
     /**
