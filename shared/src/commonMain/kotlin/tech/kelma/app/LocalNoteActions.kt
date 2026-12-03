@@ -97,7 +97,6 @@ internal class LocalNoteActions(
             queries.deleteLocalSchedule(cardId)
             queries.deleteLocalCardFlag(cardId)
             queries.deleteLocalCardBury(cardId)
-            if (!downloaded) queries.deleteLocalReviewEventsForCard(cardId)
         }
         queries.deleteLocalCardsForNote(noteGuid)
         queries.deleteLocalNoteOverride(noteGuid)

@@ -1663,7 +1663,7 @@ class PersistentCollectionStoreTest {
     }
 
     @Test
-    fun deletingALocalNoteRemovesCardsSchedulesAndReviewEvents() {
+    fun deletingALocalNoteRemovesCardsAndSchedulesButKeepsItsReviews() {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         KelmaDatabase.Schema.create(driver)
         val store = PersistentCollectionStore(KelmaDatabase(driver))
@@ -1681,7 +1681,8 @@ class PersistentCollectionStoreTest {
         assertTrue(after.notes.isEmpty())
         val reviews = store.loadLocalReviews(1_000_000L)
         assertTrue(reviews.schedules.isEmpty())
-        assertEquals(0, reviews.reviewedToday)
+        // The review stays in the history, as in Anki (DeletionHistoryTest).
+        assertEquals(1, reviews.reviewedToday)
         driver.close()
     }
 
