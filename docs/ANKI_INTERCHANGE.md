@@ -22,6 +22,10 @@ A current package is a ZIP32 archive containing:
 - `collection.anki2`: a small upgrade-message fallback collection.
 - `media`: a Zstandard-compressed Protobuf manifest.
 - Numeric media entries (`0`, `1`, …), each Zstandard-compressed and validated by size and SHA-1.
+- `kelma-card-links.json` (only when the export has card prerequisites): `{"format":"kelma-card-links","version":1,
+  "links":[{"prerequisite":{"note_guid","ord"},"dependent":{"note_guid","ord"}}]}`. Anki ignores the entry (checked
+  with Anki 26.09.4 for `.apkg` and `.colpkg`), so a trip through Anki or AnkiWeb loses the links; Kelma and
+  KelmaSync's web import restore them. A damaged entry costs only the links, with a warning.
 
 A legacy-compatible package uses `collection.anki21`, a JSON `media` map, and uncompressed numeric media entries. Import also accepts packages whose primary database is `collection.anki2`.
 

@@ -55,6 +55,7 @@ private fun mapKelmaJsonV2(sourceName: String, export: KelmaJsonExport, json: Js
         export.presetAssignments,
         json,
     )
+    val cardLinks = importedCardLinks(export.cardLinks.fromKelmaJson(), content.notes, content.cards, warnings)
     return CollectionImportPlan(
         sourceName = sourceName,
         decks = content.decks,
@@ -66,6 +67,7 @@ private fun mapKelmaJsonV2(sourceName: String, export: KelmaJsonExport, json: Js
         deckOptions = mappedOptions.assignments,
         presets = mappedOptions.presets,
         warnings = warnings.distinct(),
+        cardLinks = cardLinks,
     )
 }
 
