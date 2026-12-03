@@ -30,6 +30,8 @@ internal class AppState {
     val error = mutableStateOf<String?>(null)
     val accountAccessMessage = mutableStateOf<String?>(null)
     val syncMessage = mutableStateOf<String?>(null)
+    /** KelmaSync refused new media at the last sync: the account's storage is full. */
+    val storageFull = mutableStateOf<KelmaStorageFull?>(null)
     val syncConflicts = mutableStateOf<List<SyncUploadConflict>>(emptyList())
     val syncLogs = mutableStateOf<List<SyncLogEntry>>(emptyList())
     val restored = mutableStateOf(false)
@@ -50,6 +52,7 @@ internal class AppState {
         desktopStudyStarted.value = false
         destination.value = destination.value.navigate(CollectionNavigationAction.OpenDecks)
         accountAccessMessage.value = null
+        storageFull.value = null
         syncConflicts.value = emptyList()
         syncLogs.value = emptyList()
     }
