@@ -1,0 +1,286 @@
+{
+  "version": 1,
+  "about": "Typed-answer cards ({{type:Field}}): input -> expected markup. Byte-identical in Kelma Review (shared/src/jvmTest/resources/compat), the web review and Kelma Immersion (tests/fixtures). Change all three together.",
+  "comparisons": [
+    {
+      "name": "correct",
+      "expected": "Guten Morgen",
+      "typed": "Guten Morgen",
+      "ignoreDiacritics": false,
+      "html": "<code id=typeans><span class=kelma-sr-only>Correct answer typed: Guten Morgen</span><span aria-hidden=true><span class=typeGood>Guten Morgen</span></span></code>"
+    },
+    {
+      "name": "nothing typed",
+      "expected": "Guten Morgen",
+      "typed": "",
+      "ignoreDiacritics": false,
+      "html": "<code id=typeans><span class=kelma-sr-only>Nothing typed. Correct answer: Guten Morgen</span><span aria-hidden=true>Guten Morgen</span></code>"
+    },
+    {
+      "name": "wrong, extra and missing letters",
+      "expected": "Guten Morgen",
+      "typed": "Gutten Morgan",
+      "ignoreDiacritics": false,
+      "html": "<code id=typeans><span class=kelma-sr-only>You typed: Gutten Morgan. Correct answer: Guten Morgen</span><span aria-hidden=true><span class=typeGood>Gu</span><span class=typeBad>t</span><span class=typeGood>ten Morg</span><span class=typeBad>a</span><span class=typeGood>n</span><br><span id=typearrow>&darr;</span><br><span class=typeGood>Guten Morg</span><span class=typeMissed>e</span><span class=typeGood>n</span></span></code>"
+    },
+    {
+      "name": "missing letters",
+      "expected": "Guten Morgen",
+      "typed": "Gu Morgen",
+      "ignoreDiacritics": false,
+      "html": "<code id=typeans><span class=kelma-sr-only>You typed: Gu Morgen. Correct answer: Guten Morgen</span><span aria-hidden=true><span class=typeGood>Gu</span><span class=typeMissed>---</span><span class=typeGood> Morgen</span><br><span id=typearrow>&darr;</span><br><span class=typeGood>Gu</span><span class=typeMissed>ten</span><span class=typeGood> Morgen</span></span></code>"
+    },
+    {
+      "name": "extra letters at the end",
+      "expected": "abc",
+      "typed": "abcdef",
+      "ignoreDiacritics": false,
+      "html": "<code id=typeans><span class=kelma-sr-only>You typed: abcdef. Correct answer: abc</span><span aria-hidden=true><span class=typeGood>abc</span><span class=typeBad>def</span><br><span id=typearrow>&darr;</span><br><span class=typeGood>abc</span></span></code>"
+    },
+    {
+      "name": "nothing in common",
+      "expected": "abc",
+      "typed": "xyz",
+      "ignoreDiacritics": false,
+      "html": "<code id=typeans><span class=kelma-sr-only>You typed: xyz. Correct answer: abc</span><span aria-hidden=true><span class=typeBad>xyz</span><br><span id=typearrow>&darr;</span><br><span class=typeMissed>abc</span></span></code>"
+    },
+    {
+      "name": "a tie goes to the earliest match in the typed text",
+      "expected": "cat",
+      "typed": "act",
+      "ignoreDiacritics": false,
+      "html": "<code id=typeans><span class=kelma-sr-only>You typed: act. Correct answer: cat</span><span aria-hidden=true><span class=typeMissed>-</span><span class=typeGood>a</span><span class=typeBad>c</span><span class=typeGood>t</span><br><span id=typearrow>&darr;</span><br><span class=typeMissed>c</span><span class=typeGood>at</span></span></code>"
+    },
+    {
+      "name": "case counts",
+      "expected": "Guten Morgen",
+      "typed": "guten morgen",
+      "ignoreDiacritics": false,
+      "html": "<code id=typeans><span class=kelma-sr-only>You typed: guten morgen. Correct answer: Guten Morgen</span><span aria-hidden=true><span class=typeBad>g</span><span class=typeGood>uten </span><span class=typeBad>m</span><span class=typeGood>orgen</span><br><span id=typearrow>&darr;</span><br><span class=typeMissed>G</span><span class=typeGood>uten </span><span class=typeMissed>M</span><span class=typeGood>orgen</span></span></code>"
+    },
+    {
+      "name": "diacritics count",
+      "expected": "élite",
+      "typed": "elite",
+      "ignoreDiacritics": false,
+      "html": "<code id=typeans><span class=kelma-sr-only>You typed: elite. Correct answer: élite</span><span aria-hidden=true><span class=typeBad>e</span><span class=typeGood>lite</span><br><span id=typearrow>&darr;</span><br><span class=typeMissed>é</span><span class=typeGood>lite</span></span></code>"
+    },
+    {
+      "name": "type:nc ignores diacritics",
+      "expected": "élite",
+      "typed": "elite",
+      "ignoreDiacritics": true,
+      "html": "<code id=typeans><span class=kelma-sr-only>Correct answer typed: élite</span><span aria-hidden=true><span class=typeGood>élite</span></span></code>"
+    },
+    {
+      "name": "type:nc with a wrong letter",
+      "expected": "Köln",
+      "typed": "Kiln",
+      "ignoreDiacritics": true,
+      "html": "<code id=typeans><span class=kelma-sr-only>You typed: Kiln. Correct answer: Köln</span><span aria-hidden=true><span class=typeGood>K</span><span class=typeBad>i</span><span class=typeGood>ln</span><br><span id=typearrow>&darr;</span><br><span class=typeGood>K</span><span class=typeMissed>ö</span><span class=typeGood>ln</span></span></code>"
+    },
+    {
+      "name": "type:nc on Arabic harakat",
+      "expected": "بَطِّيخ",
+      "typed": "بطيخ",
+      "ignoreDiacritics": true,
+      "html": "<code id=typeans><span class=kelma-sr-only>Correct answer typed: بَطِّيخ</span><span aria-hidden=true><span class=typeGood>بَطِّيخ</span></span></code>"
+    },
+    {
+      "name": "composed and decomposed forms are equal",
+      "expected": "élite",
+      "typed": "élite",
+      "ignoreDiacritics": false,
+      "html": "<code id=typeans><span class=kelma-sr-only>Correct answer typed: élite</span><span aria-hidden=true><span class=typeGood>élite</span></span></code>"
+    },
+    {
+      "name": "a letter and its combining marks are one unit",
+      "expected": "बिल्ली",
+      "typed": "बिल्ल",
+      "ignoreDiacritics": false,
+      "html": "<code id=typeans><span class=kelma-sr-only>You typed: बिल्ल. Correct answer: बिल्ली</span><span aria-hidden=true><span class=typeGood>बिल्</span><span class=typeBad>ल</span><br><span id=typearrow>&darr;</span><br><span class=typeGood>बिल्</span><span class=typeMissed>ली</span></span></code>"
+    },
+    {
+      "name": "spaces: outer ignored, runs count as one",
+      "expected": "Guten Morgen",
+      "typed": "  Guten   Morgen ",
+      "ignoreDiacritics": false,
+      "html": "<code id=typeans><span class=kelma-sr-only>Correct answer typed: Guten Morgen</span><span aria-hidden=true><span class=typeGood>Guten Morgen</span></span></code>"
+    },
+    {
+      "name": "a missing space",
+      "expected": "Paris, Lyon",
+      "typed": "Paris,Lyon",
+      "ignoreDiacritics": false,
+      "html": "<code id=typeans><span class=kelma-sr-only>You typed: Paris,Lyon. Correct answer: Paris, Lyon</span><span aria-hidden=true><span class=typeGood>Paris,</span><span class=typeMissed>-</span><span class=typeGood>Lyon</span><br><span id=typearrow>&darr;</span><br><span class=typeGood>Paris,</span><span class=typeMissed> </span><span class=typeGood>Lyon</span></span></code>"
+    },
+    {
+      "name": "a no-break space is a space",
+      "expected": "a b",
+      "typed": "a b",
+      "ignoreDiacritics": false,
+      "html": "<code id=typeans><span class=kelma-sr-only>Correct answer typed: a b</span><span aria-hidden=true><span class=typeGood>a b</span></span></code>"
+    },
+    {
+      "name": "typed HTML is shown as text",
+      "expected": "a<b",
+      "typed": "<img src=x>",
+      "ignoreDiacritics": false,
+      "html": "<code id=typeans><span class=kelma-sr-only>You typed: &lt;img src=x&gt;. Correct answer: a&lt;b</span><span aria-hidden=true><span class=typeMissed>-</span><span class=typeGood>&lt;</span><span class=typeBad>img src=x&gt;</span><br><span id=typearrow>&darr;</span><br><span class=typeMissed>a</span><span class=typeGood>&lt;</span><span class=typeMissed>b</span></span></code>"
+    },
+    {
+      "name": "ampersands and quotes are escaped",
+      "expected": "Tom & \"Jerry\"",
+      "typed": "Tom & Jerry",
+      "ignoreDiacritics": false,
+      "html": "<code id=typeans><span class=kelma-sr-only>You typed: Tom &amp; Jerry. Correct answer: Tom &amp; &quot;Jerry&quot;</span><span aria-hidden=true><span class=typeGood>Tom &amp; </span><span class=typeMissed>-</span><span class=typeGood>Jerry</span><span class=typeMissed>-</span><br><span id=typearrow>&darr;</span><br><span class=typeGood>Tom &amp; </span><span class=typeMissed>&quot;</span><span class=typeGood>Jerry</span><span class=typeMissed>&quot;</span></span></code>"
+    },
+    {
+      "name": "CJK",
+      "expected": "東京",
+      "typed": "東京都",
+      "ignoreDiacritics": false,
+      "html": "<code id=typeans><span class=kelma-sr-only>You typed: 東京都. Correct answer: 東京</span><span aria-hidden=true><span class=typeGood>東京</span><span class=typeBad>都</span><br><span id=typearrow>&darr;</span><br><span class=typeGood>東京</span></span></code>"
+    },
+    {
+      "name": "compatibility forms are different text",
+      "expected": "ﬁ",
+      "typed": "fi",
+      "ignoreDiacritics": false,
+      "html": "<code id=typeans><span class=kelma-sr-only>You typed: fi. Correct answer: ﬁ</span><span aria-hidden=true><span class=typeBad>fi</span><br><span id=typearrow>&darr;</span><br><span class=typeMissed>ﬁ</span></span></code>"
+    },
+    {
+      "name": "emoji outside the BMP",
+      "expected": "I 🐟 fish",
+      "typed": "I 🐠 fish",
+      "ignoreDiacritics": false,
+      "html": "<code id=typeans><span class=kelma-sr-only>You typed: I 🐠 fish. Correct answer: I 🐟 fish</span><span aria-hidden=true><span class=typeGood>I </span><span class=typeBad>🐠</span><span class=typeGood> fish</span><br><span id=typearrow>&darr;</span><br><span class=typeGood>I </span><span class=typeMissed>🐟</span><span class=typeGood> fish</span></span></code>"
+    }
+  ],
+  "expectedText": [
+    {
+      "name": "markup, entities, media",
+      "field": "<b>Guten</b>&nbsp;Morgen[sound:guten.mp3]<img src=\"a.png\">",
+      "text": "Guten Morgen"
+    },
+    {
+      "name": "line breaks and blocks are spaces",
+      "field": "a<br>b<div>c</div><p>d</p>",
+      "text": "a b c d"
+    },
+    {
+      "name": "entities, comments and styles",
+      "field": "a &amp; b &lt; c &#233; &#x1F41F;<!-- note --><style>.x{}</style>",
+      "text": "a & b < c é 🐟"
+    },
+    {
+      "name": "newlines and indentation",
+      "field": "  x\n\n  y  ",
+      "text": "x y"
+    },
+    {
+      "name": "unknown entities stay",
+      "field": "caf&eacute;",
+      "text": "caf&eacute;"
+    }
+  ],
+  "prompts": [
+    {
+      "name": "type in front",
+      "qfmt": "{{Front}}<br>{{type:Back}}",
+      "fields": {
+        "Front": "Good morning",
+        "Back": "Guten <b>Morgen</b>"
+      },
+      "ordinal": 0,
+      "prompt": {
+        "field": "Back",
+        "expected": "Guten Morgen",
+        "ignoreDiacritics": false
+      }
+    },
+    {
+      "name": "type:nc",
+      "qfmt": "{{Front}} {{type:nc:Back}}",
+      "fields": {
+        "Front": "x",
+        "Back": "élite"
+      },
+      "ordinal": 0,
+      "prompt": {
+        "field": "Back",
+        "expected": "élite",
+        "ignoreDiacritics": true
+      }
+    },
+    {
+      "name": "first type field wins",
+      "qfmt": "{{type:Back}} {{type:Front}}",
+      "fields": {
+        "Front": "a",
+        "Back": "b"
+      },
+      "ordinal": 0,
+      "prompt": {
+        "field": "Back",
+        "expected": "b",
+        "ignoreDiacritics": false
+      }
+    },
+    {
+      "name": "cloze card 1",
+      "qfmt": "{{cloze:Text}}<br>{{type:cloze:Text}}",
+      "fields": {
+        "Text": "{{c1::Paris}} is in {{c2::<b>France</b>}}; {{c1::Lyon::city}} too"
+      },
+      "ordinal": 0,
+      "prompt": {
+        "field": "Text",
+        "expected": "Paris, Lyon",
+        "ignoreDiacritics": false
+      }
+    },
+    {
+      "name": "cloze card 2",
+      "qfmt": "{{cloze:Text}}<br>{{type:cloze:Text}}",
+      "fields": {
+        "Text": "{{c1::Paris}} is in {{c2::<b>France</b>}}; {{c1::Lyon::city}} too"
+      },
+      "ordinal": 1,
+      "prompt": {
+        "field": "Text",
+        "expected": "France",
+        "ignoreDiacritics": false
+      }
+    },
+    {
+      "name": "empty answer: no box",
+      "qfmt": "{{Front}}{{type:Back}}",
+      "fields": {
+        "Front": "a",
+        "Back": "<br>"
+      },
+      "ordinal": 0,
+      "prompt": null
+    },
+    {
+      "name": "unknown field: no box",
+      "qfmt": "{{Front}}{{type:Missing}}",
+      "fields": {
+        "Front": "a"
+      },
+      "ordinal": 0,
+      "prompt": null
+    },
+    {
+      "name": "no type field",
+      "qfmt": "{{Front}}",
+      "fields": {
+        "Front": "a",
+        "Back": "b"
+      },
+      "ordinal": 0,
+      "prompt": null
+    }
+  ]
+}

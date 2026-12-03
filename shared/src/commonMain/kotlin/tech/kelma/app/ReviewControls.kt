@@ -138,6 +138,8 @@ internal fun DesktopReviewFooter(
     cardFlag: Int = 0,
     noteMarked: Boolean = false,
     autoAdvanceEnabled: Boolean = false,
+    /** The key shown on Show Answer: Enter while a typed-answer box holds the keyboard. */
+    revealShortcut: String = "Space",
     onReveal: () -> Unit,
     onRate: (Rating) -> Unit,
     onUndo: () -> Unit,
@@ -219,7 +221,7 @@ internal fun DesktopReviewFooter(
                         width = 300.dp,
                         height = 40.dp,
                         modifier = Modifier.focusProperties { canFocus = false },
-                        shortcut = "Space",
+                        shortcut = revealShortcut,
                         onClick = onReveal,
                     )
                 }

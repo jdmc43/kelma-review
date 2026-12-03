@@ -102,7 +102,7 @@ class ImageOcclusionTest {
             SyncNotetype(8, "Cloze", cloze),
             emptyMap(),
         )
-        assertEquals("<b>Paris is the capital of […]</b>", card.frontHtml)
+        assertEquals("<b>Paris is the capital of <span class=cloze>[…]</span></b>", card.frontHtml)
         assertTrue(card.backHtml.orEmpty().contains("<span class=cloze>France</span>"))
     }
 
@@ -117,7 +117,7 @@ class ImageOcclusionTest {
             SyncNotetype(9, "Cloze", imported),
             emptyMap(),
         )
-        assertEquals("A B […]", card.frontHtml)
+        assertEquals("A B <span class=cloze>[…]</span>", card.frontHtml)
     }
 
     @Test
