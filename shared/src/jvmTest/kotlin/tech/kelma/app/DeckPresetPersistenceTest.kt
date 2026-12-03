@@ -34,7 +34,7 @@ class DeckPresetPersistenceTest {
         assertEquals(changed.validated(), content.deckOptions.getValue("A"))
         assertEquals(changed.validated(), content.deckOptions.getValue("B"))
         val syncedLimits = store.prepareSyncUpload().decks.associate { upload ->
-            upload.sourceName to upload.targetBody?.config?.syncedDailyLimits()?.newCardsPerDay
+            upload.sourceName to upload.targetBody?.config?.syncedDeckSettings()?.newCardsPerDay
         }
         assertEquals(mapOf("A" to 70, "B" to 70), syncedLimits)
 

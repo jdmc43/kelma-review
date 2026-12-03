@@ -135,7 +135,7 @@ class Fsrs7ProfileTest {
             "INSERT INTO local_card_schedules VALUES (7,'Review',1000,3.5,5.0,4,2,0,900,NULL)",
             0,
         )
-        KelmaDatabase.Schema.migrate(driver, 40, 41)
+        KelmaDatabase.Schema.migrate(driver, 40, 42)
         val schedule = assertNotNull(loadLocalSchedule(KelmaDatabase(driver).kelmaQueries, 7))
         assertEquals(3.5, schedule.stability)
         assertNull(schedule.stabilityFast)
