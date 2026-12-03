@@ -116,8 +116,8 @@ class FieldFormattingUiTest {
         onNodeWithTag("formatting-add-rule").performClick()
         onNodeWithTag("formatting-field-0").assertTextContains("Gender")
         onNodeWithTag("formatting-values-0-0").assertTextEquals("der")
-        onNodeWithTag("formatting-values-0-1").assertTextEquals("das")
-        onNodeWithTag("formatting-values-0-2").assertTextEquals("die")
+        onNodeWithTag("formatting-values-0-1").assertTextEquals("die")
+        onNodeWithTag("formatting-values-0-2").assertTextEquals("das")
         onNodeWithTag("formatting-save").performClick()
 
         waitUntil(timeoutMillis = 5_000) { host.saved.isNotEmpty() && !open }

@@ -33,8 +33,13 @@ internal fun suggestedRule(notetype: SyncNotetype, collection: SyncedCollection)
         ?: names.lastIndex
     val target = names.indices.firstOrNull { it != source } ?: source
     val rule = FormattingRule(names[source], listOf(names[target], names[source]).distinct())
-    return counts.getValue(source).take(FieldStylePresets.sequence.size).fold(rule) { draft, value -> draft.withValueRow(value.value) }
+    // Gender values in their usual order (der, die, das), the others by how common they are.
+    val values = counts.getValue(source).take(FieldStylePresets.sequence.size).map(FieldValueCount::value)
+        .sortedBy { value -> ConventionalOrder.indexOf(ConventionalColors[value.lowercase()]).let { if (it < 0) Int.MAX_VALUE else it } }
+    return values.fold(rule) { draft, value -> draft.withValueRow(value) }
 }
+
+private val ConventionalOrder = listOf("blue", "red", "green")
 
 /** Colours learners commonly give grammatical genders: masculine blue, feminine red, neuter green. */
 private val ConventionalColors: Map<String, String> = buildMap {

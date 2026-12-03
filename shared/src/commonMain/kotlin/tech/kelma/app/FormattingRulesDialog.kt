@@ -51,10 +51,9 @@ internal const val FormattingWhy =
  * Desktop: a dialog with the rules beside the preview. Phones: a full screen with the preview below the rules.
  */
 @Composable
-internal fun FormattingRulesDialog(notetypeId: Long, onDismiss: () -> Unit) {
+internal fun FormattingRulesDialog(notetypeId: Long, desktop: Boolean = isDesktopApp, onDismiss: () -> Unit) {
     val host = LocalNotetypes.current ?: return
     val notetype = host.notetype(notetypeId) ?: return
-    val desktop = isDesktopApp
     val palette = assistantPalette(desktop)
     val fieldNames = notetype.definition.formattingFieldNames()
     var rules by remember(notetypeId) { mutableStateOf(notetype.definition.formattingRules()) }
