@@ -985,9 +985,6 @@ DELETE FROM local_cards WHERE note_guid = :guid;
 deleteLocalNote:
 DELETE FROM local_notes WHERE guid = :guid;
 
-deleteLocalReviewEventsForCard:
-DELETE FROM local_review_events WHERE card_id = ?;
-
 updateLocalReviewEventsInDeck:
 UPDATE local_review_events SET deck_name = :newName WHERE deck_name = :oldName COLLATE NOCASE;
 
@@ -1023,12 +1020,15 @@ INSERT INTO local_review_events(
     before_json, after_json, was_new, consumed_review_limit, review_id, upload_state
 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending');
 
--- Undo reaches only reviews whose card still exists: a deleted deck keeps its history.
+-- Undo reaches only reviews whose card still exists (a downloaded card whose note is waiting to be
+-- deleted on the server does not): deleted decks and notes keep their history, out of undo's reach.
 selectLatestLocalReviewEvent:
 SELECT event_id, card_id, before_json
 FROM local_review_events
 WHERE deck_name = ? AND upload_state = 'pending'
-  AND (card_id IN (SELECT card_id FROM local_cards) OR card_id IN (SELECT card_id FROM sync_cards))
+  AND (card_id IN (SELECT card_id FROM local_cards) OR card_id IN (
+      SELECT card_id FROM sync_cards
+      WHERE note_guid NOT IN (SELECT note_guid FROM local_note_sync_outbox WHERE operation = 'delete')))
 ORDER BY event_id DESC
 LIMIT 1;
 
@@ -1099,10 +1099,13 @@ WHERE upload_state = 'uploaded'
 deleteLocalReviewEvent:
 DELETE FROM local_review_events WHERE event_id = ?;
 
+-- Same reach as selectLatestLocalReviewEvent.
 selectLatestLocalReviewDeck:
 SELECT deck_name FROM local_review_events
 WHERE upload_state = 'pending'
-  AND (card_id IN (SELECT card_id FROM local_cards) OR card_id IN (SELECT card_id FROM sync_cards))
+  AND (card_id IN (SELECT card_id FROM local_cards) OR card_id IN (
+      SELECT card_id FROM sync_cards
+      WHERE note_guid NOT IN (SELECT note_guid FROM local_note_sync_outbox WHERE operation = 'delete')))
 ORDER BY event_id DESC LIMIT 1;
 
 selectLatestLocalReviewDuration:
@@ -2008,14 +2011,14 @@ pruneSyncLogEntries:
 DELETE FROM sync_log_entries
 WHERE entry_id NOT IN (SELECT entry_id FROM sync_log_entries ORDER BY entry_id DESC LIMIT ?);
 
+-- Review events are history: they stay until uploaded even when their note is gone, as in Anki
+-- (reconcileUploadedLocalReviews drops them once the server has them). Only legacy events with
+-- neither a note identity nor a card left can never upload.
 pruneLocalReviewEvents:
 DELETE FROM local_review_events
-WHERE CASE
-    WHEN note_guid != '' THEN note_guid NOT IN (SELECT guid FROM sync_notes)
-                         AND note_guid NOT IN (SELECT guid FROM local_notes)
-    ELSE card_id NOT IN (SELECT card_id FROM sync_cards)
-     AND card_id NOT IN (SELECT card_id FROM local_cards)
-END;
+WHERE note_guid = ''
+  AND card_id NOT IN (SELECT card_id FROM sync_cards)
+  AND card_id NOT IN (SELECT card_id FROM local_cards);
 
 clearSyncState:
 DELETE FROM sync_state;

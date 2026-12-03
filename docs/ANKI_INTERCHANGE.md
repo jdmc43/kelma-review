@@ -25,7 +25,7 @@ A current package is a ZIP32 archive containing:
 
 A legacy-compatible package uses `collection.anki21`, a JSON `media` map, and uncompressed numeric media entries. Import also accepts packages whose primary database is `collection.anki2`.
 
-As with Anki's importer, a `.apkg` import adds only the decks its cards land in, together with their parents. The cards of a filtered deck land in a normal deck of the same name, because Kelma has no filtered decks. A `.colpkg` restores every deck. Deleting a deck later keeps its review history, as in Anki: the reviews stay and sync, but they can no longer be undone.
+As with Anki's importer, a `.apkg` import adds only the decks its cards land in, together with their parents. The cards of a filtered deck land in a normal deck of the same name, because Kelma has no filtered decks. A `.colpkg` restores every deck. Deleting a deck or a note keeps its review history, as in Anki. The reviews stay (also when another device deleted the note), sync once, and can no longer be undone.
 
 Kelma writes a deterministic schema-11 SQLite collection. Import reads schema-11 metadata and the normalized schema-18 `notetypes`, `fields`, `templates`, `decks`, and `deck_config` tables. ZIP paths, entry sizes, decompressed sizes, media names, media checksums, and aggregate media size are validated before persistence. Packages are limited to 512 MiB and 65,535 ZIP entries.
 
