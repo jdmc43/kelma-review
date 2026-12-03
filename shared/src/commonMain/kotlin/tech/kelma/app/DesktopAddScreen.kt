@@ -213,6 +213,7 @@ private fun DesktopFieldEditor(index: Int, field: AddFieldState, typing: FieldTy
             minLines = 3,
             colors = desktopFieldColors(),
             shape = RoundedCornerShape(12.dp),
+            keyboardOptions = typing.keyboardOptions(),
         )
         if (field.showPreview && field.value.text.isNotBlank()) {
             Surface(

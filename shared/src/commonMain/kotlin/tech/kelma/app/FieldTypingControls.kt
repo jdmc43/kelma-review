@@ -1,6 +1,7 @@
 package tech.kelma.app
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -30,6 +31,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,6 +41,14 @@ data class FieldTypingUi(val setting: FieldTypingSetting? = null, val on: Boolea
     /** The scheme typing goes through now, or null when the field has none or it is switched off. */
     val activeScheme: TypingScheme? get() = setting?.takeIf { on }?.typingScheme()
 }
+
+/**
+ * Keyboard options for a field that converts: no auto-capitalisation or autocorrect, since a keyboard's capital
+ * picks another letter in Hebrew or Arabic and its "corrections" would rewrite the converted text.
+ */
+internal fun FieldTypingUi?.keyboardOptions(): KeyboardOptions =
+    if (this?.activeScheme == null) KeyboardOptions.Default
+    else KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false)
 
 /**
  * The typing button of an editor field: a keyboard icon, with the scheme's short name when the field converts

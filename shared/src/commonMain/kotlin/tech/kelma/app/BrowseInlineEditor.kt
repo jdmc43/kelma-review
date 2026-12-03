@@ -209,6 +209,7 @@ internal fun BrowseInlineEditor(
                             .testTag("browse-edit-field-$index"),
                         label = { Text(name) },
                         minLines = 3,
+                        keyboardOptions = typing.keyboardOptions(),
                     )
                 }
                 OutlinedTextField(

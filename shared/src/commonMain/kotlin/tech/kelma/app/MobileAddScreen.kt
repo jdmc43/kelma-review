@@ -215,6 +215,7 @@ private fun MobileFieldEditor(index: Int, field: AddFieldState, typing: FieldTyp
                     .testTag(fieldTag(index)),
                 minLines = 4,
                 shape = RoundedCornerShape(12.dp),
+                keyboardOptions = typing.keyboardOptions(),
             )
             if (field.showPreview && field.value.text.isNotBlank()) {
                 Surface(
