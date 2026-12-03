@@ -1,5 +1,6 @@
 package tech.kelma.app.assistant
 
+import kotlin.math.roundToInt
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -9,13 +10,16 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import tech.kelma.app.FormattingKey
+import tech.kelma.app.NotetypeFormatting
 import tech.kelma.app.SyncCard
 import tech.kelma.app.SyncNote
 import tech.kelma.app.asPlainCardText
 import tech.kelma.app.fieldNames
 import tech.kelma.app.formatMinuteSteps
+import tech.kelma.app.formattingRules
 import tech.kelma.app.label
-import kotlin.math.roundToInt
+import tech.kelma.app.withFormattingRules
 
 private const val MaxOverviewDecks = 150
 private const val SearchFieldChars = 160
@@ -112,12 +116,15 @@ internal fun AssistantResolver.getNoteType(arguments: JsonObject): JsonObject {
                 addJsonObject {
                     put("ord", index)
                     put("name", template.text("name"))
-                    put("front", template.text("qfmt").truncated(FullFieldChars))
-                    put("back", template.text("afmt").truncated(FullFieldChars))
+                    put("front", NotetypeFormatting.stripWrappers(template.text("qfmt")).truncated(FullFieldChars))
+                    put("back", NotetypeFormatting.stripWrappers(template.text("afmt")).truncated(FullFieldChars))
                 }
             }
         }
-        put("css", type.definition.text("css").truncated(FullFieldChars))
+        put("css", NotetypeFormatting.stripCss(type.definition.text("css")).truncated(FullFieldChars))
+        type.definition.formattingRules().takeIf { it.isNotEmpty() }?.let { rules ->
+            (type.definition.withFormattingRules(rules)[FormattingKey] as? JsonObject)?.get("rules")?.let { put("formatting_rules", it) }
+        }
         put("notes", snapshot.collection.notes.values.count { it.notetypeId == type.notetypeId })
     }
 }

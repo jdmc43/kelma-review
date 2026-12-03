@@ -84,6 +84,7 @@ internal class AssistantToolExecutor(
             AssistantToolNames.EditNotes -> resolver.proposeEditNotes(arguments)
             AssistantToolNames.TagNotes -> resolver.proposeTagNotes(arguments)
             AssistantToolNames.EditNoteType -> resolver.proposeEditNoteType(arguments)
+            AssistantToolNames.SetFormattingRules -> resolver.proposeFormattingRules(arguments)
             AssistantToolNames.MoveCards -> resolver.proposeMoveCards(arguments)
             AssistantToolNames.RenameDeck -> resolver.proposeRenameDeck(arguments)
             AssistantToolNames.SetDeckOptions -> resolver.proposeDeckOptions(arguments)
