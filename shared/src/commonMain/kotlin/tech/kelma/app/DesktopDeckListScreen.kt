@@ -71,6 +71,7 @@ fun DesktopDeckListScreen(
     syncing: Boolean,
     syncMessage: String?,
     syncMessageIsError: Boolean,
+    storageFull: KelmaStorageFull? = null,
     studiedToday: Int,
     studiedMillisToday: Long = 0,
     localCardCount: Int,
@@ -125,6 +126,7 @@ fun DesktopDeckListScreen(
                         message = syncMessage,
                         isError = syncMessageIsError,
                     )
+                    storageFull?.let { KelmaStorageFullNotice(it, Modifier.width(560.dp).padding(bottom = 4.dp)) }
                     Spacer(Modifier.height(2.dp))
                     Surface(
                         modifier = Modifier

@@ -75,6 +75,7 @@ internal fun AppContent(
     var error by state.error
     val accountAccessMessage by state.accountAccessMessage
     var syncMessage by state.syncMessage
+    val storageFull by state.storageFull
     var syncConflicts by state.syncConflicts
     var syncLogs by state.syncLogs
     val restored by state.restored
@@ -349,6 +350,7 @@ internal fun AppContent(
                     localContent = saved.content
                     saved.filename
                 },
+                storageFull = storageFull,
                 onSave = { draft ->
                     try {
                         localContent = withContext(Dispatchers.Default) { store.addLocalNote(draft) }.content
@@ -835,6 +837,7 @@ internal fun AppContent(
                 syncing = working || !restored,
                 syncMessage = error ?: syncMessage,
                 syncMessageIsError = error != null,
+                storageFull = storageFull,
                 studiedToday = localReviews.reviewedToday,
                 studiedMillisToday = localReviews.studiedMillisToday,
                 localCardCount = localContent.cardCount,
