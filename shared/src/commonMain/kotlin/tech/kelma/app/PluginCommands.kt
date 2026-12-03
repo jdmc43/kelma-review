@@ -8,6 +8,7 @@ internal const val OpenOptionsCommand = "${KelmaCommandPrefix}open-options"
 internal const val OpenStatsCommand = "${KelmaCommandPrefix}open-stats"
 internal const val OpenSyncLogCommand = "${KelmaCommandPrefix}open-sync"
 internal const val OpenPluginsCommand = "${KelmaCommandPrefix}open-plugins"
+internal const val OpenNoteTypesCommand = "${KelmaCommandPrefix}open-note-types"
 internal const val SyncNowCommand = "${KelmaCommandPrefix}sync-now"
 
 internal fun PluginCommandRegistry.registerKelmaCommands(externalPluginsEnabled: Boolean = true) {
@@ -16,6 +17,7 @@ internal fun PluginCommandRegistry.registerKelmaCommands(externalPluginsEnabled:
         add(OpenAddCommand to "Add note")
         add(OpenBrowseCommand to "Browse cards")
         add(OpenOptionsCommand to "Open Options")
+        add(OpenNoteTypesCommand to "Note types and card templates")
         add(OpenStatsCommand to "Open Stats")
         add(OpenSyncLogCommand to "Open Sync activity")
         if (externalPluginsEnabled) add(OpenPluginsCommand to "Manage plugins")
@@ -37,6 +39,7 @@ private val KelmaCommandIds = setOf(
     OpenAddCommand,
     OpenBrowseCommand,
     OpenOptionsCommand,
+    OpenNoteTypesCommand,
     OpenStatsCommand,
     OpenSyncLogCommand,
     OpenPluginsCommand,
@@ -54,4 +57,5 @@ internal fun CollectionDestination.pluginScreenName(): String = when (this) {
     CollectionDestination.Stats -> "stats"
     CollectionDestination.Sync -> "sync"
     CollectionDestination.Assistant -> "assistant"
+    CollectionDestination.NoteTypes -> "note-types"
 }

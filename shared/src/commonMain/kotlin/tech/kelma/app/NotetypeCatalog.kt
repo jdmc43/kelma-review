@@ -1,8 +1,6 @@
 package tech.kelma.app
 
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -15,14 +13,18 @@ data class AddNotetype(
     val name: String,
     val fieldNames: List<String>,
     val cardOrds: List<Int>,
-)
-
-/** A read-only view of a generated card template, used by the Cards… dialog. */
-data class TemplatePreview(
-    val name: String,
-    val qfmt: String,
-    val afmt: String,
-)
+    val cloze: Boolean = false,
+) {
+    companion object {
+        fun of(notetype: SyncNotetype): AddNotetype = AddNotetype(
+            id = notetype.notetypeId,
+            name = notetype.name,
+            fieldNames = notetype.definition.fieldNames(2),
+            cardOrds = notetype.definition.templateOrdinals().ifEmpty { listOf(0) },
+            cloze = notetype.definition.isClozeDefinition(),
+        )
+    }
+}
 
 /**
  * Built-in note types available to the editor. Their definitions are merged into the collection so
@@ -65,17 +67,6 @@ object NotetypeCatalog {
 
     fun forId(id: Long): AddNotetype = builtIns.firstOrNull { it.id == id } ?: basic
 
-    fun templatesFor(id: Long): List<TemplatePreview> {
-        val definition = definitions[id]?.definition ?: return emptyList()
-        val templates = definition["tmpls"] as? JsonArray ?: return emptyList()
-        return templates.mapNotNull { element ->
-            val obj = element as? JsonObject ?: return@mapNotNull null
-            TemplatePreview(obj.text("name"), obj.text("qfmt"), obj.text("afmt"))
-        }
-    }
-
-    private fun JsonObject.text(key: String): String = (this[key] as? JsonPrimitive)?.content ?: ""
-
     private fun definition(fields: List<String>, templates: List<JsonObject>): JsonObject = buildJsonObject {
         putJsonArray("flds") {
             fields.forEach { name -> addJsonObject { put("name", name) } }
@@ -91,4 +82,16 @@ object NotetypeCatalog {
         put("qfmt", qfmt)
         put("afmt", afmt)
     }
+}
+
+/**
+ * The note types to offer (Add, Note types): the collection's, plus a built-in only while it is in use or no
+ * note type of the collection has its name, so a synced "Basic" isn't listed twice. Sorted by name.
+ */
+internal fun SyncedCollection.listedNotetypes(): List<SyncNotetype> {
+    val used = notes.values.mapTo(mutableSetOf(), SyncNote::notetypeId)
+    val ownNames = notetypes.values.filter { it.notetypeId !in NotetypeCatalog.definitions }.map { it.name.lowercase() }.toSet()
+    return notetypes.values
+        .filter { it.notetypeId !in NotetypeCatalog.definitions || it.notetypeId in used || it.name.lowercase() !in ownNames }
+        .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, SyncNotetype::name).thenBy(SyncNotetype::notetypeId))
 }

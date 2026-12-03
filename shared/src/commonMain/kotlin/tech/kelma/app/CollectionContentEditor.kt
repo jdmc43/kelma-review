@@ -74,24 +74,7 @@ internal class CollectionContentEditor(
         }
         database.transaction {
             updates.forEach { update ->
-                val fieldsJson = json.encodeToString(stringList, update.fields)
-                val tagsJson = json.encodeToString(stringList, update.tags.normalizedTags())
-                when {
-                    queries.countLocalNote(update.noteGuid).executeAsOne() > 0 -> {
-                        queries.updateLocalNote(fieldsJson = fieldsJson, tagsJson = tagsJson, guid = update.noteGuid)
-                        queries.upsertLocalNoteSync(update.noteGuid, "upsert", "", nowMillis)
-                    }
-                    queries.countSyncNote(update.noteGuid).executeAsOne() > 0 -> {
-                        queries.upsertLocalNoteOverride(update.noteGuid, fieldsJson, tagsJson, nowMillis)
-                        queries.upsertLocalNoteSync(
-                            update.noteGuid,
-                            "upsert",
-                            queries.selectSyncNoteChecksum(update.noteGuid).executeAsOne(),
-                            nowMillis,
-                        )
-                    }
-                    else -> error("This note no longer exists")
-                }
+                queries.writeNoteContent(json, update.noteGuid, update.fields, update.tags.normalizedTags(), nowMillis)
             }
             queries.markBrowseIndexDirty()
         }
@@ -102,10 +85,23 @@ internal class CollectionContentEditor(
         cardMoves.move(cards, deckName, loadCollection(), nowMillis)
     }
 
-    /** Saves a note-type edit; its formatting rules are compiled into the templates and CSS on the way. */
-    fun saveNotetype(notetype: SyncNotetype, nowMillis: Long = currentEpochMillis()) {
+    /**
+     * Saves a note type's new version; its formatting rules are compiled into the templates and CSS on the way.
+     * When [fieldMap] moves fields, every note of the type is rewritten in the same transaction, and those notes
+     * wait for the note type on upload.
+     */
+    fun saveNotetype(notetype: SyncNotetype, nowMillis: Long = currentEpochMillis(), fieldMap: NotetypeFieldMap? = null) {
         require(notetype.name.isNotBlank()) { "A note type needs a name" }
-        notetypeEdits.save(notetype.copy(definition = NotetypeFormatting.compile(notetype.definition)), loadCollection(), nowMillis)
+        val compiled = notetype.copy(definition = NotetypeFormatting.compile(notetype.definition))
+        val raw = loadCollection()
+        val moved = fieldMap?.takeUnless(NotetypeFieldMap::isIdentity)
+        database.transaction {
+            notetypeEdits.save(compiled, raw, nowMillis, moved)
+            if (moved != null) {
+                val displayed = raw.withLocalContent(loadLocalContent())
+                queries.rewriteNotesOfType(json, notetype.notetypeId, displayed, nowMillis) { moved.apply(it.fields) }
+            }
+        }
     }
 
     private fun plan(draft: NewNoteDraft, displayed: SyncedCollection, guid: String): Triple<String, NewNoteDraft, List<Int>> {

@@ -62,6 +62,7 @@ fun DesktopOptionsScreen(
     onBrowse: () -> Unit,
     onSync: () -> Unit,
     onCommands: () -> Unit = {},
+    onNoteTypes: () -> Unit = {},
     onPlugins: (() -> Unit)? = null,
     onSave: suspend (String, DeckOptions) -> String?,
     onApplyAccountProfile: suspend (DeckOptions, Boolean) -> String? = { _, _ -> null },
@@ -100,6 +101,9 @@ fun DesktopOptionsScreen(
                 Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
+                Button(onClick = onNoteTypes, modifier = Modifier.testTag("desktop-note-types")) {
+                    Text("Note types")
+                }
                 Button(onClick = onCommands, modifier = Modifier.testTag("desktop-command-palette")) {
                     Text("Commands")
                 }

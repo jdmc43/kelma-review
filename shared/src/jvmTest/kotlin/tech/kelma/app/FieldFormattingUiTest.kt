@@ -41,7 +41,7 @@ class FieldFormattingUiTest {
         val host = Host(SyncedCollection(notetypes = NotetypeCatalog.definitions))
         setContent {
             CompositionLocalProvider(LocalNotetypes provides host.host()) {
-                KelmaTheme { AddScreen(deckNames = listOf("Russian"), onBack = {}, onSave = { null }) }
+                KelmaTheme { AddScreen(deckNames = listOf("Russian"), onBack = {}, onSave = { Result.success(1) }) }
             }
         }
 

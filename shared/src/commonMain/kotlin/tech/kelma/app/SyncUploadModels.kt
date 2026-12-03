@@ -331,6 +331,8 @@ data class SyncUploadPlan(
     val schedulerProfile: SchedulerProfileCandidate? = null,
     val cardMoves: List<PendingCardMoveUpload> = emptyList(),
     val notetypeEdits: List<PendingNotetypeEditUpload> = emptyList(),
+    /** Note types whose edit moved fields: their notes upload only once KelmaSync accepted the note type. */
+    val notetypesHoldingNotes: Set<Long> = emptySet(),
     val cardLinks: List<PendingCardLinkUpload> = emptyList(),
 ) {
     val isEmpty: Boolean

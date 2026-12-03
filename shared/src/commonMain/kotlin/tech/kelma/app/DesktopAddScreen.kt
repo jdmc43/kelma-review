@@ -37,9 +37,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -55,7 +55,6 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -81,8 +80,6 @@ private val DesktopDialogPalette = AddDialogPalette(
 
 @Composable
 internal fun DesktopAddScreen(state: AddUiState, actions: AddActions, syncing: Boolean) {
-    var showFields by remember { mutableStateOf(false) }
-    var showCards by remember { mutableStateOf(false) }
     var showHelp by remember { mutableStateOf(false) }
 
     Surface(
@@ -120,7 +117,7 @@ internal fun DesktopAddScreen(state: AddUiState, actions: AddActions, syncing: B
                 ) {
                     DesktopDestinationRow(state, actions)
                     Spacer(Modifier.height(18.dp))
-                    DesktopToolbarRow(state, actions, onFields = { showFields = true }, onCards = { showCards = true })
+                    DesktopToolbarRow(state, actions)
                     Spacer(Modifier.height(16.dp))
                     state.fields.forEachIndexed { index, field ->
                         if (index > 0) Spacer(Modifier.height(14.dp))
@@ -134,8 +131,6 @@ internal fun DesktopAddScreen(state: AddUiState, actions: AddActions, syncing: B
         }
     }
 
-    if (showFields) FieldsDialog(state.notetype, DesktopDialogPalette) { showFields = false }
-    if (showCards) CardsDialog(state.notetype, DesktopDialogPalette) { showCards = false }
     if (showHelp) EditorHelpDialog(DesktopDialogPalette) { showHelp = false }
 }
 
@@ -146,11 +141,7 @@ private fun DesktopDestinationRow(state: AddUiState, actions: AddActions) {
             DesktopFieldLabel("TYPE")
             DesktopMenuButton(
                 text = state.notetype.name,
-                options = if (state.notetypeLocked) {
-                    emptyList()
-                } else {
-                    state.notetypes.map { type -> type.name to { actions.onSelectNotetype(type) } }
-                },
+                options = state.notetypes.map { type -> type.name to { actions.onSelectNotetype(type) } },
             )
         }
         Column(modifier = Modifier.weight(1f)) {
@@ -161,7 +152,7 @@ private fun DesktopDestinationRow(state: AddUiState, actions: AddActions) {
 }
 
 @Composable
-private fun DesktopToolbarRow(state: AddUiState, actions: AddActions, onFields: () -> Unit, onCards: () -> Unit) {
+private fun DesktopToolbarRow(state: AddUiState, actions: AddActions) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = KelmaDesktopColors.Toolbar,
@@ -176,8 +167,6 @@ private fun DesktopToolbarRow(state: AddUiState, actions: AddActions, onFields: 
                 state = state,
                 actions = actions,
                 palette = DesktopToolbarPalette,
-                onFields = onFields,
-                onCards = onCards,
                 modifier = Modifier.weight(1f),
             )
             DesktopMenuIcon(
