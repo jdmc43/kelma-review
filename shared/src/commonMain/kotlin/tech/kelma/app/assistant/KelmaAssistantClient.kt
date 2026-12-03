@@ -13,6 +13,7 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.Url
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
@@ -152,6 +153,8 @@ internal suspend fun HttpResponse.throwIfFailed(
     val kind = when {
         status.value == 401 -> AssistantModelException.Kind.SignInRequired
         status.value == 428 || error?.code == "AI_CONSENT_REQUIRED" -> AssistantModelException.Kind.ConsentRequired
+        // Kelma's billing service being down is a temporary outage, not a plan problem: try again later.
+        error?.code == "AI_CREDIT_UNAVAILABLE" -> AssistantModelException.Kind.Unavailable
         paymentRequired == null && (status.value == 402 || error?.code.orEmpty().startsWith("AI_CREDIT")) ->
             AssistantModelException.Kind.PlanRequired
         status.value == 429 -> AssistantModelException.Kind.Busy
@@ -159,8 +162,12 @@ internal suspend fun HttpResponse.throwIfFailed(
         else -> AssistantModelException.Kind.Unavailable
     }
     val text = if (kind == AssistantModelException.Kind.SignInRequired) unauthorized else message
-    throw AssistantModelException(kind, text)
+    throw AssistantModelException(kind, text, retryAfterMillis = retryAfterMillis())
 }
+
+/** Retry-After in seconds (what Kelma and OpenRouter send); an HTTP date or nonsense counts as unknown. */
+private fun HttpResponse.retryAfterMillis(): Long? =
+    headers[HttpHeaders.RetryAfter]?.trim()?.toLongOrNull()?.takeIf { it > 0 }?.times(1_000)
 
 @Serializable
 private data class ReviewChatRequest(

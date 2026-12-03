@@ -285,11 +285,16 @@ internal fun AssistantErrorBanner(
     onAction: () -> Unit,
     onDismiss: () -> Unit,
     palette: AssistantPalette,
+    actionEnabled: Boolean = true,
 ) {
     Surface(color = palette.surfaceHigh, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, palette.bad)) {
         Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(message, Modifier.weight(1f).padding(vertical = 8.dp), color = palette.text, fontSize = 13.sp)
-            actionLabel?.let { TextButton(onClick = onAction) { Text(it, color = palette.accent, fontWeight = FontWeight.SemiBold) } }
+            actionLabel?.let {
+                TextButton(onClick = onAction, enabled = actionEnabled, modifier = Modifier.testTag("assistant-error-action")) {
+                    Text(it, color = if (actionEnabled) palette.accent else palette.muted, fontWeight = FontWeight.SemiBold)
+                }
+            }
             IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, contentDescription = "Dismiss", tint = palette.muted) }
         }
     }

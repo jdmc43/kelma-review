@@ -836,6 +836,9 @@ UPDATE local_media_outbox SET state = 'pending' WHERE filename = ? AND state = '
 deleteLocalMedia:
 DELETE FROM local_media_outbox WHERE filename = ?;
 
+selectLocalMediaState:
+SELECT state FROM local_media_outbox WHERE filename = ?;
+
 clearLocalMedia:
 DELETE FROM local_media_outbox;
 

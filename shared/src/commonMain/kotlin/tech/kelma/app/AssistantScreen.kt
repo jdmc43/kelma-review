@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -24,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tech.kelma.app.assistant.AssistantCardContext
 import tech.kelma.app.assistant.AssistantConnection
@@ -33,6 +35,7 @@ import tech.kelma.app.assistant.AssistantEntry
 import tech.kelma.app.assistant.AssistantModelException
 import tech.kelma.app.assistant.AssistantProvider
 import tech.kelma.app.assistant.AssistantUiState
+import tech.kelma.app.assistant.kelmaPlansUrl
 
 /** Toolbar navigation the assistant screens need (desktop toolbar, mobile back). */
 internal data class AssistantNavigation(
@@ -132,15 +135,18 @@ internal class AssistantScreenModel(
     }
 
     /** The banner button for a failure, or null when there is nothing to do but read it. */
-    fun errorAction(kind: AssistantModelException.Kind?, openPlans: () -> Unit): Pair<String, () -> Unit>? = when (kind) {
-        AssistantModelException.Kind.SignInRequired -> "Settings" to { showSettings = true }
-        AssistantModelException.Kind.ConsentRequired -> "Allow" to { showConsent = true }
-        AssistantModelException.Kind.PlanRequired -> "Plans" to openPlans
+    fun errorAction(kind: AssistantModelException.Kind?, openPlans: () -> Unit): AssistantErrorAction? = when (kind) {
+        AssistantModelException.Kind.SignInRequired -> AssistantErrorAction("Settings") { showSettings = true }
+        AssistantModelException.Kind.ConsentRequired -> AssistantErrorAction("Allow") { showConsent = true }
+        AssistantModelException.Kind.PlanRequired -> AssistantErrorAction("Plans", run = openPlans)
         AssistantModelException.Kind.Busy, AssistantModelException.Kind.Unavailable ->
-            "Retry" to { scope.launch { controller.session.retry() }; Unit }
+            AssistantErrorAction("Retry", retries = true) { scope.launch { controller.session.retry() } }
         AssistantModelException.Kind.Invalid, null -> null
     }
 }
+
+/** The fix offered next to a failure; a retry waits out a rate limit's Retry-After. */
+internal class AssistantErrorAction(val label: String, val retries: Boolean = false, val run: () -> Unit)
 
 @Composable
 internal fun rememberAssistantScreenModel(
@@ -185,14 +191,31 @@ internal fun AssistantEffects(model: AssistantScreenModel, state: AssistantUiSta
 internal fun AssistantErrorArea(model: AssistantScreenModel, state: AssistantUiState, palette: AssistantPalette) {
     val error = state.error ?: return
     val uriHandler = LocalUriHandler.current
-    val action = model.errorAction(error.kind) { uriHandler.openUri("https://kelma.tech/pricing") }
+    val action = model.errorAction(error.kind) {
+        uriHandler.openUri(kelmaPlansUrl(model.controller.settings.value.kelmaEndpoint))
+    }
+    val wait = if (action?.retries == true) rememberMillisUntil(error.retryAtMillis) else 0L
     AssistantErrorBanner(
         message = error.message,
-        actionLabel = action?.first,
-        onAction = { action?.second?.invoke() },
+        actionLabel = action?.label?.let { if (wait > 0) "$it in ${formatAnswerTimer(wait + 999)}" else it },
+        actionEnabled = wait <= 0,
+        onAction = { action?.run?.invoke() },
         onDismiss = model.controller.session::dismissError,
         palette = palette,
     )
+}
+
+/** Milliseconds until [atMillis], counting down once a second (0 when it has passed or is unknown). */
+@Composable
+private fun rememberMillisUntil(atMillis: Long?): Long {
+    var now by remember(atMillis) { mutableLongStateOf(currentEpochMillis()) }
+    LaunchedEffect(atMillis) {
+        while (atMillis != null && now < atMillis) {
+            delay(1_000)
+            now = currentEpochMillis()
+        }
+    }
+    return ((atMillis ?: 0L) - now).coerceAtLeast(0L)
 }
 
 private val Suggestions = listOf(
