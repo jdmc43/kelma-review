@@ -110,8 +110,10 @@ like any note-type edit, ignored by Anki) and **compiled into ordinary template 
 
 No script is involved, so the rules render in Kelma Review, in the web review's script-free card frame (which
 keeps `data-kelma-*` attributes), in Immersion and in Anki after export or sync through the add-on. Rules are
-edited in the Formatting rules dialog (Browse › a card › Formatting…) with a rendered before/after preview and
-suggestions from the field's values in your notes, or proposed by the assistant (`set_formatting_rules`).
+edited on the Note types screen (Styling, above the raw CSS) or in the Formatting rules dialog (Browse › a card ›
+Formatting…), with a rendered before/after preview and suggestions from the field's values in your notes, or
+proposed by the assistant (`set_formatting_rules`). The Note types screen keeps the generated markup out of the
+templates and CSS it shows; renaming or deleting a field updates the rules.
 
 ## Shared fixtures
 

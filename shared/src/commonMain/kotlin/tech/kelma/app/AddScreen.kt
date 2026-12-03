@@ -64,7 +64,7 @@ fun AddScreen(
     var history by remember { mutableStateOf(emptyList<String>()) }
     val scope = rememberCoroutineScope()
     val notetypeHost = LocalNotetypes.current
-    var typingOff by remember { mutableStateOf(emptySet<Int>()) }
+    var typingOff by remember(notetype.id) { mutableStateOf(emptySet<Int>()) }
     val fieldTyping = if (notetypeHost == null) {
         emptyList()
     } else {

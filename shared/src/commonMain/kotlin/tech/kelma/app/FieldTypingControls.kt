@@ -1,13 +1,16 @@
 package tech.kelma.app
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Keyboard
@@ -30,8 +33,10 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -180,4 +185,63 @@ private fun typingDescription(fieldName: String, label: String?, on: Boolean): S
     label == null -> "Typing conversion for $fieldName: off"
     on -> "Typing conversion for $fieldName: $label"
     else -> "Typing conversion for $fieldName: $label, switched off"
+}
+
+/**
+ * A field's typing conversion as a field setting (the Note types screen): the scheme it uses, chosen from the
+ * built-in ones or a custom table, with an example and the keys.
+ */
+@Composable
+internal fun FieldTypingPicker(
+    fieldName: String,
+    setting: FieldTypingSetting?,
+    palette: AssistantPalette,
+    desktop: Boolean,
+    onChoose: (FieldTypingSetting?) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    var editingTable by remember { mutableStateOf(false) }
+    val scheme = setting?.typingScheme()
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("Typing", color = palette.secondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Box {
+            Row(
+                Modifier.border(1.dp, palette.border, RoundedCornerShape(8.dp)).clickable { expanded = true }
+                    .padding(horizontal = 10.dp, vertical = 8.dp).testTag("field-typing-setting-$fieldName"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Keyboard, contentDescription = null, tint = if (scheme != null) palette.accent else palette.muted, modifier = Modifier.size(16.dp))
+                Text(
+                    scheme?.name ?: "Off: letters as typed",
+                    Modifier.padding(start = 8.dp),
+                    color = palette.text,
+                    fontSize = 14.sp,
+                )
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                FieldTypingMenu(fieldName, FieldTypingUi(setting), null, palette, onToggle = {}, onChoose = onChoose) { action ->
+                    expanded = false
+                    if (action == TypingMenuAction.EditTable) editingTable = true
+                }
+            }
+        }
+        Text(
+            scheme?.let { listOfNotNull(it.samples.firstOrNull()?.let { (typed, shown) -> "$typed → $shown" }, it.help).joinToString(" · ") }
+                ?: "Convert what you type into another alphabet as you type, e.g. chislo → число.",
+            color = palette.muted,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+        )
+    }
+    if (editingTable) {
+        TypingTableDialog(setting, desktop, onSave = { editingTable = false; onChoose(it) }, onDismiss = { editingTable = false })
+    }
+}
+
+/** [this] edit of a text field after [previous], with one typed character converted by [scheme]. */
+internal fun TextFieldValue.typedWith(scheme: TypingScheme?, previous: TextFieldValue): TextFieldValue {
+    if (scheme == null) return this
+    val current = TypedText(text, selection.start, selection.end)
+    val result = scheme.afterEdit(TypedText(previous.text, previous.selection.start, previous.selection.end), current)
+    return if (result == current) this else TextFieldValue(result.text, TextRange(result.selectionStart, result.selectionEnd))
 }

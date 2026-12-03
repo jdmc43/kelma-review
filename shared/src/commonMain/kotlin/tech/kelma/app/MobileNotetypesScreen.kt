@@ -135,6 +135,7 @@ private fun MobileNotetypeEditor(model: NotetypeEditorModel, host: NotetypeEdito
         }
         NotetypeTab.Styling -> {
             CardDesignerPreview(model, host, palette, height = 220.dp, plain = actions.dialogOpen)
+            FormattingPane(model, host, palette)
             StylingPane(model, palette)
         }
     }
