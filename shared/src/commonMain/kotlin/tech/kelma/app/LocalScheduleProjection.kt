@@ -131,7 +131,7 @@ internal class LocalScheduleProjection(
                         reviewedAtMillis = event.reviewedAtMillis,
                         serverLastReviewAtMillis = null,
                         options = options,
-                    ).alignedToStudyDay(studyDayPolicy)
+                    ).alignedToStudyDay(studyDayPolicy).copy(lastRating = event.rating)
                 }
             }
             val server = if (serverDates) source.serverOnlySchedule() else null

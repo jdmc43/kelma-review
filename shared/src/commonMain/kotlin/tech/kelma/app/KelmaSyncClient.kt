@@ -180,6 +180,7 @@ private fun SyncUploadPlan.progressTotals(): Map<SyncPushResource, Int> = buildM
     if (notes.isNotEmpty()) put(SyncPushResource.Notes, notes.size)
     if (noteMarks.isNotEmpty()) put(SyncPushResource.NoteMarks, noteMarks.size)
     if (cardFlags.isNotEmpty()) put(SyncPushResource.CardFlags, cardFlags.size)
+    if (cardLinks.isNotEmpty()) put(SyncPushResource.CardLinks, cardLinks.size)
     val cardCount = cardStudyStates.size + cardScheduleResets.size + cardDueDates.size +
         notes.sumOf { it.cards.size } + decks.sumOf { it.cards.size } + cardMoves.size
     if (cardCount > 0) put(SyncPushResource.Cards, cardCount)

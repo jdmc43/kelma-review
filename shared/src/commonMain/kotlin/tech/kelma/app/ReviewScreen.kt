@@ -284,12 +284,14 @@ fun ReviewScreen(
         dueDateOverrides,
         buriedCardIds,
         buriedNoteGuids,
+        deck.waitingCardIds,
     ) {
         val visibleCards = deck.cards.filter { card ->
             card.id !in buriedCardIds && card.noteGuid !in buriedNoteGuids
         }
         val now = clock()
-        session = session.reconcileLearningQueue(visibleCards, schedules, now, dueDateOverrides)
+        session = session.followFrontier(visibleCards, deck.waitingCardIds, now)
+            .reconcileLearningQueue(visibleCards, schedules, now, dueDateOverrides)
         queueClockMillis = now
     }
     LaunchedEffect(session.learningQueue, session.currentCard?.id) {

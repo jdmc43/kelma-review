@@ -14,6 +14,7 @@ internal class SyncOutboxPersistence(
     private val queries = database.kelmaQueries
     private val cardMoves = LocalCardMovePersistence(database)
     private val notetypeEdits = LocalNotetypeEditPersistence(database, json)
+    private val cardLinkStore = CardLinkPersistence(queries)
 
     fun prepare(): SyncUploadPlan = database.transactionWithResult {
         queries.backfillLocalReviewPortableIdentities()
@@ -89,6 +90,7 @@ internal class SyncOutboxPersistence(
         } else {
             emptyList()
         }
+        val cardLinks = if (CardLinksSyncCapability in raw.capabilities) cardLinkStore.pendingUploads() else emptyList()
         val decks = queries.selectPendingLocalDeckSync { source, operation, target, base, modified, force ->
             PendingDeckSyncRow(source, operation, target, base, modified, force == 1L)
         }.executeAsList()
@@ -185,6 +187,7 @@ internal class SyncOutboxPersistence(
             }.executeAsList(),
             cardMoves = cardMoves.pendingUploads(raw, displayed, local),
             notetypeEdits = notetypeEdits.pendingUploads(),
+            cardLinks = cardLinks,
         )
     }
 
@@ -211,6 +214,8 @@ internal class SyncOutboxPersistence(
             result.uploadedMediaFilenames.forEach(queries::markLocalMediaUploaded)
             cardMoves.markUploaded(result.uploadedCardMoves)
             notetypeEdits.markUploaded(result.uploadedNotetypeEdits)
+            cardLinkStore.markUploaded(result.uploadedCardLinkIntentIds)
+            cardLinkStore.drop(result.refusedCardLinks.map(RefusedCardLink::intentId))
             result.conflicts.forEach { conflict ->
                 when (conflict.kind) {
                     NotetypeConflictKind -> conflict.resourceKey.toLongOrNull()
@@ -359,9 +364,7 @@ internal class SyncOutboxPersistence(
                 .firstOrNull { it.key.equals(deckName, ignoreCase = true) }
                 ?.value
                 ?.config ?: return false
-            val actual = remoteConfig.syncedDailyLimits()
-            return actual.newCardsPerDay == expected.newCardsPerDay &&
-                actual.maximumReviewsPerDay == expected.maximumReviewsPerDay
+            return remoteConfig.holdsSyncedDeckSettings(expected)
         }
         fun dailyLimitTreeConfirmed(rootName: String): Boolean = localDeckOptions.keys
             .filter { it.isDeckOrDescendantOf(rootName) }

@@ -226,6 +226,7 @@ internal class DownloadedCollectionWriter(
 
     fun clear(preserveMedia: Boolean = false) {
         queries.clearSyncState()
+        CardLinkPersistence(queries).clear(includeIntents = false)
         queries.clearNotes()
         queries.clearCards()
         queries.clearReviews()

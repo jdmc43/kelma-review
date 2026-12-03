@@ -52,6 +52,8 @@ internal class DeckCountProjectionCache {
         val summaries = previous?.summaries.orEmpty()
             .filterKeys(index.deckNames::contains)
             .toMutableMap()
+        val waiting = previous?.waiting?.takeIf { it.isFor(collection, localContent, localReviews) }
+            ?: WaitingCards.of(collection, localContent, localReviews)
         val affectedDecks = affectedDecks(
             previous,
             index,
@@ -60,7 +62,7 @@ internal class DeckCountProjectionCache {
             localReviews,
             nowMillis,
             selectedDeckId,
-        )
+        ) + waitingChangeDecks(previous, waiting, index)
         affectedDecks.sortedWith(String.CASE_INSENSITIVE_ORDER).forEachIndexed { position, deckName ->
             if (position % 16 == 0) coroutineContext.ensureActive()
             summaries[deckName] = projectDeck(
@@ -72,6 +74,7 @@ internal class DeckCountProjectionCache {
                 nowMillis,
                 pendingSyncByDeck,
                 selectedDeckId,
+                waiting.cardIds,
             )
         }
         normalizeSummaries(summaries, selectedDeckId, pendingSyncByDeck)
@@ -81,6 +84,7 @@ internal class DeckCountProjectionCache {
             localContent.deckOptions,
             localContent.cardFlags,
             summaries,
+            waiting,
         )
         return index.orderedDeckNames.mapNotNull { summaries[it]?.summary }
     }
@@ -126,6 +130,7 @@ internal class DeckCountProjectionCache {
         nowMillis: Long,
         pendingSyncByDeck: Map<String, PendingDeckChanges>,
         selectedDeckId: String?,
+        waitingCardIds: Set<Long>,
     ): CachedDeckSummary {
         val options = collection.effectiveDeckOptions(deckName, localContent.deckOptions)
         val deckCards = index.cardsBySubtree[deckName].orEmpty()
@@ -142,8 +147,11 @@ internal class DeckCountProjectionCache {
             dueDateOverrides = localReviews.dueDateOverrides,
             studyDayPolicy = localReviews.studyDayPolicy,
             loadQueue = deckName == selectedDeckId,
+            waitingCardIds = waitingCardIds,
         ).withProjectionMetadata(localContent.cardFlags, pendingSyncByDeck)
-        return CachedDeckSummary(summary, nowMillis, nextDeckCountChange(deckCards, localReviews, options, nowMillis))
+        val studied = deckCards.filter { it.cardId !in waitingCardIds }
+        val nextChange = nextDeckCountChange(studied, localReviews, options, nowMillis)
+        return CachedDeckSummary(summary, nowMillis, nextChange)
     }
 
     private fun normalizeSummaries(
@@ -171,7 +179,53 @@ private data class DeckCountProjectionState(
     val deckOptions: Map<String, DeckOptions>,
     val cardFlags: Map<Long, Int>,
     val summaries: Map<String, CachedDeckSummary>,
+    val waiting: WaitingCards,
 )
+
+/**
+ * The cards waiting for their prerequisites, recomputed only when one of its inputs changed. Links cross decks,
+ * so a card that starts or stops waiting re-projects its own deck, wherever the answer that caused it was given.
+ */
+private class WaitingCards(
+    private val collection: SyncedCollection,
+    private val links: Set<CardLink>,
+    private val deckOptions: Map<String, DeckOptions>,
+    private val schedules: Map<Long, LocalCardSchedule>,
+    val cardIds: Set<Long>,
+) {
+    fun isFor(collection: SyncedCollection, content: LocalContentSnapshot, reviews: LocalReviewSnapshot): Boolean =
+        this.collection === collection && links === content.cardLinks && deckOptions === content.deckOptions &&
+            schedules === reviews.schedules
+
+    companion object {
+        fun of(
+            collection: SyncedCollection,
+            content: LocalContentSnapshot,
+            reviews: LocalReviewSnapshot,
+        ): WaitingCards {
+            val frontier = collection.frontier(content.cardLinks, reviews.schedules, content.deckOptions)
+            return WaitingCards(
+                collection,
+                content.cardLinks,
+                content.deckOptions,
+                reviews.schedules,
+                collection.waitingCardIds(frontier),
+            )
+        }
+    }
+}
+
+private fun waitingChangeDecks(
+    previous: DeckCountProjectionState?,
+    current: WaitingCards,
+    index: DeckSourceIndex,
+): Set<String> {
+    val before = previous?.waiting?.cardIds ?: return emptySet()
+    return buildSet {
+        symmetricDifference(before, current.cardIds).forEach { addDecksForCard(it, previous.index, index) }
+        retainAll(index.deckNames)
+    }
+}
 
 private data class CachedDeckSummary(
     val summary: DeckSummary,

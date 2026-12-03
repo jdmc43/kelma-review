@@ -120,6 +120,8 @@ data class DeckOptions(
     val buryNewSiblings: Boolean = true,
     val buryReviewSiblings: Boolean = true,
     val buryInterdayLearningSiblings: Boolean = false,
+    /** Hold back cards until the cards they build on are answered correctly (card prerequisites). */
+    val usePrerequisites: Boolean = true,
 ) {
     val effectiveSchedulerAlgorithm: SchedulerAlgorithm
         get() = schedulerAlgorithm ?: when {
