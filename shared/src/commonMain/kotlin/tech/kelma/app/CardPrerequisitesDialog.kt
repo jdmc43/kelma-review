@@ -133,7 +133,9 @@ private fun ColumnScope.PrerequisitesBody(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             LinkSide.entries.forEach { side ->
-                Column(Modifier.weight(1f)) { LinkedCardsSection(side, view, host, ::change, onOpen) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LinkedCardsSection(side, view, host, ::change, onOpen)
+                }
             }
         }
     } else {
