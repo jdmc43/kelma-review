@@ -66,20 +66,23 @@ internal class AnkiImportMapper(
         if (database.cards.any { it.type != 0 } && reviews.isEmpty()) {
             warnings += "Card due states were not trusted because the package contains no immutable review history."
         }
+        // As in Anki, a deck package adds only the decks its cards land in (the cards of a filtered
+        // deck land in a normal deck of the same name); a collection package restores every deck.
         val usedDecks = cards.map(ImportedCard::deckName).flatMap(::deckHierarchyNames).toSet()
-        val declaredDecks = decks.values.filter { deck ->
-            !deck.equals("Default", ignoreCase = true) || deck in usedDecks ||
-                sourceName.endsWith(".colpkg", ignoreCase = true)
-        }.flatMap(::deckHierarchyNames)
+        val importedDecks = if (sourceName.endsWith(".colpkg", ignoreCase = true)) {
+            usedDecks + decks.values.flatMap(::deckHierarchyNames)
+        } else {
+            usedDecks
+        }
         return CollectionImportPlan(
             sourceName = sourceName,
-            decks = usedDecks + declaredDecks,
+            decks = importedDecks,
             notetypes = notetypes,
             notes = notes,
             cards = cards,
             reviews = reviews,
             media = media,
-            deckOptions = deckConfigurations.filterKeys { it in usedDecks || it in decks.values },
+            deckOptions = deckConfigurations.filterKeys { it in importedDecks },
             warnings = warnings,
         )
     }
