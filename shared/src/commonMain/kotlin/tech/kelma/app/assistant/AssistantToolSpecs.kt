@@ -19,12 +19,14 @@ internal object AssistantToolNames {
     const val RenameDeck = "rename_deck"
     const val SetDeckOptions = "set_deck_options"
     const val ChangeCards = "change_cards"
+    const val LinkCards = "link_cards"
     const val GenerateImage = "generate_image"
     const val GenerateSpeech = "generate_speech"
 }
 
 private const val QueryHelp = "Kelma search: words (all must match the card text), deck:Name (includes subdecks), " +
-    "tag:x, note:TypeName, is:new|learning|review|suspended|due, created:YYYY-MM-DD or created:A..B. " +
+    "tag:x, note:TypeName, is:new|learning|review|suspended|due|waiting (waiting: held back until its " +
+    "prerequisites are answered correctly), created:YYYY-MM-DD or created:A..B. " +
     "Quote values with spaces: deck:\"French verbs\"."
 
 /** Optional field filter applied after the query, so selections can depend on one field's value. */
@@ -63,7 +65,8 @@ internal val AssistantReadTools: List<JsonObject> = listOf(
     assistantTool(
         AssistantToolNames.GetNotes,
         "Read notes in full: every field's HTML, tags, note type, and each card's deck, state, due date, " +
-            "interval, reviews, lapses, flag and FSRS memory (difficulty, stability).",
+            "interval, reviews, lapses, flag, FSRS memory (difficulty, stability) and prerequisites (the cards " +
+            "it needs, the cards it unlocks, and what it waits for).",
         required = listOf("note_ids"),
     ) { stringArrayProperty("note_ids", "Note ids from earlier tool results.", 20) },
     assistantTool(
@@ -101,6 +104,17 @@ internal val AssistantChangeTools: List<JsonObject> = listOf(
         objectArrayProperty("notes", "The notes to create.", 500, required = listOf("fields")) {
             fieldMapProperty("fields", "{ fieldName: html }")
             stringArrayProperty("tags", "Tags for this note.", 30)
+            stringArrayProperty(
+                "prerequisite_of",
+                "Optional: cards that must wait until this note's cards are answered correctly (card ids, or " +
+                    "\"new:N\" for note N of this call, counting from 1). Use it to split a card into steps.",
+                20,
+            )
+            stringArrayProperty(
+                "requires",
+                "Optional: cards this note's cards wait for (card ids, or \"new:N\" for note N of this call).",
+                20,
+            )
         }
     },
     assistantTool(
@@ -183,6 +197,18 @@ internal val AssistantChangeTools: List<JsonObject> = listOf(
             0,
             7,
         )
+    },
+    // Card prerequisites between existing cards.
+    assistantTool(
+        AssistantToolNames.LinkCards,
+        "Propose making cards prerequisites of other cards (or removing such links). A card waits, held back " +
+            "from review, until every prerequisite was answered correctly on its latest review. Links every " +
+            "listed prerequisite to every listed dependent; loops are refused.",
+        required = listOf("action", "prerequisites", "dependents"),
+    ) {
+        stringProperty("action", "link or unlink.", listOf("link", "unlink"))
+        stringArrayProperty("prerequisites", "Card ids to answer correctly first.", 100)
+        stringArrayProperty("dependents", "Card ids that wait for them.", 100)
     },
 )
 
