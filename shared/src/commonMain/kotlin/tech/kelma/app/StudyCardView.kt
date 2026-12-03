@@ -45,6 +45,8 @@ internal fun StudyCard(
     forceFallback: Boolean = false,
     /** What the learner typed into a `{{type:…}}` card's answer box; the answer side compares it. */
     typedAnswer: String = "",
+    /** Shows the card light (black on white), as Anki and the web do in light mode: the card designer's preview. */
+    light: Boolean = false,
 ) {
     var mathReady by remember { mutableStateOf(CardMathEngine.loaded) }
     LaunchedEffect(card) {
@@ -59,12 +61,12 @@ internal fun StudyCard(
     if (shouldUseRichReviewCard() && !forceFallback) {
         val compares = showingAnswer && card.typeAnswer != null
         val prepared = preparedCard?.face(showingAnswer)?.takeUnless { compares }
-            ?: remember(card, showingAnswer, desktopLayout, typedAnswer.takeIf { compares }, mathReady) {
-                prepareStudyCardFace(card, showingAnswer, desktopLayout, typedAnswer)
+            ?: remember(card, showingAnswer, desktopLayout, typedAnswer.takeIf { compares }, mathReady, light) {
+                prepareStudyCardFace(card, showingAnswer, desktopLayout, typedAnswer, light)
             }
         Surface(
             modifier = modifier.fillMaxSize(),
-            color = KelmaColors.Surface,
+            color = if (light) androidx.compose.ui.graphics.Color.White else KelmaColors.Surface,
             contentColor = KelmaColors.TextPrimary,
             shape = androidx.compose.ui.graphics.RectangleShape,
         ) {
@@ -165,6 +167,7 @@ private fun prepareStudyCardFace(
     showingAnswer: Boolean,
     desktopLayout: Boolean,
     typedAnswer: String = "",
+    light: Boolean = false,
 ): PreparedStudyCardFace {
     val frontHtml = card.frontHtml ?: escapeHtml(card.front).replace("\n", "<br>")
     val backHtml = card.backHtml ?: escapeHtml(card.back).replace("\n", "<br>")
@@ -185,6 +188,7 @@ private fun prepareStudyCardFace(
         ),
         desktop = desktopLayout,
         scrollToAnswer = showingAnswer,
+        light = light,
     )
     return PreparedStudyCardFace(
         document = document,

@@ -1,0 +1,149 @@
+{
+ "anki": "26.09.4",
+ "notetypes": [
+  {
+   "name": "Basic",
+   "type": 0,
+   "originalStockKind": 1,
+   "fields": [
+    "Front",
+    "Back"
+   ],
+   "preventDeletion": [
+    false,
+    false
+   ],
+   "templates": [
+    {
+     "name": "Card 1",
+     "qfmt": "{{Front}}",
+     "afmt": "{{FrontSide}}\n\n<hr id=answer>\n\n{{Back}}"
+    }
+   ],
+   "css": ".card {\n    font-family: arial;\n    font-size: 20px;\n    line-height: 1.5;\n    text-align: center;\n    color: black;\n    background-color: white;\n}\n"
+  },
+  {
+   "name": "Basic (and reversed card)",
+   "type": 0,
+   "originalStockKind": 2,
+   "fields": [
+    "Front",
+    "Back"
+   ],
+   "preventDeletion": [
+    false,
+    false
+   ],
+   "templates": [
+    {
+     "name": "Card 1",
+     "qfmt": "{{Front}}",
+     "afmt": "{{FrontSide}}\n\n<hr id=answer>\n\n{{Back}}"
+    },
+    {
+     "name": "Card 2",
+     "qfmt": "{{Back}}",
+     "afmt": "{{FrontSide}}\n\n<hr id=answer>\n\n{{Front}}"
+    }
+   ],
+   "css": ".card {\n    font-family: arial;\n    font-size: 20px;\n    line-height: 1.5;\n    text-align: center;\n    color: black;\n    background-color: white;\n}\n"
+  },
+  {
+   "name": "Basic (optional reversed card)",
+   "type": 0,
+   "originalStockKind": 3,
+   "fields": [
+    "Front",
+    "Back",
+    "Add Reverse"
+   ],
+   "preventDeletion": [
+    false,
+    false,
+    false
+   ],
+   "templates": [
+    {
+     "name": "Card 1",
+     "qfmt": "{{Front}}",
+     "afmt": "{{FrontSide}}\n\n<hr id=answer>\n\n{{Back}}"
+    },
+    {
+     "name": "Card 2",
+     "qfmt": "{{#Add Reverse}}{{Back}}{{/Add Reverse}}",
+     "afmt": "{{FrontSide}}\n\n<hr id=answer>\n\n{{Front}}"
+    }
+   ],
+   "css": ".card {\n    font-family: arial;\n    font-size: 20px;\n    line-height: 1.5;\n    text-align: center;\n    color: black;\n    background-color: white;\n}\n"
+  },
+  {
+   "name": "Basic (type in the answer)",
+   "type": 0,
+   "originalStockKind": 4,
+   "fields": [
+    "Front",
+    "Back"
+   ],
+   "preventDeletion": [
+    false,
+    false
+   ],
+   "templates": [
+    {
+     "name": "Card 1",
+     "qfmt": "{{Front}}\n\n{{type:Back}}",
+     "afmt": "{{Front}}\n\n<hr id=answer>\n\n{{type:Back}}"
+    }
+   ],
+   "css": ".card {\n    font-family: arial;\n    font-size: 20px;\n    line-height: 1.5;\n    text-align: center;\n    color: black;\n    background-color: white;\n}\n"
+  },
+  {
+   "name": "Cloze",
+   "type": 1,
+   "originalStockKind": 5,
+   "fields": [
+    "Text",
+    "Back Extra"
+   ],
+   "preventDeletion": [
+    true,
+    false
+   ],
+   "templates": [
+    {
+     "name": "Cloze",
+     "qfmt": "{{cloze:Text}}",
+     "afmt": "{{cloze:Text}}<br>\n{{Back Extra}}"
+    }
+   ],
+   "css": ".card {\n    font-family: arial;\n    font-size: 20px;\n    line-height: 1.5;\n    text-align: center;\n    color: black;\n    background-color: white;\n}\n.cloze {\n    font-weight: bold;\n    color: blue;\n}\n.nightMode .cloze {\n    color: lightblue;\n}\n"
+  },
+  {
+   "name": "Image Occlusion",
+   "type": 1,
+   "originalStockKind": 6,
+   "fields": [
+    "Occlusion",
+    "Image",
+    "Header",
+    "Back Extra",
+    "Comments"
+   ],
+   "preventDeletion": [
+    true,
+    true,
+    true,
+    true,
+    false
+   ],
+   "templates": [
+    {
+     "name": "Image Occlusion",
+     "qfmt": "{{#Header}}<div>{{Header}}</div>{{/Header}}\n<div style=\"display: none\">{{cloze:Occlusion}}</div>\n<div id=\"err\"></div>\n<div id=\"image-occlusion-container\">\n    {{Image}}\n    <canvas id=\"image-occlusion-canvas\"></canvas>\n</div>\n<script>\ntry {\n    anki.imageOcclusion.setup();\n} catch (exc) {\n    document.getElementById(\"err\").innerHTML = `Error loading image occlusion. Is your Anki version up to date?<br><br>${exc}`;\n}\n</script>\n",
+     "afmt": "{{#Header}}<div>{{Header}}</div>{{/Header}}\n<div style=\"display: none\">{{cloze:Occlusion}}</div>\n<div id=\"err\"></div>\n<div id=\"image-occlusion-container\">\n    {{Image}}\n    <canvas id=\"image-occlusion-canvas\"></canvas>\n</div>\n<script>\ntry {\n    anki.imageOcclusion.setup();\n} catch (exc) {\n    document.getElementById(\"err\").innerHTML = `Error loading image occlusion. Is your Anki version up to date?<br><br>${exc}`;\n}\n</script>\n\n<div><button id=\"toggle\">Toggle Masks</button></div>\n{{#Back Extra}}<div>{{Back Extra}}</div>{{/Back Extra}}\n"
+    }
+   ],
+   "css": "#image-occlusion-canvas {\n    --inactive-shape-color: #ffeba2;\n    --active-shape-color: #ff8e8e;\n    --inactive-shape-border: 1px #212121;\n    --active-shape-border: 1px #212121;\n    --highlight-shape-color: #ff8e8e00;\n    --highlight-shape-border: 1px #ff8e8e;\n}\n\n.card {\n    font-family: arial;\n    font-size: 20px;\n    text-align: center;\n    color: black;\n    background-color: white;\n}\n"
+  }
+ ]
+}

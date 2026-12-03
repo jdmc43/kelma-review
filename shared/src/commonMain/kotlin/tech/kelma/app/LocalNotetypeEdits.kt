@@ -5,7 +5,10 @@ import kotlinx.serialization.json.JsonObject
 import tech.kelma.db.KelmaDatabase
 import tech.kelma.db.KelmaQueries
 
-/** A note type whose templates or styling were edited on this device and await KelmaSync. */
+/**
+ * A note type edited (or created) on this device, awaiting KelmaSync. [fieldMap] is set when the edit moved
+ * fields: that type's notes were rewritten with it and wait for the note type on upload.
+ */
 data class LocalNotetypeEdit(
     val notetype: SyncNotetype,
     val baseChecksum: String,
@@ -13,6 +16,7 @@ data class LocalNotetypeEdit(
     val uploadState: String,
     val forceOverride: Boolean,
     val conflictJson: String?,
+    val fieldMap: NotetypeFieldMap? = null,
 )
 
 data class PendingNotetypeEditUpload(
@@ -34,8 +38,18 @@ internal class LocalNotetypeEditPersistence(
 ) {
     private val edits = database.kelmaQueries
 
-    fun save(notetype: SyncNotetype, raw: SyncedCollection, nowMillis: Long) {
+    /**
+     * Saves [notetype] as this device's version. [fieldMap] is how this save moved fields; it is combined with
+     * an earlier unsynced edit's, so the stored map always reaches back to the synced version.
+     */
+    fun save(notetype: SyncNotetype, raw: SyncedCollection, nowMillis: Long, fieldMap: NotetypeFieldMap? = null) {
         val base = raw.notetypes[notetype.notetypeId]?.checksum.orEmpty()
+        val earlier = load().firstOrNull { it.notetype.notetypeId == notetype.notetypeId }?.fieldMap
+        val combined = when {
+            earlier == null -> fieldMap
+            fieldMap == null -> earlier
+            else -> earlier.then(fieldMap)
+        }?.takeUnless(NotetypeFieldMap::isIdentity)
         database.transaction {
             edits.upsertLocalNotetypeEdit(
                 notetypeId = notetype.notetypeId,
@@ -43,12 +57,17 @@ internal class LocalNotetypeEditPersistence(
                 definitionJson = json.encodeToString(JsonObject.serializer(), notetype.definition),
                 baseChecksum = base,
                 clientModifiedAt = nowMillis,
+                fieldMapJson = combined?.let { json.encodeToString(NotetypeFieldMap.serializer(), it) },
             )
             database.kelmaQueries.markBrowseIndexDirty()
         }
     }
 
     fun load(): List<LocalNotetypeEdit> = loadLocalNotetypeEdits(edits, json)
+
+    /** Note types whose notes must wait: their edit moved fields and KelmaSync hasn't accepted it yet. */
+    fun notetypesHoldingNotes(): Set<Long> =
+        load().filter { it.fieldMap != null && it.uploadState != "uploaded" }.mapTo(mutableSetOf()) { it.notetype.notetypeId }
 
     fun pendingUploads(): List<PendingNotetypeEditUpload> = load().filter { it.uploadState == "pending" }.map { edit ->
         PendingNotetypeEditUpload(
@@ -98,7 +117,7 @@ internal class LocalNotetypeEditPersistence(
 }
 
 internal fun loadLocalNotetypeEdits(queries: KelmaQueries, json: Json): List<LocalNotetypeEdit> =
-    queries.selectLocalNotetypeEdits { id, name, definition, base, modified, state, force, conflict ->
+    queries.selectLocalNotetypeEdits { id, name, definition, base, modified, state, force, conflict, fieldMap ->
         LocalNotetypeEdit(
             notetype = SyncNotetype(
                 notetypeId = id,
@@ -110,5 +129,6 @@ internal fun loadLocalNotetypeEdits(queries: KelmaQueries, json: Json): List<Loc
             uploadState = state,
             forceOverride = force == 1L,
             conflictJson = conflict,
+            fieldMap = fieldMap?.let { json.decodeFromString(NotetypeFieldMap.serializer(), it) },
         )
     }.executeAsList()

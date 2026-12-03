@@ -47,6 +47,8 @@ internal fun buildCardHtmlDocument(
     face: CardHtmlFace,
     desktop: Boolean,
     scrollToAnswer: Boolean = false,
+    /** A light card (black on white, no night-mode classes), as Anki and the web show it in light mode. */
+    light: Boolean = false,
 ): String {
     val media = face.images.associateBy { normalizeRichMediaName(it.filename) }
     val withImages = RichImageTag.replace(face.body) { match ->
@@ -72,8 +74,13 @@ internal fun buildCardHtmlDocument(
         }
     }
     // The card's text, links and quote rule follow the colour scheme in use.
-    val foregroundColor = if (desktop) KelmaDesktopColors.TextPrimary else KelmaColors.TextPrimary
+    val foregroundColor = when {
+        light -> Color.Black
+        desktop -> KelmaDesktopColors.TextPrimary
+        else -> KelmaColors.TextPrimary
+    }
     val foreground = foregroundColor.cssHex()
+    val canvas = if (light) "#FFFFFF" else "transparent"
     val accent = KelmaColors.Gold.cssHex()
     val link = KelmaColors.GoldSoft.cssHex()
     val onAccent = KelmaColors.Background.cssHex()
@@ -98,19 +105,19 @@ internal fun buildCardHtmlDocument(
         ""
     }
     return """<!doctype html>
-<html>
+<html${if (light) " $LightCardAttribute" else ""}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <style id="kelma-card-style">
-html,body{margin:0;padding:0;min-height:100%;background:transparent;color:$foreground;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+html,body{margin:0;padding:0;min-height:100%;background:$canvas;color:$foreground;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere}
 body{box-sizing:border-box;min-height:100vh;font-size:${if (desktop) 20 else 22}px;line-height:1.5;text-align:center;$bodyLayout}
 #kelma-card-content{box-sizing:border-box;width:100%;$contentLayout}
 pre{white-space:pre-wrap;text-align:left} blockquote{margin-left:1em;border-left:3px solid $accent;padding-left:.8em}
 a{color:$link} $RichCardAccessibilityCss ${TypeAnswerComparison.Css}
 ${face.css}
-html,body.card{background:transparent!important} body.card{color:$foreground!important;$bodyLayout}
+html,body.card{background:$canvas!important} body.card{color:$foreground!important;$bodyLayout}
 #kelma-card-content{$contentLayout}
 html,body{max-width:100%!important;overflow-x:hidden!important;overflow-y:auto!important}
 img{$imageBounds;height:auto!important;object-fit:contain!important} table{max-width:100%;border-collapse:collapse}
@@ -119,7 +126,7 @@ a.kelma-audio{all:initial!important;box-sizing:border-box!important;display:inli
 a.kelma-audio .kelma-audio-play{all:initial!important;display:block!important;box-sizing:border-box!important;width:0!important;height:0!important;margin-left:3px!important;border-top:7px solid transparent!important;border-bottom:7px solid transparent!important;border-left:11px solid $onAccent!important}
 </style>$mathEngine
 </head>
-<body class="${cardBodyClasses(foregroundColor)}" style="background-color:transparent!important;color:$foreground!important"><!--kelma-card-body-start--><main id="kelma-card-content">$body</main><!--kelma-card-body-end-->$mathTypeset
+<body class="${cardBodyClasses(foregroundColor)}" style="background-color:$canvas!important;color:$foreground!important"><!--kelma-card-body-start--><main id="kelma-card-content">$body</main><!--kelma-card-body-end-->$mathTypeset
 <script id="kelma-host-script">$answerScrollScript (function(){if(window.__kelmaTapBound)return;window.__kelmaTapBound=1;var SLOP=12,LONG=600,sx=0,sy=0,st=0,moved=false,active=false,handledAt=0;function playAudio(n){if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.kelmaAudio){window.webkit.messageHandlers.kelmaAudio.postMessage(n);}else if(window.kelmaHost){window.kelmaHost.playAudio(n);}else{window.location.href='kelma-audio:'+encodeURIComponent(n);}}function cardTap(x){if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.kelmaCardTap){window.webkit.messageHandlers.kelmaCardTap.postMessage(x);}else if(window.kelmaHost){window.kelmaHost.cardTap(x);}else{window.location.href='kelma-tap:'+x;}}function pointerCursor(t){for(var i=0;t&&t.nodeType===1&&i<8;i++){if(window.getComputedStyle&&getComputedStyle(t).cursor==='pointer')return true;t=t.parentElement;}return false;}function interactive(t){if(!t||!t.closest)return false;if(t.closest('a,button,input,textarea,select,label,summary,details,video,audio,iframe,object,embed,[contenteditable=true],[role=button],[role=link],[onclick],[tabindex]'))return true;return pointerCursor(t);}function resolve(t,cx){var b=t&&t.closest?t.closest('[data-kelma-audio]'):null;if(b){playAudio(b.getAttribute('data-kelma-audio'));return true;}if(interactive(t))return false;cardTap(Math.max(0,Math.min(1,cx/Math.max(1,window.innerWidth))));return true;}document.addEventListener('touchstart',function(e){if(e.touches.length!==1){active=false;return;}var t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();moved=false;active=true;},{passive:true});document.addEventListener('touchmove',function(e){if(!active)return;var t=e.touches[0];if(Math.abs(t.clientX-sx)>SLOP||Math.abs(t.clientY-sy)>SLOP)moved=true;},{passive:true});document.addEventListener('touchend',function(e){if(!active)return;active=false;var endedAt=Date.now();if(moved||endedAt-st>LONG)return;if(resolve(e.target,sx)){handledAt=endedAt;e.preventDefault();}},{passive:false});document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a'):null;var b=e.target&&e.target.closest?e.target.closest('[data-kelma-audio]'):null;if(!b&&interactive(e.target)){if(a)e.preventDefault();return;}if(Date.now()-handledAt<700){e.preventDefault();return;}if(a)e.preventDefault();resolve(e.target,e.clientX);});})();</script>
 </body>
 </html>"""
@@ -139,15 +146,17 @@ internal fun cardDomUpdateScript(html: String): String {
     val body = html.substringAfter(CardBodyStartMarker, "").substringBefore(CardBodyEndMarker)
     val encodedCss = Base64.Default.encode(css.encodeToByteArray())
     val encodedBody = Base64.Default.encode(body.encodeToByteArray())
-    val foregroundColor = if (isDesktopApp) KelmaDesktopColors.TextPrimary else KelmaColors.TextPrimary
-    val foreground = foregroundColor.cssHex()
+    // The body keeps the classes and colours its document was built with (app scheme or a light card).
+    val bodyTag = BodyTag.find(html)
+    val bodyClasses = bodyTag?.groupValues?.get(1) ?: "card"
+    val bodyStyle = bodyTag?.groupValues?.get(2).orEmpty()
     val scrollToAnswer = html.contains("getElementById('answer')")
     return """
         (function(){
           var decode=function(value){var bytes=Uint8Array.from(atob(value),function(c){return c.charCodeAt(0);});return new TextDecoder('utf-8').decode(bytes);};
           document.getElementById('kelma-card-style').textContent=decode('$encodedCss');
-          document.body.className='${cardBodyClasses(foregroundColor)}';
-          document.body.setAttribute('style','margin:0;background:transparent!important;color:$foreground!important');
+          document.body.className='$bodyClasses';
+          document.body.setAttribute('style','margin:0;$bodyStyle');
           document.body.innerHTML=decode('$encodedBody');
           Array.from(document.body.querySelectorAll('script')).forEach(function(oldScript){
             var script=document.createElement('script');
@@ -165,6 +174,13 @@ internal fun cardDomUpdateScript(html: String): String {
         })();
     """.trimIndent()
 }
+
+/** Marks a light card document; the desktop card browser then paints its own canvas white too. */
+private const val LightCardAttribute = "data-kelma-canvas=\"light\""
+
+internal fun isLightCardDocument(html: String): Boolean = html.startsWith("<!doctype html>\n<html $LightCardAttribute>")
+
+private val BodyTag = Regex("""<body class="([^"]*)" style="([^"]*)">""")
 
 internal const val CardStyleMarker = "<style id=\"kelma-card-style\">"
 internal const val CardBodyStartMarker = "<!--kelma-card-body-start-->"

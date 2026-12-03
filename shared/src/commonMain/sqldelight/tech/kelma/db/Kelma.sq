@@ -2074,7 +2074,8 @@ CREATE TABLE local_notetype_edits (
     client_modified_at_ms INTEGER NOT NULL,
     upload_state TEXT NOT NULL DEFAULT 'pending' CHECK (upload_state IN ('pending', 'uploaded', 'conflict')),
     force_override INTEGER NOT NULL DEFAULT 0,
-    conflict_json TEXT
+    conflict_json TEXT,
+    field_map_json TEXT
 );
 
 selectLocalCardMoves:
@@ -2111,14 +2112,14 @@ DELETE FROM local_card_moves;
 
 selectLocalNotetypeEdits:
 SELECT notetype_id, name, definition_json, base_checksum, client_modified_at_ms, upload_state,
-       force_override, conflict_json
+       force_override, conflict_json, field_map_json
 FROM local_notetype_edits;
 
 upsertLocalNotetypeEdit:
 INSERT OR REPLACE INTO local_notetype_edits(
     notetype_id, name, definition_json, base_checksum, client_modified_at_ms, upload_state,
-    force_override, conflict_json
-) VALUES (:notetypeId, :name, :definitionJson, :baseChecksum, :clientModifiedAt, 'pending', 0, NULL);
+    force_override, conflict_json, field_map_json
+) VALUES (:notetypeId, :name, :definitionJson, :baseChecksum, :clientModifiedAt, 'pending', 0, NULL, :fieldMapJson);
 
 markLocalNotetypeEditUploaded:
 UPDATE local_notetype_edits SET upload_state = 'uploaded', conflict_json = NULL

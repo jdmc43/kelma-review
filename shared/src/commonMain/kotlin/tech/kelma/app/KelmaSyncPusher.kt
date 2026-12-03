@@ -36,7 +36,9 @@ internal class KelmaSyncPusher(
         val media = uploadMedia(token, plan.media, onProgress)
         val post: BatchPoster = { request, force -> postBatch(token, request, force) }
         val uploadedNotetypeEdits = uploadNotetypeEdits(plan.notetypeEdits, post, conflicts, onProgress)
-        val notes = uploadNotes(token, plan.notes, conflicts, onProgress)
+        // Notes rewritten for moved fields never reach KelmaSync before their note type does.
+        val waiting = plan.notetypesHoldingNotes - uploadedNotetypeEdits.mapTo(mutableSetOf()) { it.notetypeId }
+        val notes = uploadNotes(token, plan.notes.filter { it.body?.notetypeId !in waiting }, conflicts, onProgress)
         val uploadableMarks = plan.noteMarks.filter { !it.requiresNoteUpload || it.guid in notes.uploadedGuids }
         val uploadedNoteMarks = uploadNoteMarks(token, uploadableMarks, onProgress)
         val decks = prepareDecks(token, plan.decks, conflicts, onProgress)

@@ -187,6 +187,7 @@ internal class SyncOutboxPersistence(
             }.executeAsList(),
             cardMoves = cardMoves.pendingUploads(raw, displayed, local),
             notetypeEdits = notetypeEdits.pendingUploads(),
+            notetypesHoldingNotes = notetypeEdits.notetypesHoldingNotes(),
             cardLinks = cardLinks,
         )
     }
@@ -230,7 +231,7 @@ internal class SyncOutboxPersistence(
 
     fun resolve(conflict: SyncUploadConflict, keepLocal: Boolean, nowMillis: Long) {
         if (conflict.kind == NotetypeConflictKind) {
-            conflict.resourceKey.toLongOrNull()?.let { notetypeEdits.resolve(it, keepLocal) }
+            conflict.resourceKey.toLongOrNull()?.let { resolveNotetype(it, keepLocal, nowMillis) }
             return
         }
         if (conflict.kind == "deck" && !keepLocal) {
@@ -257,6 +258,20 @@ internal class SyncOutboxPersistence(
                 "deck" -> queries.retryLocalDeckSyncWithForce(conflict.resourceKey)
             }
             if (conflict.kind == "note") queries.markBrowseIndexDirty()
+        }
+    }
+
+    /** Discarding an edit that moved fields also moves that type's notes' fields back. */
+    private fun resolveNotetype(notetypeId: Long, keepLocal: Boolean, nowMillis: Long) {
+        val moved = notetypeEdits.load().firstOrNull { it.notetype.notetypeId == notetypeId }?.fieldMap
+        database.transaction {
+            notetypeEdits.resolve(notetypeId, keepLocal)
+            if (!keepLocal && moved != null) {
+                val raw = loadCollection()
+                queries.rewriteNotesOfType(json, notetypeId, raw.withLocalContent(loadLocalContent()), nowMillis) { note ->
+                    moved.revert(note.fields, raw.notes[note.guid]?.fields)
+                }
+            }
         }
     }
 

@@ -27,6 +27,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -58,6 +59,7 @@ internal fun MobileOptionsScreen(
     onAdd: () -> Unit,
     onSyncLog: () -> Unit,
     onSyncNow: () -> Unit,
+    onNoteTypes: () -> Unit = {},
     onPlugins: (() -> Unit)? = null,
     onSave: suspend (String, DeckOptions) -> String?,
     onApplyAccountProfile: suspend (DeckOptions, Boolean) -> String? = { _, _ -> null },
@@ -83,7 +85,7 @@ internal fun MobileOptionsScreen(
     Scaffold(
         containerColor = KelmaColors.Background,
         topBar = {
-            MobileOptionsTopBar(syncing, onSyncNow, onPlugins)
+            MobileOptionsTopBar(syncing, onSyncNow, onNoteTypes, onPlugins)
         },
         bottomBar = {
             MobileBottomNavigation(
@@ -139,6 +141,7 @@ internal fun MobileOptionsScreen(
 private fun MobileOptionsTopBar(
     syncing: Boolean,
     onSync: () -> Unit,
+    onNoteTypes: () -> Unit,
     onPlugins: (() -> Unit)?,
 ) {
     Surface(modifier = Modifier.statusBarsPadding(), color = KelmaColors.Background) {
@@ -148,6 +151,9 @@ private fun MobileOptionsTopBar(
         ) {
             Text("Options", Modifier.weight(1f), color = KelmaColors.TextPrimary,
                 fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            TextButton(onClick = onNoteTypes, modifier = Modifier.testTag("mobile-note-types")) {
+                Text("Note types", color = KelmaColors.GoldSoft, fontWeight = FontWeight.SemiBold)
+            }
             onPlugins?.let { openPlugins ->
                 IconButton(onClick = openPlugins) {
                     Icon(Icons.Rounded.Extension, contentDescription = "Plugins", tint = KelmaColors.GoldSoft)
