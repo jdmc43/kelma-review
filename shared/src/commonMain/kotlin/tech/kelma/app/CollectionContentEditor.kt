@@ -102,9 +102,10 @@ internal class CollectionContentEditor(
         cardMoves.move(cards, deckName, loadCollection(), nowMillis)
     }
 
+    /** Saves a note-type edit; its formatting rules are compiled into the templates and CSS on the way. */
     fun saveNotetype(notetype: SyncNotetype, nowMillis: Long = currentEpochMillis()) {
         require(notetype.name.isNotBlank()) { "A note type needs a name" }
-        notetypeEdits.save(notetype, loadCollection(), nowMillis)
+        notetypeEdits.save(notetype.copy(definition = NotetypeFormatting.compile(notetype.definition)), loadCollection(), nowMillis)
     }
 
     private fun plan(draft: NewNoteDraft, displayed: SyncedCollection, guid: String): Triple<String, NewNoteDraft, List<Int>> {

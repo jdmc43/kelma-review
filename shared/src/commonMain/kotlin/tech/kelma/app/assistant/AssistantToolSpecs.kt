@@ -15,6 +15,7 @@ internal object AssistantToolNames {
     const val EditNotes = "edit_notes"
     const val TagNotes = "tag_notes"
     const val EditNoteType = "edit_note_type"
+    const val SetFormattingRules = "set_formatting_rules"
     const val MoveCards = "move_cards"
     const val RenameDeck = "rename_deck"
     const val SetDeckOptions = "set_deck_options"
@@ -71,8 +72,8 @@ internal val AssistantReadTools: List<JsonObject> = listOf(
     ) { stringArrayProperty("note_ids", "Note ids from earlier tool results.", 20) },
     assistantTool(
         AssistantToolNames.GetNoteType,
-        "Read a note type: fields, each card template's front and back HTML, the shared CSS, and how many " +
-            "notes use it.",
+        "Read a note type: fields, each card template's front and back HTML, the shared CSS, its formatting " +
+            "rules, and how many notes use it.",
         required = listOf("note_type"),
     ) { stringProperty("note_type", "Note type name or id.") },
     assistantTool(
@@ -151,6 +152,43 @@ internal val AssistantChangeTools: List<JsonObject> = listOf(
             stringProperty("back", "New back (answer) HTML.")
         }
         stringProperty("css", "New complete CSS for the note type.")
+        stringProperty("preview_note_id", "Optional note to show in the preview.")
+    },
+    assistantTool(
+        AssistantToolNames.SetFormattingRules,
+        "Propose formatting rules for a note type: fields styled by another field's value, e.g. \"colour der " +
+            "nouns blue\" = when Gender is der, Word is blue. Kelma writes the template markup and CSS itself (no " +
+            "scripts; it also works in Anki). Replaces the note type's rules; the learner sees a rendered preview.",
+        required = listOf("note_type", "rules"),
+    ) {
+        stringProperty("note_type", "Note type name or id.")
+        objectArrayProperty(
+            "rules",
+            "Every rule the note type should have afterwards (keep existing ones from get_note_type; [] removes all).",
+            10,
+            required = listOf("field", "targets", "styles"),
+        ) {
+            stringProperty("field", "The field whose value decides the style.")
+            stringArrayProperty("targets", "Fields that get the style (the deciding field may be one of them).", 20)
+            stringProperty(
+                "match",
+                "is (default: the field is the value, or one word of it) or starts (the field starts with the value " +
+                    "as a word, e.g. the article in a Word field \"der Hund\").",
+                listOf("is", "starts"),
+            )
+            objectArrayProperty("styles", "One entry per group of values.", 30, required = listOf("values")) {
+                stringArrayProperty("values", "Field values, case ignored, e.g. [\"der\", \"m\"].", 20)
+                stringProperty(
+                    "color",
+                    "Text colour: blue, red, green, orange, purple, teal, pink, amber, grey or #rrggbb (dark " +
+                        "cards get a lighter shade automatically).",
+                )
+                stringProperty("highlight", "Background highlight: the same colour names or #rrggbb.")
+                booleanProperty("bold", "Bold.")
+                booleanProperty("italic", "Italic.")
+                booleanProperty("underline", "Underline.")
+            }
+        }
         stringProperty("preview_note_id", "Optional note to show in the preview.")
     },
     assistantTool(

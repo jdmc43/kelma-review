@@ -65,6 +65,7 @@ private val MobileBrowseStateFlags = listOf(
 internal fun MobileBrowseScreen(state: BrowseUiState, actions: BrowseActions) {
     var confirmDelete by remember { mutableStateOf<BrowseCardRow?>(null) }
     var prerequisitesCardId by remember { mutableStateOf<Long?>(null) }
+    var formattingNotetypeId by remember { mutableStateOf<Long?>(null) }
     var editingId by remember { mutableStateOf<Long?>(null) }
     val deckOptions = remember(state.decks) {
         state.decks.map { (name, count) -> DeckPickerOption(name, deckHierarchyNames(name).lastIndex, count) }
@@ -104,6 +105,7 @@ internal fun MobileBrowseScreen(state: BrowseUiState, actions: BrowseActions) {
                             onStopEdit = { editingId = null },
                             onDelete = { confirmDelete = selected },
                             onPrerequisites = { prerequisitesCardId = selected.cardId },
+                            onFormatting = { formattingNotetypeId = it },
                         )
                     }
                 }
@@ -122,6 +124,7 @@ internal fun MobileBrowseScreen(state: BrowseUiState, actions: BrowseActions) {
     }
 
     prerequisitesCardId?.let { CardPrerequisitesDialog(it) { prerequisitesCardId = null } }
+    formattingNotetypeId?.let { FormattingRulesDialog(it) { formattingNotetypeId = null } }
     confirmDelete?.let { row ->
         DeleteNoteDialog(
             row = row,
@@ -346,6 +349,7 @@ private fun MobileBrowseDetail(
     onStopEdit: () -> Unit,
     onDelete: () -> Unit,
     onPrerequisites: () -> Unit,
+    onFormatting: (Long) -> Unit,
 ) {
     val detailScroll = rememberScrollState()
     MobileBrowseHeader(
@@ -424,6 +428,9 @@ private fun MobileBrowseDetail(
             }
             Row(modifier = Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MobileDetailAction("Prerequisites", Modifier.weight(1f), onClick = onPrerequisites)
+                state.selectedEdit?.notetypeId?.let { notetypeId ->
+                    MobileDetailAction("Formatting", Modifier.weight(1f), onClick = { onFormatting(notetypeId) })
+                }
                 if (row.isLocal) {
                     MobileDetailAction("Delete", Modifier.weight(1f), destructive = true, onClick = onDelete)
                 }

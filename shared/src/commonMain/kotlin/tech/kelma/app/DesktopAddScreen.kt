@@ -124,7 +124,7 @@ internal fun DesktopAddScreen(state: AddUiState, actions: AddActions, syncing: B
                     Spacer(Modifier.height(16.dp))
                     state.fields.forEachIndexed { index, field ->
                         if (index > 0) Spacer(Modifier.height(14.dp))
-                        DesktopFieldEditor(index, field, actions)
+                        DesktopFieldEditor(index, field, state.fieldTyping.getOrNull(index), actions)
                     }
                     Spacer(Modifier.height(18.dp))
                     DesktopTagsEditor(state, actions)
@@ -190,11 +190,14 @@ private fun DesktopToolbarRow(state: AddUiState, actions: AddActions, onFields: 
 }
 
 @Composable
-private fun DesktopFieldEditor(index: Int, field: AddFieldState, actions: AddActions) {
+private fun DesktopFieldEditor(index: Int, field: AddFieldState, typing: FieldTypingUi?, actions: AddActions) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(field.name, color = KelmaDesktopColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
+            typing?.let {
+                FieldTypingButton(field.name, it, { actions.onToggleTyping(index) }, { setting -> actions.onChooseTyping(index, setting) })
+            }
             DesktopToggle(Icons.Rounded.RemoveRedEye, "Preview", field.showPreview) { actions.onTogglePreview(index) }
             DesktopToggle(Icons.Rounded.PushPin, "Pin field", field.sticky) { actions.onToggleSticky(index) }
         }
@@ -210,6 +213,7 @@ private fun DesktopFieldEditor(index: Int, field: AddFieldState, actions: AddAct
             minLines = 3,
             colors = desktopFieldColors(),
             shape = RoundedCornerShape(12.dp),
+            keyboardOptions = typing.keyboardOptions(),
         )
         if (field.showPreview && field.value.text.isNotBlank()) {
             Surface(

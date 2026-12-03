@@ -99,6 +99,16 @@ internal fun AppContent(
             }
         }
     }
+    val notetypesHost = remember(displayCollection) {
+        NotetypesHost(displayCollection, store::loadDownloadedMedia) { notetype ->
+            try {
+                localContent = withContext(Dispatchers.Default) { store.saveNotetype(notetype) }
+                null
+            } catch (refused: IllegalArgumentException) {
+                refused.message ?: "The note type could not be saved"
+            }
+        }
+    }
     val browsePageLoader = remember(store, ProjectionIdentity(displayCollection), working, cardPrerequisites) {
         BrowsePageLoader { request ->
             store.loadBrowsePage(
@@ -293,6 +303,7 @@ internal fun AppContent(
         LocalOpenAssistant provides openAssistant,
         LocalReviewAssistant provides reviewAssistant,
         LocalCardPrerequisites provides cardPrerequisitesHost,
+        LocalNotetypes provides notetypesHost,
     ) {
         KelmaTheme {
         Box(

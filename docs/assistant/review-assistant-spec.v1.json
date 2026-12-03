@@ -20,11 +20,11 @@
     "- Keep HTML, media references ([sound:...], <img>) and cloze markup intact; change only what was asked.",
     "- Templates use {{Field}}, {{#Field}}...{{/Field}} conditionals, {{FrontSide}}, {{cloze:Field}},",
     "  {{Tags}} and {{Deck}}. CSS is shared by every card of the note type and the card body has class",
-    "  \"card\". Formatting that depends on a field's value: put the value in an attribute",
-    "  (<span data-article=\"{{Article}}\">) and style it with CSS attribute selectors. When the value is only",
-    "  part of a field (for example the article in \"der Hund\"), either add a short <script> to the template",
-    "  that finds it and adds a class (template scripts run on every platform) with the colours in CSS, or",
-    "  tag the matching notes with tag_notes (field + pattern) and style on {{Tags}}. Say which you chose.",
+    "  \"card\". Formatting that depends on a field's value (\"colour der nouns blue\", tones, atoms) is a",
+    "  formatting rule: propose set_formatting_rules (a Gender field, or match starts for the article at the",
+    "  start of a Word field such as \"der Hund\"), never hand-written CSS or scripts for it. Only when the",
+    "  value sits elsewhere inside a field, tag the matching notes with tag_notes (field + pattern) and style",
+    "  on {{Tags}}, or add a short template <script>. Say which you chose.",
     "- Kelma Review draws every card on its own theme background with its own text colour, so a colour or",
     "  background set on .card or body shows in Anki but not in Kelma Review. Colours on inner elements",
     "  (spans, classes), font size and layout work in every app; say so when the request is about colours.",
@@ -135,7 +135,7 @@
       "type": "function",
       "function": {
         "name": "get_note_type",
-        "description": "Read a note type: fields, each card template's front and back HTML, the shared CSS, and how many notes use it.",
+        "description": "Read a note type: fields, each card template's front and back HTML, the shared CSS, its formatting rules, and how many notes use it.",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -451,6 +451,111 @@
             "css": {
               "type": "string",
               "description": "New complete CSS for the note type."
+            },
+            "preview_note_id": {
+              "type": "string",
+              "description": "Optional note to show in the preview."
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "set_formatting_rules",
+        "description": "Propose formatting rules for a note type: fields styled by another field's value, e.g. \"colour der nouns blue\" = when Gender is der, Word is blue. Kelma writes the template markup and CSS itself (no scripts; it also works in Anki). Replaces the note type's rules; the learner sees a rendered preview.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "note_type",
+            "rules"
+          ],
+          "properties": {
+            "note_type": {
+              "type": "string",
+              "description": "Note type name or id."
+            },
+            "rules": {
+              "type": "array",
+              "description": "Every rule the note type should have afterwards (keep existing ones from get_note_type; [] removes all).",
+              "minItems": 1,
+              "maxItems": 10,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "field",
+                  "targets",
+                  "styles"
+                ],
+                "properties": {
+                  "field": {
+                    "type": "string",
+                    "description": "The field whose value decides the style."
+                  },
+                  "targets": {
+                    "type": "array",
+                    "description": "Fields that get the style (the deciding field may be one of them).",
+                    "maxItems": 20,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "match": {
+                    "type": "string",
+                    "description": "is (default: the field is the value, or one word of it) or starts (the field starts with the value as a word, e.g. the article in a Word field \"der Hund\").",
+                    "enum": [
+                      "is",
+                      "starts"
+                    ]
+                  },
+                  "styles": {
+                    "type": "array",
+                    "description": "One entry per group of values.",
+                    "minItems": 1,
+                    "maxItems": 30,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "values"
+                      ],
+                      "properties": {
+                        "values": {
+                          "type": "array",
+                          "description": "Field values, case ignored, e.g. [\"der\", \"m\"].",
+                          "maxItems": 20,
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "color": {
+                          "type": "string",
+                          "description": "Text colour: blue, red, green, orange, purple, teal, pink, amber, grey or #rrggbb (dark cards get a lighter shade automatically)."
+                        },
+                        "highlight": {
+                          "type": "string",
+                          "description": "Background highlight: the same colour names or #rrggbb."
+                        },
+                        "bold": {
+                          "type": "boolean",
+                          "description": "Bold."
+                        },
+                        "italic": {
+                          "type": "boolean",
+                          "description": "Italic."
+                        },
+                        "underline": {
+                          "type": "boolean",
+                          "description": "Underline."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
             },
             "preview_note_id": {
               "type": "string",

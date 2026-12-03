@@ -178,9 +178,20 @@ private fun renderFormat(
                 renderCloze(fields[field].orEmpty(), cardOrdinal + 1, answerSide)
             }
             else -> CardSpeech.renderExpression(expression, fields, cardOrdinal, answerSide)
-                ?: fields[expression.substringAfterLast(':').trim()].orEmpty()
+                ?: fieldValue(expression, fields)
         }
     }.let(CardSpeech::replaceInlineTags)
+}
+
+/**
+ * A field's value. The `text:` filter (as in Anki) leaves out its HTML; quotes are escaped as well, so the value
+ * also fits in an attribute, e.g. formatting rules' `data-kelma-gender="{{text:Gender}}"`.
+ */
+private fun fieldValue(expression: String, fields: Map<String, String>): String {
+    val parts = expression.split(':')
+    val value = fields[parts.last().trim()].orEmpty()
+    val plainText = parts.dropLast(1).any { it.trim().equals("text", ignoreCase = true) }
+    return if (plainText) value.replace(HtmlElement, "").replace("\"", "&quot;") else value
 }
 
 private fun renderConditionalSections(

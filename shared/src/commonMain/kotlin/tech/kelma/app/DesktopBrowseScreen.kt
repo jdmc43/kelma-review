@@ -65,6 +65,7 @@ private val DesktopBrowseStateFlags = listOf(
 internal fun DesktopBrowseScreen(state: BrowseUiState, actions: BrowseActions, syncing: Boolean) {
     var confirmDelete by remember { mutableStateOf<BrowseCardRow?>(null) }
     var prerequisitesCardId by remember { mutableStateOf<Long?>(null) }
+    var formattingNotetypeId by remember { mutableStateOf<Long?>(null) }
     var editingId by remember { mutableStateOf<Long?>(null) }
     val browseListState = rememberLazyListState()
     BrowsePagingEffect(browseListState, state.rows.size, state.hasMore, actions.onLoadMore)
@@ -135,12 +136,14 @@ internal fun DesktopBrowseScreen(state: BrowseUiState, actions: BrowseActions, s
                         onStopEdit = { editingId = null },
                         onDelete = { confirmDelete = selected },
                         onPrerequisites = { prerequisitesCardId = selected.cardId },
+                        onFormatting = { formattingNotetypeId = it },
                     )
                 }
             }
         }
     }
     prerequisitesCardId?.let { CardPrerequisitesDialog(it) { prerequisitesCardId = null } }
+    formattingNotetypeId?.let { FormattingRulesDialog(it) { formattingNotetypeId = null } }
 
     confirmDelete?.let { row ->
         DeleteNoteDialog(
@@ -417,6 +420,7 @@ private fun DesktopBrowseDetail(
     onStopEdit: () -> Unit,
     onDelete: () -> Unit,
     onPrerequisites: () -> Unit,
+    onFormatting: (Long) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -453,6 +457,10 @@ private fun DesktopBrowseDetail(
                     letterSpacing = 1.2.sp,
                 )
                 Spacer(Modifier.weight(1f))
+                state.selectedEdit?.notetypeId?.let { notetypeId ->
+                    DetailAction("Formatting…", onClick = { onFormatting(notetypeId) })
+                    Spacer(Modifier.width(8.dp))
+                }
                 DetailAction("Prerequisites…", onClick = onPrerequisites)
                 Spacer(Modifier.width(8.dp))
                 DetailAction("Edit", onClick = onStartEdit)

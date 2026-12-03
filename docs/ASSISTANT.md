@@ -43,11 +43,15 @@ limits" — and the assistant prepares the change instead of the learner editing
   (`StoreAssistantCollection` over `PersistentCollectionStore`). The same Kotlin runs on desktop, Android
   and iOS.
 - **Read tools** answer immediately: `get_collection_overview`, `search_notes` (Kelma search syntax plus an
-  optional field + regex filter), `get_notes`, `get_note_type`, `get_review_stats` (again-rate, lapses,
+  optional field + regex filter), `get_notes`, `get_note_type` (templates and CSS without the generated
+  formatting markup, plus the formatting rules), `get_review_stats` (again-rate, lapses,
   recent answers, siblings with the same answer), `get_deck_options`.
 - **Change tools only propose**: `create_notes` (any note type, batches up to 500, cards generated from the
   templates/cloze numbers), `edit_notes`, `tag_notes`, `edit_note_type` (templates/CSS, checked field
-  references and balanced sections), `move_cards`, `rename_deck`, `set_deck_options`, `change_cards`
+  references and balanced sections; formatting rules stay applied to the new templates), `set_formatting_rules`
+  (field-driven formatting: "colour der nouns blue" becomes the rule "when Gender is der, Word is blue",
+  compiled into the templates and CSS, never hand-written CSS; see [CARD_RENDERING.md](CARD_RENDERING.md)),
+  `move_cards`, `rename_deck`, `set_deck_options`, `change_cards`
   (suspend, unsuspend, bury, flag), `link_cards` (make cards prerequisites of other cards, or remove such
   links; the preview says which cards would wait). `create_notes` takes per note `prerequisite_of` and
   `requires` (card ids, or `new:N` for note N of the same call), so "split this card" is one proposal: the
@@ -126,7 +130,8 @@ says the requests do not go to Kelma; its details describe media.
 ## Tests
 
 `ContentEditOutboxTest`, `ContentEditPushContractTest` (persistence and sync of moves/note-type edits/batch
-notes), `AssistantToolExecutorTest`, `AssistantSessionTest` (scripted model), `AssistantClientContractTest`
+notes), `AssistantToolExecutorTest`, `AssistantFormattingTest` (formatting rules: preview, errors, Undo, reads and
+template edits without the generated markup), `AssistantSessionTest` (scripted model), `AssistantClientContractTest`
 (Ktor `MockEngine`), `AssistantSpecFixtureTest`, `AssistantScreenUiTest`, `AssistantMarkdownTest`,
 `OpenRouterAssistantTest` and `AssistantOpenRouterUiTest` (fake OpenRouter: headers, cost, key only in the
 vault, model pickers, a full signed-out conversation, consent remembered per base URL and revoked, media by

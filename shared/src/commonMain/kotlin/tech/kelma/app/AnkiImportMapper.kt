@@ -1,6 +1,7 @@
 package tech.kelma.app
 
 import kotlin.math.roundToInt
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -12,6 +13,9 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+
+/** Where Anki's note-type and field configs keep keys it doesn't know, as JSON. */
+private const val AnkiOtherField = 255
 
 internal class AnkiImportMapper(
     private val json: Json = Json { ignoreUnknownKeys = true },
@@ -104,11 +108,14 @@ internal class AnkiImportMapper(
             val css = configuration.firstOrNull { it.number == 3 && it.wireType == 2 }
                 ?.bytes?.decodeToString(throwOnInvalidSequence = true).orEmpty()
             val definition = buildJsonObject {
+                // Keys Anki doesn't know (Kelma's formatting rules) travel in the config's `other` JSON.
+                otherKeys(configuration).forEach { (key, value) -> put(key, value) }
                 put("css", css)
                 put(
                     "flds",
                     JsonArray(fields[notetype.id].orEmpty().sortedBy(AnkiNormalizedField::ordinal).map { field ->
                         buildJsonObject {
+                            otherKeys(decodeProto(field.configuration)).forEach { (key, value) -> put(key, value) }
                             put("name", field.name)
                             put("ord", field.ordinal)
                         }
@@ -139,6 +146,20 @@ internal class AnkiImportMapper(
             }
             ImportedNotetype(notetype.id, notetype.name, definition.toString())
         }
+    }
+
+    /** The JSON object Anki keeps unknown keys in (`other`, field 255 of a note-type or field config). */
+    private fun otherKeys(configuration: List<ProtoField>): JsonObject {
+        val bytes = configuration.firstOrNull { it.number == AnkiOtherField && it.wireType == 2 }?.bytes ?: return JsonObject(emptyMap())
+        // Anki writes valid JSON there; anything else is ignored like any other key Kelma doesn't read.
+        val parsed = try {
+            json.parseToJsonElement(bytes.decodeToString(throwOnInvalidSequence = true))
+        } catch (unreadable: SerializationException) {
+            null
+        } catch (unreadable: CharacterCodingException) {
+            null
+        }
+        return parsed as? JsonObject ?: JsonObject(emptyMap())
     }
 
     private fun legacyDecks(decksJson: String): Map<Long, String> = buildMap {
