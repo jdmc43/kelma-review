@@ -212,7 +212,7 @@ internal class LocalDeckOperations(private val database: KelmaDatabase) {
             queries.deleteLocalCardDueOverrideForCard(cardId)
             queries.deleteLocalCardFlag(cardId)
             queries.deleteLocalCardFlagIntentForCard(cardId)
-            queries.deleteLocalReviewEventsForCard(cardId)
+            // The deck's review history stays, as in Anki.
             queries.deleteLocalCard(cardId)
         }
         affectedCards.map { it.second }.distinct().forEach { noteGuid ->
