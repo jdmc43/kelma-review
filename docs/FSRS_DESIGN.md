@@ -22,7 +22,8 @@ The corresponding server contract is in
 
 ## Non-goals
 
-- Accepting server due dates as local scheduling truth.
+- Accepting server due dates as local scheduling truth, except for server-only
+  models (RWKV, below), which no device can run.
 - Automatically or periodically running optimization.
 - Running optimization after every sync or review.
 - Requiring Python, Go, PyTorch, CUDA, or a network connection to schedule
@@ -394,3 +395,54 @@ multi-device release acceptance in step 10 remains.
 - Manual parameters/retention cannot be overwritten by delayed results.
 - Local study continues while server compatibility projection is stale or
   failed.
+
+## FSRS-7
+
+The account scheduler profile can choose FSRS-7 (`algorithm: "fsrs-7"`) instead
+of FSRS-6, which stays the default. Every Kelma app follows the profile.
+
+- **Library:** `kelma-fsrs-v6`'s `Scheduler7` ports fsrs-rs v7.0.0
+  (BSD-3-Clause) with Kelma's policy (`kelma-fsrs7-policy` v1), identical to
+  KelmaSync's Go `Scheduler7`. Shared golden vectors
+  (`fsrs-rs-7.0.0-vectors.json`) pin all ports. Memory advances with
+  fractional elapsed days, so same-day reviews count. An interval that rounds
+  to at least a day is a Review interval; shorter ones stay Learning or
+  Relearning in whole minutes, no sooner than the first (re)learning step.
+- **App:** `SchedulerAlgorithm.Fsrs7`; `DeckOptions.fsrs7Parameters` (34) sit
+  beside the FSRS-6 `fsrsParameters`, which are kept for switching back.
+  `Fsrs7SchedulingEngine` replays and answers cards;
+  `local_card_schedules.stability_fast` (migration 40) holds the fast memory
+  trace.
+- **Profile sync:** requests send `X-Kelma-Scheduler-Algorithms: fsrs-6,fsrs-7`
+  (KelmaSync shows older apps an FSRS-6 view). Candidates always name their
+  algorithm and carry `fsrs7` (parameters plus provenance). When the cloud
+  profile's algorithm differs from the local one and no local profile change
+  is in flight, the app applies the cloud profile and rebuilds schedules.
+- **Switching (Options › scheduler section):** pick FSRS-6 or FSRS-7.
+  *Optimize FSRS-7 on KelmaSync* runs the server's fsrs-rs optimizer and keeps
+  its provenance (`server_optimized`). *Preview the change* replays every
+  studied card under both settings on this device: "N cards move earlier, M
+  later", the typical shift, and the 24-hour due change. *Switch & publish* can
+  ask KelmaSync to spread newly due cards over N days (`spread_days`, written
+  as due-date overrides that sync back).
+- The local FSRS-6 optimizer stays FSRS-6-only. FSRS-7 optimization runs on
+  KelmaSync.
+
+## Server-only models (RWKV)
+
+An account can schedule with RWKV (`account_algorithm: "rwkv"`), which runs only on
+KelmaSync. The app never runs it: it replays the profile's fallback FSRS as
+usual, so studying stays instant and offline. It then takes the server's date
+for each card once KelmaSync has projected exactly the history this device knows.
+
+- A card's `_kelma_fsrs` must say `algorithm: "rwkv"`, `rwkv_status: "ready"`,
+  and its `through_review_id` must equal the newest review the device replayed
+  (`ServerScheduleAdoption.kt`). Then the schedule takes the server's due date,
+  phase and interval, aligned to the study day like any review date. Memory
+  state stays the local replay's, so the answer buttons show interim FSRS
+  intervals.
+- A card answered since the last sync keeps the interim FSRS date until the
+  next sync brings the server's projection. Cards still replaying on the
+  server keep the local date.
+- Switching the account to or from RWKV rebuilds every schedule. Kelma's web
+  and Immersion review apply the same rule (`src/review-core/server-schedule.js`).

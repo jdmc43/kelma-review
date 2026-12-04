@@ -116,6 +116,7 @@ internal fun loadDownloadedCollection(
         capabilities = syncState?.second
             ?.let { json.decodeFromString(stringList, it).toSet() }
             .orEmpty(),
+        cardLinksCursor = queries.selectCardLinkCursor().executeAsOneOrNull(),
     )
 }
 

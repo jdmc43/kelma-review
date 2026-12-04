@@ -2,6 +2,19 @@
   "bomFormat": "CycloneDX",
   "components": [
     {
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "mathjax",
+      "purl": "pkg:npm/mathjax@3.2.2",
+      "type": "library",
+      "version": "3.2.2"
+    },
+    {
       "group": "androidx.activity",
       "licenses": [
         {

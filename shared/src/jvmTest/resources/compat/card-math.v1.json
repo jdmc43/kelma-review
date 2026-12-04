@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "about": "Maths on cards: where MathJax (Anki settings) finds maths, and cloze inside maths. Byte-identical in Kelma Review (shared/src/jvmTest/resources/compat), the web review and Kelma Immersion (tests/fixtures).",
+  "regions": [
+    {
+      "name": "inline and display, never dollars",
+      "html": "$5 and $x$ \\(\\frac{1}{2}\\) \\[ y \\]",
+      "maths": [
+        "\\(\\frac{1}{2}\\)",
+        "\\[ y \\]"
+      ]
+    },
+    {
+      "name": "escaped backslashes stay text",
+      "html": "a \\\\(not maths\\\\) b",
+      "maths": []
+    },
+    {
+      "name": "mismatched delimiters stay text",
+      "html": "\\( a \\] b",
+      "maths": []
+    },
+    {
+      "name": "an unclosed opener stays text",
+      "html": "\\(a",
+      "maths": []
+    },
+    {
+      "name": "the next opener after an unclosed one counts",
+      "html": "\\( a \\[ b \\]",
+      "maths": [
+        "\\[ b \\]"
+      ]
+    },
+    {
+      "name": "adjacent spans",
+      "html": "\\(a\\)\\(b\\)",
+      "maths": [
+        "\\(a\\)",
+        "\\(b\\)"
+      ]
+    },
+    {
+      "name": "closing only outside braces",
+      "html": "\\(\\text{\\(x\\)}\\)",
+      "maths": [
+        "\\(\\text{\\(x\\)}\\)"
+      ]
+    },
+    {
+      "name": "a backslash pairs with the next character",
+      "html": "\\(a\\\\)b\\)",
+      "maths": [
+        "\\(a\\\\)b\\)"
+      ]
+    },
+    {
+      "name": "other delimiters inside maths",
+      "html": "\\(a\\[b\\]c\\)",
+      "maths": [
+        "\\(a\\[b\\]c\\)"
+      ]
+    },
+    {
+      "name": "br and comments stay in the run",
+      "html": "\\(a<br>b\\) \\(c<!-- d -->e\\)",
+      "maths": [
+        "\\(a<br>b\\)",
+        "\\(c<!-- d -->e\\)"
+      ]
+    },
+    {
+      "name": "maths inside an element",
+      "html": "<i>\\(a\\)</i>",
+      "maths": [
+        "\\(a\\)"
+      ]
+    },
+    {
+      "name": "other tags end the run",
+      "html": "\\(a <b>x</b> b\\) <b>\\(</b> y \\)",
+      "maths": []
+    },
+    {
+      "name": "code and pre hold no maths",
+      "html": "<code>\\(a\\)</code><pre>\\[b\\]</pre>\\(c\\)",
+      "maths": [
+        "\\(c\\)"
+      ]
+    },
+    {
+      "name": "entities stay inside",
+      "html": "\\(a &lt; b\\)",
+      "maths": [
+        "\\(a &lt; b\\)"
+      ]
+    },
+    {
+      "name": "a backslash before a newline does not pair",
+      "html": "\\(a\\\nb\\)",
+      "maths": [
+        "\\(a\\\nb\\)"
+      ]
+    }
+  ],
+  "cloze": [
+    {
+      "name": "blanks outside maths get the cloze colour",
+      "text": "{{c1::Paris}} is the capital of {{c2::France}}",
+      "ordinal": 0,
+      "question": "<span class=cloze>[…]</span> is the capital of France",
+      "answer": "<span class=cloze>Paris</span> is the capital of France"
+    },
+    {
+      "name": "cloze in a superscript keeps its group",
+      "text": "\\(x^{{c1::2}}\\) and {{c2::\\(\\frac{1}{2}\\)}}",
+      "ordinal": 0,
+      "question": "\\(x^{\\class{cloze}{[…]}}\\) and \\(\\frac{1}{2}\\)",
+      "answer": "\\(x^{\\class{cloze}{2}}\\) and \\(\\frac{1}{2}\\)"
+    },
+    {
+      "name": "cloze around whole maths stays HTML",
+      "text": "\\(x^{{c1::2}}\\) and {{c2::\\(\\frac{1}{2}\\)}}",
+      "ordinal": 1,
+      "question": "\\(x^2\\) and <span class=cloze>[…]</span>",
+      "answer": "\\(x^2\\) and <span class=cloze>\\(\\frac{1}{2}\\)</span>"
+    },
+    {
+      "name": "hint inside maths",
+      "text": "\\(\\frac{ {{c1::a::top}} }{b}\\)",
+      "ordinal": 0,
+      "question": "\\(\\frac{ {\\class{cloze}{[top]}} }{b}\\)",
+      "answer": "\\(\\frac{ {\\class{cloze}{a}} }{b}\\)"
+    },
+    {
+      "name": "coloured maths",
+      "text": "\\(\\color{red}{x}+\\textcolor{green}{ {{c1::y}} }\\)",
+      "ordinal": 0,
+      "question": "\\(\\color{red}{x}+\\textcolor{green}{ {\\class{cloze}{[…]}} }\\)",
+      "answer": "\\(\\color{red}{x}+\\textcolor{green}{ {\\class{cloze}{y}} }\\)"
+    },
+    {
+      "name": "display maths",
+      "text": "\\[ \\int_0^1 {{c1::x^2}}\\,dx \\]",
+      "ordinal": 0,
+      "question": "\\[ \\int_0^1 {\\class{cloze}{[…]}}\\,dx \\]",
+      "answer": "\\[ \\int_0^1 {\\class{cloze}{x^2}}\\,dx \\]"
+    },
+    {
+      "name": "an alignment cell stays uncoloured on the answer",
+      "text": "\\(\\begin{pmatrix}{{c1::1 &amp; 2}}\\end{pmatrix}\\)",
+      "ordinal": 0,
+      "question": "\\(\\begin{pmatrix}{\\class{cloze}{[…]}}\\end{pmatrix}\\)",
+      "answer": "\\(\\begin{pmatrix}1 &amp; 2\\end{pmatrix}\\)"
+    },
+    {
+      "name": "escaped delimiters are not maths",
+      "text": "\\\\({{c1::x}}\\\\)",
+      "ordinal": 0,
+      "question": "\\\\(<span class=cloze>[…]</span>\\\\)",
+      "answer": "\\\\(<span class=cloze>x</span>\\\\)"
+    },
+    {
+      "name": "dollars are not maths",
+      "text": "${{c1::x}}$",
+      "ordinal": 0,
+      "question": "$<span class=cloze>[…]</span>$",
+      "answer": "$<span class=cloze>x</span>$"
+    }
+  ]
+}

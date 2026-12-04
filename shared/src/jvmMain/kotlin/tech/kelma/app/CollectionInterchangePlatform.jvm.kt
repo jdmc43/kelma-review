@@ -32,6 +32,12 @@ internal class JvmCollectionDocumentIO : CollectionDocumentIO {
         maximumBytes = MaximumPluginPackageBytes,
     )
 
+    override suspend fun openRwkvPackage(): InterchangeDocument? = openDocument(
+        title = "Choose RWKV Model Package",
+        extensions = setOf("zip"),
+        maximumBytes = MaxRwkvPackageBytes,
+    )
+
     private suspend fun openDocument(
         title: String,
         extensions: Set<String>,

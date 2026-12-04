@@ -91,7 +91,7 @@ class DesktopUpdatesTest {
         val dmg = File("/Users/me/Downloads/KelmaReview-1.0.29.dmg")
         assertEquals(listOf("open", dmg.absolutePath), installerCommand(DesktopInstallKind.MacDmg, dmg))
         val portable = File("/home/me/Downloads/KelmaReview-1.0.29-Linux-x64.tar.gz")
-        assertEquals(listOf("xdg-open", "/home/me/Downloads"), installerCommand(DesktopInstallKind.LinuxPortable, portable))
+        assertEquals(listOf("xdg-open", portable.parentFile.absolutePath), installerCommand(DesktopInstallKind.LinuxPortable, portable))
         assertTrue(installerMessage(DesktopInstallKind.LinuxPortable, portable, "/home/me/Apps/KelmaReview").contains("/home/me/Apps/KelmaReview"))
     }
 }

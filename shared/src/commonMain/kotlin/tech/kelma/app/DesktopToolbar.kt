@@ -44,12 +44,13 @@ fun DesktopTopToolbar(
     activeItem: String? = null,
 ) {
     val onStats = LocalOpenStats.current
+    val onAssistant = LocalOpenAssistant.current
     Box(
         modifier = Modifier.fillMaxWidth().height(82.dp),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            modifier = Modifier.width(510.dp).height(44.dp),
+            modifier = Modifier.width(if (onAssistant != null) 610.dp else 510.dp).height(44.dp),
             color = KelmaDesktopColors.Toolbar,
             shape = RoundedCornerShape(24.dp),
             border = BorderStroke(1.dp, KelmaDesktopColors.Border),
@@ -63,6 +64,7 @@ fun DesktopTopToolbar(
                 DesktopToolbarItem("Browse", onBrowse, selected = activeItem == "Browse")
                 DesktopToolbarItem("Options", onOptions, selected = activeItem == "Options")
                 DesktopToolbarItem("Stats", onStats, selected = activeItem == "Stats")
+                onAssistant?.let { DesktopToolbarItem("Assistant", it, selected = activeItem == "Assistant") }
                 DesktopToolbarItem(
                     "Sync",
                     onSync,
@@ -94,7 +96,7 @@ private fun DesktopToolbarItem(
     Box(
         modifier = Modifier
             .height(36.dp)
-            .width(if (label in setOf("Browse", "Options")) 88.dp else 74.dp)
+            .width(if (label in setOf("Browse", "Options", "Assistant")) 96.dp else 74.dp)
             .background(background, RoundedCornerShape(18.dp))
             .semantics { this.selected = selectionState }
             .hoverable(interactions)

@@ -28,6 +28,7 @@ internal fun rememberPreparedReviewCard(
         window.forEach { queuedCard ->
             val cached = preparedCards[queuedCard.id]
             if (cached?.source == queuedCard) return@forEach
+            if (queuedCard.hasMath()) CardMathEngine.load()
             val prepared = withContext(Dispatchers.Default) {
                 val hydrated = if (queuedCard.hasUnloadedMedia()) {
                     queuedCard.hydrateMedia(loadMedia)

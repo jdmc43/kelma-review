@@ -432,7 +432,8 @@ class PersistentCollectionStoreTest {
             0,
         )
 
-        KelmaDatabase.Schema.migrate(driver, 34, KelmaDatabase.Schema.version)
+        // Through 38 only: later migrations alter tables this legacy fixture doesn't have.
+        KelmaDatabase.Schema.migrate(driver, 34, 39)
         val queries = KelmaDatabase(driver).kelmaQueries
         queries.insertNote(
             "note",
@@ -495,7 +496,8 @@ class PersistentCollectionStoreTest {
         queries.upsertLocalCardFlagIntent("note", 0L, 42L, 1L, "3B2C1D0E-1111-4222-8333-ABCDEF012345", 2_000L)
         queries.upsertLocalNoteMark("note", 1L, "C0FFEE00-2222-4333-9444-0123456789AB", 3_000L)
 
-        KelmaDatabase.Schema.migrate(driver, 38, KelmaDatabase.Schema.version)
+        // Only 38 is re-run over the current schema; later migrations add columns and tables.
+        KelmaDatabase.Schema.migrate(driver, 38, 39)
 
         assertEquals("9a6d4e1e-aaff-4a37-9f4d-f74e2392afc5", queries.selectLocalReviewRetractions().executeAsOne().intent_id)
         assertEquals("3b2c1d0e-1111-4222-8333-abcdef012345", queries.selectLocalCardFlagIntents().executeAsOne().intent_id)
@@ -1213,8 +1215,8 @@ class PersistentCollectionStoreTest {
 
         val upload = store.prepareSyncUpload().decks.single()
         val uploadedConfig = upload.targetBody?.config ?: error("Missing deck config")
-        assertEquals(12, uploadedConfig.syncedDailyLimits().newCardsPerDay)
-        assertEquals(90, uploadedConfig.syncedDailyLimits().maximumReviewsPerDay)
+        assertEquals(12, uploadedConfig.syncedDeckSettings().newCardsPerDay)
+        assertEquals(90, uploadedConfig.syncedDeckSettings().maximumReviewsPerDay)
         assertEquals("preserved", uploadedConfig["opaque"]?.toString()?.trim('"'))
         assertTrue("kelma_options" !in uploadedConfig)
 
@@ -1289,7 +1291,7 @@ class PersistentCollectionStoreTest {
         assertEquals(localSchedule, store.loadLocalReviews(2_000L).schedules[55L])
 
         database.kelmaQueries.upsertLocalSchedule(
-            55L, ReviewPhase.Review.name, 999_999L, 999.0, 9.0, 999L, 999L, 99L, 999L, null,
+            55L, ReviewPhase.Review.name, 999_999L, 999.0, 9.0, 999L, 999L, 99L, 999L, null, null, null,
         )
         val reopened = PersistentCollectionStore(database).load(2_000L)
         assertEquals(localSchedule, reopened.localReviews.schedules[55L])
@@ -1437,9 +1439,9 @@ class PersistentCollectionStoreTest {
         )
         val optionsUpload = store.prepareSyncUpload()
         assertTrue(optionsUpload.reviews.isEmpty())
-        assertEquals(20, optionsUpload.decks.single().targetBody?.config?.syncedDailyLimits()?.newCardsPerDay)
+        assertEquals(20, optionsUpload.decks.single().targetBody?.config?.syncedDeckSettings()?.newCardsPerDay)
         assertEquals(200, optionsUpload.decks.single().targetBody?.config
-            ?.syncedDailyLimits()?.maximumReviewsPerDay)
+            ?.syncedDeckSettings()?.maximumReviewsPerDay)
         driver.close()
     }
 
@@ -1661,7 +1663,7 @@ class PersistentCollectionStoreTest {
     }
 
     @Test
-    fun deletingALocalNoteRemovesCardsSchedulesAndReviewEvents() {
+    fun deletingALocalNoteRemovesCardsAndSchedulesButKeepsItsReviews() {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         KelmaDatabase.Schema.create(driver)
         val store = PersistentCollectionStore(KelmaDatabase(driver))
@@ -1679,7 +1681,8 @@ class PersistentCollectionStoreTest {
         assertTrue(after.notes.isEmpty())
         val reviews = store.loadLocalReviews(1_000_000L)
         assertTrue(reviews.schedules.isEmpty())
-        assertEquals(0, reviews.reviewedToday)
+        // The review stays in the history, as in Anki (DeletionHistoryTest).
+        assertEquals(1, reviews.reviewedToday)
         driver.close()
     }
 

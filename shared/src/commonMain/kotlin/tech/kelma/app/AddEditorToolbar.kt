@@ -40,15 +40,17 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
@@ -82,8 +84,6 @@ fun AddFormatToolbar(
     state: AddUiState,
     actions: AddActions,
     palette: AddToolbarPalette,
-    onFields: () -> Unit,
-    onCards: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     fun apply(transform: (String, Int, Int) -> HtmlEditing.Edit) {
@@ -99,9 +99,17 @@ fun AddFormatToolbar(
         modifier = modifier.horizontalScroll(rememberScrollState()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextTool("Fields…", palette, onFields)
-        TextTool("Cards…", palette, onCards)
+        TextTool("Fields…", palette, onClick = actions.onEditFields)
+        TextTool("Cards…", palette, onClick = actions.onEditCards)
         ToolDivider(palette)
+        if (state.notetype.cloze) {
+            // A new deletion number each time, as Anki's cloze button: c1, c2, …
+            val next = (clozeNumbers(state.fields.map { it.value.text }).maxOrNull() ?: 0) + 1
+            TextTool("[…]", palette, description = "Cloze deletion c$next") {
+                apply { t, s, e -> HtmlEditing.wrap(t, s, e, "{{c$next::", "}}") }
+            }
+            ToolDivider(palette)
+        }
         Tool(Icons.Rounded.FormatBold, "Bold", palette) { apply { t, s, e -> HtmlEditing.wrap(t, s, e, "<b>", "</b>") } }
         Tool(Icons.Rounded.FormatItalic, "Italic", palette) { apply { t, s, e -> HtmlEditing.wrap(t, s, e, "<i>", "</i>") } }
         Tool(Icons.Rounded.FormatUnderlined, "Underline", palette) {
@@ -160,7 +168,7 @@ private fun Tool(icon: ImageVector, label: String, palette: AddToolbarPalette, o
 }
 
 @Composable
-private fun TextTool(label: String, palette: AddToolbarPalette, onClick: () -> Unit) {
+private fun TextTool(label: String, palette: AddToolbarPalette, description: String = label, onClick: () -> Unit) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val background by animateColorAsState(if (hovered) palette.hover else palette.surface)
@@ -168,6 +176,7 @@ private fun TextTool(label: String, palette: AddToolbarPalette, onClick: () -> U
         modifier = Modifier
             .padding(horizontal = 2.dp)
             .height(32.dp)
+            .semantics { contentDescription = description }
             .hoverable(interactions)
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(interactionSource = interactions, indication = null, onClick = onClick),
