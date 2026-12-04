@@ -121,7 +121,8 @@ jobs:
 
   ios:
     runs-on: macos-26
-    timeout-minutes: 60
+    # The release framework link alone takes about 30 minutes now; v1.0.31 timed out twice at 60.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -133,6 +134,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      # The Kotlin/Native toolchain and dependency caches that verify.yml's ios-full saves.
+      - name: Restore Kotlin/Native toolchain and dependency caches
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml', 'kelma-fsrs-v6/gradle/libs.versions.toml') }}
+          restore-keys: |
+            konan-${{ runner.os }}-${{ runner.arch }}-
       - uses: gradle/actions/setup-gradle@v4
       - name: Package unsigned iPhone and iPad build
         env:
