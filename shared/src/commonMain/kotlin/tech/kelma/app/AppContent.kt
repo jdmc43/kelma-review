@@ -352,6 +352,9 @@ internal fun AppContent(
                 onRegister = actions.registerAccount,
                 onRequestPasswordReset = actions.requestPasswordReset,
                 onClearFeedback = actions.clearAccountAccessFeedback,
+                signInAgain = accountRegistry.activeAccount()
+                    ?.takeIf { token == null }
+                    ?.let { LocalAccountChoice(it.username, it.endpoint) },
             )
             destination == CollectionDestination.Sync -> SyncScreen(
                 entries = syncLogs,

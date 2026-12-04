@@ -123,6 +123,18 @@ fun App(externalPluginsEnabled: Boolean = true) {
     LaunchedEffect(Unit) {
         if (isDesktopApp) appFocusRequester.requestFocus()
     }
+    // The account's server rejected its token: forget only that entry and ask for the password again.
+    // The session drops the token either way; if the vault refuses, the next sign-in overwrites it.
+    suspend fun signInAgainAfter(failure: Exception) {
+        if (failure !is KelmaSyncTokenRejected) return
+        token = null
+        showSignIn = true
+        try {
+            withContext(Dispatchers.Default) { store.forgetSyncToken() }
+        } catch (vaultFailure: IllegalStateException) {
+            error = listOfNotNull(error, vaultFailure.message).joinToString(" ")
+        }
+    }
     LaunchedEffect(store, pendingAccountSignIn) {
         val pending = pendingAccountSignIn
         collapsedDeckIds = emptySet()
@@ -221,6 +233,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
             runCatching {
                 log(SyncProgress(SyncLogLevel.Error, "FAILED", error.orEmpty()))
             }
+            signInAgainAfter(exception)
         } finally {
             pendingAccountSignIn = null
             openingSavedAccount = false
@@ -397,6 +410,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
                 syncConflicts = withContext(Dispatchers.Default) { store.loadSyncConflicts() }
                 error = exception.userMessage("Could not sync with KelmaSync", "KelmaSync")
                 log(SyncProgress(SyncLogLevel.Error, "FAILED", error.orEmpty()))
+                signInAgainAfter(exception)
             } finally {
                 working = false
             }

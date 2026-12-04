@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -205,6 +206,56 @@ class SignInScreenUiTest {
 
         onNodeWithTag("saved-account-maria@example.org").assertTextContains("Kelma · sync2.kelma.tech")
         onNodeWithTag("saved-account-maria@home.example").assertTextContains("https://sync.home.example")
+    }
+
+    @Test
+    fun anAccountAskedToSignInAgainIsFilledInWithItsServer() = runComposeUiTest {
+        val submitted = AtomicReference<Triple<String, String, String>?>(null)
+        val copy = LocalAccountChoice("owner@example.org", "http://127.0.0.1:3211")
+        val message = "127.0.0.1:3211 no longer accepts this device's sign-in. Sign in again to keep syncing."
+        setContent {
+            KelmaTheme {
+                SignInScreen(
+                    signingIn = false,
+                    error = message,
+                    accounts = listOf(LocalAccountChoice("owner@example.org", DefaultKelmaSyncEndpoint), copy),
+                    onSignIn = { username, password, endpoint -> submitted.set(Triple(username, password, endpoint)) },
+                    onBack = {},
+                    signInAgain = copy,
+                )
+            }
+        }
+
+        onNodeWithText(message).assertIsDisplayed()
+        onNodeWithTag("sign-in-username").assertTextContains("owner@example.org")
+        onNodeWithTag("sign-in-server").assertTextContains("http://127.0.0.1:3211")
+        onNodeWithTag("sign-in-password").performTextInput("secret")
+        onNodeWithTag("sign-in-submit").performScrollTo().performClick()
+
+        assertEquals(Triple("owner@example.org", "secret", "http://127.0.0.1:3211"), submitted.get())
+    }
+
+    @Test
+    fun choosingASavedAccountAlsoChoosesItsServer() = runComposeUiTest {
+        setContent {
+            KelmaTheme {
+                SignInScreen(
+                    signingIn = false,
+                    error = null,
+                    accounts = listOf(
+                        LocalAccountChoice("maria@example.org", DefaultKelmaSyncEndpoint),
+                        LocalAccountChoice("maria@home.example", "https://sync.home.example"),
+                    ),
+                    onSignIn = { _, _, _ -> },
+                    onBack = {},
+                )
+            }
+        }
+
+        onNodeWithTag("saved-account-maria@home.example").performClick()
+        onNodeWithTag("sign-in-server").assertTextContains("https://sync.home.example")
+        onNodeWithTag("saved-account-maria@example.org").performClick()
+        onNodeWithTag("sign-in-server-summary").assertIsDisplayed()
     }
 
     @Test
