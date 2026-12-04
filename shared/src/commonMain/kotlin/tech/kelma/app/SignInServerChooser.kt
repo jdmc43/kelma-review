@@ -46,6 +46,12 @@ internal class SignInServerState(private val desktop: Boolean = isDesktopApp) {
         }
 
     val isKelma: Boolean get() = endpoint?.let(SyncServerAddress::isDefault) ?: false
+
+    /** Shows a saved account's server: Kelma's as the default choice, any other as its address. */
+    fun show(endpoint: String) {
+        custom = !SyncServerAddress.isDefault(endpoint)
+        input = if (custom) endpoint else ""
+    }
 }
 
 internal fun savedAccountServer(endpoint: String): String =

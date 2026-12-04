@@ -61,14 +61,16 @@ fun SignInScreen(
     accounts: List<LocalAccountChoice> = emptyList(),
     onSelectAccount: (LocalAccountChoice) -> Unit = {},
     onOpenUri: ((String) -> Unit)? = null,
+    /** A saved account whose server asked it to sign in again: filled in, waiting for its password. */
+    signInAgain: LocalAccountChoice? = null,
 ) {
     val uriHandler = LocalUriHandler.current
     val openUri = onOpenUri ?: { uri: String -> uriHandler.openUri(uri) }
     var mode by remember { mutableStateOf(AccountAccessMode.SignIn) }
-    var username by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf(signInAgain?.username.orEmpty()) }
     var password by remember { mutableStateOf("") }
-    var selectedAccount by remember(accounts) { mutableStateOf<LocalAccountChoice?>(null) }
-    val server = remember { SignInServerState() }
+    var selectedAccount by remember(accounts) { mutableStateOf(signInAgain) }
+    val server = remember { SignInServerState().apply { signInAgain?.let { show(it.endpoint) } } }
     val showMode: (AccountAccessMode) -> Unit = {
         onClearFeedback()
         mode = it
@@ -104,6 +106,7 @@ fun SignInScreen(
         selectedAccount = it
         username = it.username
         password = ""
+        server.show(it.endpoint)
         onSelectAccount(it)
     }
     val updateUsername: (String) -> Unit = {
