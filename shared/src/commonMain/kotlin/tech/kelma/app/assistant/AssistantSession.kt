@@ -140,11 +140,13 @@ internal class AssistantSession(
     private suspend fun run() {
         mutableState.update { it.copy(busy = true, error = null) }
         add(AssistantEntry.Work(key(), startedAtMillis = now()))
+        var round: Round? = null
         try {
             repeat(maxRounds) {
-                val round = Round()
-                val reply = client().complete(history.toList(), round::receive)
-                round.finish(reply)
+                val current = Round().also { round = it }
+                val reply = client().complete(history.toList(), current::receive)
+                current.finish(reply)
+                round = null
                 val calls = reply.message.toolCalls.orEmpty()
                 history += reply.message.copy(role = "assistant", toolCalls = calls.ifEmpty { null })
                 if (calls.isEmpty()) return
@@ -156,6 +158,7 @@ internal class AssistantSession(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: AssistantModelException) {
+            round?.abandon()
             mutableState.update { it.copy(error = failure.toError(inTool = false)) }
         } finally {
             mutableState.update { state -> state.updateWork { it.finish(now()) }.copy(busy = false) }
@@ -182,6 +185,11 @@ internal class AssistantSession(
                     state.updateWork { it.copy(steps = it.steps + AssistantStep.Tool(toolStartLabel(delta.name), running = true)) }
                 }
             }
+        }
+
+        /** A call that failed part-way: its streamed text never reached the conversation, so it leaves the transcript. */
+        fun abandon() {
+            replyKey?.let { key -> mutableState.update { state -> state.updateReply(key) { null } } }
         }
 
         /** The complete reply replaces what streamed; a model that only returns its thinking at the end shows it now. */

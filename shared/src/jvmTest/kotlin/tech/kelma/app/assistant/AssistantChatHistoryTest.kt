@@ -92,6 +92,29 @@ class AssistantChatHistoryTest {
     }
 
     @Test
+    fun anAnswerCutOffPartWayLeavesNoHalfReplyAndRetryAsksAgain() = runBlocking {
+        val fixture = AssistantFixture()
+        var cut = true
+        val model = object : AssistantModelClient {
+            override val destination = "fake.invalid"
+
+            override suspend fun complete(messages: List<AssistantApiMessage>, onDelta: (AssistantDelta) -> Unit): AssistantModelReply {
+                onDelta(AssistantDelta.Thinking("Checking. "))
+                onDelta(AssistantDelta.Text("The answer is"))
+                if (cut) throw AssistantModelException(AssistantModelException.Kind.Unavailable, "The answer was cut off. Try again.")
+                return AssistantModelReply(textTurn("The answer is fine."), "m")
+            }
+        }
+        val session = AssistantSession({ model }, fixture.collection)
+        session.send("Is the answer right?")
+        assertEquals("The answer was cut off. Try again.", session.state.value.error?.message)
+        assertTrue(session.state.value.entries.none { it is AssistantEntry.Reply }, "the half reply never reached the conversation")
+        cut = false
+        session.retry()
+        assertEquals(listOf("The answer is fine."), session.state.value.entries.filterIsInstance<AssistantEntry.Reply>().map { it.text })
+    }
+
+    @Test
     fun chatsAreSavedReopenedWithTheirFinalStateAndContinued() = runBlocking {
         val fixture = AssistantFixture()
         val chats = fixture.store.assistantChats
