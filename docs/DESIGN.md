@@ -163,7 +163,7 @@ The shared renderer evaluates downloaded notetype `qfmt`/`afmt` templates, field
 
 ## Assistant
 
-An AI assistant prepares collection changes from plain requests using structured tools on the local collection; every change is a previewed proposal that the learner applies and can undo, and applied changes sync through the normal outboxes. While studying it opens as a panel in the reviewer (beside the card on desktop, in the card's area on phones) on the same conversation as the Assistant screen, attaches the card on screen, fixes it in place and generates pictures or speech on request (staged in the proposal until Apply); time spent with it does not count as answer time. See [ASSISTANT.md](ASSISTANT.md).
+An AI assistant prepares collection changes from plain requests using structured tools on the local collection; every change is a previewed proposal that the learner applies and can undo, and applied changes sync through the normal outboxes. While studying it opens as a panel in the reviewer (beside the card on desktop, in the card's area on phones) on the same conversation as the Assistant screen, attaches the card on screen, fixes it in place and generates pictures or speech on request (staged in the proposal until Apply); time spent with it does not count as answer time. The chat header has a model menu (the same control for the Kelma account, OpenRouter and a custom endpoint) and an ⓘ panel with this chat's tokens and cost; each answer streams its thinking and steps above the reply and folds them when done; chats are kept in the collection's database on this device until deleted. See [ASSISTANT.md](ASSISTANT.md).
 
 ## UI
 

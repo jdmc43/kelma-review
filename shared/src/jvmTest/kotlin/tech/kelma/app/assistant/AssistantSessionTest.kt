@@ -38,9 +38,8 @@ class AssistantSessionTest {
             model.requests.last().map { it.role } + "assistant",
         )
         assertTrue(model.requests[1].last().content.orEmpty().contains("\"note_types\""))
-        assertEquals(listOf("Read the deck and note-type overview", "Prepared: ${proposal.preview.title}"),
-            state.entries.filterIsInstance<AssistantEntry.Activity>().map { it.text })
-        assertEquals(330, state.promptTokens + state.completionTokens)
+        assertEquals(listOf("Read the deck and note-type overview", "Prepared: ${proposal.preview.title}"), state.toolSteps)
+        assertEquals(330, state.usage?.let { it.promptTokens + it.completionTokens })
 
         session.apply(proposal.id)
         val notes = fixture.store.loadLocalContent().notes.values
@@ -64,7 +63,7 @@ class AssistantSessionTest {
         var fail = true
         val model = object : AssistantModelClient {
             override val destination = "fake.invalid"
-            override suspend fun complete(messages: List<AssistantApiMessage>): AssistantModelReply {
+            override suspend fun complete(messages: List<AssistantApiMessage>, onDelta: (AssistantDelta) -> Unit): AssistantModelReply {
                 if (fail) throw AssistantModelException(AssistantModelException.Kind.ConsentRequired, "Allow AI processing")
                 return AssistantModelReply(textTurn("Hello"), "fake")
             }

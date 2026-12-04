@@ -4,16 +4,20 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
+import io.ktor.client.request.preparePost
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
@@ -27,6 +31,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 
 internal const val KelmaAiConsentVersion = "2026-08-12"
@@ -51,33 +56,82 @@ internal fun assistantHttpClient(): HttpClient = HttpClient {
 /**
  * The kelma.tech assistant: Fastify runs the model with Kelma's prompt and the Kelma Review tool list,
  * bills the account, and returns tool calls for this device to execute. Requires a kelma.tech sign-in
- * (`/anon/log_in`; KelmaSync tokens are not accepted by Fastify) and account-level AI consent.
+ * (`/anon/log_in`; KelmaSync tokens are not accepted by Fastify) and account-level AI consent. [model] is an
+ * id from the model menu (blank: the account's kelma.tech choice) and [effort] a reasoning effort it accepts.
+ * Replies stream (thinking, tool starts, text); a server without the stream route answers through the JSON route.
  */
 internal class KelmaAssistantClient(
     endpoint: String,
     private val token: () -> String?,
     private val httpClient: HttpClient,
+    private val model: String = "",
+    private val effort: String = "",
 ) : AssistantModelClient {
     private val base = endpoint.trimEnd('/')
     override val destination: String = runCatching { Url(base).host }.getOrDefault(base)
 
-    override suspend fun complete(messages: List<AssistantApiMessage>): AssistantModelReply {
+    override suspend fun complete(messages: List<AssistantApiMessage>, onDelta: (AssistantDelta) -> Unit): AssistantModelReply {
         val bearer = token() ?: throw AssistantModelException(
             AssistantModelException.Kind.SignInRequired,
             "Sign in to your kelma.tech account to use the Kelma assistant.",
         )
-        val response = call {
-            httpClient.post("$base/user/assistant/review/chat") {
-                bearerAuth(bearer)
-                header("X-Kelma-Distribution", KelmaReviewDistribution)
-                contentType(ContentType.Application.Json)
-                setBody(ReviewChatRequest(messages, AssistantSpec.Version))
-            }
-        }
-        response.throwIfFailed()
-        val body = response.body<ReviewChatResponse>()
-        return AssistantModelReply(body.message, body.model, body.usage?.let { AssistantUsage(it.promptTokens, it.completionTokens, it.cost) })
+        val request = ReviewChatRequest(messages, AssistantSpec.Version, model.ifBlank { null }, effort.ifBlank { null })
+        return stream(bearer, request, onDelta) ?: single(bearer, request)
     }
+
+    private fun HttpRequestBuilder.review(bearer: String, body: ReviewChatRequest) {
+        bearerAuth(bearer)
+        header("X-Kelma-Distribution", KelmaReviewDistribution)
+        contentType(ContentType.Application.Json)
+        setBody(body)
+    }
+
+    private suspend fun single(bearer: String, body: ReviewChatRequest): AssistantModelReply {
+        val response = call { httpClient.post("$base/user/assistant/review/chat") { review(bearer, body) } }
+        response.throwIfFailed()
+        return reviewReply(response.body<JsonObject>())
+    }
+
+    /** Server-Sent Events from the stream route; null when the server predates it (404). */
+    private suspend fun stream(bearer: String, body: ReviewChatRequest, onDelta: (AssistantDelta) -> Unit): AssistantModelReply? = call {
+        httpClient.preparePost("$base/user/assistant/review/chat/stream") {
+            review(bearer, body)
+            header(HttpHeaders.Accept, "text/event-stream")
+        }.execute { response ->
+            if (response.status == HttpStatusCode.NotFound) return@execute null
+            response.throwIfFailed()
+            // A proxy that buffers the stream may hand back the JSON route's body instead.
+            if (response.contentType()?.match(ContentType.Application.Json) == true) return@execute reviewReply(response.body<JsonObject>())
+            var done: AssistantModelReply? = null
+            response.bodyAsChannel().readServerSentEvents { event, data ->
+                val payload = AssistantJson.parseToJsonElement(data).jsonObject
+                when (event) {
+                    "reasoning" -> payload.field("text")?.let { onDelta(AssistantDelta.Thinking(it)) }
+                    "content" -> payload.field("text")?.let { onDelta(AssistantDelta.Text(it)) }
+                    "tool" -> payload.field("name")?.let { onDelta(AssistantDelta.ToolStarted(it)) }
+                    "done" -> done = reviewReply(payload)
+                    "error" -> throw assistantFailure(
+                        status = payload.field("statusCode")?.toIntOrNull() ?: 502,
+                        error = serverError(payload),
+                    )
+                }
+            }
+            done ?: throw AssistantModelException(AssistantModelException.Kind.Unavailable, "The answer was cut off. Try again.")
+        }
+    }
+}
+
+/** A review chat reply (the JSON route's body, or the stream's `done`), with the model's readable thinking. */
+private fun reviewReply(body: JsonObject): AssistantModelReply {
+    val message = body["message"] as? JsonObject
+        ?: throw AssistantModelException(AssistantModelException.Kind.Unavailable, "The assistant returned no answer.")
+    return AssistantModelReply(
+        message = AssistantJson.decodeFromJsonElement<AssistantApiMessage>(message),
+        model = body.field("model").orEmpty(),
+        usage = (body["usage"] as? JsonObject)?.let { AssistantJson.decodeFromJsonElement<UsageBody>(it) }
+            ?.let { AssistantUsage(it.promptTokens, it.completionTokens, it.cost) },
+        reasoning = message.readableReasoning(),
+    )
 }
 
 /** kelma.tech account calls the assistant settings need: sign-in and AI-processing consent. */
@@ -108,6 +162,22 @@ internal class KelmaAssistantAccount(endpoint: String, private val httpClient: H
         return status.accepted && status.version == KelmaAiConsentVersion
     }
 
+    /**
+     * The model menu: every model the account may pick (`GET /user/assistant/review/models`). A server without
+     * the menu answers 404; then only the account's kelma.tech choice (Automatic) is offered.
+     */
+    suspend fun models(token: String): List<AssistantModelOption> {
+        val response = call {
+            httpClient.get("$base/user/assistant/review/models") {
+                bearerAuth(token)
+                header("X-Kelma-Distribution", KelmaReviewDistribution)
+            }
+        }
+        if (response.status == HttpStatusCode.NotFound) return emptyList()
+        response.throwIfFailed()
+        return response.body<ReviewModelList>().models.map(ReviewModel::option)
+    }
+
     suspend fun acceptConsent(token: String) {
         val response = call {
             httpClient.put("$base/user/ai-consent") {
@@ -121,7 +191,7 @@ internal class KelmaAssistantAccount(endpoint: String, private val httpClient: H
 }
 
 /** Runs one request, turning platform network failures (which differ per engine) into a plain message. */
-internal suspend fun call(request: suspend () -> HttpResponse): HttpResponse = try {
+internal suspend fun <T> call(request: suspend () -> T): T = try {
     request()
 } catch (cancelled: CancellationException) {
     throw cancelled
@@ -146,23 +216,34 @@ internal suspend fun HttpResponse.throwIfFailed(
 ) {
     if (status.isSuccess()) return
     val error = runCatching { serverError(AssistantJson.parseToJsonElement(bodyAsText())) }.getOrNull()
-    val message = error?.error?.ifBlank { null } ?: error?.message?.ifBlank { null } ?: "The assistant failed (HTTP ${status.value})."
-    if (paymentRequired != null && status.value == 402) {
-        throw AssistantModelException(AssistantModelException.Kind.Invalid, paymentRequired)
+    throw assistantFailure(status.value, error, unauthorized, paymentRequired, retryAfterMillis())
+}
+
+/** The failure for an HTTP status and error body (also a streamed `error` event, which carries the status). */
+internal fun assistantFailure(
+    status: Int,
+    error: ServerError?,
+    unauthorized: String = "Your kelma.tech sign-in expired. Sign in again.",
+    paymentRequired: String? = null,
+    retryAfterMillis: Long? = null,
+): AssistantModelException {
+    val message = error?.error?.ifBlank { null } ?: error?.message?.ifBlank { null } ?: "The assistant failed (HTTP $status)."
+    if (paymentRequired != null && status == 402) {
+        return AssistantModelException(AssistantModelException.Kind.Invalid, paymentRequired)
     }
     val kind = when {
-        status.value == 401 -> AssistantModelException.Kind.SignInRequired
-        status.value == 428 || error?.code == "AI_CONSENT_REQUIRED" -> AssistantModelException.Kind.ConsentRequired
+        status == 401 -> AssistantModelException.Kind.SignInRequired
+        status == 428 || error?.code == "AI_CONSENT_REQUIRED" -> AssistantModelException.Kind.ConsentRequired
         // Kelma's billing service being down is a temporary outage, not a plan problem: try again later.
         error?.code == "AI_CREDIT_UNAVAILABLE" -> AssistantModelException.Kind.Unavailable
-        paymentRequired == null && (status.value == 402 || error?.code.orEmpty().startsWith("AI_CREDIT")) ->
+        paymentRequired == null && (status == 402 || error?.code.orEmpty().startsWith("AI_CREDIT")) ->
             AssistantModelException.Kind.PlanRequired
-        status.value == 429 -> AssistantModelException.Kind.Busy
-        status.value in 400..499 -> AssistantModelException.Kind.Invalid
+        status == 429 -> AssistantModelException.Kind.Busy
+        status in 400..499 -> AssistantModelException.Kind.Invalid
         else -> AssistantModelException.Kind.Unavailable
     }
     val text = if (kind == AssistantModelException.Kind.SignInRequired) unauthorized else message
-    throw AssistantModelException(kind, text, retryAfterMillis = retryAfterMillis())
+    return AssistantModelException(kind, text, retryAfterMillis = retryAfterMillis)
 }
 
 /** Retry-After in seconds (what Kelma and OpenRouter send); an HTTP date or nonsense counts as unknown. */
@@ -173,13 +254,8 @@ private fun HttpResponse.retryAfterMillis(): Long? =
 private data class ReviewChatRequest(
     val messages: List<AssistantApiMessage>,
     @SerialName("spec_version") val specVersion: Int,
-)
-
-@Serializable
-private data class ReviewChatResponse(
-    val message: AssistantApiMessage,
-    val model: String = "",
-    val usage: UsageBody? = null,
+    val model: String? = null,
+    val effort: String? = null,
 )
 
 @Serializable
@@ -189,6 +265,39 @@ internal data class UsageBody(
     /** US dollars, when the provider reports it (OpenRouter usage accounting). */
     val cost: Double? = null,
 )
+
+@Serializable
+private data class ReviewModelList(val models: List<ReviewModel> = emptyList())
+
+@Serializable
+private data class ReviewModel(
+    val id: String,
+    val name: String = "",
+    val provider: String = "",
+    @SerialName("key_name") val keyName: String = "",
+    @SerialName("own_key") val ownKey: Boolean = false,
+    @SerialName("good_for") val goodFor: String = "",
+    @SerialName("price_tier") val priceTier: String? = null,
+    val allowed: Boolean = true,
+    val default: Boolean = false,
+    val reasoning: ReviewReasoning? = null,
+) {
+    fun option() = AssistantModelOption(
+        id = id,
+        name = name.ifBlank { assistantModelLabel(id) },
+        provider = provider,
+        detail = goodFor,
+        priceTier = priceTier,
+        billing = keyName.ifBlank { null },
+        ownKey = ownKey,
+        allowed = allowed,
+        isDefault = default,
+        reasoning = reasoning?.takeIf { it.efforts.isNotEmpty() }?.let { AssistantReasoning(it.efforts, it.defaultEffort) },
+    )
+}
+
+@Serializable
+private data class ReviewReasoning(val efforts: List<String> = emptyList(), @SerialName("default_effort") val defaultEffort: String = "")
 
 @Serializable
 private data class LoginRequest(val email: String, val password: String)
@@ -202,9 +311,9 @@ private data class ConsentStatus(val accepted: Boolean = false, val version: Str
 @Serializable
 private data class ConsentRequest(val version: String)
 
-private data class ServerError(val error: String = "", val message: String = "", val code: String = "")
+internal data class ServerError(val error: String = "", val message: String = "", val code: String = "")
 
-private fun serverError(body: JsonElement): ServerError {
+internal fun serverError(body: JsonElement): ServerError {
     val root = body.jsonObject
     fun JsonObject.text(name: String) = (this[name] as? JsonPrimitive)?.contentOrNull.orEmpty()
     val nested = root["error"] as? JsonObject

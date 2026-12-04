@@ -9,7 +9,8 @@ import kotlinx.serialization.json.put
 /** A change waiting for the learner, plus what happened to it. */
 internal data class AssistantProposal(
     val id: String,
-    val change: AssistantChange,
+    /** What Apply writes; null for a proposal reopened from a saved chat, which can no longer be applied. */
+    val change: AssistantChange?,
     val preview: AssistantPreview,
     val status: Status = Status.Pending,
     val inverse: AssistantChange? = null,
@@ -148,3 +149,27 @@ internal val ReadToolLabels: Map<String, String> = mapOf(
     AssistantToolNames.ReviewStats to "Read review statistics",
     AssistantToolNames.DeckOptions to "Read deck options",
 )
+
+/** What a tool step says while it runs (the model is writing its arguments, or the tool is working). */
+private val ToolStartLabels: Map<String, String> = mapOf(
+    AssistantToolNames.Overview to "Reading the deck overview…",
+    AssistantToolNames.SearchNotes to "Searching notes…",
+    AssistantToolNames.GetNotes to "Reading notes…",
+    AssistantToolNames.GetNoteType to "Reading the note type…",
+    AssistantToolNames.ReviewStats to "Reading review statistics…",
+    AssistantToolNames.DeckOptions to "Reading deck options…",
+    AssistantToolNames.CreateNotes to "Writing new notes…",
+    AssistantToolNames.EditNotes to "Preparing edits…",
+    AssistantToolNames.TagNotes to "Preparing tags…",
+    AssistantToolNames.EditNoteType to "Preparing a note type change…",
+    AssistantToolNames.SetFormattingRules to "Preparing formatting…",
+    AssistantToolNames.MoveCards to "Preparing a move…",
+    AssistantToolNames.RenameDeck to "Preparing a rename…",
+    AssistantToolNames.SetDeckOptions to "Preparing deck options…",
+    AssistantToolNames.ChangeCards to "Preparing card changes…",
+    AssistantToolNames.LinkCards to "Preparing card links…",
+    AssistantToolNames.GenerateImage to "Making a picture…",
+    AssistantToolNames.GenerateSpeech to "Making audio…",
+)
+
+internal fun toolStartLabel(name: String): String = ToolStartLabels[name] ?: "Working…"

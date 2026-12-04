@@ -22,8 +22,14 @@ internal data class AssistantDeviceSettings(
     val provider: AssistantProvider = AssistantProvider.Kelma,
     val kelmaEndpoint: String = DefaultAssistantKelmaEndpoint,
     val kelmaEmail: String = "",
+    /** The Kelma model menu's choice (blank: Automatic, the account's kelma.tech choice) and its reasoning effort. */
+    val kelmaModel: String = "",
+    val kelmaEffort: String = "",
     val openRouterBaseUrl: String = OpenRouterBaseUrl,
     val openRouterModel: String = DefaultOpenRouterModel,
+    /** How the chosen OpenRouter model reasons (from the catalogue when it was picked) and the effort chosen (blank: its default). */
+    val openRouterReasoning: AssistantReasoning? = DefaultOpenRouterReasoning,
+    val openRouterEffort: String = "",
     val openRouterImageModel: String = DefaultOpenRouterImageModel,
     val openRouterSpeechModel: String = DefaultOpenRouterSpeechModel,
     val openRouterSpeechVoice: String = DefaultOpenRouterSpeechVoice,

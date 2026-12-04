@@ -40,7 +40,7 @@ class AssistantPrerequisitesTest {
         val effect = proposal.preview.details.single()
         assertTrue(effect.startsWith("Hund · card 2 will wait until"), effect)
 
-        val inverse = assertNotNull(fixture.collection.apply(proposal.change))
+        val inverse = assertNotNull(fixture.collection.apply(proposal.liveChange))
         assertEquals(setOf(CardLink(recognise, article)), fixture.store.loadLocalContent().cardLinks)
         val notes = executor.run(AssistantToolNames.GetNotes, args { putJsonArray("note_ids") { add("note-hund") } })
         val read = Json.parseToJsonElement(notes.result).jsonObject
@@ -90,7 +90,7 @@ class AssistantPrerequisitesTest {
         assertEquals(listOf("needs New note 1", "needs New note 2", "needs New note 1"), links.rows.map { it.after })
         assertTrue("\"prerequisite_links\":3" in outcome.result, outcome.result)
 
-        val inverse = assertNotNull(fixture.collection.apply(proposal.change))
+        val inverse = assertNotNull(fixture.collection.apply(proposal.liveChange))
         val created = fixture.snapshot().collection.notes.values.filter { it.fields.first() in setOf("Hu-", "-nd") }
         assertEquals(2, created.size)
         val stored = fixture.store.loadLocalContent().cardLinks

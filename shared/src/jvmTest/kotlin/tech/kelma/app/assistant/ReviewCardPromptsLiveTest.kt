@@ -87,7 +87,7 @@ class ReviewCardPromptsLiveTest {
         val rendered = CardTemplateRenderer.render(card, note, collection.notetypes[note.notetypeId], collection.media)
         session.send(scenario.prompt, rendered.assistantContext(collection))
         val state = session.state.value
-        val matched = state.proposals.values.any { scenario.expect(it.change) }
+        val matched = state.proposals.values.any { scenario.expect(it.liveChange) }
         state.proposals.values.forEach { proposal ->
             (proposal.change as? AssistantChange.AddMedia)?.media?.let { File(out, "${scenario.name}-${it.filename}").writeBytes(it.bytes) }
         }
@@ -96,12 +96,12 @@ class ReviewCardPromptsLiveTest {
             put("prompt", scenario.prompt)
             put("matched", matched)
             put("error", state.error?.message.orEmpty())
-            putJsonArray("activity") { state.entries.filterIsInstance<AssistantEntry.Activity>().forEach { add(it.text) } }
+            putJsonArray("activity") { state.toolSteps.forEach { add(it) } }
             putJsonArray("proposals") {
                 state.proposals.values.forEach { proposal ->
                     addJsonObject {
                         put("title", proposal.preview.title)
-                        put("change", proposal.change::class.simpleName)
+                        put("change", proposal.liveChange::class.simpleName)
                         putJsonArray("details") { proposal.preview.details.forEach { add(it) } }
                         putJsonArray("diffs") {
                             proposal.preview.diffs.flatMap { it.rows }.forEach { row -> add("${row.label}: ${row.before} -> ${row.after}") }
@@ -111,9 +111,9 @@ class ReviewCardPromptsLiveTest {
             }
             putJsonArray("replies") { state.entries.filterIsInstance<AssistantEntry.Reply>().forEach { add(it.text) } }
             putJsonObject("usage") {
-                put("prompt_tokens", state.promptTokens)
-                put("completion_tokens", state.completionTokens)
-                state.costUsd?.let { put("cost_usd", it) }
+                put("prompt_tokens", state.usage?.promptTokens ?: 0)
+                put("completion_tokens", state.usage?.completionTokens ?: 0)
+                state.usage?.cost?.let { put("cost_usd", it) }
             }
         }
     }

@@ -67,7 +67,6 @@ internal fun DesktopAssistantScreen(
                         empty = { AssistantEmptyState(model, settings, connection, palette) },
                         proposal = { id -> state.proposals[id]?.let { DesktopProposalRow(it, it.id == model.selectedProposalId, palette) { model.selectedProposalId = id } } },
                     )
-                    AssistantUsageLine(state, palette)
                     AssistantInput(
                         text = model.input,
                         onTextChange = { model.input = it },
@@ -84,7 +83,7 @@ internal fun DesktopAssistantScreen(
             }
         }
     }
-    DesktopAssistantSettingsDialog(model, settings, connection, palette)
+    DesktopAssistantPaneDialog(model, state, settings, connection, palette)
 }
 
 @Composable
@@ -96,19 +95,15 @@ private fun DesktopAssistantHeader(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Text("Assistant", color = palette.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.width(12.dp))
-        Text(
-            when {
-                connection.ready -> "via ${connection.destination}"
-                else -> "not set up"
-            },
-            color = palette.muted,
-            fontSize = 13.sp,
-        )
+        Spacer(Modifier.width(14.dp))
+        AssistantModelBar(model, connection, palette)
         Spacer(Modifier.weight(1f))
         onBackToReview?.let { TextButton(onClick = it) { Text("Back to review", color = palette.accent) } }
+        TextButton(onClick = { model.pane = AssistantPane.History }, modifier = Modifier.testTag("assistant-history")) {
+            Text("Chats", color = palette.secondary)
+        }
         TextButton(onClick = model::newChat) { Text("New chat", color = palette.secondary) }
-        TextButton(onClick = { model.showSettings = true }, modifier = Modifier.testTag("assistant-settings")) {
+        TextButton(onClick = { model.pane = AssistantPane.Settings }, modifier = Modifier.testTag("assistant-settings")) {
             Text("Settings", color = palette.secondary)
         }
     }

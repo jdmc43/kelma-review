@@ -8,62 +8,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import tech.kelma.app.currentEpochMillis
-
-/**
- * The card on screen in the reviewer, attached to the learner's messages (only this card). [fields] are
- * the note's fields by name, so "fix the answer" can become an edit without another lookup.
- */
-internal data class AssistantCardContext(
-    val cardId: Long,
-    val noteGuid: String,
-    val deckName: String,
-    val front: String,
-    val back: String,
-    val noteType: String = "",
-    val fields: List<Pair<String, String>> = emptyList(),
-)
-
-internal sealed interface AssistantEntry {
-    val key: String
-
-    data class User(override val key: String, val text: String, val card: AssistantCardContext?) : AssistantEntry
-
-    data class Reply(override val key: String, val text: String, val model: String) : AssistantEntry
-
-    /** What a tool looked at or prepared, so the learner can see what the assistant read. */
-    data class Activity(override val key: String, val text: String) : AssistantEntry
-
-    data class Proposal(override val key: String, val proposalId: String) : AssistantEntry
-}
-
-/**
- * A failure shown above the chat. [retryAtMillis] is when a rate limit allows the next try; [inTool] marks a
- * provider failure inside a tool (the model has already answered), so trying again asks the assistant again.
- */
-internal data class AssistantError(
-    val kind: AssistantModelException.Kind?,
-    val message: String,
-    val retryAtMillis: Long? = null,
-    val inTool: Boolean = false,
-)
-
-internal data class AssistantUiState(
-    val entries: List<AssistantEntry> = emptyList(),
-    val proposals: Map<String, AssistantProposal> = emptyMap(),
-    val busy: Boolean = false,
-    val error: AssistantError? = null,
-    val promptTokens: Int = 0,
-    val completionTokens: Int = 0,
-    /** Summed provider-reported cost in US dollars; null until a reply reports one. */
-    val costUsd: Double? = null,
-    /** The most recently applied proposal; only it offers Undo, so undo order stays consistent. */
-    val undoableProposalId: String? = null,
-)
+import tech.kelma.app.randomUuidString
 
 /**
  * One assistant conversation. Each learner message runs model → tools → model … until the model answers
- * without tool calls (at most [maxRounds] model calls). Proposals wait for [apply]/[discard]; the next
- * message tells the model what the learner decided.
+ * without tool calls (at most [maxRounds] model calls); its thinking and steps stream into the turn's
+ * [AssistantEntry.Work]. Proposals wait for [apply]/[discard]; the next message tells the model what the
+ * learner decided. The conversation is saved to [chats] as it goes, so it can be reopened and continued.
  */
 internal class AssistantSession(
     private val client: () -> AssistantModelClient,
@@ -71,13 +22,16 @@ internal class AssistantSession(
     private val maxRounds: Int = 10,
     media: () -> AssistantMediaClient = { NoAssistantMedia },
     private val now: () -> Long = ::currentEpochMillis,
+    private val chats: AssistantChatStore = NoAssistantChats,
+    private val newChatId: () -> String = ::randomUuidString,
 ) {
     private val mutex = Mutex()
     private val history = mutableListOf<AssistantApiMessage>()
     private val decisions = mutableListOf<String>()
-    private var counter = 0
+    private var proposalCount = 0
+    private var entryCount = 0
     private var lastCardId: Long? = null
-    private val executor = AssistantToolExecutor(collection, media) { "p${++counter}" }
+    private val executor = AssistantToolExecutor(collection, media) { "p${++proposalCount}" }
     private val mutableState = MutableStateFlow(AssistantUiState())
     val state: StateFlow<AssistantUiState> = mutableState.asStateFlow()
 
@@ -104,15 +58,17 @@ internal class AssistantSession(
         add(AssistantEntry.User(key(), text, card))
         history += AssistantApiMessage.user(composeUserMessage(text, card))
         decisions.clear()
+        save()
         run()
     }
 
     suspend fun apply(proposalId: String) = mutex.withLock {
         val proposal = state.value.proposals[proposalId]?.takeIf { it.status == AssistantProposal.Status.Pending }
             ?: return@withLock
+        val change = proposal.change ?: return@withLock
         setProposal(proposal.copy(status = AssistantProposal.Status.Applying))
         try {
-            val inverse = collection.apply(proposal.change)
+            val inverse = collection.apply(change)
             setProposal(proposal.copy(status = AssistantProposal.Status.Applied, inverse = inverse, error = null))
             mutableState.update { it.copy(undoableProposalId = proposalId.takeIf { inverse != null }) }
             decisions += "The learner applied proposal $proposalId (${proposal.preview.title})."
@@ -121,6 +77,7 @@ internal class AssistantSession(
         } catch (failure: Exception) {
             setProposal(proposal.copy(status = AssistantProposal.Status.Failed, error = failure.message ?: "Could not apply"))
         }
+        save()
     }
 
     suspend fun discard(proposalId: String) = mutex.withLock {
@@ -128,6 +85,7 @@ internal class AssistantSession(
             ?: return@withLock
         setProposal(proposal.copy(status = AssistantProposal.Status.Discarded))
         decisions += "The learner discarded proposal $proposalId (${proposal.preview.title})."
+        save()
     }
 
     suspend fun undo(proposalId: String) = mutex.withLock {
@@ -144,32 +102,53 @@ internal class AssistantSession(
         } catch (failure: Exception) {
             setProposal(proposal.copy(error = "Undo failed: ${failure.message ?: "unknown error"}"))
         }
+        save()
     }
 
-    suspend fun reset() = mutex.withLock {
+    /** A new, empty chat (the current one is already saved). */
+    suspend fun reset() = mutex.withLock { restore(null, null) }
+
+    /** Reopens a saved chat to read or continue it; its proposals show how they ended and offer no Undo. */
+    suspend fun open(chatId: String): Boolean = mutex.withLock {
+        val snapshot = chats.load(chatId) ?: return@withLock false
+        restore(chatId, snapshot)
+        true
+    }
+
+    private fun restore(chatId: String?, snapshot: AssistantChatSnapshot?) {
         history.clear()
         decisions.clear()
-        lastCardId = null
-        mutableState.value = AssistantUiState()
+        history += snapshot?.history.orEmpty()
+        decisions += snapshot?.decisions.orEmpty()
+        snapshot?.proposals.orEmpty().filter { it.expired }.forEach {
+            decisions += "Proposal ${it.id} (${it.preview.title}) was not applied and can't be applied any more."
+        }
+        lastCardId = snapshot?.lastCardId
+        entryCount = snapshot?.entryCount ?: 0
+        proposalCount = snapshot?.proposalCount ?: 0
+        mutableState.value = AssistantUiState(
+            entries = snapshot?.entries.orEmpty().map { entry ->
+                if (entry is AssistantEntry.Work && entry.live) entry.finish(entry.startedAtMillis) else entry
+            },
+            proposals = snapshot?.proposals.orEmpty().associate { it.id to it.restore() },
+            chatId = chatId,
+        )
     }
 
     fun dismissError() = mutableState.update { it.copy(error = null) }
 
     private suspend fun run() {
         mutableState.update { it.copy(busy = true, error = null) }
+        add(AssistantEntry.Work(key(), startedAtMillis = now()))
+        var round: Round? = null
         try {
             repeat(maxRounds) {
-                val reply = client().complete(history.toList())
-                mutableState.update {
-                    it.copy(
-                        promptTokens = it.promptTokens + (reply.usage?.promptTokens ?: 0),
-                        completionTokens = it.completionTokens + (reply.usage?.completionTokens ?: 0),
-                        costUsd = reply.usage?.cost?.let { cost -> (it.costUsd ?: 0.0) + cost } ?: it.costUsd,
-                    )
-                }
+                val current = Round().also { round = it }
+                val reply = client().complete(history.toList(), current::receive)
+                current.finish(reply)
+                round = null
                 val calls = reply.message.toolCalls.orEmpty()
                 history += reply.message.copy(role = "assistant", toolCalls = calls.ifEmpty { null })
-                reply.message.content?.takeIf(String::isNotBlank)?.let { add(AssistantEntry.Reply(key(), it.trim(), reply.model)) }
                 if (calls.isEmpty()) return
                 calls.forEach { call -> runTool(call) }
             }
@@ -179,21 +158,98 @@ internal class AssistantSession(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: AssistantModelException) {
+            round?.abandon()
             mutableState.update { it.copy(error = failure.toError(inTool = false)) }
         } finally {
-            mutableState.update { it.copy(busy = false) }
+            mutableState.update { state -> state.updateWork { it.finish(now()) }.copy(busy = false) }
+            save()
+        }
+    }
+
+    /** One model call: streamed thinking and tool starts go to the turn's work, streamed text to a live reply. */
+    private inner class Round {
+        private var replyKey: String? = null
+        private var thought = false
+
+        fun receive(delta: AssistantDelta) {
+            when (delta) {
+                is AssistantDelta.Thinking -> {
+                    thought = true
+                    mutableState.update { state -> state.updateWork { it.think(delta.text) } }
+                }
+                is AssistantDelta.Text -> {
+                    val key = replyKey ?: key().also { replyKey = it; add(AssistantEntry.Reply(it, "", "")) }
+                    mutableState.update { state -> state.updateReply(key) { it.copy(text = it.text + delta.text) } }
+                }
+                is AssistantDelta.ToolStarted -> mutableState.update { state ->
+                    state.updateWork { it.copy(steps = it.steps + AssistantStep.Tool(toolStartLabel(delta.name), running = true)) }
+                }
+            }
+        }
+
+        /** A call that failed part-way: its streamed text never reached the conversation, so it leaves the transcript. */
+        fun abandon() {
+            replyKey?.let { key -> mutableState.update { state -> state.updateReply(key) { null } } }
+        }
+
+        /** The complete reply replaces what streamed; a model that only returns its thinking at the end shows it now. */
+        fun finish(reply: AssistantModelReply) {
+            val text = reply.message.content?.trim().orEmpty()
+            val live = replyKey
+            val newKey = if (live == null && text.isNotEmpty()) key() else null
+            mutableState.update { state ->
+                val counted = state.updateWork { work ->
+                    val withThought = if (!thought && !reply.reasoning.isNullOrBlank()) work.think(reply.reasoning.trim()) else work
+                    (reply.usage?.let(withThought::addUsage) ?: withThought).copy(model = reply.model.ifBlank { work.model })
+                }
+                when {
+                    live != null -> counted.updateReply(live) { it.copy(text = text, model = reply.model).takeIf { text.isNotEmpty() } }
+                    newKey != null -> counted.copy(entries = counted.entries + AssistantEntry.Reply(newKey, text, reply.model))
+                    else -> counted
+                }
+            }
         }
     }
 
     private suspend fun runTool(call: AssistantToolCall) {
+        mutableState.update { state -> state.updateWork { it.startTool(toolStartLabel(call.function.name)) } }
         val outcome = executor.execute(call)
         history += AssistantApiMessage.toolResult(call.id, outcome.result)
-        add(AssistantEntry.Activity(key(), outcome.activity))
-        outcome.costUsd?.let { cost -> mutableState.update { it.copy(costUsd = (it.costUsd ?: 0.0) + cost) } }
+        mutableState.update { state ->
+            state.updateWork { work ->
+                val done = work.finishTool(outcome.activity)
+                outcome.costUsd?.let { done.addUsage(AssistantUsage(cost = it)) } ?: done
+            }
+        }
         outcome.problem?.let { problem -> mutableState.update { it.copy(error = problem.toError(inTool = true)) } }
         outcome.proposal?.let { proposal ->
             setProposal(proposal)
             add(AssistantEntry.Proposal(key(), proposal.id))
+        }
+    }
+
+    /** Saves the chat once it has a first message; a failure to save never stops the conversation. */
+    private suspend fun save() {
+        val current = state.value
+        val first = current.entries.firstOrNull { it is AssistantEntry.User } as? AssistantEntry.User ?: return
+        val id = current.chatId ?: newChatId().also { id -> mutableState.update { it.copy(chatId = id) } }
+        val model = current.entries.filterIsInstance<AssistantEntry.Work>().lastOrNull { it.model.isNotBlank() }?.model.orEmpty()
+        val snapshot = AssistantChatSnapshot(
+            history = history.toList(),
+            entries = current.entries,
+            proposals = current.proposals.values.map(AssistantProposal::saved),
+            decisions = decisions.toList(),
+            lastCardId = lastCardId,
+            entryCount = entryCount,
+            proposalCount = proposalCount,
+        )
+        try {
+            chats.save(AssistantChatSummary(id, assistantChatTitle(first), model, now(), now()), snapshot, assistantChatSearchText(current.entries))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            val message = "This chat could not be saved on this device: ${failure.message ?: "unknown error"}"
+            mutableState.update { it.copy(error = it.error ?: AssistantError(null, message)) }
         }
     }
 
@@ -233,7 +289,7 @@ internal class AssistantSession(
     private fun setProposal(proposal: AssistantProposal) =
         mutableState.update { it.copy(proposals = it.proposals + (proposal.id to proposal)) }
 
-    private fun key(): String = "e${state.value.entries.size}"
+    private fun key(): String = "e${entryCount++}"
 }
 
 /** What "Retry" says to the assistant after a provider failed inside a tool. */

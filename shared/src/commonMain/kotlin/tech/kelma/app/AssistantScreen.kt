@@ -62,7 +62,8 @@ internal class AssistantScreenModel(
 ) {
     var defaultEmail by mutableStateOf(defaultEmail)
     var input by mutableStateOf("")
-    var showSettings by mutableStateOf(false)
+    /** Settings, the model menu, saved chats or this chat's info: a dialog on desktop, in place of the chat on phones. */
+    var pane by mutableStateOf<AssistantPane?>(null)
     var showConsent by mutableStateOf(false)
     var privacyExpanded by mutableStateOf(false)
     var selectedProposalId by mutableStateOf<String?>(null)
@@ -78,7 +79,7 @@ internal class AssistantScreenModel(
 
     /** A dialog is open (on desktop it must not sit behind the review card's native browser). */
     val dialogOpen: Boolean
-        get() = showSettings || showConsent
+        get() = pane != null || showConsent
 
     fun detachCard() {
         detachedCardId = reviewCard?.cardId
@@ -92,7 +93,7 @@ internal class AssistantScreenModel(
 
     fun send(connection: AssistantConnection) {
         when {
-            !connection.ready -> showSettings = true
+            !connection.ready -> pane = AssistantPane.Settings
             // Unknown (Kelma, still checking) sends anyway: the server answers 428 and the prompt opens then.
             connection.consentAccepted == false -> {
                 sendAfterConsent = true
@@ -113,7 +114,15 @@ internal class AssistantScreenModel(
 
     fun newChat() {
         selectedProposalId = null
+        pane = null
         scope.launch { controller.session.reset() }
+    }
+
+    /** Reopens a saved chat from the history list. */
+    fun openChat(id: String) {
+        selectedProposalId = null
+        pane = null
+        scope.launch { controller.openChat(id) }
     }
 
     /** Allows the provider, then sends the waiting draft or re-runs the request that asked for consent. */
@@ -124,7 +133,7 @@ internal class AssistantScreenModel(
         scope.launch {
             val failure = controller.acceptConsent()
             when {
-                failure != null -> showSettings = true
+                failure != null -> pane = AssistantPane.Settings
                 waiting -> send(controller.connection.value)
                 else -> {
                     controller.session.dismissError()
@@ -136,7 +145,7 @@ internal class AssistantScreenModel(
 
     /** The banner button for a failure, or null when there is nothing to do but read it. */
     fun errorAction(kind: AssistantModelException.Kind?, openPlans: () -> Unit): AssistantErrorAction? = when (kind) {
-        AssistantModelException.Kind.SignInRequired -> AssistantErrorAction("Settings") { showSettings = true }
+        AssistantModelException.Kind.SignInRequired -> AssistantErrorAction("Settings") { pane = AssistantPane.Settings }
         AssistantModelException.Kind.ConsentRequired -> AssistantErrorAction("Allow") { showConsent = true }
         AssistantModelException.Kind.PlanRequired -> AssistantErrorAction("Plans", run = openPlans)
         AssistantModelException.Kind.Busy, AssistantModelException.Kind.Unavailable ->
@@ -254,7 +263,7 @@ internal fun AssistantEmptyState(
                 AssistantProvider.OpenRouter -> "Add your OpenRouter key"
                 AssistantProvider.Custom -> "Set up your endpoint"
             }
-            TextButton(onClick = { model.showSettings = true }) { Text("$hint to start", color = palette.accent) }
+            TextButton(onClick = { model.pane = AssistantPane.Settings }) { Text("$hint to start", color = palette.accent) }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             (if (model.card != null) CardSuggestions else Suggestions).forEach { suggestion ->

@@ -19,9 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,6 +30,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -57,7 +57,10 @@ import tech.kelma.app.assistant.AssistantEntry
 import tech.kelma.app.assistant.AssistantProvider
 import tech.kelma.app.assistant.AssistantUiState
 
-/** The conversation: learner messages, replies, tool activity (what was read), and proposals. */
+/**
+ * The conversation: learner messages, each answer's thinking and steps (folded when done), replies and
+ * proposals. Usage is in the ⓘ panel, not here.
+ */
 @Composable
 internal fun AssistantTranscript(
     state: AssistantUiState,
@@ -67,14 +70,15 @@ internal fun AssistantTranscript(
     empty: @Composable () -> Unit,
     proposal: @Composable (String) -> Unit,
 ) {
-    LaunchedEffect(state.entries.size, state.busy) {
-        val last = state.entries.size + if (state.busy) 1 else 0
-        if (last > 0) listState.animateScrollToItem(last - 1)
+    LaunchedEffect(state.entries.size, state.chatId) {
+        if (state.entries.isNotEmpty()) listState.animateScrollToItem(state.entries.size - 1)
     }
     if (state.entries.isEmpty()) {
         Box(modifier) { empty() }
         return
     }
+    // The learner's own open/fold choice per answer; otherwise an answer is open only while it runs.
+    val expanded = remember(state.chatId) { mutableStateMapOf<String, Boolean>() }
     LazyColumn(
         modifier = modifier.testTag("assistant-transcript"),
         state = listState,
@@ -84,17 +88,9 @@ internal fun AssistantTranscript(
         items(state.entries, key = AssistantEntry::key) { entry ->
             when (entry) {
                 is AssistantEntry.User -> UserMessage(entry, palette)
+                is AssistantEntry.Work -> AssistantWorkView(entry, expanded[entry.key], { expanded[entry.key] = !(expanded[entry.key] ?: entry.live) }, palette)
                 is AssistantEntry.Reply -> Text(assistantMarkdown(entry.text), color = palette.text, fontSize = 15.sp, lineHeight = 22.sp)
-                is AssistantEntry.Activity -> ActivityLine(entry.text, palette)
                 is AssistantEntry.Proposal -> proposal(entry.proposalId)
-            }
-        }
-        if (state.busy) {
-            item(key = "busy") {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CircularProgressIndicator(Modifier.size(16.dp), color = palette.accent, strokeWidth = 2.dp)
-                    Text("Thinking…", color = palette.muted, fontSize = 13.sp)
-                }
             }
         }
     }
@@ -116,15 +112,6 @@ private fun UserMessage(entry: AssistantEntry.User, palette: AssistantPalette) {
     }
 }
 
-@Composable
-private fun ActivityLine(text: String, palette: AssistantPalette) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        val icon = if (text.startsWith("Prepared")) Icons.Rounded.Edit else Icons.Rounded.Search
-        Icon(icon, contentDescription = null, tint = palette.muted, modifier = Modifier.size(14.dp))
-        Text(text, color = palette.muted, fontSize = 12.sp)
-    }
-}
-
 /** Says exactly what leaves the device and where it goes; expandable for details. */
 @Composable
 internal fun AssistantPrivacyNotice(
@@ -133,11 +120,7 @@ internal fun AssistantPrivacyNotice(
     expanded: Boolean,
     onToggle: () -> Unit,
 ) {
-    val where = when (connection.provider) {
-        AssistantProvider.Kelma -> "Kelma (${connection.destination.ifBlank { "kelma.tech" }}) and the AI model chosen for your account"
-        AssistantProvider.OpenRouter -> openRouterDestination(connection)
-        AssistantProvider.Custom -> "your endpoint ${connection.destination}"
-    }
+    val where = assistantDestination(connection)
     Column(
         Modifier.fillMaxWidth().clickable(onClick = onToggle).semantics { contentDescription = "What the assistant sends" },
     ) {
@@ -161,6 +144,13 @@ internal fun AssistantPrivacyNotice(
     }
 }
 
+/** Who receives the chat: Kelma and the account's model, OpenRouter and the model's provider, or the endpoint. */
+internal fun assistantDestination(connection: AssistantConnection): String = when (connection.provider) {
+    AssistantProvider.Kelma -> "Kelma (${connection.destination.ifBlank { "kelma.tech" }}) and the AI model chosen for your account"
+    AssistantProvider.OpenRouter -> openRouterDestination(connection)
+    AssistantProvider.Custom -> "your endpoint ${connection.destination}"
+}
+
 /** OpenRouter mode: content goes to OpenRouter and the chosen model's provider, never to Kelma. */
 internal fun openRouterDestination(connection: AssistantConnection): String {
     val via = if (connection.destination == "openrouter.ai") "OpenRouter" else "OpenRouter at ${connection.destination}"
@@ -180,7 +170,7 @@ internal const val AssistantOwnKeyPrivacyDetails =
         "collection only when you apply the proposal, then syncs like a file you attached.\n" +
         "• Not sent: the rest of your collection, media files, your KelmaSync password or token. Your API key " +
         "stays in this device's keychain and is sent only to that service.\n" +
-        "• The chat stays on this device until you start a new chat or close the app.\n" +
+        "• Chats are kept on this device until you delete them (Chats › Delete); they are never synced or uploaded.\n" +
         "• Nothing in your collection changes until you apply a proposal, and an applied proposal can be undone."
 
 internal const val AssistantPrivacyDetails =
@@ -191,7 +181,7 @@ internal const val AssistantPrivacyDetails =
         "image or speech provider it uses; the generated file comes back to this device and Kelma does not keep " +
         "either. It is saved to your collection only when you apply the proposal.\n" +
         "• Not sent: the rest of your collection, media files, your KelmaSync password or token.\n" +
-        "• The chat stays on this device until you start a new chat or close the app; Kelma does not store it.\n" +
+        "• Chats are kept on this device until you delete them (Chats › Delete); Kelma does not store them.\n" +
         "• Nothing in your collection changes until you apply a proposal, and an applied proposal can be undone."
 
 @Composable
@@ -303,24 +293,3 @@ internal fun AssistantErrorBanner(
 private val Whitespace = Regex("\\s+")
 
 internal fun String.oneLine(limit: Int): String = replace(Whitespace, " ").trim().let { if (it.length > limit) it.take(limit - 1) + "…" else it }
-
-/** "This chat: 12,345 tokens in · 456 out · $0.0041" when the provider reports usage (and cost). */
-internal fun assistantUsageText(state: AssistantUiState): String? {
-    if (state.promptTokens == 0 && state.completionTokens == 0 && state.costUsd == null) return null
-    val tokens = "This chat: ${groupThousands(state.promptTokens)} tokens in · ${groupThousands(state.completionTokens)} out"
-    return state.costUsd?.let { "$tokens · ${formatUsd(it)}" } ?: tokens
-}
-
-internal fun formatUsd(value: Double): String {
-    if (value > 0 && value < 0.0001) return "<\$0.0001"
-    val scaled = kotlin.math.round(value * 10_000).toLong()
-    return "\$${scaled / 10_000}.${(scaled % 10_000).toString().padStart(4, '0')}"
-}
-
-private fun groupThousands(value: Int): String = value.toString().reversed().chunked(3).joinToString(",").reversed()
-
-@Composable
-internal fun AssistantUsageLine(state: AssistantUiState, palette: AssistantPalette) {
-    val text = assistantUsageText(state) ?: return
-    Text(text, color = palette.muted, fontSize = 12.sp, modifier = Modifier.testTag("assistant-usage"))
-}

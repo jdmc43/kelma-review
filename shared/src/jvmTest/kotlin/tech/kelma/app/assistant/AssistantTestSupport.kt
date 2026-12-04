@@ -8,17 +8,36 @@ import tech.kelma.app.downloaded
 import tech.kelma.app.newStore
 import tech.kelma.app.withLocalContent
 
-/** Replays scripted model turns and records every request, so conversations are deterministic. */
-internal class ScriptedModel(private val turns: List<AssistantApiMessage>) : AssistantModelClient {
+/**
+ * Replays scripted model turns and records every request, so conversations are deterministic. With
+ * [thinking], each turn first streams that thought (and its text in two pieces), as a streaming endpoint does.
+ */
+internal class ScriptedModel(
+    private val turns: List<AssistantApiMessage>,
+    private val thinking: String? = null,
+) : AssistantModelClient {
     val requests = mutableListOf<List<AssistantApiMessage>>()
     override val destination = "fake.invalid"
 
-    override suspend fun complete(messages: List<AssistantApiMessage>): AssistantModelReply {
+    override suspend fun complete(messages: List<AssistantApiMessage>, onDelta: (AssistantDelta) -> Unit): AssistantModelReply {
         requests += messages
         val turn = turns.getOrNull(requests.size - 1) ?: error("The script has no turn ${requests.size}")
+        if (thinking != null) {
+            onDelta(AssistantDelta.Thinking(thinking))
+            turn.toolCalls.orEmpty().forEach { onDelta(AssistantDelta.ToolStarted(it.function.name)) }
+            turn.content?.let { text -> text.chunked((text.length + 1) / 2).forEach { onDelta(AssistantDelta.Text(it)) } }
+        }
         return AssistantModelReply(turn, "fake-model", AssistantUsage(100, 10))
     }
 }
+
+/** A live proposal's change (proposals reopened from a saved chat have none). */
+internal val AssistantProposal.liveChange: AssistantChange
+    get() = checkNotNull(change) { "proposal $id was reopened from a saved chat" }
+
+/** The tool steps of every answer, in order (what the assistant read or prepared). */
+internal val AssistantUiState.toolSteps: List<String>
+    get() = entries.filterIsInstance<AssistantEntry.Work>().flatMap { it.steps }.filterIsInstance<AssistantStep.Tool>().map { it.text }
 
 internal fun toolTurn(vararg calls: Pair<String, JsonObject>) = AssistantApiMessage(
     role = "assistant",

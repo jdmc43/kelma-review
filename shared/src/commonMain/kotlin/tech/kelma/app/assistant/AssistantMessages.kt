@@ -38,21 +38,41 @@ internal data class AssistantToolFunction(
     val arguments: String = "{}",
 )
 
-/** Token counts, and the cost in US dollars, when the endpoint reports them (shown under the chat). */
-internal data class AssistantUsage(val promptTokens: Int, val completionTokens: Int, val cost: Double? = null)
+/** Token counts, and the cost in US dollars, when the endpoint reports them (shown in the info panel). */
+@Serializable
+internal data class AssistantUsage(val promptTokens: Int = 0, val completionTokens: Int = 0, val cost: Double? = null) {
+    operator fun plus(other: AssistantUsage) = AssistantUsage(
+        promptTokens + other.promptTokens,
+        completionTokens + other.completionTokens,
+        if (cost == null && other.cost == null) null else (cost ?: 0.0) + (other.cost ?: 0.0),
+    )
+}
 
+/** One model call's answer; [reasoning] is the model's readable thinking, when it shares it. */
 internal data class AssistantModelReply(
     val message: AssistantApiMessage,
     val model: String,
     val usage: AssistantUsage? = null,
+    val reasoning: String? = null,
 )
+
+/** What a streaming endpoint reports while the model writes. */
+internal sealed interface AssistantDelta {
+    data class Thinking(val text: String) : AssistantDelta
+
+    data class Text(val text: String) : AssistantDelta
+
+    /** The model started calling the tool [name]; its arguments may take a while to arrive. */
+    data class ToolStarted(val name: String) : AssistantDelta
+}
 
 /** Talks to one LLM endpoint. Implementations: Kelma (Fastify), a user's OpenAI-compatible endpoint, fakes. */
 internal interface AssistantModelClient {
     /** Where requests go, shown in the privacy notice (for example "kelma.tech" or "api.openai.com"). */
     val destination: String
 
-    suspend fun complete(messages: List<AssistantApiMessage>): AssistantModelReply
+    /** One model call. Streaming endpoints report [onDelta] while the reply arrives; others just return it. */
+    suspend fun complete(messages: List<AssistantApiMessage>, onDelta: (AssistantDelta) -> Unit = {}): AssistantModelReply
 }
 
 /**
