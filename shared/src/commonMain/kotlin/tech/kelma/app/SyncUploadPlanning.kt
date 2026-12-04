@@ -48,7 +48,11 @@ internal fun buildSyncUploadPlan(
     val displayedCardsByNote = displayed.cards.values.groupBy(SyncCard::noteGuid)
     val rawCardsByNote = raw.cards.values.groupBy(SyncCard::noteGuid)
     val localCardsByNote = local.cards.values.groupBy(SyncCard::noteGuid)
-    val uploadableReviewEvents = reviewEvents.filter { it.noteGuid in raw.notes }
+    // A review uploads once the server has its note, or at once when the note is gone for good (its
+    // deck was deleted before the note ever synced): a deleted deck keeps its review history.
+    val uploadableReviewEvents = reviewEvents.filter {
+        it.noteGuid in raw.notes || it.noteGuid.isNotBlank() && it.noteGuid !in local.notes
+    }
     val reviews = uploadableReviewEvents.map { event ->
         val card = displayedCardsByNote[event.noteGuid]?.firstOrNull { it.ord == event.cardOrd }
             ?: displayed.cards[event.cardId]
@@ -222,13 +226,8 @@ private fun deckConfig(
 ): JsonObject = deckConfigFrom(collection.deckRecords[deckName]?.config, options)
 
 private fun deckConfigFrom(source: JsonObject?, options: DeckOptions? = null): JsonObject = buildJsonObject {
-    source?.forEach { (key, value) ->
-        if (key != LegacySyncedDeckOptionsKey) put(key, value)
-    }
-    options?.let {
-        put("newLimit", it.newCardsPerDay)
-        put("reviewLimit", it.maximumReviewsPerDay)
-    }
+    val kept = source.orEmpty().filterKeys { it != LegacySyncedDeckOptionsKey }
+    if (options == null) kept.forEach { (key, value) -> put(key, value) } else putSyncedDeckSettings(options, kept)
 }
 
 private const val LegacySyncedDeckOptionsKey = "kelma_options"

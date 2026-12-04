@@ -76,6 +76,8 @@ class DesktopOptionsScreenUiTest {
         onNodeWithText("Show before reviews").performClick()
         onNodeWithTag("options-bury-interday").performScrollTo().performClick()
         onNodeWithTag("options-confirm-undo").performScrollTo().performClick()
+        onNodeWithText(OptionGuides.Prerequisites.text).performScrollTo().assertIsDisplayed()
+        onNodeWithTag("options-prerequisites").performScrollTo().performClick()
         onNodeWithTag("options-save").performScrollTo().performClick()
         waitUntil(timeoutMillis = 5_000) { saved.get() != null }
 
@@ -85,6 +87,7 @@ class DesktopOptionsScreenUiTest {
         assertEquals(QueueMixOrder.BeforeReviews, saved.get()?.second?.newReviewMixOrder)
         assertTrue(saved.get()?.second?.buryInterdayLearningSiblings == true)
         assertEquals(false, saved.get()?.second?.confirmBeforeUndo)
+        assertEquals(false, saved.get()?.second?.usePrerequisites)
         onNodeWithText("Options saved on this device").assertIsDisplayed()
     }
 }

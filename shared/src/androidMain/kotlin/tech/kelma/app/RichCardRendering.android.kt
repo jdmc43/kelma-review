@@ -67,9 +67,7 @@ private class RichCardWebView(context: Context) : WebView(context) {
             override fun onPageFinished(view: WebView?, url: String?) {
                 documentLoading = false
                 documentReady = true
-                requestedHtml?.takeIf { it != displayedHtml }?.let { html ->
-                    applyDocument(html, requestedUpdateScript)
-                }
+                requestedHtml?.let { html -> show(html, requestedUpdateScript) }
             }
         }
     }
@@ -85,14 +83,7 @@ private class RichCardWebView(context: Context) : WebView(context) {
         requestedUpdateScript = updateScript
         if (requestedHtml == html) return
         requestedHtml = html
-        when {
-            documentReady -> applyDocument(html, updateScript)
-            !documentLoading -> {
-                documentLoading = true
-                displayedHtml = html
-                loadDataWithBaseURL(CardBaseUrl, html, "text/html", "UTF-8", null)
-            }
-        }
+        show(html, updateScript)
     }
 
     fun release() {
@@ -104,10 +95,18 @@ private class RichCardWebView(context: Context) : WebView(context) {
         destroy()
     }
 
-    private fun applyDocument(html: String, updateScript: String) {
+    /** Swaps the card into the loaded document, or loads it in full when it brings the maths engine. */
+    private fun show(html: String, updateScript: String) {
         if (displayedHtml == html) return
-        displayedHtml = html
-        evaluateJavascript(updateScript, null)
+        if (documentReady && !cardDocumentNeedsFullLoad(html)) {
+            displayedHtml = html
+            evaluateJavascript(updateScript, null)
+        } else if (!documentLoading) {
+            documentLoading = true
+            documentReady = false
+            displayedHtml = html
+            loadDataWithBaseURL(CardBaseUrl, cardDocumentForLoading(html), "text/html", "UTF-8", null)
+        }
     }
 }
 

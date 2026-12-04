@@ -57,8 +57,13 @@ internal actual fun PlatformHtmlCardFace(
         )
         return
     }
-    // The card canvas follows the colour scheme in use (read here: switching recomposes).
-    val surface = DesktopCardSurface(KelmaDesktopColors.Background, KelmaDesktopColors.TextPrimary)
+    // The card canvas follows the colour scheme in use (read here: switching recomposes), or is white for a
+    // light card (the card designer's light preview).
+    val surface = if (isLightCardDocument(html)) {
+        DesktopCardSurface(ComposeColor.White, ComposeColor.Black)
+    } else {
+        DesktopCardSurface(KelmaDesktopColors.Background, KelmaDesktopColors.TextPrimary)
+    }
     SwingPanel(
         factory = {
             val panel = retainedDesktopBrowserPanel ?: DesktopBrowserCardPanel().also {
@@ -253,7 +258,7 @@ private class DesktopBrowserCardPanel : JLayeredPane() {
         // A complete document load isolates every card side from scripts,
         // styles, and DOM mutations left by the previous card. The WebView is
         // retained, but its document is not.
-        engine.loadUtf8Html(html)
+        engine.loadUtf8Html(cardDocumentForLoading(html))
     }
 
     private fun resetBlockedNavigation(engine: WebEngine) {

@@ -57,6 +57,8 @@ data class ReviewCard(
     val fullAnswerHtml: String? = null,
     val cardCss: String = "",
     val answerCardCss: String? = null,
+    /** The answer box of a `{{type:…}}` card; its comparison replaces [TypeAnswerTemplate.Marker] on the answer. */
+    val typeAnswer: TypeAnswerPrompt? = null,
 )
 
 internal fun ReviewCard.hasUnloadedMedia(): Boolean =

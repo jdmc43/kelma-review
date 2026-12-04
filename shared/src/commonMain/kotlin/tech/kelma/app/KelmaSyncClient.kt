@@ -3,6 +3,7 @@ package tech.kelma.app
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.timeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.post
@@ -38,7 +39,18 @@ interface KelmaSyncService {
     ): PullReport = pull(token, current)
 
     suspend fun getSchedulerProfile(token: String): SchedulerProfileResponse = SchedulerProfileResponse()
+
+    suspend fun getRwkvStatus(token: String): RwkvModelStatus = RwkvModelStatus()
+    suspend fun uploadRwkvModel(token: String, document: InterchangeDocument, licenseAcknowledged: Boolean): RwkvModelStatus =
+        throw KelmaSyncException("RWKV models need a KelmaSync account")
+    suspend fun deleteRwkvModel(token: String): RwkvModelStatus = RwkvModelStatus()
+    suspend fun setRwkvScheduling(token: String, useRwkv: Boolean): Unit =
+        throw KelmaSyncException("RWKV models need a KelmaSync account")
     suspend fun getStudyDayPolicy(token: String): AccountStudyDayPolicy = AccountStudyDayPolicy.systemDefault()
+    /** Optimizes FSRS-7 parameters from the account's history on KelmaSync (fsrs-rs). */
+    suspend fun optimizeFsrs7(token: String): Fsrs7Optimization =
+        throw KelmaSyncException("FSRS-7 optimization needs KelmaSync")
+
     suspend fun putStudyDayPolicy(
         token: String,
         candidate: StudyDayPolicyCandidate,
@@ -61,6 +73,7 @@ class KelmaSyncClient(
     private val baseUrl = endpoint.trimEnd('/')
     private val pusher = KelmaSyncPusher(baseUrl, httpClient)
     private val puller = KelmaSyncPuller(baseUrl, httpClient, mediaCache)
+    private val rwkv = KelmaSyncRwkvApi(baseUrl, httpClient)
 
     override suspend fun login(username: String, password: String): LoginResponse {
         val response = httpClient.post("$baseUrl/v2/auth/login") {
@@ -104,6 +117,36 @@ class KelmaSyncClient(
     override suspend fun getStudyDayPolicy(token: String): AccountStudyDayPolicy =
         puller.getStudyDayPolicy(token)
 
+    override suspend fun optimizeFsrs7(token: String): Fsrs7Optimization {
+        val response = httpClient.post("$baseUrl/v2/scheduler-profile/fsrs7-optimizations") {
+            bearerAuth(token)
+            timeout { requestTimeoutMillis = 6 * 60_000L }
+        }
+        if (!response.status.isSuccess()) {
+            throw KelmaSyncException(
+                when (response.status.value) {
+                    503 -> "The FSRS-7 optimizer isn't available on KelmaSync yet"
+                    429 -> "KelmaSync is busy optimizing; try again in a minute"
+                    422 -> "There are no reviews to optimize yet"
+                    else -> "FSRS-7 optimization failed (${response.status.value})"
+                },
+            )
+        }
+        return response.body()
+    }
+
+    override suspend fun getRwkvStatus(token: String): RwkvModelStatus = rwkv.status(token)
+
+    override suspend fun uploadRwkvModel(
+        token: String,
+        document: InterchangeDocument,
+        licenseAcknowledged: Boolean,
+    ): RwkvModelStatus = rwkv.upload(token, document, licenseAcknowledged)
+
+    override suspend fun deleteRwkvModel(token: String): RwkvModelStatus = rwkv.delete(token)
+
+    override suspend fun setRwkvScheduling(token: String, useRwkv: Boolean) = rwkv.setAlgorithm(token, useRwkv)
+
     override suspend fun putStudyDayPolicy(
         token: String,
         candidate: StudyDayPolicyCandidate,
@@ -132,12 +175,14 @@ class KelmaSyncClient(
 
 private fun SyncUploadPlan.progressTotals(): Map<SyncPushResource, Int> = buildMap {
     if (reviews.isNotEmpty()) put(SyncPushResource.Reviews, reviews.size)
+    if (notetypeEdits.isNotEmpty()) put(SyncPushResource.NoteTypes, notetypeEdits.size)
     if (reviewRetractions.isNotEmpty()) put(SyncPushResource.ReviewRetractions, reviewRetractions.size)
     if (notes.isNotEmpty()) put(SyncPushResource.Notes, notes.size)
     if (noteMarks.isNotEmpty()) put(SyncPushResource.NoteMarks, noteMarks.size)
     if (cardFlags.isNotEmpty()) put(SyncPushResource.CardFlags, cardFlags.size)
+    if (cardLinks.isNotEmpty()) put(SyncPushResource.CardLinks, cardLinks.size)
     val cardCount = cardStudyStates.size + cardScheduleResets.size + cardDueDates.size +
-        notes.sumOf { it.cards.size } + decks.sumOf { it.cards.size }
+        notes.sumOf { it.cards.size } + decks.sumOf { it.cards.size } + cardMoves.size
     if (cardCount > 0) put(SyncPushResource.Cards, cardCount)
     if (decks.isNotEmpty()) put(SyncPushResource.Decks, decks.size)
     if (media.isNotEmpty()) put(SyncPushResource.Media, media.size)

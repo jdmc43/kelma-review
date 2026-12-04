@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import kotlinx.coroutines.CancellationException
@@ -36,9 +37,12 @@ fun App(externalPluginsEnabled: Boolean = true) {
         KelmaColorSchemeState.save = accountRegistry::setColorScheme
         KelmaReviewRoundTimerState.enabled = accountRegistry.showReviewRoundTimer()
         KelmaReviewRoundTimerState.save = accountRegistry::setShowReviewRoundTimer
+        KelmaReviewFinishedCountState.enabled = accountRegistry.showReviewFinishedCount()
+        KelmaReviewFinishedCountState.save = accountRegistry::setShowReviewFinishedCount
         onDispose {
             KelmaColorSchemeState.save = null
             KelmaReviewRoundTimerState.save = null
+            KelmaReviewFinishedCountState.save = null
         }
     }
     var databaseName by remember { mutableStateOf(accountRegistry.activeDatabaseName()) }
@@ -105,6 +109,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
     var working by appState.working
     var error by appState.error
     var syncMessage by appState.syncMessage
+    var storageFull by appState.storageFull
     var syncConflicts by appState.syncConflicts
     var syncLogs by appState.syncLogs
     var restored by appState.restored
@@ -132,6 +137,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
             studyDayPolicy = completed.studyDayPolicy
             studyStats = withContext(Dispatchers.Default) { store.loadStudyStats(nowMillis) }
             syncConflicts = completed.conflicts
+            storageFull = completed.pushed.storageFull
         }
         try {
             if (pending == null) {
@@ -191,6 +197,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
                 studyDayPolicy = initialized.studyDayPolicy
                 schedulerOptimizer = initialized.schedulerOptimizer
                 syncConflicts = initialized.conflicts
+                storageFull = initialized.storageFull
                 syncLogs = initialized.syncLogs
                 pluginRendererAssignments = initialized.pluginRendererAssignments
                 pluginRenderedCards = emptyMap()
@@ -370,6 +377,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
                 studyStats = withContext(Dispatchers.Default) { store.loadStudyStats(nowMillis) }
                 schedulerOptimizer = withContext(Dispatchers.Default) { store.loadSchedulerOptimizer() }
                 syncConflicts = completed.conflicts
+                storageFull = completed.pushed.storageFull
                 if (completed.conflicts.isEmpty()) {
                     syncMessage = completed.report.syncMessage(
                         uploaded = completed.pushed.uploadedCount,
@@ -497,12 +505,19 @@ fun App(externalPluginsEnabled: Boolean = true) {
     val deletePreset: suspend (String) -> String? = { presetId ->
         persistPresetChange { store.deleteDeckOptionsPreset(presetId) }
     }
-    val applyAccountSchedulerProfile: suspend (DeckOptions, Boolean) -> String? = { options, publish ->
+    // FSRS-7 parameters from the last KelmaSync optimization, kept with their
+    // provenance until they are applied.
+    var optimizedFsrs7 by remember { mutableStateOf<Fsrs7ProfileSettings?>(null) }
+    val applySchedulerSwitch: suspend (DeckOptions, Boolean, Int) -> String? = { options, publish, spreadDays ->
         try {
             val updated = withContext(Dispatchers.Default) {
                 val profile = store.applyAccountSchedulerProfile(
-                    SchedulerProfileSettings.fromDeckOptions(options),
+                    SchedulerProfileSettings.fromDeckOptions(
+                        options,
+                        fsrs7 = optimizedFsrs7 ?: schedulerProfile.local.settings.fsrs7,
+                    ),
                     publishToCloud = publish,
+                    spreadDays = spreadDays,
                 )
                 profile to store.loadLocalReviews(nowMillis)
             }
@@ -513,6 +528,20 @@ fun App(externalPluginsEnabled: Boolean = true) {
             exception.message ?: "Could not apply the account scheduler profile"
         }
     }
+    val applyAccountSchedulerProfile: suspend (DeckOptions, Boolean) -> String? = { options, publish ->
+        applySchedulerSwitch(options, publish, 0)
+    }
+    val schedulerSwitch = SchedulerSwitchActions(
+        preview = { options -> withContext(Dispatchers.Default) { store.previewSchedulerSwitch(options) } },
+        optimizeFsrs7 = {
+            val activeToken = token ?: throw KelmaSyncException("Sign in to optimize FSRS-7")
+            val settings = syncClient.optimizeFsrs7(activeToken).fsrs7
+                ?: throw KelmaSyncException("KelmaSync returned no FSRS-7 parameters")
+            optimizedFsrs7 = settings
+            settings.parameters
+        },
+        apply = applySchedulerSwitch,
+    )
     val applyCloudSchedulerProfile: suspend () -> String? = {
         try {
             val updated = withContext(Dispatchers.Default) {
@@ -526,6 +555,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
             exception.message ?: "Could not apply the KelmaSync scheduler profile"
         }
     }
+    val currentRequestSync by rememberUpdatedState(requestSync)
     val saveStudyDayPolicy: suspend (String, Int) -> String? = save@{ timezoneId, dayStartHour ->
         val activeToken = token ?: return@save "Sign in before changing the account study day"
         try {
@@ -668,9 +698,11 @@ fun App(externalPluginsEnabled: Boolean = true) {
         }
     }
 
+    val assistantController = rememberAssistantController(store, appState, accountRegistry, credentialVault)
     AppContent(
         state = appState,
         store = store,
+        assistantController = assistantController,
         accountRegistry = accountRegistry,
         accountService = accountClient,
         scope = scope,
@@ -709,6 +741,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
             renamePreset = renamePreset,
             deletePreset = deletePreset,
             applyAccountSchedulerProfile = applyAccountSchedulerProfile,
+            schedulerSwitch = schedulerSwitch,
             applyCloudSchedulerProfile = applyCloudSchedulerProfile,
             saveStudyDayPolicy = saveStudyDayPolicy,
             startSchedulerOptimization = startSchedulerOptimization,
@@ -717,6 +750,9 @@ fun App(externalPluginsEnabled: Boolean = true) {
             discardSchedulerOptimizerCandidate = discardSchedulerOptimizerCandidate,
             setPluginRendererAssignment = setPluginRendererAssignment,
             resolveSyncConflict = resolveSyncConflict,
+            rwkvModel = remember(syncClient, interchangePlatform.documents) {
+                rwkvModelActions(syncClient, interchangePlatform.documents, { token }, { currentRequestSync() })
+            },
         ),
     )
 }

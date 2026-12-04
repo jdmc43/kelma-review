@@ -403,7 +403,8 @@ private fun ankiDeckConfiguration(id: Long, name: String, options: DeckOptions, 
         put("newGatherPriority", options.newCardGatherOrder.ankiValue())
         put("buryInterdayLearning", options.buryInterdayLearningSiblings)
         put("desiredRetention", options.desiredRetention)
-        val paramsKey = if (options.effectiveSchedulerAlgorithm == SchedulerAlgorithm.Fsrs6) {
+        // Anki has no FSRS-7; an FSRS-7 profile exports its FSRS-6 parameters.
+        val paramsKey = if (options.effectiveSchedulerAlgorithm != SchedulerAlgorithm.Fsrs5) {
             "fsrsParams6"
         } else {
             "fsrsParams5"

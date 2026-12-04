@@ -30,17 +30,20 @@ internal class BrowseIndexPersistence(
         if (rebuildIfDirty && queries.selectBrowseIndexDirty().executeAsOne() != 0L) {
             rebuild(collection)
         }
+        val waiting = if (queryHasTerm(request.query, "is:waiting")) request.waitingCardIds else emptySet()
         val key = IndexedBrowseQueryKey(
             request.queryId,
             request.query,
             request.sorting,
             if (queryHasTerm(request.query, "is:due")) request.nowMillis / 30_000L else 0L,
+            waiting,
         )
         val indexed = cachedQuery.takeIf { cachedQueryKey == key } ?: database.transactionWithResult {
             queries.clearBrowseQueryTerms()
             request.query.toBrowseIndexTerms().forEach { (kind, value) ->
                 queries.insertBrowseQueryTerm(BrowseQueryId, kind, value)
             }
+            waiting.forEach { queries.insertBrowseQueryTerm(BrowseQueryId, "waiting_card", it.toString()) }
             val rows = queries.selectBrowseResultRows(
                 queryId = BrowseQueryId,
                 nowMillis = request.nowMillis,
@@ -120,6 +123,7 @@ private data class IndexedBrowseQueryKey(
     val query: String,
     val sorting: BrowseSorting,
     val timeKey: Long,
+    val waitingCardIds: Set<Long>,
 )
 
 private data class IndexedBrowseRow(
@@ -203,7 +207,7 @@ private fun String.toBrowseIndexTerms(): List<Pair<String, String>> = parseBrows
         is BrowseTerm.Notetype -> listOf("notetype" to term.value.lowercase())
         is BrowseTerm.Flag -> when (term.value) {
             "new", "learning", "review", "suspended" -> listOf("state" to term.value)
-            "due", "local" -> listOf(term.value to term.value)
+            "due", "local", "waiting" -> listOf(term.value to term.value)
             else -> emptyList()
         }
         is BrowseTerm.Created -> when (val filter = parseBrowseCreatedFilter(term.value)) {

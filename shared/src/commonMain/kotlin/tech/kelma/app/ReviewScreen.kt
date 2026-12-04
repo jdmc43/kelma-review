@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -19,6 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -61,13 +64,17 @@ fun ReviewScreen(
     onCardReviewed: suspend (Long, Rating, Long) -> LocalCardSchedule?,
     onUndo: suspend () -> ReviewCard?,
     onBack: () -> Unit,
+    clock: () -> Long = ::currentEpochMillis,
+    desktopLayout: Boolean = isDesktopApp,
 ) {
-    var session by remember(deck.id, studyDayPolicy) {
+    // Keyed on the policy's values, not the object: a reloaded snapshot (after an undo, for example) carries
+    // an equal but new policy, and Compose compares unstable keys by instance, which restarted the session.
+    var session by remember(deck.id, studyDayPolicy.timezoneId, studyDayPolicy.dayStartHour) {
         mutableStateOf(
             ReviewSession.start(
                 deck.cards,
                 schedules,
-                currentEpochMillis(),
+                clock(),
                 dueDateOverrides,
                 studyDayPolicy,
             ),
@@ -78,21 +85,24 @@ fun ReviewScreen(
     var savingReview by remember(deck.id) { mutableStateOf(false) }
     var reviewError by remember(deck.id) { mutableStateOf<String?>(null) }
     var showUndoConfirmation by remember(deck.id) { mutableStateOf(false) }
-    var cardStartedAt by remember(deck.id) { mutableLongStateOf(currentEpochMillis()) }
+    var answerClock by remember(deck.id) { mutableStateOf(ReviewAnswerClock(clock())) }
     // This review round: from opening the reviewer, so it restarts whenever a review is entered again.
-    val roundStartedAt = remember(deck.id) { currentEpochMillis() }
-    var queueClockMillis by remember(deck.id) { mutableLongStateOf(currentEpochMillis()) }
+    val roundStartedAt = remember(deck.id) { clock() }
+    var queueClockMillis by remember(deck.id) { mutableLongStateOf(clock()) }
     var ratingIntervals by remember(deck.id) { mutableStateOf<Map<Rating, String>>(emptyMap()) }
     var menuShortcutSequence by remember(deck.id) { mutableLongStateOf(0L) }
     var menuShortcut by remember(deck.id) { mutableStateOf<ReviewMenuShortcut?>(null) }
     var editTarget by remember(deck.id) { mutableStateOf<BrowseEditTarget?>(null) }
     val focusRequester = remember { FocusRequester() }
+    // A typed-answer card's box takes the keyboard on its question side: plain keys type, not review.
+    val typeAnswerInput = remember(session.currentCard?.id, session.reviewedCount) { TypeAnswerInput() }
+    val typing = !session.showingAnswer && session.currentCard?.typeAnswer != null
     val scope = rememberCoroutineScope()
 
     val reveal = reveal@{
         if (savingReview || syncing || session.showingAnswer || session.isComplete) return@reveal
         val card = session.currentCard ?: return@reveal
-        val previewedAtMillis = currentEpochMillis()
+        val previewedAtMillis = clock()
         ratingIntervals = Rating.entries.mapNotNull { rating ->
             previewSchedule(card.id, rating, previewedAtMillis)?.let { schedule ->
                 rating to formatReviewInterval(schedule, previewedAtMillis)
@@ -103,17 +113,17 @@ fun ReviewScreen(
     val rate: (Rating) -> Unit = rate@{ rating ->
         val card = session.currentCard ?: return@rate
         if (savingReview || syncing || !session.showingAnswer) return@rate
-        val duration = (currentEpochMillis() - cardStartedAt).coerceAtLeast(0)
+        val duration = answerClock.elapsed(clock())
         savingReview = true
         reviewError = null
         scope.launch {
             try {
                 val schedule = onCardReviewed(card.id, rating, duration)
                 if (schedule != null) {
-                    val now = currentEpochMillis()
+                    val now = clock()
                     session = session.answer(rating, schedule, now)
                     queueClockMillis = now
-                    cardStartedAt = now
+                    answerClock = answerClock.restarted(now)
                 } else {
                     reviewError = "The review was not saved. Please try again."
                 }
@@ -142,74 +152,44 @@ fun ReviewScreen(
             }
         }
     }
-    val buryCard = bury@{
-        val card = session.currentCard ?: return@bury
-        if (savingReview || syncing) return@bury
+    /**
+     * Runs a card or note action from the menu; when it succeeds, [leave] moves past the card or its whole
+     * note (and [onLeft] records what was hidden). Failures stay on the card with the reason.
+     */
+    fun cardAction(
+        failure: String,
+        leave: ReviewLeave,
+        onLeft: (ReviewCard) -> Unit = {},
+        action: suspend (ReviewCard) -> String?,
+    ) {
+        val card = session.currentCard ?: return
+        if (savingReview || syncing) return
         savingReview = true
         reviewError = null
         scope.launch {
             try {
-                val error = onCardBuried(card.id)
-                if (error == null) {
-                    val now = currentEpochMillis()
-                    session = session.buryCurrentCard(now)
-                    queueClockMillis = now
-                    cardStartedAt = now
-                } else {
+                val error = action(card)
+                if (error != null) {
                     reviewError = error
+                } else if (leave != ReviewLeave.Stay) {
+                    onLeft(card)
+                    val now = clock()
+                    session = if (leave == ReviewLeave.Note) session.buryCurrentNote(now) else session.buryCurrentCard(now)
+                    queueClockMillis = now
+                    answerClock = answerClock.restarted(now)
                 }
             } catch (exception: Exception) {
-                reviewError = exception.message ?: "Could not bury the card"
+                reviewError = exception.message ?: failure
             } finally {
                 savingReview = false
             }
         }
     }
-    val resetCard = reset@{
-        val card = session.currentCard ?: return@reset
-        if (savingReview || syncing) return@reset
-        savingReview = true
-        reviewError = null
-        scope.launch {
-            try {
-                val error = onCardReset(card.id)
-                if (error == null) {
-                    val now = currentEpochMillis()
-                    session = session.buryCurrentCard(now)
-                    queueClockMillis = now
-                    cardStartedAt = now
-                } else {
-                    reviewError = error
-                }
-            } catch (exception: Exception) {
-                reviewError = exception.message ?: "Could not reset the card"
-            } finally {
-                savingReview = false
-            }
-        }
-    }
-    val setDueDate: (Long) -> Unit = setDue@{ dueAtMillis ->
-        val card = session.currentCard ?: return@setDue
-        if (savingReview || syncing) return@setDue
-        savingReview = true
-        reviewError = null
-        scope.launch {
-            try {
-                val error = onCardDueDateSet(card.id, dueAtMillis)
-                if (error == null) {
-                    val now = currentEpochMillis()
-                    buriedCardIds = buriedCardIds + card.id
-                    session = session.buryCurrentCard(now)
-                    queueClockMillis = now
-                    cardStartedAt = now
-                } else {
-                    reviewError = error
-                }
-            } catch (exception: Exception) {
-                reviewError = exception.message ?: "Could not set the due date"
-            } finally {
-                savingReview = false
-            }
+    val buryCard = { cardAction("Could not bury the card", ReviewLeave.Card) { onCardBuried(it.id) } }
+    val resetCard = { cardAction("Could not reset the card", ReviewLeave.Card) { onCardReset(it.id) } }
+    val setDueDate: (Long) -> Unit = { dueAtMillis ->
+        cardAction("Could not set the due date", ReviewLeave.Card, onLeft = { buriedCardIds = buriedCardIds + it.id }) {
+            onCardDueDateSet(it.id, dueAtMillis)
         }
     }
     val markNote = markNote@{
@@ -238,120 +218,24 @@ fun ReviewScreen(
             }
         }
     }
-    val buryNote = bury@{
-        val card = session.currentCard ?: return@bury
-        if (savingReview || syncing) return@bury
-        val removedIds = session.cards
-            .filter { it.noteGuid.isNotEmpty() && it.noteGuid == card.noteGuid }
-            .mapTo(mutableSetOf(), ReviewCard::id)
-            .ifEmpty { mutableSetOf(card.id) }
-        savingReview = true
-        reviewError = null
-        scope.launch {
-            try {
-                val error = onNoteBuried(card.id)
-                if (error == null) {
-                    val now = currentEpochMillis()
-                    if (card.noteGuid.isNotEmpty()) buriedNoteGuids = buriedNoteGuids + card.noteGuid
-                    buriedCardIds = buriedCardIds + removedIds
-                    session = session.buryCurrentNote(now)
-                    queueClockMillis = now
-                    cardStartedAt = now
-                } else {
-                    reviewError = error
-                }
-            } catch (exception: Exception) {
-                reviewError = exception.message ?: "Could not bury the note"
-            } finally {
-                savingReview = false
-            }
-        }
+    val buryNote = {
+        val removedIds = session.currentCard?.let { card ->
+            session.cards.filter { it.noteGuid.isNotEmpty() && it.noteGuid == card.noteGuid }
+                .mapTo(mutableSetOf(), ReviewCard::id).ifEmpty { mutableSetOf(card.id) }
+        }.orEmpty()
+        cardAction(
+            "Could not bury the note",
+            ReviewLeave.Note,
+            onLeft = { card ->
+                if (card.noteGuid.isNotEmpty()) buriedNoteGuids = buriedNoteGuids + card.noteGuid
+                buriedCardIds = buriedCardIds + removedIds
+            },
+        ) { onNoteBuried(it.id) }
     }
-    val copyNote = copyNote@{
-        val card = session.currentCard ?: return@copyNote
-        if (savingReview || syncing) return@copyNote
-        savingReview = true
-        reviewError = null
-        scope.launch {
-            try {
-                val error = onNoteCopied(card.id)
-                if (error == null) reviewError = null else reviewError = error
-            } catch (exception: Exception) {
-                reviewError = exception.message ?: "Could not create the note copy"
-            } finally {
-                savingReview = false
-            }
-        }
-    }
-    val deleteNote = deleteNote@{
-        val card = session.currentCard ?: return@deleteNote
-        if (savingReview || syncing) return@deleteNote
-        savingReview = true
-        reviewError = null
-        scope.launch {
-            try {
-                val error = onNoteDeleted(card.id)
-                if (error == null) {
-                    val now = currentEpochMillis()
-                    session = session.buryCurrentNote(now)
-                    queueClockMillis = now
-                    cardStartedAt = now
-                } else {
-                    reviewError = error
-                }
-            } catch (exception: Exception) {
-                reviewError = exception.message ?: "Could not delete the note"
-            } finally {
-                savingReview = false
-            }
-        }
-    }
-    val suspendCard = suspendCard@{
-        val card = session.currentCard ?: return@suspendCard
-        if (savingReview || syncing) return@suspendCard
-        savingReview = true
-        reviewError = null
-        scope.launch {
-            try {
-                val error = onCardSuspended(card.id)
-                if (error == null) {
-                    val now = currentEpochMillis()
-                    session = session.buryCurrentCard(now)
-                    queueClockMillis = now
-                    cardStartedAt = now
-                } else {
-                    reviewError = error
-                }
-            } catch (exception: Exception) {
-                reviewError = exception.message ?: "Could not suspend the card"
-            } finally {
-                savingReview = false
-            }
-        }
-    }
-    val suspendNote = suspendNote@{
-        val card = session.currentCard ?: return@suspendNote
-        if (savingReview || syncing) return@suspendNote
-        savingReview = true
-        reviewError = null
-        scope.launch {
-            try {
-                val error = onNoteSuspended(card.id)
-                if (error == null) {
-                    val now = currentEpochMillis()
-                    session = session.buryCurrentNote(now)
-                    queueClockMillis = now
-                    cardStartedAt = now
-                } else {
-                    reviewError = error
-                }
-            } catch (exception: Exception) {
-                reviewError = exception.message ?: "Could not suspend the note"
-            } finally {
-                savingReview = false
-            }
-        }
-    }
+    val copyNote = { cardAction("Could not create the note copy", ReviewLeave.Stay) { onNoteCopied(it.id) } }
+    val deleteNote = { cardAction("Could not delete the note", ReviewLeave.Note) { onNoteDeleted(it.id) } }
+    val suspendCard = { cardAction("Could not suspend the card", ReviewLeave.Card) { onCardSuspended(it.id) } }
+    val suspendNote = { cardAction("Could not suspend the note", ReviewLeave.Note) { onNoteSuspended(it.id) } }
     val undo = undo@{
         if (savingReview || syncing || !canUndo) return@undo
         savingReview = true
@@ -361,7 +245,7 @@ fun ReviewScreen(
                 val card = onUndo()
                 if (card != null) {
                     session = session.restoreLastAnswer(card)
-                    cardStartedAt = currentEpochMillis()
+                    answerClock = answerClock.restarted(clock())
                 } else {
                     reviewError = "There is no review to undo in this deck."
                 }
@@ -389,7 +273,7 @@ fun ReviewScreen(
     }
 
     LaunchedEffect(deck.id) {
-        if (isDesktopApp) focusRequester.requestFocus()
+        if (desktopLayout && !typing) focusRequester.requestFocus()
     }
     LaunchedEffect(
         deck.cards,
@@ -400,17 +284,19 @@ fun ReviewScreen(
         dueDateOverrides,
         buriedCardIds,
         buriedNoteGuids,
+        deck.waitingCardIds,
     ) {
         val visibleCards = deck.cards.filter { card ->
             card.id !in buriedCardIds && card.noteGuid !in buriedNoteGuids
         }
-        val now = currentEpochMillis()
-        session = session.reconcileLearningQueue(visibleCards, schedules, now, dueDateOverrides)
+        val now = clock()
+        session = session.followFrontier(visibleCards, deck.waitingCardIds, now)
+            .reconcileLearningQueue(visibleCards, schedules, now, dueDateOverrides)
         queueClockMillis = now
     }
     LaunchedEffect(session.learningQueue, session.currentCard?.id) {
         while (session.isWaiting) {
-            val now = currentEpochMillis()
+            val now = clock()
             queueClockMillis = now
             val advanced = session.advanceTime(now)
             if (advanced.currentCard != null) {
@@ -421,24 +307,98 @@ fun ReviewScreen(
             delay((nextDue - now).coerceIn(1L, 1_000L))
         }
     }
+    // A card's time runs from when its question appears until it is answered, through the answer side. It
+    // must not restart when the answer is shown: that recorded only the answer side of every review.
+    LaunchedEffect(session.currentCard?.id) {
+        answerClock = answerClock.restarted(clock())
+    }
     LaunchedEffect(session.currentCard?.id, session.showingAnswer) {
-        cardStartedAt = currentEpochMillis()
-        if (isDesktopApp) {
+        if (desktopLayout && !typing) {
             delay(1L)
             focusRequester.requestFocus()
         }
     }
+    val assistantPanel = rememberReviewAssistantPanel(deck.id)
+    FollowReviewCard(assistantPanel, session.currentCard)
+    val assistantEngaged = assistantPanel?.engaged(desktopLayout) == true
+    LaunchedEffect(assistantEngaged) {
+        answerClock = if (assistantEngaged) answerClock.paused(clock()) else answerClock.resumed(clock())
+    }
+    // Closing the panel gives the keyboard back to the card (or to its answer box).
+    LaunchedEffect(assistantPanel?.open, assistantPanel?.expanded) {
+        if (desktopLayout && assistantPanel?.open == false) {
+            if (typing) typeAnswerInput.focusRequester.requestFocus() else focusRequester.requestFocus()
+        }
+    }
+    val answerTimer = AnswerTimerSpec(
+        answerClock.startedAtMillis,
+        options.maximumAnswerSeconds * 1_000L,
+        roundStartedAt.takeIf { KelmaReviewRoundTimerState.enabled },
+        session.finishedCount.takeIf { KelmaReviewFinishedCountState.enabled },
+        answerClock.pausedAtMillis,
+    )
+    // Dialogs must not sit behind the desktop card's native browser view.
+    val dialogOpen = showUndoConfirmation || assistantPanel?.assistant?.model?.dialogOpen == true
     val nextRepeatDueAtMillis = session.nextLearningDueAtMillis
     val dispatchMenuCommand: (ReviewMenuCommand) -> Unit = { command ->
         menuShortcutSequence++
         menuShortcut = ReviewMenuShortcut(menuShortcutSequence, command)
     }
 
+    // The card area for either layout; the assistant panel sits beside it (desktop) or takes it (phones).
+    val reviewBody: @Composable (Modifier) -> Unit = { bodyModifier ->
+        ReviewWithAssistant(assistantPanel, desktopLayout, bodyModifier) { modifier ->
+            ReviewBody(
+                session = session,
+                deck = deck,
+                desktopLayout = desktopLayout,
+                savingReview = savingReview || syncing,
+                reviewError = reviewError,
+                canUndo = canUndo,
+                autoplayAudio = options.autoplayAudio,
+                ratingIntervals = ratingIntervals,
+                loadCardInfo = loadCardInfo,
+                loadMedia = loadMedia,
+                nextRepeatDueAtMillis = nextRepeatDueAtMillis,
+                queueClockMillis = queueClockMillis,
+                answerTimer = answerTimer,
+                dialogOpen = dialogOpen,
+                typeAnswerInput = typeAnswerInput,
+                onReveal = reveal,
+                onRate = rate,
+                onUndo = requestUndo,
+                onBuryCard = buryCard,
+                onResetCard = resetCard,
+                onSetDueDate = setDueDate,
+                onMarkNote = markNote,
+                onBuryNote = buryNote,
+                onSuspendCard = suspendCard,
+                onSuspendNote = suspendNote,
+                onCopyNote = copyNote,
+                onDeleteNote = deleteNote,
+                onOptions = onOptions,
+                onFlag = setFlag,
+                menuShortcut = menuShortcut,
+                onBack = onBack,
+                editTarget = editTarget,
+                onEditNote = openEditor,
+                onEditAttach = onEditAttach,
+                onSaveNoteEdit = onSaveNoteEdit,
+                onEditClosed = { editTarget = null },
+                modifier = modifier,
+            )
+        }
+    }
+
     Surface(
         modifier = Modifier.fillMaxSize().then(
-            if (!isDesktopApp) Modifier else Modifier
+            if (!desktopLayout) Modifier else Modifier
                 .onPreviewKeyEvent { event ->
+                    if (assistantPanel?.handleKey(event) == true) return@onPreviewKeyEvent true
+                    // Typing in the panel must not answer or edit the card.
+                    if (assistantPanel?.focused == true || assistantPanel?.expanded == true) return@onPreviewKeyEvent false
                     if (savingReview || syncing || editTarget != null) return@onPreviewKeyEvent false
+                    if (typing && !event.isCtrlPressed && !event.isMetaPressed) return@onPreviewKeyEvent false
                     event.toReviewMenuCommand()?.let { command ->
                         dispatchMenuCommand(command)
                         return@onPreviewKeyEvent true
@@ -455,118 +415,40 @@ fun ReviewScreen(
                 .focusable(),
         ),
     ) {
-        if (isDesktopApp) {
-            Column(modifier = Modifier.safeContentPadding().fillMaxSize()) {
-                DesktopTopToolbar(
-                    onDecks = { if (!savingReview) onBack() },
-                    onSync = { if (!savingReview) onSync() },
-                    onAdd = { if (!savingReview) onAdd() },
-                    onBrowse = { if (!savingReview) onBrowse() },
-                    onOptions = { if (!savingReview) onOptions() },
-                    syncing = syncing || savingReview,
+        CompositionLocalProvider(
+            LocalReviewAssistantPanel provides assistantPanel,
+            LocalOpenAssistant provides (assistantPanel?.let { panel -> panel::open } ?: LocalOpenAssistant.current),
+        ) {
+            when {
+                assistantPanel?.expanded == true -> AssistantScreen(
+                    assistantPanel.assistant.model,
+                    AssistantNavigation(onBack, onAdd, onBrowse, onOptions, onSync, syncing, onBackToReview = assistantPanel::collapse),
                 )
-                ReviewBody(
-                    session = session,
-                    deck = deck,
-                    desktopLayout = true,
-                    savingReview = savingReview || syncing,
-                    reviewError = reviewError,
-                    canUndo = canUndo,
-                    autoplayAudio = options.autoplayAudio,
-                    ratingIntervals = ratingIntervals,
-                    loadCardInfo = loadCardInfo,
-                    loadMedia = loadMedia,
-                    nextRepeatDueAtMillis = nextRepeatDueAtMillis,
-                    queueClockMillis = queueClockMillis,
-                    answerTimer = AnswerTimerSpec(
-                        cardStartedAt,
-                        options.maximumAnswerSeconds * 1_000L,
-                        roundStartedAt.takeIf { KelmaReviewRoundTimerState.enabled },
-                    ),
-                    // The undo question is a dialog: on desktop it must not sit behind the card's browser view.
-                    dialogOpen = showUndoConfirmation,
-                    onReveal = reveal,
-                    onRate = rate,
-                    onUndo = requestUndo,
-                    onBuryCard = buryCard,
-                    onResetCard = resetCard,
-                    onSetDueDate = setDueDate,
-                    onMarkNote = markNote,
-                    onBuryNote = buryNote,
-                    onSuspendCard = suspendCard,
-                    onSuspendNote = suspendNote,
-                    onCopyNote = copyNote,
-                    onDeleteNote = deleteNote,
-                    onOptions = onOptions,
-                    onFlag = setFlag,
-                    menuShortcut = menuShortcut,
-                    onBack = onBack,
-                    editTarget = editTarget,
-                    onEditNote = openEditor,
-                    onEditAttach = onEditAttach,
-                    onSaveNoteEdit = onSaveNoteEdit,
-                    onEditClosed = { editTarget = null },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier.safeContentPadding().fillMaxSize(),
-            ) {
-                ReviewHeader(
-                    deck = deck,
-                    undoEnabled = canUndo && !savingReview && !syncing && editTarget == null,
-                    moreEnabled = session.currentCard != null && !savingReview && !syncing && editTarget == null,
-                    currentFlag = session.currentCard?.flag ?: 0,
-                    currentNoteMarked = session.currentCard?.noteMarked == true,
-                    onBack = { if (!savingReview) onBack() },
-                    onUndo = requestUndo,
-                    onMenuCommand = dispatchMenuCommand,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                )
-                ReviewBody(
-                    session = session,
-                    deck = deck,
-                    desktopLayout = false,
-                    savingReview = savingReview || syncing,
-                    reviewError = reviewError,
-                    canUndo = canUndo,
-                    autoplayAudio = options.autoplayAudio,
-                    ratingIntervals = ratingIntervals,
-                    loadCardInfo = loadCardInfo,
-                    loadMedia = loadMedia,
-                    nextRepeatDueAtMillis = nextRepeatDueAtMillis,
-                    queueClockMillis = queueClockMillis,
-                    answerTimer = AnswerTimerSpec(
-                        cardStartedAt,
-                        options.maximumAnswerSeconds * 1_000L,
-                        roundStartedAt.takeIf { KelmaReviewRoundTimerState.enabled },
-                    ),
-                    // The undo question is a dialog: on desktop it must not sit behind the card's browser view.
-                    dialogOpen = showUndoConfirmation,
-                    onReveal = reveal,
-                    onRate = rate,
-                    onUndo = requestUndo,
-                    onBuryCard = buryCard,
-                    onResetCard = resetCard,
-                    onSetDueDate = setDueDate,
-                    onMarkNote = markNote,
-                    onBuryNote = buryNote,
-                    onSuspendCard = suspendCard,
-                    onSuspendNote = suspendNote,
-                    onCopyNote = copyNote,
-                    onDeleteNote = deleteNote,
-                    onOptions = onOptions,
-                    onFlag = setFlag,
-                    menuShortcut = menuShortcut,
-                    onBack = onBack,
-                    editTarget = editTarget,
-                    onEditNote = openEditor,
-                    onEditAttach = onEditAttach,
-                    onSaveNoteEdit = onSaveNoteEdit,
-                    onEditClosed = { editTarget = null },
-                    modifier = Modifier.weight(1f),
-                )
+                desktopLayout -> Column(modifier = Modifier.safeContentPadding().fillMaxSize()) {
+                    DesktopTopToolbar(
+                        onDecks = { if (!savingReview) onBack() },
+                        onSync = { if (!savingReview) onSync() },
+                        onAdd = { if (!savingReview) onAdd() },
+                        onBrowse = { if (!savingReview) onBrowse() },
+                        onOptions = { if (!savingReview) onOptions() },
+                        syncing = syncing || savingReview,
+                    )
+                    reviewBody(Modifier.weight(1f))
+                }
+                else -> Column(modifier = Modifier.safeContentPadding().fillMaxSize()) {
+                    ReviewHeader(
+                        deck = deck,
+                        undoEnabled = canUndo && !savingReview && !syncing && editTarget == null,
+                        moreEnabled = session.currentCard != null && !savingReview && !syncing && editTarget == null,
+                        currentFlag = session.currentCard?.flag ?: 0,
+                        currentNoteMarked = session.currentCard?.noteMarked == true,
+                        onBack = { if (!savingReview) onBack() },
+                        onUndo = requestUndo,
+                        onMenuCommand = dispatchMenuCommand,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                    reviewBody(Modifier.weight(1f))
+                }
             }
         }
         if (showUndoConfirmation) {
@@ -597,6 +479,7 @@ private fun ReviewBody(
     queueClockMillis: Long,
     answerTimer: AnswerTimerSpec? = null,
     dialogOpen: Boolean = false,
+    typeAnswerInput: TypeAnswerInput,
     onReveal: () -> Unit,
     onRate: (Rating) -> Unit,
     onUndo: () -> Unit,
@@ -650,6 +533,7 @@ private fun ReviewBody(
                 ratingIntervals = ratingIntervals,
                 answerTimer = answerTimer,
                 dialogOpen = dialogOpen,
+                typeAnswerInput = typeAnswerInput,
                 loadCardInfo = loadCardInfo,
                 loadMedia = loadMedia,
                 onReveal = onReveal,
@@ -672,3 +556,6 @@ private fun ReviewBody(
         }
     }
 }
+
+/** Where the reviewer goes after a successful card action: nowhere, past the card, or past its note. */
+private enum class ReviewLeave { Stay, Card, Note }

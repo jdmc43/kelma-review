@@ -3,9 +3,11 @@ package tech.kelma.app
 import kotlinx.serialization.json.Json
 import tech.kelma.db.KelmaQueries
 
+/** A saved attachment; [added] is false when the collection already had this file under that name. */
 data class SavedMediaAttachment(
     val filename: String,
     val content: LocalContentSnapshot,
+    val added: Boolean = true,
 )
 
 internal data class ImportedMediaSaveResult(
@@ -32,10 +34,24 @@ internal class MediaAttachmentPersistence(
             "Choose an image or audio file"
         }
         val checksum = mediaChecksum(bytes)
-        val filename = chooseFilename(requested, checksum, existingChecksums())
+        val existing = existingChecksums()
+        val filename = chooseFilename(requested, checksum, existing)
+        val added = !existing.has(filename)
         cache.write(filename, bytes)
         queries.upsertLocalMedia(filename, mimeType, checksum, bytes, nowMillis)
-        return SavedMediaAttachment(filename, loadLocalContentSnapshot(queries, json))
+        return SavedMediaAttachment(filename, loadLocalContentSnapshot(queries, json), added)
+    }
+
+    /**
+     * Withdraws a local attachment that has not been uploaded yet, so it never syncs (an undone assistant
+     * picture, for example). Uploaded or downloaded files stay. Returns whether anything was withdrawn.
+     */
+    fun withdrawPending(filename: String): Boolean = queries.transactionWithResult {
+        if (queries.selectLocalMediaState(filename).executeAsOneOrNull() != "pending") return@transactionWithResult false
+        queries.deleteLocalMedia(filename)
+        val downloaded = queries.selectMediaMetadata { name, _, _ -> name }.executeAsList()
+        if (downloaded.none { it.equals(filename, ignoreCase = true) }) cache.delete(filename)
+        true
     }
 
     fun saveImported(
@@ -157,6 +173,9 @@ internal class ExistingMediaChecksums(
     operator fun set(filename: String, checksum: String) {
         known[filename] = checksum
     }
+
+    /** Whether the collection already has a file with this name (local or downloaded, cached or not). */
+    fun has(filename: String): Boolean = filename in downloaded || known[filename] != null
 }
 
 private fun chooseFilename(

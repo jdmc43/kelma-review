@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.CircularProgressIndicator
@@ -54,11 +55,11 @@ fun DeckListScreen(
     syncing: Boolean,
     syncMessage: String?,
     syncMessageIsError: Boolean,
+    storageFull: KelmaStorageFull? = null,
     studiedToday: Int,
-    syncedCardCount: Int,
     studiedMillisToday: Long = 0,
     localCardCount: Int,
-    syncedMediaBytes: Long,
+    syncSummary: KelmaSyncSummaryState = KelmaSyncSummaryState.Loading,
     canUndo: Boolean,
     collapsedDeckIds: Set<String> = emptySet(),
     onDeckCollapsedChange: (String, Boolean) -> Unit = { _, _ -> },
@@ -97,11 +98,11 @@ fun DeckListScreen(
             syncing = syncing,
             syncMessage = syncMessage,
             syncMessageIsError = syncMessageIsError,
+            storageFull = storageFull,
             studiedToday = studiedToday,
             studiedMillisToday = studiedMillisToday,
-            syncedCardCount = syncedCardCount,
             localCardCount = localCardCount,
-            syncedMediaBytes = syncedMediaBytes,
+            syncSummary = syncSummary,
             canUndo = canUndo && !syncing,
             collapsedDeckIds = collapsedDeckIds,
             onDeckCollapsedChange = onDeckCollapsedChange,
@@ -128,6 +129,7 @@ fun DeckListScreen(
             syncing = syncing,
             syncMessage = syncMessage,
             syncMessageIsError = syncMessageIsError,
+            storageFull = storageFull,
             studiedSummary = studiedTodaySummary(studiedToday, studiedMillisToday),
             canUndo = canUndo,
             collapsedDeckIds = collapsedDeckIds,
@@ -201,6 +203,7 @@ private fun MobileDeckListScreen(
     syncing: Boolean,
     syncMessage: String?,
     syncMessageIsError: Boolean,
+    storageFull: KelmaStorageFull?,
     studiedSummary: String,
     canUndo: Boolean,
     collapsedDeckIds: Set<String>,
@@ -265,6 +268,7 @@ private fun MobileDeckListScreen(
                     )
                 }
             }
+            storageFull?.let { item { KelmaStorageFullNotice(it, Modifier.padding(bottom = 16.dp)) } }
             item { MobileDeckHeader() }
             items(rows, key = { it.deck.id }) { row ->
                 MobileDeckRow(
@@ -330,6 +334,7 @@ private fun MobileToolbar(
 ) {
     var accountMenu by remember { mutableStateOf(false) }
     val onStats = LocalOpenStats.current
+    val onAssistant = LocalOpenAssistant.current
     Surface(modifier = Modifier.statusBarsPadding(), color = KelmaColors.Background) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 6.dp),
@@ -346,6 +351,11 @@ private fun MobileToolbar(
             if (canUndo) {
                 TextButton(onClick = onUndo, enabled = !syncing) {
                     Text("Undo", color = KelmaColors.TextSecondary)
+                }
+            }
+            onAssistant?.let {
+                IconButton(onClick = it) {
+                    Icon(Icons.Rounded.AutoAwesome, contentDescription = "Assistant", tint = KelmaColors.GoldSoft)
                 }
             }
             IconButton(onClick = if (signedIn) onSync else onSignIn, enabled = !syncing) {

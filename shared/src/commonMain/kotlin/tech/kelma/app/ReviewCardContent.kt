@@ -48,6 +48,7 @@ internal fun CardContent(
     answerTimer: AnswerTimerSpec? = null,
     /** A dialog owned by the review screen (such as the undo question) is open. */
     dialogOpen: Boolean = false,
+    typeAnswerInput: TypeAnswerInput = remember { TypeAnswerInput() },
     loadCardInfo: suspend (Long) -> ReviewCardInfo? = { null },
     loadMedia: (String) -> ByteArray? = { null },
     audioPlayer: AudioPlayer = remember { createAudioPlayer() },
@@ -75,6 +76,7 @@ internal fun CardContent(
     var moreMessage by remember(card.id) { mutableStateOf<String?>(null) }
     var moreMenuExpanded by remember(card.id) { mutableStateOf(false) }
     var infoCard by remember(card.id) { mutableStateOf<ReviewCardInfo?>(null) }
+    var prerequisitesCardId by remember(card.id) { mutableStateOf<Long?>(null) }
     var infoLoading by remember(card.id) { mutableStateOf(false) }
     var resetConfirmationCard by remember(card.id) { mutableStateOf<ReviewCard?>(null) }
     var setDueDateCard by remember(card.id) { mutableStateOf<ReviewCard?>(null) }
@@ -133,6 +135,7 @@ internal fun CardContent(
         }
     }
     val actionSurfaceOpen = moreMenuExpanded || voiceDialogOpen || infoCard != null || infoLoading ||
+        prerequisitesCardId != null ||
         resetConfirmationCard != null || setDueDateCard != null || copyConfirmationCard != null ||
         deleteConfirmationCard != null || dialogOpen
     LaunchedEffect(autoAdvanceEnabled, card.id, session.showingAnswer, savingReview, actionSurfaceOpen) {
@@ -145,8 +148,11 @@ internal fun CardContent(
         delay(MaximumVoiceRecordingMillis)
         if (voiceRecording) finishVoiceRecording()
     }
+    val assistantPanel = LocalReviewAssistantPanel.current
     val onMoreAction: (ReviewMoreAction) -> Unit = { action ->
         when (action) {
+            ReviewMoreAction.AskAssistant -> assistantPanel?.open()
+                ?: run { moreMessage = "The assistant is not available here." }
             ReviewMoreAction.BuryCard -> onBuryCard()
             ReviewMoreAction.ResetCard -> resetConfirmationCard = card
             ReviewMoreAction.SetDueDate -> setDueDateCard = card
@@ -160,6 +166,7 @@ internal fun CardContent(
             ReviewMoreAction.Options -> onOptions()
             ReviewMoreAction.CardInfo -> openCardInfo(card)
             ReviewMoreAction.PreviousCardInfo -> openCardInfo(session.previousReviewedCard)
+            ReviewMoreAction.Prerequisites -> prerequisitesCardId = card.id
             ReviewMoreAction.ReplayAudio -> {
                 val audio = if (session.showingAnswer) card.backAudio else card.frontAudio
                 audio.firstOrNull()?.let {
@@ -218,7 +225,12 @@ internal fun CardContent(
                     audioPlayer::play,
                     preparedCard = preparedCard.documents,
                     forceFallback = actionSurfaceOpen,
+                    typedAnswer = typeAnswerInput.text,
                 )
+            }
+            if (card.typeAnswer != null && !session.showingAnswer) {
+                val padding = Modifier.padding(horizontal = 24.dp, vertical = 10.dp)
+                TypeAnswerField(typeAnswerInput, enabled = !savingReview, onSubmit = onReveal, modifier = padding)
             }
             (reviewError ?: moreMessage)?.let {
                 Text(it, color = KelmaColors.Bad, fontSize = 12.sp)
@@ -235,6 +247,7 @@ internal fun CardContent(
                 cardFlag = card.flag,
                 noteMarked = card.noteMarked,
                 autoAdvanceEnabled = autoAdvanceEnabled,
+                revealShortcut = if (card.typeAnswer != null) "Enter" else "Space",
                 onReveal = onReveal,
                 onRate = onRate,
                 onUndo = onUndo,
@@ -300,7 +313,12 @@ internal fun CardContent(
                     },
                     modifier = Modifier.fillMaxSize(),
                     preparedCard = preparedCard.documents,
+                    typedAnswer = typeAnswerInput.text,
                 )
+            }
+            if (card.typeAnswer != null && !session.showingAnswer) {
+                val padding = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)
+                TypeAnswerField(typeAnswerInput, enabled = !savingReview, onSubmit = onReveal, modifier = padding)
             }
             (reviewError ?: moreMessage)?.let {
                 Text(
@@ -412,6 +430,7 @@ internal fun CardContent(
             },
         )
     }
+    prerequisitesCardId?.let { CardPrerequisitesDialog(it) { prerequisitesCardId = null } }
     infoCard?.let { shownCard ->
         ReviewCardInfoDialog(shownCard, onDismiss = { infoCard = null })
     }
@@ -470,23 +489,6 @@ private fun formatLearningWait(waitMillis: Long): String {
     val seconds = totalSeconds % 60L
     return if (minutes == 0L) "${seconds}s" else "$minutes:${seconds.toString().padStart(2, '0')}"
 }
-
-internal fun formatReviewInterval(schedule: LocalCardSchedule, reviewedAtMillis: Long): String {
-    val intervalMillis = (schedule.dueAtMillis - reviewedAtMillis).coerceAtLeast(1_000L)
-    val seconds = (intervalMillis + 999L) / 1_000L
-    if (seconds < 60L) return "${seconds}s"
-    if (seconds < 3_600L) return "${(seconds + 59L) / 60L}m"
-    if (seconds < 86_400L) return "${(seconds + 3_599L) / 3_600L}h"
-
-    val days = schedule.scheduledDays.takeIf { it > 0 }
-        ?: ((seconds + 86_399L) / 86_400L).toInt()
-    if (days < 30) return "${days}d"
-    if (days < 365) return formatTenths((days * 10 + 15) / 30, "mo")
-    return formatTenths((days * 10 + 182) / 365, "y")
-}
-
-private fun formatTenths(value: Int, suffix: String): String =
-    if (value % 10 == 0) "${value / 10}$suffix" else "${value / 10}.${value % 10}$suffix"
 
 private const val AutoAdvanceQuestionMillis = 3_000L
 private const val AutoAdvanceAnswerMillis = 5_000L

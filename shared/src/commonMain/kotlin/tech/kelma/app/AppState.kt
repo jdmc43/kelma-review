@@ -24,12 +24,17 @@ internal class AppState {
     val destination = mutableStateOf(CollectionDestination.Decks)
     val preferredAddDeck = mutableStateOf<String?>(null)
     val preferredOptionsDeck = mutableStateOf<String?>(null)
+    val notetypeTarget = mutableStateOf(NotetypeTarget(null))
+    /** The note type Add had open when it went to the Note types screen. */
+    val preferredAddNotetype = mutableStateOf<Long?>(null)
     val initialBrowseQuery = mutableStateOf("")
     val showSignIn = mutableStateOf(false)
     val working = mutableStateOf(false)
     val error = mutableStateOf<String?>(null)
     val accountAccessMessage = mutableStateOf<String?>(null)
     val syncMessage = mutableStateOf<String?>(null)
+    /** KelmaSync refused new media at the last sync: the account's storage is full. */
+    val storageFull = mutableStateOf<KelmaStorageFull?>(null)
     val syncConflicts = mutableStateOf<List<SyncUploadConflict>>(emptyList())
     val syncLogs = mutableStateOf<List<SyncLogEntry>>(emptyList())
     val restored = mutableStateOf(false)
@@ -50,6 +55,7 @@ internal class AppState {
         desktopStudyStarted.value = false
         destination.value = destination.value.navigate(CollectionNavigationAction.OpenDecks)
         accountAccessMessage.value = null
+        storageFull.value = null
         syncConflicts.value = emptyList()
         syncLogs.value = emptyList()
     }

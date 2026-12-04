@@ -1,0 +1,12 @@
+-- The assistant's chat history, kept only on this device (AssistantChats.sq).
+CREATE TABLE assistant_chats (
+    chat_id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    model TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL,
+    search_text TEXT NOT NULL,
+    transcript_json TEXT NOT NULL
+);
+
+CREATE INDEX assistant_chats_by_update ON assistant_chats(updated_at_ms);

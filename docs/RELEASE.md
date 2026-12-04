@@ -40,6 +40,30 @@ sync and verify each packaged artifact with
   :androidApp:assembleDebug
 ```
 
+### Continuous integration
+
+`.github/workflows/verify.yml` runs on pull requests, on pushes to `rolling`
+and `main`, nightly (the default branch, plus a dispatched run on `rolling`),
+and on demand. A new push to a pull request cancels its stale run.
+
+- Every run: `jvm-android` and `windows-vault`.
+- Pull requests: the fast `ios` gate (iOS main and test compilation, a debug
+  framework link, and the store build policy with the App Store Xcode
+  settings).
+- Everything else: `ios-full`, which runs the same steps and then the
+  plugin-free App Store release framework link, its Lua-symbol scan, and the
+  signed, Keychain-capable Simulator app. The release link alone takes 16-22
+  minutes.
+
+A release-only iOS failure therefore surfaces on `rolling` after merge, or in
+the nightly run. Fix it on `rolling` before anything is promoted to `main` or
+tagged.
+
+`rolling-ios.yml` builds the desktop previews for pull requests into
+`rolling`. It builds the rolling IPA only on pushes to `rolling`, on manual
+dispatch, or for pull requests labelled `ios-preview`. Only pushes to
+`rolling` publish.
+
 Opt-in macOS Keychain acceptance:
 
 ```bash
@@ -124,7 +148,8 @@ how it was installed: `macos`, `windows`, `linux` (DEB), `linux-rpm`, or
 checks its size and SHA-256, and opens it with the system installer (msiexec,
 Finder, the Linux software installer, or the download folder for the portable
 tar.gz). Publishing a release therefore includes uploading every desktop file to
-`/var/www/kelma-releases/kelma-review/` and updating those entries.
+`/var/www/kelma-releases/kelma-review/`, updating those entries, and running
+`kelma-releases-sync` (see "Download hosting" below).
 Release builds take their version from the tag (`-PkelmaPackageVersion`).
 Rolling builds are built with `-PkelmaUpdateChannel=rolling` and never offer
 updates.
@@ -238,6 +263,40 @@ source URL or change its identifier. The released IPA is unsigned; AltStore or
 AltServer re-signs it for the user's Apple ID. A physical trusted device is
 required only for direct AltServer installation, not for producing the IPA.
 
+### Download hosting (Cloudflare R2)
+
+Release files are served from the public Cloudflare R2 bucket `kelma-releases`
+at `https://downloads.kelma.tech/<app>/<file>`, not from the home server.
+`/var/www/kelma-releases/` on bev stays the source of truth and the place to
+publish to. Cloudflare redirects (302) every installer URL under
+`https://kelma.tech/releases/` (`.msi .dmg .apk .ipa .deb .rpm .gz .zst .zip`)
+to the same path on downloads.kelma.tech. So the relative `url` entries in
+`latest.json`, old installed apps, and old links all keep working. The
+updater's `HttpClient` follows redirects. `latest.json` and `SHA256SUMS.txt`
+are still served from bev at `kelma.tech/releases/...` (one-minute cache) and
+are also copied to R2.
+
+After changing anything in `/var/www/kelma-releases/`, run this on bev:
+
+```bash
+~/bin/kelma-releases-sync --dry-run   # what would be copied
+~/bin/kelma-releases-sync
+```
+
+It uploads binaries first and the manifests last, with the right Content-Type,
+so `latest.json` never points at a file that isn't there yet. It then purges
+Cloudflare's cache for every changed file and fails unless each `latest.json`
+entry is publicly available at its published size. It never deletes from the
+bucket. Its credentials are in `~/.config/kelma-releases/r2.env` on bev
+(an R2 token scoped to this bucket and a purge-only token). Never print them or
+commit them. Never reuse a released file name for different bytes: the installers
+are cached for a day in browsers and 30 days at Cloudflare. The script purges
+Cloudflare on a change, but it can't reach browsers.
+
+The AltStore source and IPAs (`kelma.tech/altstore/`) are part of the website
+build. Cloudflare caches the site's pages and JSON for two minutes, and every
+frontend deploy purges that cache.
+
 ## Publishing checklist
 
 1. Run the verification, dependency, package, and hardware checks above. Commit
@@ -246,6 +305,9 @@ required only for direct AltServer installation, not for producing the IPA.
    `vX.Y.Z` tag. The public `jdmc43/kelma-review` workflow builds APK, DMG,
    IPA, MSI, DEB, RPM, the Linux portable tar.gz, and `SHA256SUMS.txt`.
 3. Wait for the workflow to succeed and confirm every expected release asset.
+   Copy the desktop and Android files to `/var/www/kelma-releases/kelma-review/`
+   on bev, update `latest.json` and `SHA256SUMS.txt`, and run
+   `~/bin/kelma-releases-sync`. It must end with an `ok` line per platform.
    Extract `Payload/*.app/Info.plist` from the released IPA and verify bundle ID,
    marketing version, and build number before updating the AltStore source.
 4. In `anki_ai_frontend`, copy the verified IPA to `public/altstore/`. Update the
@@ -269,6 +331,9 @@ required only for direct AltServer installation, not for producing the IPA.
 7. Verify production with a fresh request: source identifier, bundle ID,
    version/build, URL, size, SHA-256, IPA HTTP 200, nginx configuration, and the
    latest GitHub release. Cloudflare should not serve stale source metadata.
+   For the desktop files, check that
+   `curl -sI https://kelma.tech/releases/kelma-review/<file>` redirects to
+   `downloads.kelma.tech` and that the target returns 200 with the right size.
 8. Point `README.md`'s download badges and Download table at the new tag: the
    `releases/download/vX.Y.Z/` asset links, the version in each file name, the
    `SHA256SUMS.txt` link, and the version mentioned beside them. Open each link

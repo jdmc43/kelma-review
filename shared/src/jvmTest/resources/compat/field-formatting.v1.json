@@ -1,0 +1,207 @@
+{
+  "version": 1,
+  "notetype": {
+    "notetype_id": "1700000000123",
+    "definition": {
+      "flds": [
+        {
+          "name": "Word"
+        },
+        {
+          "name": "Gender"
+        },
+        {
+          "name": "Meaning"
+        }
+      ],
+      "tmpls": [
+        {
+          "name": "Recognise",
+          "ord": 0,
+          "qfmt": "<div class=word><span class=\"kelma-fmt kelma-fmt-word\" data-kelma-word=\"{{text:Word}}\" data-kelma-gender=\"{{text:Gender}}\">{{Word}}</span></div>{{#Gender}}<small><span class=\"kelma-fmt kelma-fmt-gender\" data-kelma-gender=\"{{text:Gender}}\">{{Gender}}</span></small>{{/Gender}}",
+          "afmt": "{{FrontSide}}<hr id=answer>{{Meaning}}"
+        },
+        {
+          "name": "Produce",
+          "ord": 1,
+          "qfmt": "{{Meaning}}",
+          "afmt": "{{FrontSide}}<hr id=answer><img alt=\"{{Word}}\" src=\"x.png\"><span class=\"kelma-fmt kelma-fmt-word\" data-kelma-word=\"{{text:Word}}\" data-kelma-gender=\"{{text:Gender}}\">{{text:Word}}</span>"
+        }
+      ],
+      "css": ".card { font-family: serif; }\n\n/* kelma-formatting:begin (generated from this note type's Formatting rules; edit the rules, not this block) */\n/* Gender → Word, Gender */\n.kelma-fmt-word[data-kelma-gender~=\"der\" i], .kelma-fmt-word[data-kelma-gender^=\"der\\a0 \" i], .kelma-fmt-word[data-kelma-gender~=\"m\" i], .kelma-fmt-word[data-kelma-gender^=\"m\\a0 \" i], .kelma-fmt-gender[data-kelma-gender~=\"der\" i], .kelma-fmt-gender[data-kelma-gender^=\"der\\a0 \" i], .kelma-fmt-gender[data-kelma-gender~=\"m\" i], .kelma-fmt-gender[data-kelma-gender^=\"m\\a0 \" i] { color: #2563eb; }\n.nightMode .kelma-fmt-word[data-kelma-gender~=\"der\" i], .night_mode .kelma-fmt-word[data-kelma-gender~=\"der\" i], .nightMode .kelma-fmt-word[data-kelma-gender^=\"der\\a0 \" i], .night_mode .kelma-fmt-word[data-kelma-gender^=\"der\\a0 \" i], .nightMode .kelma-fmt-word[data-kelma-gender~=\"m\" i], .night_mode .kelma-fmt-word[data-kelma-gender~=\"m\" i], .nightMode .kelma-fmt-word[data-kelma-gender^=\"m\\a0 \" i], .night_mode .kelma-fmt-word[data-kelma-gender^=\"m\\a0 \" i], .nightMode .kelma-fmt-gender[data-kelma-gender~=\"der\" i], .night_mode .kelma-fmt-gender[data-kelma-gender~=\"der\" i], .nightMode .kelma-fmt-gender[data-kelma-gender^=\"der\\a0 \" i], .night_mode .kelma-fmt-gender[data-kelma-gender^=\"der\\a0 \" i], .nightMode .kelma-fmt-gender[data-kelma-gender~=\"m\" i], .night_mode .kelma-fmt-gender[data-kelma-gender~=\"m\" i], .nightMode .kelma-fmt-gender[data-kelma-gender^=\"m\\a0 \" i], .night_mode .kelma-fmt-gender[data-kelma-gender^=\"m\\a0 \" i] { color: #93c5fd; }\n.kelma-fmt-word[data-kelma-gender~=\"die\" i], .kelma-fmt-word[data-kelma-gender^=\"die\\a0 \" i], .kelma-fmt-word[data-kelma-gender~=\"f\" i], .kelma-fmt-word[data-kelma-gender^=\"f\\a0 \" i], .kelma-fmt-gender[data-kelma-gender~=\"die\" i], .kelma-fmt-gender[data-kelma-gender^=\"die\\a0 \" i], .kelma-fmt-gender[data-kelma-gender~=\"f\" i], .kelma-fmt-gender[data-kelma-gender^=\"f\\a0 \" i] { color: #dc2626; font-weight: bold; }\n.nightMode .kelma-fmt-word[data-kelma-gender~=\"die\" i], .night_mode .kelma-fmt-word[data-kelma-gender~=\"die\" i], .nightMode .kelma-fmt-word[data-kelma-gender^=\"die\\a0 \" i], .night_mode .kelma-fmt-word[data-kelma-gender^=\"die\\a0 \" i], .nightMode .kelma-fmt-word[data-kelma-gender~=\"f\" i], .night_mode .kelma-fmt-word[data-kelma-gender~=\"f\" i], .nightMode .kelma-fmt-word[data-kelma-gender^=\"f\\a0 \" i], .night_mode .kelma-fmt-word[data-kelma-gender^=\"f\\a0 \" i], .nightMode .kelma-fmt-gender[data-kelma-gender~=\"die\" i], .night_mode .kelma-fmt-gender[data-kelma-gender~=\"die\" i], .nightMode .kelma-fmt-gender[data-kelma-gender^=\"die\\a0 \" i], .night_mode .kelma-fmt-gender[data-kelma-gender^=\"die\\a0 \" i], .nightMode .kelma-fmt-gender[data-kelma-gender~=\"f\" i], .night_mode .kelma-fmt-gender[data-kelma-gender~=\"f\" i], .nightMode .kelma-fmt-gender[data-kelma-gender^=\"f\\a0 \" i], .night_mode .kelma-fmt-gender[data-kelma-gender^=\"f\\a0 \" i] { color: #fca5a5; }\n.kelma-fmt-word[data-kelma-gender~=\"das\" i], .kelma-fmt-word[data-kelma-gender^=\"das\\a0 \" i], .kelma-fmt-word[data-kelma-gender~=\"n\" i], .kelma-fmt-word[data-kelma-gender^=\"n\\a0 \" i], .kelma-fmt-gender[data-kelma-gender~=\"das\" i], .kelma-fmt-gender[data-kelma-gender^=\"das\\a0 \" i], .kelma-fmt-gender[data-kelma-gender~=\"n\" i], .kelma-fmt-gender[data-kelma-gender^=\"n\\a0 \" i] { color: #15803d; background-color: rgba(250,204,21,0.35); border-radius: .2em; }\n.nightMode .kelma-fmt-word[data-kelma-gender~=\"das\" i], .night_mode .kelma-fmt-word[data-kelma-gender~=\"das\" i], .nightMode .kelma-fmt-word[data-kelma-gender^=\"das\\a0 \" i], .night_mode .kelma-fmt-word[data-kelma-gender^=\"das\\a0 \" i], .nightMode .kelma-fmt-word[data-kelma-gender~=\"n\" i], .night_mode .kelma-fmt-word[data-kelma-gender~=\"n\" i], .nightMode .kelma-fmt-word[data-kelma-gender^=\"n\\a0 \" i], .night_mode .kelma-fmt-word[data-kelma-gender^=\"n\\a0 \" i], .nightMode .kelma-fmt-gender[data-kelma-gender~=\"das\" i], .night_mode .kelma-fmt-gender[data-kelma-gender~=\"das\" i], .nightMode .kelma-fmt-gender[data-kelma-gender^=\"das\\a0 \" i], .night_mode .kelma-fmt-gender[data-kelma-gender^=\"das\\a0 \" i], .nightMode .kelma-fmt-gender[data-kelma-gender~=\"n\" i], .night_mode .kelma-fmt-gender[data-kelma-gender~=\"n\" i], .nightMode .kelma-fmt-gender[data-kelma-gender^=\"n\\a0 \" i], .night_mode .kelma-fmt-gender[data-kelma-gender^=\"n\\a0 \" i] { color: #86efac; background-color: rgba(250,204,21,0.32); }\n/* Word → Word */\n.kelma-fmt-word[data-kelma-word^=\"l'\" i] { font-style: italic; }\n/* kelma-formatting:end */",
+      "kelmaFormatting": {
+        "rules": [
+          {
+            "field": "Gender",
+            "targets": [
+              "Word",
+              "Gender"
+            ],
+            "styles": [
+              {
+                "values": [
+                  "der",
+                  "m"
+                ],
+                "color": "blue"
+              },
+              {
+                "values": [
+                  "die",
+                  "f"
+                ],
+                "color": "red",
+                "bold": true
+              },
+              {
+                "values": [
+                  "das",
+                  "n"
+                ],
+                "color": "green",
+                "highlight": "amber"
+              }
+            ]
+          },
+          {
+            "field": "Word",
+            "targets": [
+              "Word"
+            ],
+            "match": "starts",
+            "styles": [
+              {
+                "values": [
+                  "l'"
+                ],
+                "italic": true
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "fields": [
+        "Hund",
+        "der",
+        "dog"
+      ],
+      "ord": 0,
+      "question_html": "<div class=word><span class=\"kelma-fmt kelma-fmt-word\" data-kelma-word=\"Hund\" data-kelma-gender=\"der\">Hund</span></div><small><span class=\"kelma-fmt kelma-fmt-gender\" data-kelma-gender=\"der\">der</span></small>",
+      "full_answer_html": "<div class=word><span class=\"kelma-fmt kelma-fmt-word\" data-kelma-word=\"Hund\" data-kelma-gender=\"der\">Hund</span></div><small><span class=\"kelma-fmt kelma-fmt-gender\" data-kelma-gender=\"der\">der</span></small><hr id=answer>dog"
+    },
+    {
+      "fields": [
+        "Hund",
+        "der",
+        "dog"
+      ],
+      "ord": 1,
+      "question_html": "dog",
+      "full_answer_html": "dog<hr id=answer><img alt=\"Hund\" src=\"x.png\"><span class=\"kelma-fmt kelma-fmt-word\" data-kelma-word=\"Hund\" data-kelma-gender=\"der\">Hund</span>"
+    },
+    {
+      "fields": [
+        "Katze",
+        "<b>DIE</b>",
+        "cat"
+      ],
+      "ord": 0,
+      "question_html": "<div class=word><span class=\"kelma-fmt kelma-fmt-word\" data-kelma-word=\"Katze\" data-kelma-gender=\"DIE\">Katze</span></div><small><span class=\"kelma-fmt kelma-fmt-gender\" data-kelma-gender=\"DIE\"><b>DIE</b></span></small>",
+      "full_answer_html": "<div class=word><span class=\"kelma-fmt kelma-fmt-word\" data-kelma-word=\"Katze\" data-kelma-gender=\"DIE\">Katze</span></div><small><span class=\"kelma-fmt kelma-fmt-gender\" data-kelma-gender=\"DIE\"><b>DIE</b></span></small><hr id=answer>cat"
+    },
+    {
+      "fields": [
+        "Katze",
+        "<b>DIE</b>",
+        "cat"
+      ],
+      "ord": 1,
+      "question_html": "cat",
+      "full_answer_html": "cat<hr id=answer><img alt=\"Katze\" src=\"x.png\"><span class=\"kelma-fmt kelma-fmt-word\" data-kelma-word=\"Katze\" data-kelma-gender=\"DIE\">Katze</span>"
+    },
+    {
+      "fields": [
+        "Haus",
+        "das&nbsp;",
+        "house"
+      ],
+      "ord": 0,
+      "question_html": "<div class=word><span class=\"kelma-fmt kelma-fmt-word\" data-kelma-word=\"Haus\" data-kelma-gender=\"das&nbsp;\">Haus</span></div><small><span class=\"kelma-fmt kelma-fmt-gender\" data-kelma-gender=\"das&nbsp;\">das&nbsp;</span></small>",
+      "full_answer_html": "<div class=word><span class=\"kelma-fmt kelma-fmt-word\" data-kelma-word=\"Haus\" data-kelma-gender=\"das&nbsp;\">Haus</span></div><small><span class=\"kelma-fmt kelma-fmt-gender\" data-kelma-gender=\"das&nbsp;\">das&nbsp;</span></small><hr id=answer>house"
+    },
+    {
+      "fields": [
+        "Haus",
+        "das&nbsp;",
+        "house"
+      ],
+      "ord": 1,
+      "question_html": "house",
+      "full_answer_html": "house<hr id=answer><img alt=\"Haus\" src=\"x.png\"><span class=\"kelma-fmt kelma-fmt-word\" data-kelma-word=\"Haus\" data-kelma-gender=\"das&nbsp;\">Haus</span>"
+    },
+    {
+      "fields": [
+        "Mensch",
+        "m f",
+        "person"
+      ],
+      "ord": 0,
+      "question_html": "<div class=word><span class=\"kelma-fmt kelma-fmt-word\" data-kelma-word=\"Mensch\" data-kelma-gender=\"m f\">Mensch</span></div><small><span class=\"kelma-fmt kelma-fmt-gender\" data-kelma-gender=\"m f\">m f</span></small>",
+      "full_answer_html": "<div class=word><span class=\"kelma-fmt kelma-fmt-word\" data-kelma-word=\"Mensch\" data-kelma-gender=\"m f\">Mensch</span></div><small><span class=\"kelma-fmt kelma-fmt-gender\" data-kelma-gender=\"m f\">m f</span></small><hr id=answer>person"
+    },
+    {
+      "fields": [
+        "Mensch",
+        "m f",
+        "person"
+      ],
+      "ord": 1,
+      "question_html": "person",
+      "full_answer_html": "person<hr id=answer><img alt=\"Mensch\" src=\"x.png\"><span class=\"kelma-fmt kelma-fmt-word\" data-kelma-word=\"Mensch\" data-kelma-gender=\"m f\">Mensch</span>"
+    },
+    {
+      "fields": [
+        "l'homme",
+        "",
+        "the man"
+      ],
+      "ord": 0,
+      "question_html": "<div class=word><span class=\"kelma-fmt kelma-fmt-word\" data-kelma-word=\"l'homme\" data-kelma-gender=\"\">l'homme</span></div>",
+      "full_answer_html": "<div class=word><span class=\"kelma-fmt kelma-fmt-word\" data-kelma-word=\"l'homme\" data-kelma-gender=\"\">l'homme</span></div><hr id=answer>the man"
+    },
+    {
+      "fields": [
+        "l'homme",
+        "",
+        "the man"
+      ],
+      "ord": 1,
+      "question_html": "the man",
+      "full_answer_html": "the man<hr id=answer><img alt=\"l'homme\" src=\"x.png\"><span class=\"kelma-fmt kelma-fmt-word\" data-kelma-word=\"l'homme\" data-kelma-gender=\"\">l'homme</span>"
+    },
+    {
+      "fields": [
+        "Ding",
+        "",
+        "say \"thing\""
+      ],
+      "ord": 0,
+      "question_html": "<div class=word><span class=\"kelma-fmt kelma-fmt-word\" data-kelma-word=\"Ding\" data-kelma-gender=\"\">Ding</span></div>",
+      "full_answer_html": "<div class=word><span class=\"kelma-fmt kelma-fmt-word\" data-kelma-word=\"Ding\" data-kelma-gender=\"\">Ding</span></div><hr id=answer>say \"thing\""
+    },
+    {
+      "fields": [
+        "Ding",
+        "",
+        "say \"thing\""
+      ],
+      "ord": 1,
+      "question_html": "say \"thing\"",
+      "full_answer_html": "say \"thing\"<hr id=answer><img alt=\"Ding\" src=\"x.png\"><span class=\"kelma-fmt kelma-fmt-word\" data-kelma-word=\"Ding\" data-kelma-gender=\"\">Ding</span>"
+    }
+  ]
+}

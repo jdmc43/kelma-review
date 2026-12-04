@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 private enum class MobileReviewMenuPage { Actions, Flags }
 
 private val FrequentMobileReviewActions = listOf(
+    ReviewMoreAction.AskAssistant,
     ReviewMoreAction.EditNote,
     ReviewMoreAction.SuspendCard,
     ReviewMoreAction.BuryCard,
@@ -36,6 +37,7 @@ private val RemainingCardActions = listOf(
     ReviewMoreAction.Options,
     ReviewMoreAction.CardInfo,
     ReviewMoreAction.PreviousCardInfo,
+    ReviewMoreAction.Prerequisites,
 )
 
 private val RemainingNoteActions = listOf(

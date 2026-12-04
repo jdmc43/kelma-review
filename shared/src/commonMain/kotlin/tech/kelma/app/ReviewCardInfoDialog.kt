@@ -55,6 +55,7 @@ internal fun ReviewCardInfoDialog(
                 CardInfoStatusRow(info)
                 CardInfoSection("SCHEDULE") {
                     CardInfoLine("State", info.state)
+                    info.waitingFor?.let { CardInfoLine("Waiting for", it) }
                     CardInfoLine("Due", info.dueAtMillis?.let(::formatCardInfoTimestamp) ?: "Not scheduled")
                     CardInfoLine("Last review", info.lastReviewAtMillis?.let(::formatCardInfoTimestamp) ?: "Never")
                     CardInfoLine("Interval", info.scheduledDays?.let(::formatCardInfoDays) ?: "—")

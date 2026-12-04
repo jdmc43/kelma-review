@@ -23,6 +23,7 @@ internal data class AppContentActions(
     val renamePreset: suspend (String, String) -> String?,
     val deletePreset: suspend (String) -> String?,
     val applyAccountSchedulerProfile: suspend (DeckOptions, Boolean) -> String?,
+    val schedulerSwitch: SchedulerSwitchActions,
     val applyCloudSchedulerProfile: suspend () -> String?,
     val saveStudyDayPolicy: suspend (String, Int) -> String?,
     val startSchedulerOptimization: () -> Unit,
@@ -31,4 +32,5 @@ internal data class AppContentActions(
     val discardSchedulerOptimizerCandidate: suspend () -> String?,
     val setPluginRendererAssignment: suspend (PluginRendererScope, String, String?) -> String?,
     val resolveSyncConflict: (SyncUploadConflict, Boolean) -> Unit,
+    val rwkvModel: RwkvModelActions? = null,
 )

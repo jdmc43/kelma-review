@@ -152,6 +152,7 @@ private fun AccountSchedulerProfileControls(
 private fun SchedulerProfileSource.label(): String = when (this) {
     SchedulerProfileSource.Default -> "default"
     SchedulerProfileSource.ClientOptimized -> "optimized"
+    SchedulerProfileSource.ServerOptimized -> "optimized on KelmaSync"
     SchedulerProfileSource.Manual -> "manual"
 }
 

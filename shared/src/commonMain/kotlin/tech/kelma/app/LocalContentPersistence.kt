@@ -78,7 +78,7 @@ internal fun loadLocalContentSnapshot(
             val config = syncedDeckConfigs.entries
                 .firstOrNull { it.key.equals(deckName, ignoreCase = true) }
                 ?.value
-            options.withSyncedAnkiDailyLimits(config)
+            options.withSyncedDeckSettings(config)
         }
     }
     val deckOverrides = queries.selectLocalDeckOverrides { source, replacement ->
@@ -102,6 +102,10 @@ internal fun loadLocalContentSnapshot(
             }
         }
     }
+    val cardMoves = queries.selectLocalCardMoves { noteGuid, ord, cardId, deck, _, _ ->
+        Triple(cardStudyKey(noteGuid, ord.toInt()), cardId, deck)
+    }.executeAsList()
+    cardMoves.forEach { (_, cardId, deck) -> changedByDeck.getOrPut(deck, ::mutableSetOf).add(cardId) }
     val pendingCardMetadataIds = (
         queries.selectLocalCardStudyStates { _, _, cardId, _, _, _ -> cardId }.executeAsList() +
             queries.selectLocalCardResets { _, _, cardId, _, _, _ -> cardId }.executeAsList() +
@@ -161,6 +165,9 @@ internal fun loadLocalContentSnapshot(
         }.executeAsList().toMap(),
         deletedNoteGuids = queries.selectDeletedLocalNoteSyncGuids().executeAsList().toSet(),
         pendingSyncByDeck = pendingSyncByDeck,
+        cardMoves = cardMoves.associate { (key, _, deck) -> key to deck },
+        notetypeEdits = loadLocalNotetypeEdits(queries, json).associate { it.notetype.notetypeId to it.notetype },
+        cardLinks = CardLinkPersistence(queries).effective(),
     )
 }
 
