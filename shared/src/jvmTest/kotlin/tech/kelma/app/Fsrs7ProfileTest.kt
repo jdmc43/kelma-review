@@ -118,6 +118,30 @@ class Fsrs7ProfileTest {
     }
 
     @Test
+    fun localSwitchPreviewCountsCardsFsrs7WouldLeaveInLearning() {
+        withStore("kelma-fsrs7-preview-learning") { store ->
+            // Again, then Good through FSRS-6's 1m and 10m steps three weeks ago: FSRS-6 graduates the card;
+            // FSRS-7 picks a sub-day delay, so the card would be an overdue learning card now.
+            val learnedAt = Fsrs7Now - 21 * MillisPerDay
+            val reviews = listOf(learnedAt to 1, learnedAt + 60_000L to 3, learnedAt + 660_000L to 3)
+                .map { (at, ease) -> SyncReview(at, 2, "fsrs7-young", 0, "Deck", ease = ease) }
+            val collection = fsrs7Collection().let {
+                it.copy(
+                    cards = it.cards + (2L to SyncCard(2, "fsrs7-young", "Deck")),
+                    reviews = it.reviews + reviews.associateBy(SyncReview::reviewId),
+                )
+            }
+            store.saveSignedInState(Fsrs7Auth, collection, Fsrs7Now)
+            val candidate = SchedulerProfileSettings(algorithm = SchedulerAlgorithm.Fsrs7, fsrs7 = Fsrs7ProfileSettings())
+                .asDeckOptions()
+            val preview = store.previewSchedulerSwitch(candidate, Fsrs7Now)
+            assertEquals(2, preview.cardCount)
+            assertEquals(0 to 1, preview.learningBefore to preview.learningAfter)
+            assertTrue(preview.details.any { it.startsWith("In learning or relearning: 0 → 1 card (+1).") })
+        }
+    }
+
+    @Test
     fun migrationFortyAddsTheFastTraceColumn() {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         driver.execute(
