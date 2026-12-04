@@ -160,6 +160,40 @@ class AssistantScreenUiTest {
         onNodeWithTag("assistant-error-action").assertTextEquals("Retry in 2:00").assertIsNotEnabled()
     }
 
+    @Test
+    fun phonesStateAPlanLimitWithoutPlansOrPrices() = runDesktopComposeUiTest(700, 300) {
+        val controller = controller(AssistantFixture(), script())
+        lateinit var model: AssistantScreenModel
+        val opened = mutableListOf<String>()
+        setContent {
+            KelmaTheme {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalUriHandler provides object : androidx.compose.ui.platform.UriHandler {
+                        override fun openUri(uri: String) {
+                            opened += uri
+                        }
+                    },
+                ) {
+                    model = androidx.compose.runtime.remember { AssistantScreenModel(controller, kotlinx.coroutines.MainScope(), null, { null }) }
+                    val serverText = "Today's free AI allowance is used up. It comes back tomorrow, or upgrade to Basic ($5/month), or select a personal API key."
+                    AssistantErrorArea(
+                        model,
+                        AssistantUiState(error = AssistantError(AssistantModelException.Kind.PlanRequired, serverText)),
+                        assistantPalette(desktop = false),
+                        plansLinks = false,
+                    )
+                }
+            }
+        }
+        onNodeWithText(AssistantPlanLimitMessage).assertExists()
+        onNodeWithText("upgrade", substring = true, ignoreCase = true).assertDoesNotExist()
+        onNodeWithText("Plans").assertDoesNotExist()
+        onNodeWithTag("assistant-error-action").assertTextEquals("Settings").performClick()
+        waitForIdle()
+        assertEquals(AssistantPane.Settings, model.pane)
+        assertEquals(emptyList(), opened, "nothing opens outside the app")
+    }
+
     private fun SemanticsNodeInteractionsProvider.save(name: String) {
         val directory = System.getenv("KELMA_ASSISTANT_SCREENSHOTS") ?: return
         val image = onRoot().captureToImage().toAwtImage()
