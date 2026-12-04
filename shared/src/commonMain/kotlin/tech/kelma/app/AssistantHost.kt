@@ -44,6 +44,7 @@ internal fun rememberAssistantController(
             httpClient = httpClient,
             io = Dispatchers.Default,
             today = { formatDueDate(currentEpochMillis()) },
+            chats = store.assistantChats,
         )
     }
 }

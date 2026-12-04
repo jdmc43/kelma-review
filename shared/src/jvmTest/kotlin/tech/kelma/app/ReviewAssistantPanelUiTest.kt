@@ -34,6 +34,7 @@ import tech.kelma.app.assistant.ScriptedModel
 import tech.kelma.app.assistant.args
 import tech.kelma.app.assistant.assistantHttpClient
 import tech.kelma.app.assistant.textTurn
+import tech.kelma.app.assistant.toolSteps
 import tech.kelma.app.assistant.toolTurn
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
@@ -51,10 +52,10 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class ReviewAssistantPanelUiTest {
     /** The reviewer over the shared test collection, re-deriving its deck after every applied change like the app. */
-    private class World(turns: List<tech.kelma.app.assistant.AssistantApiMessage> = emptyList()) {
+    private class World(turns: List<tech.kelma.app.assistant.AssistantApiMessage> = emptyList(), thinking: String? = null) {
         val version = mutableIntStateOf(0)
         val fixture = AssistantFixture(onChanged = { version.intValue++ })
-        val model = ScriptedModel(turns)
+        val model = ScriptedModel(turns, thinking)
         val media = FakeMedia(imageBytes = tinyPng())
         var now = 1_000_000L
         val durations: MutableList<Long> = Collections.synchronizedList(mutableListOf())
@@ -148,11 +149,7 @@ class ReviewAssistantPanelUiTest {
         waitForIdle()
         val sent = world.model.requests.first().last().content.orEmpty()
         assertTrue("note_id note-hund" in sent && "- Meaning: dog" in sent, sent)
-        assertTrue(
-            world.controller.session.state.value.entries.any {
-                it is tech.kelma.app.assistant.AssistantEntry.Activity && it.text == "Prepared: Add a picture to Meaning of “Hund”"
-            },
-        )
+        assertTrue("Prepared: Add a picture to Meaning of “Hund”" in world.controller.session.state.value.toolSteps)
         val file = world.media.lastStagedName()
         save("desktop-panel-proposal")
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription(file).fetchSemanticsNodes().size == 1 } // the preview only
@@ -164,6 +161,36 @@ class ReviewAssistantPanelUiTest {
         onNodeWithText("Undo").performClick()
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription(file).fetchSemanticsNodes().size == 1 }
         assertEquals("dog", world.collection().notes.getValue("note-hund").fields[1])
+    }
+
+    @Test
+    fun thePanelHasTheModelMenuAndFoldsTheAnswersThinkingOnDesktopAndPhones() {
+        listOf(true to (1280 to 860), false to (390 to 844)).forEach { (desktop, size) ->
+            runDesktopComposeUiTest(size.first, size.second) {
+                val world = World(listOf(textTurn("Canberra is the capital, so the answer should say Canberra.")), thinking = "The card says Sydney. ")
+                setContent { Reviewer(world, desktopLayout = desktop) }
+                waitForIdle()
+                onNodeWithTag("review-assistant-button").performClick()
+                waitForIdle()
+                onNodeWithTag("assistant-model-chip").assertExists()
+                onNodeWithTag("assistant-info").assertExists()
+                onNodeWithTag("assistant-history").assertExists()
+                onNodeWithTag("assistant-input").performTextInput("Is the answer right?")
+                onNodeWithTag("assistant-send").performClick()
+                waitUntil(timeoutMillis = 5_000) { !world.controller.session.state.value.busy && world.controller.session.state.value.entries.size >= 3 }
+                waitForIdle()
+                onNodeWithText("Thought for", substring = true).assertExists()
+                onAllNodesWithTag("assistant-thought").assertCountIs(0)
+                onNodeWithTag("assistant-work-toggle").performClick()
+                waitForIdle()
+                onNodeWithText("The card says Sydney.").assertExists()
+                save(if (desktop) "desktop-panel-thinking" else "phone-panel-thinking")
+                onNodeWithTag("assistant-info").performClick()
+                waitForIdle()
+                onNodeWithTag("assistant-info-usage").assertExists()
+                save(if (desktop) "desktop-panel-info" else "phone-panel-info")
+            }
+        }
     }
 
     @Test
@@ -249,9 +276,13 @@ class ReviewAssistantPanelUiTest {
     private fun androidx.compose.ui.test.SemanticsNodeInteractionCollection.assertCountIs(count: Int) =
         assertEquals(count, fetchSemanticsNodes().size)
 
+    /** Saves the window, with any open dialog drawn over it, when KELMA_ASSISTANT_SCREENSHOTS is set. */
     private fun SemanticsNodeInteractionsProvider.save(name: String) {
         val directory = System.getenv("KELMA_ASSISTANT_SCREENSHOTS") ?: return
-        val image = onRoot().captureToImage().toAwtImage()
+        val roots = onAllNodes(androidx.compose.ui.test.isRoot())
+        val layers = roots.fetchSemanticsNodes().indices.map { roots[it].captureToImage().toAwtImage() }
+        val image = java.awt.image.BufferedImage(layers.maxOf { it.width }, layers.maxOf { it.height }, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        image.createGraphics().apply { layers.forEach { drawImage(it, 0, 0, null) } }.dispose()
         ImageIO.write(image, "png", File(directory, "$name.png").apply { parentFile.mkdirs() })
     }
 }

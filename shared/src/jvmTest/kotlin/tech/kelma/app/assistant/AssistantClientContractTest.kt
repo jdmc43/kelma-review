@@ -35,14 +35,22 @@ class AssistantClientContractTest {
 
     @Test
     fun kelmaClientPostsTheConversationWithSpecVersionAndReturnsToolCalls() = runBlocking {
-        val http = client {
-            json("""{"message":{"role":"assistant","content":null,"tool_calls":[{"id":"c1","type":"function","function":{"name":"search_notes","arguments":"{\"query\":\"\"}"}}],"reasoning_details":[{"type":"reasoning.encrypted","data":"x"}]},"model":"google/gemini","usage":{"prompt_tokens":5100,"completion_tokens":40}}""")
+        // A server without the stream route (404) answers through the JSON route, as before.
+        val http = client { request ->
+            if (request.url.encodedPath.endsWith("/stream")) {
+                json("""{"error":"Not Found"}""", HttpStatusCode.NotFound)
+            } else {
+                json("""{"message":{"role":"assistant","content":null,"tool_calls":[{"id":"c1","type":"function","function":{"name":"search_notes","arguments":"{\"query\":\"\"}"}}],"reasoning_details":[{"type":"reasoning.encrypted","data":"x"}]},"model":"google/gemini","usage":{"prompt_tokens":5100,"completion_tokens":40}}""")
+            }
         }
         val reply = KelmaAssistantClient("https://rolling.kelma.tech/async/", { "jwt" }, http)
             .complete(listOf(AssistantApiMessage.user("hi")))
 
-        val request = seen.single()
+        assertEquals("https://rolling.kelma.tech/async/user/assistant/review/chat/stream", seen.first().url.toString())
+        val request = seen.last()
+        assertEquals(2, seen.size)
         assertEquals("https://rolling.kelma.tech/async/user/assistant/review/chat", request.url.toString())
+        assertTrue("model" !in request.bodyJson() && "effort" !in request.bodyJson(), "no choice: the account's kelma.tech model")
         assertEquals("Bearer jwt", request.headers[HttpHeaders.Authorization])
         assertEquals("kelma-review", request.headers["X-Kelma-Distribution"])
         assertEquals(1, request.bodyJson().getValue("spec_version").jsonPrimitive.content.toInt())

@@ -1,18 +1,12 @@
 package tech.kelma.app
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import tech.kelma.app.assistant.AssistantConnection
-import tech.kelma.app.assistant.AssistantDeviceSettings
 import tech.kelma.app.assistant.AssistantMediaKind
 import tech.kelma.app.assistant.AssistantProvider
 
@@ -55,26 +49,5 @@ internal fun AssistantConsentDialog(model: AssistantScreenModel, connection: Ass
         text = { Text(text) },
         confirmButton = { TextButton(onClick = model::allow, modifier = Modifier.testTag("assistant-consent-allow")) { Text("Allow") } },
         dismissButton = { TextButton(onClick = model::dismissConsent) { Text("Not now") } },
-    )
-}
-
-/** Desktop settings: a dialog over the current view (the full screen or the review panel). */
-@Composable
-internal fun DesktopAssistantSettingsDialog(
-    model: AssistantScreenModel,
-    settings: AssistantDeviceSettings,
-    connection: AssistantConnection,
-    palette: AssistantPalette,
-) {
-    if (!model.showSettings) return
-    AlertDialog(
-        onDismissRequest = { model.showSettings = false },
-        title = { Text("Assistant settings") },
-        text = {
-            Box(Modifier.verticalScroll(rememberScrollState())) {
-                AssistantSettingsPanel(model.controller, settings, connection, model.defaultEmail, palette, Modifier.width(460.dp))
-            }
-        },
-        confirmButton = { TextButton(onClick = { model.showSettings = false }) { Text("Done") } },
     )
 }

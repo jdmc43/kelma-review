@@ -29,6 +29,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -62,6 +63,8 @@ class OpenRouterAssistantTest {
                     !authorized -> json("""{"error":{"message":"User not found.","code":401}}""", HttpStatusCode.Unauthorized)
                     chatStatus != HttpStatusCode.OK ->
                         json("""{"error":{"message":"Insufficient credits","code":${chatStatus.value}}}""", chatStatus)
+                    request.bodyJson()["stream"]?.jsonPrimitive?.boolean == true ->
+                        respond(streamedCompletion(turns[turn++]), HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "text/event-stream"))
                     else -> json(completion(turns[turn++]))
                 }
                 else -> error("unexpected ${request.url}")
@@ -72,6 +75,27 @@ class OpenRouterAssistantTest {
     private fun completion(message: AssistantApiMessage) =
         """{"model":"google/gemini-3.1-flash-lite","choices":[{"message":${AssistantJson.encodeToString(message)}}],""" +
             """"usage":{"prompt_tokens":2600,"completion_tokens":40,"total_tokens":2640,"cost":0.00071}}"""
+
+    /** The same turn as OpenRouter streams it: thinking, text in pieces, tool calls in pieces, then usage. */
+    private fun streamedCompletion(message: AssistantApiMessage): String {
+        val chunks = buildList {
+            add("""{"choices":[{"delta":{"role":"assistant","reasoning":"Checking the deck. "}}]}""")
+            message.content?.let { text ->
+                text.chunked((text.length + 1) / 2).forEach { add("""{"choices":[{"delta":{"content":${Json.encodeToString(it)}}}]}""") }
+            }
+            message.toolCalls.orEmpty().forEachIndexed { index, call ->
+                val half = call.function.arguments.length / 2
+                add(
+                    """{"choices":[{"delta":{"tool_calls":[{"index":$index,"id":"${call.id}","type":"function",""" +
+                        """"function":{"name":"${call.function.name}","arguments":${Json.encodeToString(call.function.arguments.take(half))}}}]}}]}""",
+                )
+                add("""{"choices":[{"delta":{"tool_calls":[{"index":$index,"function":{"arguments":${Json.encodeToString(call.function.arguments.drop(half))}}}]}}]}""")
+            }
+            add("""{"model":"google/gemini-3.1-flash-lite","choices":[{"delta":{},"finish_reason":"stop"}],""" +
+                """"usage":{"prompt_tokens":2600,"completion_tokens":40,"total_tokens":2640,"cost":0.00071}}""")
+        }
+        return chunks.joinToString("") { ": OPENROUTER PROCESSING\n\ndata: $it\n\n" } + "data: [DONE]\n\n"
+    }
 
     private fun controller(
         http: HttpClient,
@@ -193,7 +217,7 @@ class OpenRouterAssistantTest {
         )
         val controller = controller(http, fixture = fixture)
         assertNull(controller.saveOpenRouterKey(goodKey))
-        controller.chooseOpenRouterModel("anthropic/claude-haiku-4.5")
+        controller.chooseModel(AssistantModelOption("anthropic/claude-haiku-4.5", "Claude Haiku 4.5"))
         assertEquals("anthropic/claude-haiku-4.5", controller.connection.value.chatModel)
         assertNull(controller.acceptConsent())
 
@@ -212,8 +236,11 @@ class OpenRouterAssistantTest {
         val offered = chats.first().bodyJson().getValue("tools").toString()
         assertTrue("generate_image" in offered && "generate_speech" in offered, "OpenRouter can generate media")
         assertEquals(setOf("openrouter.ai"), seen.map { it.url.host }.toSet(), "no request reaches Kelma or KelmaSync")
-        assertEquals(0.00142, controller.session.state.value.costUsd!!, 1e-9)
-        assertEquals(5200, controller.session.state.value.promptTokens)
+        val usage = assertNotNull(controller.session.state.value.usage)
+        assertEquals(0.00142, assertNotNull(usage.cost), 1e-9)
+        assertEquals(5200, usage.promptTokens)
+        assertTrue(chats.all { it.bodyJson()["stream"]?.jsonPrimitive?.boolean == true }, "OpenRouter replies stream")
+        assertTrue(chats.none { "reasoning" in it.bodyJson() }, "a model picked without reasoning metadata is not asked to reason")
     }
 
     @Test
@@ -259,16 +286,10 @@ class OpenRouterAssistantTest {
     }
 
     @Test
-    fun usageLineShowsTokensAndCost() {
-        assertNull(tech.kelma.app.assistantUsageText(AssistantUiState()))
-        assertEquals(
-            "This chat: 12,345 tokens in · 456 out",
-            tech.kelma.app.assistantUsageText(AssistantUiState(promptTokens = 12_345, completionTokens = 456)),
-        )
-        assertEquals(
-            "This chat: 5,200 tokens in · 80 out · \$0.0014",
-            tech.kelma.app.assistantUsageText(AssistantUiState(promptTokens = 5_200, completionTokens = 80, costUsd = 0.00142)),
-        )
+    fun usageTextShowsTokensAndCost() {
+        assertNull(AssistantUiState().usage)
+        assertEquals("12,345 tokens in · 456 out", tech.kelma.app.usageText(AssistantUsage(12_345, 456)))
+        assertEquals("5,200 tokens in · 80 out · \$0.0014", tech.kelma.app.usageText(AssistantUsage(5_200, 80, 0.00142)))
         assertEquals("<\$0.0001", tech.kelma.app.formatUsd(0.00004))
     }
 

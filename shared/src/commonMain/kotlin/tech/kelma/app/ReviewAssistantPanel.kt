@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -215,20 +213,20 @@ private fun ColumnScope.PanelConversation(panel: ReviewAssistantPanelState, desk
     val listState = rememberLazyListState()
     AssistantEffects(model, state)
     LaunchedEffect(panel.focusRequests) { if (desktop && panel.focusRequests > 0) panel.inputFocus.requestFocus() }
-    val subtitle = when {
-        !connection.ready -> "not set up"
-        // Phones: the panel covers the card, so the strip names it.
-        !desktop && model.reviewCard != null -> "This card · ${model.reviewCard?.front.orEmpty().oneLine(40)}"
-        else -> "via ${connection.destination}"
-    }
+    // Phones: the panel covers the card, so the header names it.
+    val subtitle = model.reviewCard?.takeIf { !desktop }?.let { "This card · ${it.front.oneLine(40)}" }
     PanelHeader(panel, subtitle, palette)
-    if (!desktop && model.showSettings) {
-        TextButton(onClick = { model.showSettings = false }) { Text("‹ Back to the chat", color = palette.accent) }
-        AssistantSettingsPanel(
-            model.controller, settings, connection, model.defaultEmail, palette,
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-        )
+    val pane = model.pane
+    if (!desktop && pane != null) {
+        TextButton(onClick = { model.pane = null }) { Text("‹ Back to the chat", color = palette.accent) }
+        AssistantPaneContent(pane, model, state, settings, connection, palette)
         return
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        AssistantModelBar(model, connection, palette, Modifier.weight(1f), maxChipWidth = 240.dp)
+        IconButton(onClick = { model.pane = AssistantPane.Settings }, modifier = Modifier.size(36.dp).testTag("assistant-settings")) {
+            Icon(Icons.Rounded.Settings, contentDescription = "Assistant settings", tint = palette.secondary, modifier = Modifier.size(18.dp))
+        }
     }
     AssistantPrivacyNotice(connection, palette, model.privacyExpanded) { model.privacyExpanded = !model.privacyExpanded }
     AssistantErrorArea(model, state, palette)
@@ -252,7 +250,6 @@ private fun ColumnScope.PanelConversation(panel: ReviewAssistantPanelState, desk
             }
         },
     )
-    AssistantUsageLine(state, palette)
     AssistantInput(
         text = model.input,
         onTextChange = { model.input = it },
@@ -264,13 +261,13 @@ private fun ColumnScope.PanelConversation(panel: ReviewAssistantPanelState, desk
         desktop = desktop,
         focusRequester = panel.inputFocus,
     )
-    if (desktop) DesktopAssistantSettingsDialog(model, settings, connection, palette)
+    if (desktop) DesktopAssistantPaneDialog(model, state, settings, connection, palette)
     AssistantConsentDialog(model, connection)
 }
 
-/** "Assistant · via openrouter.ai" with New chat, Settings, Expand and Close. */
+/** "Assistant" (phones: and the card it covers) with Chats, New chat, Expand and Close. */
 @Composable
-private fun PanelHeader(panel: ReviewAssistantPanelState, subtitle: String, palette: AssistantPalette) {
+private fun PanelHeader(panel: ReviewAssistantPanelState, subtitle: String?, palette: AssistantPalette) {
     val model = panel.assistant.model
     Column {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -278,13 +275,11 @@ private fun PanelHeader(panel: ReviewAssistantPanelState, subtitle: String, pale
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text("Assistant", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text(subtitle, color = palette.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                subtitle?.let { Text(it, color = palette.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
+            AssistantHistoryButton(model, palette)
             IconButton(onClick = model::newChat) {
                 Icon(Icons.Rounded.Add, contentDescription = "New chat", tint = palette.secondary, modifier = Modifier.size(20.dp))
-            }
-            IconButton(onClick = { model.showSettings = true }, modifier = Modifier.testTag("assistant-settings")) {
-                Icon(Icons.Rounded.Settings, contentDescription = "Assistant settings", tint = palette.secondary, modifier = Modifier.size(20.dp))
             }
             IconButton(onClick = panel::expand, modifier = Modifier.testTag("review-assistant-expand")) {
                 Icon(Icons.Rounded.OpenInFull, contentDescription = "Full screen", tint = palette.secondary, modifier = Modifier.size(18.dp))

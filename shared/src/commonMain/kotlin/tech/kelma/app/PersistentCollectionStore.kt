@@ -33,6 +33,7 @@ class PersistentCollectionStore(
     private val plugins = PluginPersistence(database, json)
     private val pluginRendererAssignments = PluginRendererAssignmentPersistence(database)
     private val browseIndex = BrowseIndexPersistence(database)
+    internal val assistantChats = AssistantChatPersistence(database)
     private val syncOutbox = SyncOutboxPersistence(
         database,
         json,
@@ -771,6 +772,7 @@ class PersistentCollectionStore(
             pluginRendererAssignments.clear()
             queries.clearCollapsedDeckGroups()
             queries.clearSyncLogEntries()
+            assistantChats.clear()
         }
         mediaAttachments.clearCache()
     }
