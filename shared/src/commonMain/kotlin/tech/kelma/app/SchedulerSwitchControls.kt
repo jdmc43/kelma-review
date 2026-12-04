@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
@@ -117,7 +118,7 @@ internal fun SchedulerSwitchControls(
                     value = spreadDays,
                     onValueChange = { spreadDays = it.filter(Char::isDigit).take(2) },
                     singleLine = true,
-                    modifier = Modifier.testTag("scheduler-spread-days"),
+                    modifier = Modifier.width(72.dp).testTag("scheduler-spread-days"),
                 )
                 Text("days", fontSize = textSize)
             }
