@@ -419,6 +419,18 @@ of FSRS-6, which stays the default. Every Kelma app follows the profile.
   fractional elapsed days, so same-day reviews count. An interval that rounds
   to at least a day is a Review interval; shorter ones stay Learning or
   Relearning in whole minutes, no sooner than the first (re)learning step.
+- **Switch rule (policy v2):** an answer given before the account switched to
+  FSRS-7 can't leave a card in learning: where FSRS-7 would keep it short-term
+  it becomes a Review due one day later (memory unchanged), like rescheduling
+  on an algorithm change. The switch time is KelmaSync's
+  `fsrs7_switched_at_ms` while it schedules the account with FSRS-7 (the
+  creation time of the oldest profile version in the newest run of FSRS-7
+  versions; KelmaSync's `FSRS_DESIGN.md` defines it), otherwise this device's
+  own switch (`SchedulerProfileSettings.fsrs7SwitchedAtMillis`, set when its
+  profile changes to FSRS-7 and kept through edits). Replays pass it in
+  `DeckOptions.fsrs7SwitchedAtMillis` (never stored); a new switch time
+  rebuilds every schedule. Shared vectors:
+  `kelma-fsrs7-policy-v2-vectors.json` (kelma-fsrs-v6 `Fsrs7PolicyV2Test`).
 - **App:** `SchedulerAlgorithm.Fsrs7`; `DeckOptions.fsrs7Parameters` (34) sit
   beside the FSRS-6 `fsrsParameters`, which are kept for switching back.
   `Fsrs7SchedulingEngine` replays and answers cards;
