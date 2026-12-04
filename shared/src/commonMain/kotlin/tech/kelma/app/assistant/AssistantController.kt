@@ -28,6 +28,9 @@ internal data class AssistantConnection(
     val media: Set<AssistantMediaKind> = emptySet(),
     val imageModel: String = "",
     val speechModel: String = "",
+    /** What the chat header's model menu shows, and the chosen reasoning effort (blank: the model's default). */
+    val modelLabel: String = "",
+    val effort: String = "",
 ) {
     val ready: Boolean
         get() = when (provider) {
@@ -48,6 +51,8 @@ internal class AssistantController(
     private val httpClient: HttpClient,
     private val io: CoroutineDispatcher,
     private val today: () -> String,
+    /** Where chats are kept (this collection's database); tests may leave them unsaved. */
+    private val chats: AssistantChatStore = NoAssistantChats,
     /** Test seams: replace the provider's clients (the scripted model and a fake media client). */
     private val modelOverride: AssistantModelClient? = null,
     private val mediaOverride: AssistantMediaClient? = null,
@@ -60,7 +65,7 @@ internal class AssistantController(
     private var customKey: String? = null
     private var openRouterKey: String? = null
 
-    val session = AssistantSession(client = ::currentClient, collection = collection, media = ::currentMedia)
+    val session = AssistantSession(client = ::currentClient, collection = collection, media = ::currentMedia, chats = chats)
 
     /** Reads stored credentials (and, for Kelma, the consent state) so the screen knows what is missing. */
     suspend fun refresh() {
@@ -153,13 +158,6 @@ internal class AssistantController(
         refresh()
     }
 
-    suspend fun chooseOpenRouterModel(modelId: String) {
-        val id = modelId.trim()
-        if (id.isEmpty()) return
-        save(settings.value.copy(openRouterModel = id))
-        refresh()
-    }
-
     /** Advanced: another OpenRouter-compatible base URL. A key saved for the old URL is not used for it. */
     suspend fun setOpenRouterBaseUrl(baseUrl: String): String? = attempt {
         val base = normalizeAssistantBaseUrl(baseUrl.ifBlank { OpenRouterBaseUrl })
@@ -184,20 +182,89 @@ internal class AssistantController(
         refresh()
     }
 
-    /** OpenRouter's tool-capable models for the picker (public listing, no key needed). */
-    suspend fun openRouterModels(): Result<List<OpenRouterModel>> = catalog { toolModels() }
+    /**
+     * The chat header's model menu for the chosen provider: the models the Kelma account may use (after
+     * "Automatic", its kelma.tech choice), or OpenRouter's tool-capable models. A custom endpoint has no list;
+     * its model name is edited instead.
+     */
+    suspend fun modelMenu(): Result<List<AssistantModelOption>> {
+        val current = settings.value
+        return when (current.provider) {
+            AssistantProvider.Kelma -> attemptResult {
+                val token = kelmaToken ?: throw AssistantModelException(AssistantModelException.Kind.SignInRequired, "Sign in to kelma.tech first.")
+                val models = KelmaAssistantAccount(current.kelmaEndpoint, httpClient).models(token)
+                val automatic = models.firstOrNull { it.isDefault }
+                listOf(
+                    AssistantModelOption(
+                        id = "",
+                        name = AutomaticModelLabel,
+                        detail = automatic?.let { "Your kelma.tech choice: ${it.name}" } ?: "The model chosen for your account on kelma.tech",
+                    ),
+                ) + models
+            }
+            AssistantProvider.OpenRouter -> catalog { toolModels() }.map { list -> list.map(OpenRouterModel::option) }
+            AssistantProvider.Custom -> Result.success(emptyList())
+        }
+    }
+
+    /** Remembers [option] for the chosen provider; the chat continues with it. A new model starts at its default effort. */
+    suspend fun chooseModel(option: AssistantModelOption) {
+        val current = settings.value
+        save(
+            when (current.provider) {
+                AssistantProvider.Kelma -> current.copy(kelmaModel = option.id, kelmaEffort = "")
+                AssistantProvider.OpenRouter -> if (option.id.isBlank()) {
+                    current
+                } else {
+                    current.copy(openRouterModel = option.id, openRouterReasoning = option.reasoning, openRouterEffort = "")
+                }
+                AssistantProvider.Custom -> current.copy(customModel = option.id.trim().ifBlank { current.customModel })
+            },
+        )
+        publishConnection(consent = null)
+    }
+
+    /** The reasoning effort for the chosen model (blank: its default). */
+    suspend fun chooseEffort(effort: String) {
+        val current = settings.value
+        save(
+            when (current.provider) {
+                AssistantProvider.Kelma -> current.copy(kelmaEffort = effort)
+                AssistantProvider.OpenRouter -> current.copy(openRouterEffort = effort)
+                AssistantProvider.Custom -> current
+            },
+        )
+        publishConnection(consent = null)
+    }
+
+    /** Saved chats, newest first, for the history list. */
+    suspend fun chats(query: String = ""): Result<List<AssistantChatSummary>> = attemptResult { chats.list(query) }
+
+    suspend fun openChat(id: String): Boolean = session.open(id)
+
+    /** Renames a saved chat; returns an error or null. */
+    suspend fun renameChat(id: String, title: String): String? = failureMessage { chats.rename(id, title) }
+
+    /** Deletes a saved chat; deleting the open one starts a new chat. */
+    suspend fun deleteChat(id: String): String? = failureMessage {
+        chats.delete(id)
+        if (session.state.value.chatId == id) session.reset()
+    }
+
+    suspend fun deleteAllChats(): String? = failureMessage {
+        chats.deleteAll()
+        session.reset()
+    }
+
+    private suspend fun failureMessage(block: suspend () -> Unit): String? =
+        attemptResult(block).exceptionOrNull()?.let { it.message ?: "Could not change the saved chats." }
 
     suspend fun openRouterImageModels(): Result<List<OpenRouterModel>> = catalog { imageModels() }
 
     suspend fun openRouterSpeechModels(): Result<List<OpenRouterModel>> = catalog { speechModels() }
 
-    private suspend fun catalog(read: suspend OpenRouterCatalog.() -> List<OpenRouterModel>) = try {
-        Result.success(OpenRouterCatalog(settings.value.openRouterBaseUrl, httpClient).read())
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (failure: Exception) {
-        Result.failure(failure)
-    }
+    private suspend fun catalog(read: suspend OpenRouterCatalog.() -> List<OpenRouterModel>) =
+        attemptResult { OpenRouterCatalog(settings.value.openRouterBaseUrl, httpClient).read() }
 
     suspend fun forgetCustomKey() {
         val base = settings.value.customBaseUrl
@@ -209,7 +276,9 @@ internal class AssistantController(
         modelOverride?.let { return it }
         val current = settings.value
         return when (current.provider) {
-            AssistantProvider.Kelma -> KelmaAssistantClient(current.kelmaEndpoint, { kelmaToken }, httpClient)
+            AssistantProvider.Kelma -> KelmaAssistantClient(
+                current.kelmaEndpoint, { kelmaToken }, httpClient, model = current.kelmaModel, effort = current.kelmaEffort,
+            )
             AssistantProvider.OpenRouter -> {
                 if (openRouterKey == null) {
                     throw AssistantModelException(AssistantModelException.Kind.SignInRequired, "Add your OpenRouter key in the assistant settings.")
@@ -218,6 +287,7 @@ internal class AssistantController(
                 openRouterClient(
                     current.openRouterBaseUrl, current.openRouterModel, { openRouterKey }, httpClient,
                     media = currentMedia().capabilities,
+                    effort = requestedEffort(current.openRouterReasoning, current.openRouterEffort),
                     today = today,
                 )
             }
@@ -299,6 +369,16 @@ internal class AssistantController(
                 media = currentMedia().capabilities,
                 imageModel = current.openRouterImageModel.takeIf { current.provider == AssistantProvider.OpenRouter }.orEmpty(),
                 speechModel = current.openRouterSpeechModel.takeIf { current.provider == AssistantProvider.OpenRouter }.orEmpty(),
+                modelLabel = when (current.provider) {
+                    AssistantProvider.Kelma -> current.kelmaModel.takeIf(String::isNotBlank)?.let(::assistantModelLabel) ?: AutomaticModelLabel
+                    AssistantProvider.OpenRouter -> assistantModelLabel(current.openRouterModel)
+                    AssistantProvider.Custom -> current.customModel
+                },
+                effort = when (current.provider) {
+                    AssistantProvider.Kelma -> current.kelmaEffort
+                    AssistantProvider.OpenRouter -> current.openRouterEffort
+                    AssistantProvider.Custom -> ""
+                },
             )
         }
     }
@@ -306,6 +386,14 @@ internal class AssistantController(
     private suspend fun save(next: AssistantDeviceSettings) {
         withContext(io) { storage.saveAssistantSettings(next) }
         mutableSettings.value = next
+    }
+
+    private suspend fun <T> attemptResult(block: suspend () -> T): Result<T> = try {
+        Result.success(block())
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        Result.failure(failure)
     }
 
     private suspend fun attempt(block: suspend () -> Unit): String? = try {

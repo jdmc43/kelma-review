@@ -106,8 +106,8 @@ class RealAssistantAcceptanceTest {
         buildJsonObject {
             put("scenario", scenario.name)
             put("seconds", (System.currentTimeMillis() - started) / 1000)
-            put("prompt_tokens", after.promptTokens)
-            put("completion_tokens", after.completionTokens)
+            put("prompt_tokens", after.usage?.promptTokens ?: 0)
+            put("completion_tokens", after.usage?.completionTokens ?: 0)
             put("error", after.error?.message ?: "")
             putJsonArray("transcript") {
                 after.entries.forEach { entry ->
@@ -115,7 +115,12 @@ class RealAssistantAcceptanceTest {
                         when (entry) {
                             is AssistantEntry.User -> "USER: ${entry.text}"
                             is AssistantEntry.Reply -> "ASSISTANT (${entry.model}): ${entry.text}"
-                            is AssistantEntry.Activity -> "TOOL: ${entry.text}"
+                            is AssistantEntry.Work -> entry.steps.joinToString("\n") { step ->
+                                when (step) {
+                                    is AssistantStep.Thought -> "THOUGHT: ${step.text}"
+                                    is AssistantStep.Tool -> "TOOL: ${step.text}"
+                                }
+                            }
                             is AssistantEntry.Proposal -> "PROPOSAL ${entry.proposalId}"
                         },
                     )

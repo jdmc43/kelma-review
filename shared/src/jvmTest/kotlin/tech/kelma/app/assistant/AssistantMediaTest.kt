@@ -201,7 +201,7 @@ class AssistantMediaTest {
         assertEquals(AssistantProposal.Status.Discarded, session.state.value.proposals.getValue(proposal.id).status)
         assertTrue(fixture.store.loadLocalContent().media.isEmpty())
         assertTrue(fixture.store.loadLocalContent().notes.isEmpty() && fixture.store.loadLocalContent().overrides.isEmpty())
-        assertEquals(0.04, session.state.value.costUsd, "the picture's cost shows under the chat")
+        assertEquals(0.04, session.state.value.usage?.cost, "the picture's cost is counted in the chat's usage")
     }
 
     @Test

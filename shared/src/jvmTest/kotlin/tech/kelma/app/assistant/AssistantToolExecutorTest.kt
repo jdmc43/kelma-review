@@ -79,7 +79,7 @@ class AssistantToolExecutorTest {
         assertTrue(card.after.backHtml.orEmpty().contains("dog (m.)"))
         assertTrue(card.before?.backHtml.orEmpty().contains("dog"))
 
-        val inverse = assertNotNull(fixture.collection.apply(proposal.change))
+        val inverse = assertNotNull(fixture.collection.apply(proposal.liveChange))
         assertEquals(listOf("Hund", "dog (m.)", "der"), fixture.snapshot().collection.notes.getValue("note-hund").fields)
         fixture.collection.apply(inverse)
         val restored = fixture.snapshot().collection.notes.getValue("note-hund")
@@ -125,7 +125,7 @@ class AssistantToolExecutorTest {
         assertTrue(preview.before?.cardCss.orEmpty() == ".card {}")
         assertTrue("\"preview_front_text\":\"Hund\"" in gender.result, gender.result)
 
-        val inverse = assertNotNull(fixture.collection.apply(proposal.change))
+        val inverse = assertNotNull(fixture.collection.apply(proposal.liveChange))
         assertTrue(fixture.snapshot().collection.notetypes.getValue(VocabTypeId).definition.css().contains("color:blue"))
         assertEquals(1, fixture.store.prepareSyncUpload().notetypeEdits.size)
         fixture.collection.apply(inverse)
@@ -140,14 +140,14 @@ class AssistantToolExecutorTest {
             executor.run(AssistantToolNames.MoveCards, args { putJsonObject("cards") { putJsonArray("card_ids") { add("12") } }; put("deck", "German::Articles") }).proposal,
         )
         assertEquals("Move 1 card to German::Articles", move.preview.title)
-        val moveBack = assertNotNull(fixture.collection.apply(move.change))
+        val moveBack = assertNotNull(fixture.collection.apply(move.liveChange))
         assertEquals("German::Articles", fixture.snapshot().collection.cards.getValue(12L).deckName)
         fixture.collection.apply(moveBack)
         assertEquals("German", fixture.snapshot().collection.cards.getValue(12L).deckName)
 
         val rename = assertNotNull(executor.run(AssistantToolNames.RenameDeck, args { put("deck", "german"); put("new_name", "Deutsch") }).proposal)
         assertEquals(AssistantChange.RenameDeck("German", "Deutsch"), rename.change)
-        val renameBack = assertNotNull(fixture.collection.apply(rename.change))
+        val renameBack = assertNotNull(fixture.collection.apply(rename.liveChange))
         assertTrue(fixture.snapshot().collection.cards.values.all { it.deckName == "Deutsch" })
         fixture.collection.apply(renameBack)
         assertTrue(fixture.snapshot().collection.cards.values.all { it.deckName == "German" })
@@ -156,7 +156,7 @@ class AssistantToolExecutorTest {
             executor.run(AssistantToolNames.SetDeckOptions, args { put("deck", "German"); put("new_cards_per_day", 5); put("learning_steps", "2m 1h") }).proposal,
         )
         assertEquals(listOf("New cards per day", "Learning steps"), options.preview.diffs.single().rows.map { it.label })
-        fixture.collection.apply(options.change)
+        fixture.collection.apply(options.liveChange)
         assertEquals(listOf(2, 60), fixture.snapshot().optionsFor("German").learningStepsMinutes)
         val unchanged = executor.run(AssistantToolNames.SetDeckOptions, args { put("deck", "German"); put("new_cards_per_day", 5) })
         assertTrue("Nothing would change" in unchanged.result)
@@ -169,7 +169,7 @@ class AssistantToolExecutorTest {
         val suspend = assertNotNull(
             executor.run(AssistantToolNames.ChangeCards, args { putJsonObject("cards") { putJsonArray("note_ids") { add("note-hund") } }; put("action", "suspend") }).proposal,
         )
-        val resume = assertNotNull(fixture.collection.apply(suspend.change))
+        val resume = assertNotNull(fixture.collection.apply(suspend.liveChange))
         assertTrue(fixture.snapshot().collection.cards.values.all { it.studyState == CardStudyState.Suspended })
         fixture.collection.apply(resume)
         assertTrue(fixture.snapshot().collection.cards.values.all { it.studyState == CardStudyState.Active })
@@ -178,7 +178,7 @@ class AssistantToolExecutorTest {
             executor.run(AssistantToolNames.ChangeCards, args { putJsonObject("cards") { put("query", "deck:German") }; put("action", "flag"); put("flag", 4) }).proposal,
         )
         assertEquals("Flag 2 cards blue", flag.preview.title)
-        val unflag = assertNotNull(fixture.collection.apply(flag.change))
+        val unflag = assertNotNull(fixture.collection.apply(flag.liveChange))
         assertEquals(mapOf(11L to 4, 12L to 4), fixture.snapshot().cardFlags)
         fixture.collection.apply(unflag)
         assertTrue(fixture.snapshot().cardFlags.isEmpty())
@@ -186,7 +186,7 @@ class AssistantToolExecutorTest {
         val bury = assertNotNull(
             executor.run(AssistantToolNames.ChangeCards, args { putJsonObject("cards") { putJsonArray("card_ids") { add("11") } }; put("action", "bury") }).proposal,
         )
-        val unbury = assertNotNull(fixture.collection.apply(bury.change))
+        val unbury = assertNotNull(fixture.collection.apply(bury.liveChange))
         assertEquals(setOf(11L), fixture.snapshot().buriedCardIds)
         fixture.collection.apply(unbury)
         assertTrue(fixture.snapshot().buriedCardIds.isEmpty())

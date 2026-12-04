@@ -36,6 +36,56 @@ limits" — and the assistant prepares the change instead of the learner editing
   (`rememberBaseDeckProjection`), so the reviewer refreshes the current card in place (the same path as the
   reviewer's Edit) instead of reloading the queue.
 
+### Model menu, thinking, usage and saved chats
+
+- **Model menu in the chat header** (`AssistantModelBar`, `AssistantModelPicker.kt`), in the review panel and the
+  full screen, the same control for every provider, remembered per provider (`AssistantDeviceSettings.kelmaModel`,
+  `openRouterModel`, `customModel`, with their reasoning efforts). Changing model mid-chat continues the same
+  conversation (each request asks `AssistantController.currentClient()` afresh).
+  - *Kelma account:* the models the account may use, from `GET {kelma}/user/assistant/review/models` (built from the
+    kelma.tech assistant's catalogue and AI settings, no second list): name, maker, what it is good for, price tier
+    ($ to $$$), whether the plan covers it ("needs a Basic or Pro plan"; personal keys always), who pays (Included
+    Usage or the learner's key) and the default. **Automatic** (blank) is the account's kelma.tech choice; a chosen
+    model's id (`<credential>::<model>`) and effort go with each chat request, and the server validates and bills
+    that model. A server without the menu (404) offers only Automatic.
+  - *OpenRouter:* the public tool-capable list (`GET /models?supported_parameters=tools`), searchable, moved here
+    from the settings; its reasoning metadata is kept with the choice.
+  - *Custom endpoint:* the configured model name, editable.
+  - *Thinking effort:* for a model that reasons, chips "Default (minimal) · High · Medium · Low · …". Kelma sends only
+    an explicit choice (the server otherwise uses the model's default); OpenRouter is sent the choice or, when the
+    catalogue names one, the model's own default effort, so providers such as Gemini share their thoughts
+    (`requestedEffort`). Models without reasoning are never asked to reason.
+- **Thinking above each reply** (`AssistantEntry.Work`, `AssistantWorkView.kt`). Each answer's work is one entry: the
+  model's thoughts and its tool steps ("Searching notes…" while it runs, then "Searched notes: “Hund” — 2 notes",
+  "Prepared: Edit 1 note"). It is open and live while the turn runs and folds to "Thought for 6 s · 2 steps" (or
+  "Worked for …" without thoughts) when done; the learner can open or fold it. Replies stream into the transcript.
+  - *Kelma:* `POST /user/assistant/review/chat/stream` (Server-Sent Events: `reasoning`, `content`, `tool` when a
+    tool call starts, then `done` with the JSON route's body, or `error` with its status); a server without the
+    route (404) is asked through `POST /user/assistant/review/chat`, whose reply also carries `message.reasoning`.
+  - *OpenRouter:* `stream: true` with `reasoning: {effort}` (`CompletionStream` rebuilds tool calls from chunks,
+    reads `reasoning`/`reasoning_details`, and the last chunk's usage and cost).
+  - *Custom endpoint:* not streamed (servers differ in streaming tool calls); thinking the reply carries
+    (`reasoning`, `reasoning_content`) shows when it arrives.
+- **Usage only in the ⓘ panel** (`AssistantInfoPanel.kt`): model and effort, where requests go, this chat's tokens and
+  cost (per message on demand: each learner message with what answering it used, model calls and generated media),
+  whether sending is allowed (with Revoke for third-party providers), and links to settings and chats. The
+  transcript shows no token or cost line. Kelma's replies report `usage.cost` when the provider reports it (what
+  Included Usage or the learner's key was charged).
+- **Saved chats** (`AssistantChats.kt`, `AssistantChatPersistence.kt`, `AssistantHistoryPane.kt`). Chats are kept in
+  the collection's database (migration 43, `assistant_chats`), so each Kelma Review account and profile has its own
+  history; removing that account's data from this device removes them, and sync, upload and export never read them.
+  A chat is saved when its first message is sent and after every turn, Apply, Discard and Undo, as a JSON snapshot:
+  the model conversation (to continue it), the transcript (messages, thinking, steps, usage) and each proposal's
+  final state with its summary and field diffs (rendered cards and generated files are not kept). The history lists
+  chats newest first with title (the first message), date and model; search looks at titles, the learner's messages
+  and the replies (not the notes tools read); open and continue, new chat, rename (kept when the chat is saved
+  again), delete with an in-place confirmation, and delete all. A reopened chat's proposals show how they ended; one
+  never applied shows as discarded and can no longer be applied (the next message tells the model). Only the newest
+  applied proposal of the current session offers Undo. The review panel and the full screen share the history, and
+  "Ask about this card" starts or continues the open chat as before.
+- **Panes:** settings, the model menu, chats and the ⓘ panel open as a dialog on desktop (`DesktopAssistantPaneDialog`;
+  the review card's native browser steps aside while one is open) and in place of the chat on phones.
+
 ### Tools, providers and contract
 
 - **Structured tools on the local collection, never scripts.** The model calls tools from
@@ -71,7 +121,7 @@ limits" — and the assistant prepares the change instead of the learner editing
   uploads, unless the collection already had it, another note uses it, or it has already been uploaded; a
   failed Apply withdraws it the same way. Fields use the collection's conventions: `<img src="…">` (on its own line)
   and `[sound:…]`. Provider failures (credits, consent) go back to the model as a tool error and show the
-  usual banner with its fix. Generated media's cost is added to the chat's cost line.
+  usual banner with its fix. Generated media's cost is added to the turn's usage in the ⓘ panel.
 - **Apply and undo.** Applying runs the app's normal transactional, outboxed writes, so changes sync like
   manual edits. Applying returns the inverse change; **Undo** applies it (one step; the most recent applied
   proposal). Card moves and note-type edits use their own outboxes (`local_card_moves`,
@@ -87,11 +137,10 @@ limits" — and the assistant prepares the change instead of the learner editing
   - *OpenRouter (your own key)*: needs **no** Kelma or KelmaSync account. `openRouterClient` sends to
     `https://openrouter.ai/api/v1` (the base URL is shown only under *Advanced*) with OpenRouter's
     `HTTP-Referer: https://kelma.tech` / `X-Title: Kelma Review` headers and `usage: {include: true}`, so the
-    reply's `usage.cost` appears under the chat ("This chat: … · $0.0023"). The key is checked with
+    reply's `usage.cost` appears in the ⓘ panel ("12,345 tokens in · 456 out · $0.0023"). The key is checked with
     `GET /key` before it is stored, lives only in the OS vault under `assistant-openrouter:<base URL>` (a key
-    is never sent to another URL) and has *Remove key*. The model picker reads the public
-    `GET /models?supported_parameters=tools`, keeps tool-capable models, and searches ids and names; the
-    default is `google/gemini-3.1-flash-lite` (Kelma's default, tested with these tools). OpenRouter's 402
+    is never sent to another URL) and has *Remove key*. The chat model is chosen in the header's model menu
+    (above); the default is `google/gemini-3.1-flash-lite` (Kelma's default, tested with these tools). OpenRouter's 402
     is the learner's OpenRouter credit, not a Kelma plan. Media (`OpenRouterMediaClient`): pictures through
     OpenRouter's Images API (`POST /images`, `b64_json`, aspect ratio) with the **Image model** chosen beside
     the chat model (default `google/gemini-2.5-flash-image`, picker from `GET /images/models`); speech through
@@ -123,7 +172,9 @@ removes the chip. When the learner asks for a picture or audio, the picture's de
 speak leaves the device too (to Kelma and its image/speech provider, or to the image/speech model chosen on
 OpenRouter), and the generated file comes back; it is saved to the collection only when applied, then syncs
 like an attached file. Existing media files, the rest of the collection and KelmaSync credentials are never
-sent. The chat stays in memory on the device; the Kelma server stores neither chats nor media. The notice
+sent. **Chats are kept on this device until you delete them**: in the collection's database of that account or
+profile, never synced, uploaded or exported, and removed with that account's data; the Kelma server stores neither
+chats nor media. The notice
 above the chat says where requests go; with OpenRouter it names OpenRouter and the chosen model's provider and
 says the requests do not go to Kelma; its details describe media.
 
@@ -144,5 +195,13 @@ content change is re-projected). `SignedOutOpenRouterAcceptanceTest` (opt-in) ru
 fresh, signed-out desktop profile with the real OS vault against a local mock OpenRouter
 (`KELMA_SIGNED_OUT_HOME`, `KELMA_OPENROUTER_MOCK_BASE`, `KELMA_OPENROUTER_MOCK_KEY`, `KELMA_SIGNED_OUT_OUT`):
 consent, notes, then review → panel → "add a picture" → Apply → the card shows it → Undo.
+`AssistantStreamingContractTest` (the Kelma stream route's SSE framing, thinking, tool starts and errors; a buffered
+JSON answer; the 404 fallback; the model menu and the chosen model and effort; OpenRouter chunks), `AssistantChatHistoryTest`
+(thinking and steps streamed into the answer and folded; non-streamed thinking; chats saved, reopened with their
+final proposal states and no Undo, continued; rename kept, delete, delete all; per-account databases and clearing;
+migration 43), `AssistantChatHeaderUiTest` (desktop: thinking folds and opens, usage only in the ⓘ panel with per
+message, a custom endpoint's model edited, a chat reopened from the history; phone: the Kelma menu with plan, price,
+key and thinking effort, history search, rename and delete all; OpenRouter: search and reasoning remembered) and
+`ReviewAssistantPanelUiTest` (the panel's model menu and folded thinking on desktop and phones).
 `RealAssistantAcceptanceTest` runs real conversations against a real endpoint and a **copy** of a collection
 only when `KELMA_ASSISTANT_LIVE_DB`, `KELMA_ASSISTANT_LIVE_TOKEN` and `KELMA_ASSISTANT_LIVE_OUT` are set.

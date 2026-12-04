@@ -1,0 +1,39 @@
+-- The assistant's chats, kept only on this device (never synced, uploaded or exported): one row per
+-- conversation, its transcript as JSON (AssistantChatSnapshot) and the text the history search looks at
+-- (the learner's messages and the replies, lowercased). See AssistantChatPersistence.kt.
+CREATE TABLE assistant_chats (
+    chat_id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    model TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL,
+    search_text TEXT NOT NULL,
+    transcript_json TEXT NOT NULL
+);
+
+CREATE INDEX assistant_chats_by_update ON assistant_chats(updated_at_ms);
+
+selectAssistantChats:
+SELECT chat_id, title, model, created_at_ms, updated_at_ms
+FROM assistant_chats
+WHERE :query = '' OR lower(title) LIKE '%' || :query || '%' ESCAPE '\' OR search_text LIKE '%' || :query || '%' ESCAPE '\'
+ORDER BY updated_at_ms DESC, chat_id;
+
+selectAssistantChatTranscript:
+SELECT transcript_json FROM assistant_chats WHERE chat_id = ?;
+
+insertAssistantChat:
+INSERT OR IGNORE INTO assistant_chats(chat_id, title, model, created_at_ms, updated_at_ms, search_text, transcript_json)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+updateAssistantChat:
+UPDATE assistant_chats SET model = ?, updated_at_ms = ?, search_text = ?, transcript_json = ? WHERE chat_id = ?;
+
+renameAssistantChat:
+UPDATE assistant_chats SET title = ? WHERE chat_id = ?;
+
+deleteAssistantChat:
+DELETE FROM assistant_chats WHERE chat_id = ?;
+
+deleteAllAssistantChats:
+DELETE FROM assistant_chats;
