@@ -32,14 +32,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun DesktopRwkvModelSection(actions: RwkvModelActions) = RwkvModelSection(actions, compact = true)
+internal fun DesktopRwkvModelSection(actions: RwkvModelActions) = RwkvModelSection(actions, compact = true, linksToPlans)
 
 @Composable
-internal fun MobileRwkvModelSection(actions: RwkvModelActions) = RwkvModelSection(actions, compact = false)
+internal fun MobileRwkvModelSection(actions: RwkvModelActions, plansLinks: Boolean = linksToPlans) =
+    RwkvModelSection(actions, compact = false, plansLinks)
 
 /** Bring-your-own RWKV model: upload, status, replay progress, delete, and the scheduler switch. */
 @Composable
-private fun RwkvModelSection(actions: RwkvModelActions, compact: Boolean) {
+private fun RwkvModelSection(actions: RwkvModelActions, compact: Boolean, plansLinks: Boolean) {
     var status by remember { mutableStateOf<RwkvModelStatus?>(null) }
     var working by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -94,7 +95,7 @@ private fun RwkvModelSection(actions: RwkvModelActions, compact: Boolean) {
             modifier = Modifier.testTag("rwkv-active-scheduler"),
         )
         if (current != null) {
-            RwkvModelDetails(current, textSize)
+            RwkvModelDetails(current, textSize, plansLinks)
         }
         Text(RwkvLicenseNotice, fontSize = textSize, color = KelmaColors.TextMuted)
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -145,7 +146,7 @@ private fun RwkvModelSection(actions: RwkvModelActions, compact: Boolean) {
 }
 
 @Composable
-private fun RwkvModelDetails(status: RwkvModelStatus, textSize: androidx.compose.ui.unit.TextUnit) {
+private fun RwkvModelDetails(status: RwkvModelStatus, textSize: androidx.compose.ui.unit.TextUnit, plansLinks: Boolean) {
     Text(status.stateLabel, fontSize = textSize, modifier = Modifier.testTag("rwkv-state"))
     status.replayProgress?.let { progress ->
         LinearProgressIndicator(
@@ -161,7 +162,7 @@ private fun RwkvModelDetails(status: RwkvModelStatus, textSize: androidx.compose
     if (status.bigNote.isNotBlank()) {
         Text(status.bigNote, fontSize = textSize, color = KelmaColors.TextMuted, modifier = Modifier.testTag("rwkv-big-note"))
     }
-    status.plansUrl?.let { url ->
+    status.plansUrl?.takeIf { plansLinks }?.let { url ->
         val uriHandler = LocalUriHandler.current
         TextButton(onClick = { uriHandler.openUri(url) }, modifier = Modifier.testTag("rwkv-plans")) {
             Text("Plans", fontSize = textSize)

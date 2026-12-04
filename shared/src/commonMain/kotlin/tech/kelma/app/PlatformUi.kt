@@ -4,6 +4,13 @@ import androidx.compose.runtime.Composable
 
 expect val isDesktopApp: Boolean
 
+/**
+ * Whether the app may link to a server's plans page ("Plans"). Only on desktop: the phone and tablet
+ * apps come from the App Store and Google Play, which don't allow pointing to purchases made elsewhere,
+ * so there a plan limit is stated in plain words.
+ */
+internal val linksToPlans: Boolean get() = isDesktopApp
+
 /** Opens the platform save UI and writes a UTF-8 Kelma deck export. Returns false when cancelled. */
 expect fun saveDeckExportFile(suggestedName: String, content: String): Boolean
 
