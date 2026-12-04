@@ -10,10 +10,11 @@ class PersistentCollectionStore(
     private val database: KelmaDatabase,
     private val json: Json = Json { ignoreUnknownKeys = true },
     private val scheduler: SchedulingEngine = FsrsScheduler,
-    private val credentialVault: CredentialVault = InMemoryCredentialVault(),
+    credentialVault: CredentialVault = InMemoryCredentialVault(),
     private val mediaCache: MediaCache = NoOpMediaCache,
 ) {
     private val queries = database.kelmaQueries
+    private val syncTokens = SyncTokenVault(credentialVault)
     private val studyDayPolicies = StudyDayPolicyPersistence(database, json)
     private val localDeckOperations = LocalDeckOperations(database)
     private val localNoteActions = LocalNoteActions(database, json, ::loadCollection, ::loadLocalContent)
@@ -116,16 +117,22 @@ class PersistentCollectionStore(
         collection: SyncedCollection,
         nowMillis: Long = currentEpochMillis(),
     ): LocalReviewSnapshot {
-        val existingCredential = queries.selectAuth { clientId, endpoint, username ->
-            Triple(clientId, endpoint, username)
-        }.executeAsOneOrNull()
-        val previousToken = existingCredential?.first?.let(credentialVault::read)
-        if (existingCredential != null && existingCredential.first != auth.clientId) mediaAttachments.clearCache()
+        val existing = queries.selectAuth().executeAsOneOrNull()
+        // The sign-in this one replaces when it was for another server or client; its token goes too.
+        val replaced = existing?.takeIf {
+            syncTokenVaultKey(it.endpoint, it.client_id) != syncTokenVaultKey(auth.endpoint, auth.clientId)
+        }
+        val previousToken = if (existing != null && replaced == null) {
+            syncTokens.read(auth.endpoint, auth.clientId)
+        } else {
+            null
+        }
+        if (replaced != null) mediaAttachments.clearCache()
         mediaAttachments.cache(collection)
-        credentialVault.write(auth.clientId, auth.token)
+        syncTokens.write(auth.endpoint, auth.clientId, auth.token)
         try {
             database.transaction {
-                val existingAccount = existingCredential?.let { it.second to it.third }
+                val existingAccount = existing?.let { it.endpoint to it.username }
                 if (existingAccount != null && existingAccount != (auth.endpoint to auth.username)) {
                     queries.clearLocalSchedules()
                     queries.clearLocalCardFlags()
@@ -162,10 +169,10 @@ class PersistentCollectionStore(
             }
         } catch (failure: Throwable) {
             try {
-                if (existingCredential?.first == auth.clientId && previousToken != null) {
-                    credentialVault.write(auth.clientId, previousToken)
+                if (previousToken != null) {
+                    syncTokens.write(auth.endpoint, auth.clientId, previousToken)
                 } else {
-                    credentialVault.delete(auth.clientId)
+                    syncTokens.delete(auth.endpoint, auth.clientId)
                 }
             } catch (restoreFailure: Throwable) {
                 failure.addSuppressed(restoreFailure)
@@ -173,9 +180,7 @@ class PersistentCollectionStore(
             throw failure
         }
         mediaAttachments.clearSyncStaging(collection)
-        existingCredential?.first
-            ?.takeIf { it != auth.clientId }
-            ?.let(credentialVault::delete)
+        replaced?.let { syncTokens.delete(it.endpoint, it.client_id) }
         return loadLocalReviews(nowMillis)
     }
 
@@ -717,9 +722,17 @@ class PersistentCollectionStore(
     }
 
     fun signOutPreservingCollection() {
-        val clientId = queries.selectAuth { storedClientId, _, _ -> storedClientId }.executeAsOneOrNull()
+        val signedIn = queries.selectAuth().executeAsOneOrNull()
         database.transaction { queries.clearAuth() }
-        clientId?.let(credentialVault::delete)
+        signedIn?.let { syncTokens.delete(it.endpoint, it.client_id) }
+    }
+
+    /**
+     * Forgets this account's sync token, for example after its server rejected it. Only this server's
+     * vault entry goes; the account, its collection and unsynced work stay for the next sign-in.
+     */
+    fun forgetSyncToken() {
+        queries.selectAuth().executeAsOneOrNull()?.let { syncTokens.delete(it.endpoint, it.client_id) }
     }
 
     /** Clears only server-downloaded state so the next sync starts from an empty cursor. */
@@ -735,8 +748,7 @@ class PersistentCollectionStore(
     }
 
     fun clearAll() {
-        queries.selectAuth { clientId, _, _ -> clientId }.executeAsOneOrNull()
-            ?.let(credentialVault::delete)
+        forgetSyncToken()
         database.transaction {
             queries.clearAuth()
             collectionWriter.clear()
@@ -778,11 +790,9 @@ class PersistentCollectionStore(
     }
 
     private fun loadAuth(): StoredSyncAuth? {
-        val metadata = queries.selectAuth { clientId, endpoint, username ->
-            Triple(clientId, endpoint, username)
-        }.executeAsOneOrNull() ?: return null
-        val token = credentialVault.read(metadata.first) ?: return null
-        return StoredSyncAuth(token, metadata.first, metadata.second, metadata.third)
+        val signedIn = queries.selectAuth().executeAsOneOrNull() ?: return null
+        val token = syncTokens.read(signedIn.endpoint, signedIn.client_id) ?: return null
+        return StoredSyncAuth(token, signedIn.client_id, signedIn.endpoint, signedIn.username)
     }
 
     private fun loadCollection(): SyncedCollection = loadDownloadedCollection(queries, json)

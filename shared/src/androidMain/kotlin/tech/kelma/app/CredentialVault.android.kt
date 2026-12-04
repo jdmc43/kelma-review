@@ -25,8 +25,8 @@ actual fun rememberCredentialVault(): CredentialVault {
 private class AndroidCredentialVault(context: Context) : CredentialVault {
     private val preferences = context.getSharedPreferences(VaultPreferences, Context.MODE_PRIVATE)
 
-    override fun read(clientId: String): String? {
-        val encoded = preferences.getString(clientId, null) ?: return null
+    override fun read(key: String): String? {
+        val encoded = preferences.getString(key, null) ?: return null
         val payload = Base64.decode(encoded, Base64.NO_WRAP)
         require(payload.size > 12) { "Stored authentication token is invalid" }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -34,19 +34,19 @@ private class AndroidCredentialVault(context: Context) : CredentialVault {
         return cipher.doFinal(payload, 12, payload.size - 12).decodeToString()
     }
 
-    override fun write(clientId: String, token: String) {
+    override fun write(key: String, token: String) {
         require(token.isNotBlank()) { "Authentication token cannot be blank" }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key())
         val encrypted = cipher.doFinal(token.encodeToByteArray())
         val payload = cipher.iv + encrypted
-        check(preferences.edit().putString(clientId, Base64.encodeToString(payload, Base64.NO_WRAP)).commit()) {
+        check(preferences.edit().putString(key, Base64.encodeToString(payload, Base64.NO_WRAP)).commit()) {
             "Could not persist the authentication token"
         }
     }
 
-    override fun delete(clientId: String) {
-        check(preferences.edit().remove(clientId).commit()) { "Could not remove the authentication token" }
+    override fun delete(key: String) {
+        check(preferences.edit().remove(key).commit()) { "Could not remove the authentication token" }
     }
 
     private fun key(): SecretKey {
