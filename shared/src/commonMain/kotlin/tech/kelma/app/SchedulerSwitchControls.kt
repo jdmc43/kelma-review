@@ -1,0 +1,154 @@
+package tech.kelma.app
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+
+/**
+ * Account scheduler algorithm: shows the account's algorithm, lets the user
+ * pick FSRS-6 or FSRS-7, optimize FSRS-7 on KelmaSync, preview how due dates
+ * move, and publish the switch with an optional spread of newly due cards.
+ */
+@Composable
+internal fun SchedulerSwitchControls(
+    accountAlgorithm: String,
+    selected: SchedulerAlgorithm,
+    signedIn: Boolean,
+    enabled: Boolean,
+    compact: Boolean,
+    onSelect: (SchedulerAlgorithm) -> Unit,
+    onOptimizeFsrs7: suspend () -> String?,
+    onPreview: suspend () -> SchedulerSwitchPreview,
+    onApply: suspend (publish: Boolean, spreadDays: Int) -> String?,
+) {
+    var working by remember { mutableStateOf(false) }
+    var preview by remember(selected) { mutableStateOf<SchedulerSwitchPreview?>(null) }
+    var spread by remember { mutableStateOf(true) }
+    var spreadDays by remember { mutableStateOf("7") }
+    var message by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val textSize = if (compact) 11.sp else 13.sp
+    val active = SchedulerAlgorithm.fromProfileName(accountAlgorithm)
+    val changing = active != null && selected != active
+
+    fun run(action: suspend () -> String?) {
+        if (working) return
+        working = true
+        message = null
+        scope.launch {
+            message = try {
+                action()
+            } catch (failure: IllegalArgumentException) {
+                failure.message ?: "Check the scheduler values"
+            } catch (failure: KelmaSyncException) {
+                failure.message
+            }
+            working = false
+        }
+    }
+
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Algorithm", fontSize = if (compact) 12.sp else 14.sp, fontWeight = FontWeight.Bold)
+        Text(
+            "Account: ${SchedulerAlgorithm.fromProfileName(accountAlgorithm)?.label ?: accountAlgorithm.uppercase()}",
+            fontSize = textSize,
+            modifier = Modifier.testTag("scheduler-account-algorithm"),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(SchedulerAlgorithm.Fsrs6, SchedulerAlgorithm.Fsrs7).forEach { option ->
+                FilterChip(
+                    selected = selected == option,
+                    onClick = { onSelect(option) },
+                    enabled = enabled && !working,
+                    label = { Text(option.label, fontSize = textSize) },
+                    modifier = Modifier.testTag("scheduler-algorithm-${option.name.lowercase()}")
+                        .semantics { contentDescription = "Schedule with ${option.label}" },
+                )
+            }
+        }
+        if (selected == SchedulerAlgorithm.Fsrs7) {
+            Text(
+                "FSRS-7 learns from same-day reviews and sets learning steps itself; your first step " +
+                    "is the shortest delay. Its default parameters predict long-term reviews worse than " +
+                    "optimized FSRS-6, so optimize first.",
+                fontSize = textSize,
+            )
+            OutlinedButton(
+                onClick = { run(onOptimizeFsrs7) },
+                enabled = enabled && signedIn && !working,
+                modifier = Modifier.testTag("scheduler-optimize-fsrs7"),
+            ) { Text(if (working) "Working…" else "Optimize FSRS-7 on KelmaSync", fontSize = textSize) }
+        }
+        if (changing) {
+            OutlinedButton(
+                onClick = { run { preview = onPreview(); null } },
+                enabled = enabled && !working,
+                modifier = Modifier.testTag("scheduler-switch-preview"),
+            ) { Text("Preview the change", fontSize = textSize) }
+        }
+        preview?.let { value ->
+            SwitchPreviewSummary(value, textSize)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Checkbox(checked = spread, onCheckedChange = { spread = it }, modifier = Modifier.testTag("scheduler-spread"))
+                Text("Spread newly due cards over", fontSize = textSize)
+                OutlinedTextField(
+                    value = spreadDays,
+                    onValueChange = { spreadDays = it.filter(Char::isDigit).take(2) },
+                    singleLine = true,
+                    modifier = Modifier.testTag("scheduler-spread-days"),
+                )
+                Text("days", fontSize = textSize)
+            }
+            Button(
+                onClick = {
+                    val days = if (spread) (spreadDays.toIntOrNull() ?: 0).coerceIn(0, MaxSchedulerSpreadDays) else 0
+                    run { onApply(true, days) ?: "Switched to ${selected.label}; KelmaSync updates due dates" }
+                },
+                enabled = enabled && signedIn && !working,
+                modifier = Modifier.testTag("scheduler-switch-apply"),
+            ) { Text("Switch to ${selected.label} & publish", fontSize = textSize) }
+            if (!signedIn) Text("Sign in to switch the account scheduler.", fontSize = textSize)
+        }
+        message?.let { Text(it, fontSize = textSize) }
+    }
+}
+
+@Composable
+private fun SwitchPreviewSummary(preview: SchedulerSwitchPreview, textSize: androidx.compose.ui.unit.TextUnit) {
+    Column(Modifier.testTag("scheduler-switch-summary"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(preview.headline, fontSize = textSize, fontWeight = FontWeight.SemiBold)
+        preview.details.forEach { Text(it, fontSize = textSize) }
+    }
+}
+
+/** Callbacks for [SchedulerSwitchControls], supplied by the app shell. */
+data class SchedulerSwitchActions(
+    /** Due-date preview for publishing these options as the account profile. */
+    val preview: suspend (DeckOptions) -> SchedulerSwitchPreview = { SchedulerSwitchPreview() },
+    /** Optimizes FSRS-7 on KelmaSync and returns the 34 parameters. */
+    val optimizeFsrs7: suspend () -> List<Double> = { throw KelmaSyncException("Sign in to optimize FSRS-7") },
+    /** Applies (and optionally publishes) these options as the account profile, spreading over N days. */
+    val apply: suspend (DeckOptions, Boolean, Int) -> String? = { _, _, _ -> null },
+)

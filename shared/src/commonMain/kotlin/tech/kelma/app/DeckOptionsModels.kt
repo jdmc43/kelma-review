@@ -2,6 +2,8 @@ package tech.kelma.app
 
 import kotlinx.serialization.Serializable
 import tech.kelma.fsrs.DefaultParameters
+import tech.kelma.fsrs.DefaultParameters7
+import tech.kelma.fsrs.validateParameters7
 
 @Serializable
 enum class NewCardGatherOrder(val label: String) {
@@ -50,14 +52,37 @@ enum class ReviewSortOrder(val label: String) {
 enum class SchedulerAlgorithm {
     Fsrs5,
     Fsrs6,
+    Fsrs7,
     ;
 
     val label: String
-        get() = if (this == Fsrs6) "FSRS-6" else "FSRS-5 (legacy)"
+        get() = when (this) {
+            Fsrs5 -> "FSRS-5 (legacy)"
+            Fsrs6 -> "FSRS-6"
+            Fsrs7 -> "FSRS-7"
+        }
 
     val parameterCount: Int
-        get() = if (this == Fsrs6) 21 else 19
+        get() = when (this) {
+            Fsrs5 -> 19
+            Fsrs6 -> 21
+            Fsrs7 -> 34
+        }
+
+    /** KelmaSync profile algorithm name; FSRS-5 has none. */
+    val profileName: String?
+        get() = when (this) {
+            Fsrs5 -> null
+            Fsrs6 -> "fsrs-6"
+            Fsrs7 -> "fsrs-7"
+        }
+
+    companion object {
+        fun fromProfileName(name: String): SchedulerAlgorithm? = entries.firstOrNull { it.profileName == name }
+    }
 }
+
+val DefaultFsrs7Parameters: List<Double> = DefaultParameters7.toList()
 
 val DefaultFsrs5Parameters: List<Double> = listOf(
     0.40255, 1.18385, 3.173, 15.69105,
@@ -82,8 +107,10 @@ data class DeckOptions(
     val maximumAnswerSeconds: Int = 60,
     val confirmBeforeUndo: Boolean = true,
     val desiredRetention: Double = 0.9,
+    /** FSRS-6 (or legacy FSRS-5) parameters; kept while FSRS-7 is active. */
     val fsrsParameters: List<Double> = DefaultFsrs6Parameters,
     val schedulerAlgorithm: SchedulerAlgorithm? = null,
+    val fsrs7Parameters: List<Double> = DefaultFsrs7Parameters,
     val maximumIntervalDays: Int = 36_500,
     val newCardGatherOrder: NewCardGatherOrder = NewCardGatherOrder.Deck,
     val newCardSortOrder: NewCardSortOrder = NewCardSortOrder.TemplateThenGather,
@@ -93,6 +120,8 @@ data class DeckOptions(
     val buryNewSiblings: Boolean = true,
     val buryReviewSiblings: Boolean = true,
     val buryInterdayLearningSiblings: Boolean = false,
+    /** Hold back cards until the cards they build on are answered correctly (card prerequisites). */
+    val usePrerequisites: Boolean = true,
 ) {
     val effectiveSchedulerAlgorithm: SchedulerAlgorithm
         get() = schedulerAlgorithm ?: when {
@@ -118,7 +147,8 @@ data class DeckOptions(
         }
         require(normalized.newCardsPerDay in 0..9999) { "New cards/day must be between 0 and 9999" }
         require(normalized.maximumReviewsPerDay in 0..9999) { "Maximum reviews/day must be between 0 and 9999" }
-        val isFsrs6 = normalized.effectiveSchedulerAlgorithm == SchedulerAlgorithm.Fsrs6
+        // FSRS-7 shares FSRS-6's step rules; it uses only the first step of each list.
+        val isFsrs6 = normalized.effectiveSchedulerAlgorithm != SchedulerAlgorithm.Fsrs5
         if (isFsrs6) {
             require(
                 normalized.effectiveLearningStepsSeconds.size <= 2 &&
@@ -150,9 +180,14 @@ data class DeckOptions(
         require(normalized.desiredRetention in 0.70..0.99) {
             "Desired retention must be between 70% and 99%"
         }
-        val parameterCount = if (normalized.effectiveSchedulerAlgorithm == SchedulerAlgorithm.Fsrs6) 21 else 19
+        val parameterCount = if (isFsrs6) 21 else 19
         require(normalized.fsrsParameters.size == parameterCount && normalized.fsrsParameters.all(Double::isFinite)) {
-            "${normalized.effectiveSchedulerAlgorithm.name} requires exactly $parameterCount finite parameters"
+            "${if (isFsrs6) "FSRS-6" else "FSRS-5"} requires exactly $parameterCount finite parameters"
+        }
+        if (normalized.effectiveSchedulerAlgorithm == SchedulerAlgorithm.Fsrs7) {
+            runCatching { validateParameters7(normalized.fsrs7Parameters) }.getOrElse { failure ->
+                throw IllegalArgumentException(failure.message ?: "Invalid FSRS-7 parameters", failure)
+            }
         }
         require(normalized.maximumIntervalDays in 1..36_500) {
             "Maximum interval must be between 1 and 36500 days"

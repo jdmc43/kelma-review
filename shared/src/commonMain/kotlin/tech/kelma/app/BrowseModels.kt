@@ -44,6 +44,8 @@ internal data class BrowsePageRequest(
     val offset: Int,
     val limit: Int,
     val queryId: String = "",
+    /** The cards waiting for their prerequisites, for `is:waiting`. */
+    val waitingCardIds: Set<Long> = emptySet(),
 )
 
 internal data class BrowsePage(

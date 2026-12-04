@@ -71,11 +71,11 @@ fun DesktopDeckListScreen(
     syncing: Boolean,
     syncMessage: String?,
     syncMessageIsError: Boolean,
+    storageFull: KelmaStorageFull? = null,
     studiedToday: Int,
     studiedMillisToday: Long = 0,
-    syncedCardCount: Int,
     localCardCount: Int,
-    syncedMediaBytes: Long,
+    syncSummary: KelmaSyncSummaryState = KelmaSyncSummaryState.Loading,
     canUndo: Boolean,
     collapsedDeckIds: Set<String> = emptySet(),
     onDeckCollapsedChange: (String, Boolean) -> Unit = { _, _ -> },
@@ -121,12 +121,12 @@ fun DesktopDeckListScreen(
                 ) {
                     DesktopSyncSummary(
                         signedIn = signedIn,
-                        cards = syncedCardCount,
+                        summary = syncSummary,
                         localCards = localCardCount,
-                        mediaBytes = syncedMediaBytes,
                         message = syncMessage,
                         isError = syncMessageIsError,
                     )
+                    storageFull?.let { KelmaStorageFullNotice(it, Modifier.width(560.dp).padding(bottom = 4.dp)) }
                     Spacer(Modifier.height(2.dp))
                     Surface(
                         modifier = Modifier
@@ -261,17 +261,14 @@ private fun DesktopSyncUtilityButton(syncing: Boolean, onClick: () -> Unit) {
 @Composable
 private fun DesktopSyncSummary(
     signedIn: Boolean,
-    cards: Int,
+    summary: KelmaSyncSummaryState,
     localCards: Int,
-    mediaBytes: Long,
     message: String?,
     isError: Boolean,
 ) {
     val text = when {
         message != null -> message
-        signedIn && localCards > 0 -> "KelmaSync: ${formatCount(cards)} downloaded · " +
-            "$localCards local · ${formatBytes(mediaBytes)}"
-        signedIn -> "KelmaSync: ${formatCount(cards)} cards · ${formatBytes(mediaBytes)}"
+        signedIn -> kelmaSyncSummaryLine(summary)
         localCards > 0 -> "$localCards local ${if (localCards == 1) "card" else "cards"} · Sync is optional"
         else -> "KelmaSync: click Sync to sign in"
     }
@@ -463,16 +460,4 @@ private fun DesktopCount(value: Int, color: Color, width: Dp) {
         fontWeight = FontWeight.Normal,
         textAlign = TextAlign.Center,
     )
-}
-
-private fun formatCount(value: Int): String = value.toString().reversed()
-    .chunked(3)
-    .joinToString(",")
-    .reversed()
-
-private fun formatBytes(bytes: Long): String = when {
-    bytes >= 1_000_000_000 -> "${(bytes / 10_000_000) / 100.0} GB"
-    bytes >= 1_000_000 -> "${(bytes / 10_000) / 100.0} MB"
-    bytes >= 1_000 -> "${bytes / 1_000} KB"
-    else -> "$bytes B"
 }

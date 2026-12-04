@@ -113,6 +113,7 @@ private suspend fun runSinglePass(
             )
         }
         store.queueMissingRemoteMedia(incoming.report.remoteMediaMissing)
+        store.applyPulledCardLinks(incoming.report)
         val profile = store.observeCloudSchedulerProfile(incoming.profile)
         PulledLocalState(
             store.loadLocalContent(),
@@ -172,6 +173,10 @@ private suspend fun runSinglePass(
             replaceLatest = true,
         ),
     )
+    pushed.storageFull?.let { onProgress(SyncProgress(SyncLogLevel.Warning, "UPLOAD", it.message)) }
+    if (pushed.refusedCardLinks.isNotEmpty()) {
+        onProgress(SyncProgress(SyncLogLevel.Warning, "UPLOAD", pushed.refusedCardLinks.refusalMessage()))
+    }
 
     val acknowledgementStarted = clock()
     onProgress(SyncProgress(phase = "LOCAL", message = "Saving server acknowledgements"))
@@ -221,6 +226,7 @@ private suspend fun runSinglePass(
             )
         }
         store.queueMissingRemoteMedia(confirming.report.remoteMediaMissing)
+        store.applyPulledCardLinks(confirming.report)
         val profile = store.observeCloudSchedulerProfile(confirming.profile)
         CompletedSyncCycle(
             report = PullReport(

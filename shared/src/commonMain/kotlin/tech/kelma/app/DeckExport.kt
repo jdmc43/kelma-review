@@ -42,6 +42,7 @@ data class KelmaJsonExport(
     val notetypes: List<SyncNotetype>,
     val reviews: List<KelmaJsonReview>,
     val media: List<KelmaExportMedia>,
+    val cardLinks: List<KelmaJsonCardLink> = emptyList(),
 )
 
 @Serializable
@@ -53,7 +54,7 @@ data class KelmaJsonReview(
     val durationMillis: Long,
 )
 
-data class DeckExportFile(val suggestedName: String, val content: String)
+data class DeckExportFile(val suggestedName: String, val content: String, val leftOutCardLinks: Int = 0)
 
 private val ExportJson = Json {
     prettyPrint = true
@@ -70,6 +71,7 @@ fun SyncedCollection.exportDeck(
     includeMedia: Boolean = true,
     presets: DeckPresetState = DeckPresetState(),
     localReviews: List<ImmutableReviewExport> = emptyList(),
+    cardLinks: Set<CardLink> = emptySet(),
 ): DeckExportFile = exportKelmaJson(
     deckName = normalizeDeckName(deckName),
     optionsByDeck = optionsByDeck,
@@ -79,6 +81,7 @@ fun SyncedCollection.exportDeck(
     includeMedia = includeMedia,
     presets = presets,
     localReviews = localReviews,
+    cardLinks = cardLinks,
 )
 
 fun SyncedCollection.exportCollection(
@@ -90,6 +93,7 @@ fun SyncedCollection.exportCollection(
     includeMedia: Boolean = true,
     presets: DeckPresetState = DeckPresetState(),
     localReviews: List<ImmutableReviewExport> = emptyList(),
+    cardLinks: Set<CardLink> = emptySet(),
 ): DeckExportFile = exportKelmaJson(
     deckName = null,
     optionsByDeck = optionsByDeck,
@@ -99,6 +103,7 @@ fun SyncedCollection.exportCollection(
     includeMedia = includeMedia,
     presets = presets,
     localReviews = localReviews,
+    cardLinks = cardLinks,
 )
 
 private fun SyncedCollection.exportKelmaJson(
@@ -110,6 +115,7 @@ private fun SyncedCollection.exportKelmaJson(
     includeMedia: Boolean,
     presets: DeckPresetState,
     localReviews: List<ImmutableReviewExport>,
+    cardLinks: Set<CardLink>,
 ): DeckExportFile {
     val selectedCards = cards.values
         .filter { deckName == null || it.deckName.isDeckOrDescendantOf(deckName) }
@@ -181,6 +187,7 @@ private fun SyncedCollection.exportKelmaJson(
             review.durationMillis,
         )
     }
+    val links = exportedCardLinks(deckName, cardLinks)
     val export = KelmaJsonExport(
         scope = if (deckName == null) "collection" else "deck",
         deckName = deckName,
@@ -201,10 +208,12 @@ private fun SyncedCollection.exportKelmaJson(
             emptyList()
         },
         media = selectedMedia,
+        cardLinks = links.links.toKelmaJson(),
     )
     return DeckExportFile(
         suggestedName = (deckName?.substringAfterLast("::") ?: "collection").safeExportFilename() + ".kelma.json",
         content = ExportJson.encodeToString(export),
+        leftOutCardLinks = links.leftOut,
     )
 }
 

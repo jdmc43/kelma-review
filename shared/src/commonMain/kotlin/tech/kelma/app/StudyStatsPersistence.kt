@@ -12,17 +12,7 @@ internal fun loadStudyStatsReviews(
     val allConfirmedIds = queries.selectSyncReviewIds().executeAsList().toSet()
     val confirmed = queries.selectActiveReviews {
             reviewId, _, _, _, deckName, ease, _, lastInterval, _, takenMillis, reviewKind, _, _ ->
-        StudyStatsReview(
-            reviewId = reviewId,
-            rating = ease.toInt(),
-            durationMillis = takenMillis.coerceAtLeast(0),
-            epochDay = studyDayAt(reviewId, studyDayPolicy),
-            deckName = deckName,
-            kind = reviewKind.toInt(),
-            // Positive intervals are days; negative ones are learning steps in seconds.
-            lastIntervalDays = lastInterval.coerceAtLeast(0).toInt(),
-            hourOfDay = localHour(reviewId, studyDayPolicy),
-        )
+        syncedStudyStatsReview(reviewId, ease, takenMillis, deckName, reviewKind, lastInterval, studyDayPolicy)
     }.executeAsList()
         .filter { it.rating in 1..4 }
         .withDeckOverrides(deckNameOverrides)
@@ -46,6 +36,27 @@ internal fun loadStudyStatsReviews(
         compareBy<StudyStatsReview>(StudyStatsReview::reviewId).thenBy(StudyStatsReview::rating),
     )
 }
+
+/** A synchronized review as the stats count it (the web review maps its replica's reviews the same way). */
+internal fun syncedStudyStatsReview(
+    reviewId: Long,
+    ease: Long,
+    takenMillis: Long,
+    deckName: String,
+    reviewKind: Long,
+    lastInterval: Long,
+    studyDayPolicy: AccountStudyDayPolicy,
+) = StudyStatsReview(
+    reviewId = reviewId,
+    rating = ease.toInt(),
+    durationMillis = takenMillis.coerceAtLeast(0),
+    epochDay = studyDayAt(reviewId, studyDayPolicy),
+    deckName = deckName,
+    kind = reviewKind.toInt(),
+    // Positive intervals are days; negative ones are learning steps in seconds.
+    lastIntervalDays = lastInterval.coerceAtLeast(0).toInt(),
+    hourOfDay = localHour(reviewId, studyDayPolicy),
+)
 
 private fun List<StudyStatsReview>.withDeckOverrides(
     overrides: Map<String, String?>,

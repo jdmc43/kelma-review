@@ -60,6 +60,12 @@ data class LocalContentSnapshot(
     val cardStudyStates: Map<String, CardStudyState> = emptyMap(),
     val deletedNoteGuids: Set<String> = emptySet(),
     val pendingSyncByDeck: Map<String, PendingDeckChanges> = emptyMap(),
+    /** Pending deck moves of downloaded cards, keyed by [cardStudyKey]. */
+    val cardMoves: Map<String, String> = emptyMap(),
+    /** Note types whose templates or styling were edited on this device. */
+    val notetypeEdits: Map<Long, SyncNotetype> = emptyMap(),
+    /** Card prerequisites: KelmaSync's links with this device's pending link changes (ReviewFrontier.kt). */
+    val cardLinks: Set<CardLink> = emptySet(),
 ) {
     val cardCount: Int
         get() = cards.size
@@ -72,16 +78,6 @@ data class AddNoteDraft(
     val tags: List<String> = emptyList(),
     val notetypeId: Long = NotetypeCatalog.BasicId,
     val cardOrds: List<Int> = listOf(0),
-)
-
-/** Identifies a locally authored note being edited, with its current values for prefilling the editor. */
-data class EditNoteTarget(
-    val noteGuid: String,
-    val deckName: String,
-    val front: String,
-    val back: String,
-    val tags: List<String>,
-    val notetypeId: Long,
 )
 
 data class AddedLocalNote(
@@ -104,7 +100,7 @@ fun SyncedCollection.withLocalContent(local: LocalContentSnapshot): SyncedCollec
     }
     return downloaded.copy(
         notes = visibleNotes,
-        cards = (downloaded.cards + local.cards)
+        cards = (downloaded.cards.withCardMoves(local.cardMoves) + local.cards)
             .filterValues { it.noteGuid !in local.deletedNoteGuids }
             .mapValues { (_, card) ->
                 local.cardStudyStates[cardStudyKey(card.noteGuid, card.ord)]?.let { state ->
@@ -114,8 +110,9 @@ fun SyncedCollection.withLocalContent(local: LocalContentSnapshot): SyncedCollec
         media = downloaded.media + local.media.mapValues { (_, attachment) ->
             SyncMediaFile(attachment.filename, attachment.modifiedAtMillis.toString(), attachment.bytes)
         },
-        notetypes = NotetypeCatalog.definitions + downloaded.notetypes + local.notetypes,
-        deckNames = downloaded.deckNames + local.deckNames + local.cards.values.map(SyncCard::deckName),
+        notetypes = NotetypeCatalog.definitions + downloaded.notetypes + local.notetypes + local.notetypeEdits,
+        deckNames = downloaded.deckNames + local.deckNames + local.cards.values.map(SyncCard::deckName) +
+            local.cardMoves.values,
     )
 }
 

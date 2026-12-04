@@ -1,6 +1,7 @@
 package tech.kelma.app
 
 import kotlin.math.roundToInt
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -12,6 +13,9 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+
+/** Where Anki's note-type and field configs keep keys it doesn't know, as JSON. */
+private const val AnkiOtherField = 255
 
 internal class AnkiImportMapper(
     private val json: Json = Json { ignoreUnknownKeys = true },
@@ -66,20 +70,23 @@ internal class AnkiImportMapper(
         if (database.cards.any { it.type != 0 } && reviews.isEmpty()) {
             warnings += "Card due states were not trusted because the package contains no immutable review history."
         }
+        // As in Anki, a deck package adds only the decks its cards land in (the cards of a filtered
+        // deck land in a normal deck of the same name); a collection package restores every deck.
         val usedDecks = cards.map(ImportedCard::deckName).flatMap(::deckHierarchyNames).toSet()
-        val declaredDecks = decks.values.filter { deck ->
-            !deck.equals("Default", ignoreCase = true) || deck in usedDecks ||
-                sourceName.endsWith(".colpkg", ignoreCase = true)
-        }.flatMap(::deckHierarchyNames)
+        val importedDecks = if (sourceName.endsWith(".colpkg", ignoreCase = true)) {
+            usedDecks + decks.values.flatMap(::deckHierarchyNames)
+        } else {
+            usedDecks
+        }
         return CollectionImportPlan(
             sourceName = sourceName,
-            decks = usedDecks + declaredDecks,
+            decks = importedDecks,
             notetypes = notetypes,
             notes = notes,
             cards = cards,
             reviews = reviews,
             media = media,
-            deckOptions = deckConfigurations.filterKeys { it in usedDecks || it in decks.values },
+            deckOptions = deckConfigurations.filterKeys { it in importedDecks },
             warnings = warnings,
         )
     }
@@ -101,11 +108,14 @@ internal class AnkiImportMapper(
             val css = configuration.firstOrNull { it.number == 3 && it.wireType == 2 }
                 ?.bytes?.decodeToString(throwOnInvalidSequence = true).orEmpty()
             val definition = buildJsonObject {
+                // Keys Anki doesn't know (Kelma's formatting rules) travel in the config's `other` JSON.
+                otherKeys(configuration).forEach { (key, value) -> put(key, value) }
                 put("css", css)
                 put(
                     "flds",
                     JsonArray(fields[notetype.id].orEmpty().sortedBy(AnkiNormalizedField::ordinal).map { field ->
                         buildJsonObject {
+                            otherKeys(decodeProto(field.configuration)).forEach { (key, value) -> put(key, value) }
                             put("name", field.name)
                             put("ord", field.ordinal)
                         }
@@ -136,6 +146,20 @@ internal class AnkiImportMapper(
             }
             ImportedNotetype(notetype.id, notetype.name, definition.toString())
         }
+    }
+
+    /** The JSON object Anki keeps unknown keys in (`other`, field 255 of a note-type or field config). */
+    private fun otherKeys(configuration: List<ProtoField>): JsonObject {
+        val bytes = configuration.firstOrNull { it.number == AnkiOtherField && it.wireType == 2 }?.bytes ?: return JsonObject(emptyMap())
+        // Anki writes valid JSON there; anything else is ignored like any other key Kelma doesn't read.
+        val parsed = try {
+            json.parseToJsonElement(bytes.decodeToString(throwOnInvalidSequence = true))
+        } catch (unreadable: SerializationException) {
+            null
+        } catch (unreadable: CharacterCodingException) {
+            null
+        }
+        return parsed as? JsonObject ?: JsonObject(emptyMap())
     }
 
     private fun legacyDecks(decksJson: String): Map<Long, String> = buildMap {
@@ -197,7 +221,8 @@ internal class AnkiImportMapper(
             SchedulerAlgorithm.Fsrs6
         }
         val parameters = when (algorithm) {
-            SchedulerAlgorithm.Fsrs6 -> params6.takeIf { it.size == 21 } ?: DefaultFsrs6Parameters
+            // Anki imports never select FSRS-7 (Anki has no FSRS-7).
+            SchedulerAlgorithm.Fsrs6, SchedulerAlgorithm.Fsrs7 -> params6.takeIf { it.size == 21 } ?: DefaultFsrs6Parameters
             SchedulerAlgorithm.Fsrs5 -> params5
         }
         val learningSteps = new.minuteSteps("delays", listOf(1, 10), 2)
@@ -249,7 +274,8 @@ internal class AnkiImportMapper(
             SchedulerAlgorithm.Fsrs6
         }
         val parameters = when (algorithm) {
-            SchedulerAlgorithm.Fsrs6 -> params6.takeIf { it.size == 21 } ?: DefaultFsrs6Parameters
+            // Anki imports never select FSRS-7 (Anki has no FSRS-7).
+            SchedulerAlgorithm.Fsrs6, SchedulerAlgorithm.Fsrs7 -> params6.takeIf { it.size == 21 } ?: DefaultFsrs6Parameters
             SchedulerAlgorithm.Fsrs5 -> params5
         }
         val retention = fields.fixedFloat(37)?.toDouble()?.takeIf { it in 0.70..0.99 } ?: 0.9

@@ -22,6 +22,7 @@ internal data class InitializedAccountSession(
     val pluginRendererAssignments: PluginRendererAssignmentState,
     val syncMessage: String?,
     val error: String?,
+    val storageFull: KelmaStorageFull? = null,
 )
 
 internal suspend fun initializeAccountSession(
@@ -63,5 +64,6 @@ internal suspend fun initializeAccountSession(
             uploaded = completed.pushed.uploadedCount,
         ).takeIf { conflicts.isEmpty() },
         error = syncConflictMessage(conflicts.size).takeIf { conflicts.isNotEmpty() },
+        storageFull = completed.pushed.storageFull,
     )
 }

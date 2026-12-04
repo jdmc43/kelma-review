@@ -15,6 +15,9 @@ interface CollectionDocumentIO {
 
     suspend fun openPlugin(): InterchangeDocument? = open()
 
+    /** Picks an RWKV model package (.zip) for upload to KelmaSync. */
+    suspend fun openRwkvPackage(): InterchangeDocument? = open()
+
     suspend fun save(filename: String, mimeType: String, bytes: ByteArray): Boolean
 }
 

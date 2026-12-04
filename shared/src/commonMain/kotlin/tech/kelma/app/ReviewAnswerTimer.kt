@@ -17,18 +17,40 @@ import androidx.compose.ui.unit.TextUnit
 import kotlinx.coroutines.delay
 
 /**
- * When the current card appeared, the most a review records (the deck's maximum answer time), and when this
- * review round began (the reviewer was opened).
+ * The current card's answer time: it runs from when the card appeared, minus the time the learner spent
+ * with the assistant (paused at [pausedAtMillis]), so asking about a card never counts as answering it.
+ */
+internal data class ReviewAnswerClock(val startedAtMillis: Long, val pausedAtMillis: Long? = null) {
+    fun paused(nowMillis: Long): ReviewAnswerClock = if (pausedAtMillis != null) this else copy(pausedAtMillis = nowMillis)
+
+    fun resumed(nowMillis: Long): ReviewAnswerClock {
+        val pausedAt = pausedAtMillis ?: return this
+        return ReviewAnswerClock(startedAtMillis + (nowMillis - pausedAt).coerceAtLeast(0L))
+    }
+
+    /** A new card starts at zero, still paused if the assistant has the learner's attention. */
+    fun restarted(nowMillis: Long): ReviewAnswerClock = ReviewAnswerClock(nowMillis, pausedAtMillis?.let { nowMillis })
+
+    fun elapsed(nowMillis: Long): Long = ((pausedAtMillis ?: nowMillis) - startedAtMillis).coerceAtLeast(0L)
+}
+
+/**
+ * When the current card appeared (and when its timer was paused for the assistant), the most a review
+ * records (the deck's maximum answer time), when this review round began (the reviewer was opened; null
+ * hides the round timer), and how many cards this round finished for today (null hides that count).
  */
 internal data class AnswerTimerSpec(
     val startedAtMillis: Long,
     val maximumMillis: Long,
     val roundStartedAtMillis: Long? = null,
+    val finishedCards: Int? = null,
+    val pausedAtMillis: Long? = null,
 )
 
 /**
- * Time spent on the current card (m:ss), counting from when it appeared. It stops at the deck's maximum
- * answer time and turns red there, as that is the most a review records.
+ * Time spent on the current card (m:ss), counting from when it appeared and standing still while paused
+ * for the assistant. It stops at the deck's maximum answer time and turns red there, as that is the most a
+ * review records.
  */
 @Composable
 internal fun ReviewAnswerTimer(
@@ -37,15 +59,16 @@ internal fun ReviewAnswerTimer(
     color: Color,
     fontSize: TextUnit,
     modifier: Modifier = Modifier,
+    pausedAtMillis: Long? = null,
 ) {
     var now by remember(startedAtMillis) { mutableLongStateOf(currentEpochMillis()) }
-    LaunchedEffect(startedAtMillis) {
-        while (true) {
+    LaunchedEffect(startedAtMillis, pausedAtMillis) {
+        while (pausedAtMillis == null) {
             now = currentEpochMillis()
             delay(250)
         }
     }
-    val elapsed = (now - startedAtMillis).coerceIn(0L, maximumMillis.coerceAtLeast(1_000L))
+    val elapsed = ((pausedAtMillis ?: now) - startedAtMillis).coerceIn(0L, maximumMillis.coerceAtLeast(1_000L))
     val atLimit = elapsed >= maximumMillis
     val label = formatAnswerTimer(elapsed)
     Text(

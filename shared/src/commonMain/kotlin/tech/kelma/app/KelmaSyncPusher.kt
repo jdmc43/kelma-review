@@ -10,6 +10,7 @@ import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLPathPart
 import io.ktor.http.isSuccess
@@ -32,17 +33,24 @@ internal class KelmaSyncPusher(
         val conflicts = mutableListOf<SyncUploadConflict>()
         val uploadedReviews = uploadReviews(token, plan.reviews, conflicts, onProgress)
         val uploadedReviewRetractions = uploadReviewRetractions(token, plan.reviewRetractions, onProgress)
-        val uploadedMedia = uploadMedia(token, plan.media, onProgress)
-        val notes = uploadNotes(token, plan.notes, conflicts, onProgress)
+        val media = uploadMedia(token, plan.media, onProgress)
+        val post: BatchPoster = { request, force -> postBatch(token, request, force) }
+        val uploadedNotetypeEdits = uploadNotetypeEdits(plan.notetypeEdits, post, conflicts, onProgress)
+        // Notes rewritten for moved fields never reach KelmaSync before their note type does.
+        val waiting = plan.notetypesHoldingNotes - uploadedNotetypeEdits.mapTo(mutableSetOf()) { it.notetypeId }
+        val notes = uploadNotes(token, plan.notes.filter { it.body?.notetypeId !in waiting }, conflicts, onProgress)
         val uploadableMarks = plan.noteMarks.filter { !it.requiresNoteUpload || it.guid in notes.uploadedGuids }
         val uploadedNoteMarks = uploadNoteMarks(token, uploadableMarks, onProgress)
         val decks = prepareDecks(token, plan.decks, conflicts, onProgress)
         val studyCards = plan.cardStudyStates.map { it.cardId to it.body }
         val resetCards = plan.cardScheduleResets.map { it.cardId to it.body }
         val dueDateCards = plan.cardDueDates.map { it.cardId to it.body }
+        uploadCardMoveDecks(plan.cardMoves, post)
+        // Moves go last so their deck and write time win when one card has several changes.
+        val movedCards = plan.cardMoves.map { it.cardId to it.body }
         val uploadedCardIds = uploadCards(
             token,
-            notes.cards + decks.cards + studyCards + resetCards + dueDateCards,
+            notes.cards + decks.cards + studyCards + resetCards + dueDateCards + movedCards,
             onProgress,
         )
         val uploadedCardStudyKeys = plan.cardStudyStates
@@ -56,6 +64,7 @@ internal class KelmaSyncPusher(
             .mapTo(mutableSetOf(), PendingCardDueDateUpload::key)
         val uploadableFlags = plan.cardFlags.filter { !it.requiresCardUpload || it.cardId in uploadedCardIds }
         val uploadedCardFlags = uploadCardFlags(token, uploadableFlags, onProgress)
+        val cardLinks = uploadCardLinks(plan.cardLinks, post, onProgress)
         val uploadedDecks = finishDecks(token, decks, onProgress)
         val profile = uploadSchedulerProfile(token, plan.schedulerProfile, conflicts, onProgress)
         return SyncPushResult(
@@ -68,9 +77,14 @@ internal class KelmaSyncPusher(
             uploadedCardDueDateKeys = uploadedCardDueDateKeys,
             uploadedNoteGuids = notes.uploadedGuids,
             uploadedDeckSources = uploadedDecks,
-            uploadedMediaFilenames = uploadedMedia,
+            uploadedMediaFilenames = media.uploaded,
+            storageFull = media.storageFull,
+            uploadedCardLinkIntentIds = cardLinks.uploadedIntentIds,
+            refusedCardLinks = cardLinks.refused,
             acknowledgedSchedulerProfile = profile,
             conflicts = conflicts,
+            uploadedCardMoves = plan.cardMoves.filter { it.cardId in uploadedCardIds },
+            uploadedNotetypeEdits = uploadedNotetypeEdits,
         )
     }
 
@@ -140,32 +154,43 @@ internal class KelmaSyncPusher(
         retraction.intentId == pending.intentId &&
         runCatching { rfc3339ToEpochMillis(retraction.clientModifiedAt) }.getOrNull() == pending.clientModifiedAtMillis
 
+    /**
+     * Uploads pending media. When KelmaSync refuses a file because the account's storage is full, the
+     * remaining files stay pending on this device (they would be refused too) and the rest of the sync
+     * goes on: studying never waits for storage.
+     */
     private suspend fun uploadMedia(
         token: String,
         media: List<PendingMediaUpload>,
         progress: suspend (SyncPushProgress) -> Unit,
-    ): Set<String> {
-        if (media.isEmpty()) return emptySet()
+    ): MediaUploadOutcome {
+        if (media.isEmpty()) return MediaUploadOutcome()
         progress(SyncPushProgress(SyncPushResource.Media, 0, media.size))
         val uploaded = mutableSetOf<String>()
-        media.chunked(MaximumParallelMediaRequests).forEach { chunk ->
-            val completed = coroutineScope {
-                chunk.map { item ->
-                    async {
-                        val response = httpClient.put("$baseUrl/v2/media/${item.filename.encodeURLPathPart()}") {
-                            bearerAuth(token)
-                            contentType(ContentType.parse(item.mimeType))
-                            setBody(item.bytes)
-                        }
-                        ensureSuccess(response, "Media upload failed")
-                        item.filename
-                    }
-                }.awaitAll()
+        for (chunk in media.chunked(MaximumParallelMediaRequests)) {
+            val refusals = coroutineScope {
+                chunk.map { item -> async { uploadMediaFile(token, item) } }.awaitAll()
             }
-            uploaded += completed
+            chunk.zip(refusals).forEach { (item, refusal) -> if (refusal == null) uploaded += item.filename }
             progress(SyncPushProgress(SyncPushResource.Media, uploaded.size, media.size))
+            refusals.firstNotNullOfOrNull { it }?.let { return MediaUploadOutcome(uploaded, it) }
         }
-        return uploaded
+        return MediaUploadOutcome(uploaded)
+    }
+
+    /** Uploads one file; returns KelmaSync's storage-full refusal, or null once it is stored. */
+    private suspend fun uploadMediaFile(token: String, item: PendingMediaUpload): KelmaStorageFull? {
+        val response = httpClient.put("$baseUrl/v2/media/${item.filename.encodeURLPathPart()}") {
+            bearerAuth(token)
+            contentType(ContentType.parse(item.mimeType))
+            setBody(item.bytes)
+        }
+        if (response.status == HttpStatusCode.InsufficientStorage) {
+            val refusal = runCatching { response.body<KelmaStorageFull>() }.getOrNull()
+            if (refusal?.error == KelmaStorageFull.Code) return refusal
+        }
+        ensureSuccess(response, "Media upload failed")
+        return null
     }
 
     private suspend fun uploadNotes(
@@ -491,6 +516,7 @@ internal class KelmaSyncPusher(
         progress(SyncPushProgress(SyncPushResource.SchedulerProfile, 0, 1))
         val response = httpClient.put("$baseUrl/v2/scheduler-profile") {
             bearerAuth(token)
+            header(SchedulerAlgorithmsHeader, SupportedSchedulerAlgorithms)
             contentType(ContentType.Application.Json)
             setBody(candidate)
         }
@@ -572,4 +598,9 @@ private fun CardPushBody.mergeIndependentState(other: CardPushBody): CardPushBod
     dueDateOverrideMillis = other.dueDateOverrideMillis ?: dueDateOverrideMillis,
     dueDateOverrideClientModifiedAt =
         other.dueDateOverrideClientModifiedAt ?: dueDateOverrideClientModifiedAt,
+)
+
+private data class MediaUploadOutcome(
+    val uploaded: Set<String> = emptySet(),
+    val storageFull: KelmaStorageFull? = null,
 )

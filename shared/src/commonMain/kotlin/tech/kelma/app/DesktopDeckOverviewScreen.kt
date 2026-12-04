@@ -1,5 +1,6 @@
 package tech.kelma.app
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -31,6 +33,7 @@ fun DesktopDeckOverviewScreen(
     onBrowse: () -> Unit = {},
     onOptions: () -> Unit = {},
     onStudy: () -> Unit,
+    onShowWaiting: () -> Unit = {},
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = KelmaDesktopColors.Background) {
         Column(modifier = Modifier.safeContentPadding()) {
@@ -65,6 +68,15 @@ fun DesktopDeckOverviewScreen(
                         }
                         DesktopGoldButton("Study Now", width = 210.dp, onClick = onStudy)
                     }
+                    if (deck.waitingCount > 0) {
+                        Spacer(Modifier.height(22.dp))
+                        Text(
+                            text = waitingLine(deck.waitingCount),
+                            modifier = Modifier.clickable(onClick = onShowWaiting).testTag("deck-overview-waiting"),
+                            color = KelmaDesktopColors.TextMuted,
+                            fontSize = 13.sp,
+                        )
+                    }
                 }
                 Row(
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp),
@@ -78,6 +90,9 @@ fun DesktopDeckOverviewScreen(
         }
     }
 }
+
+private fun waitingLine(count: Int): String =
+    "$count ${if (count == 1) "card waits" else "cards wait"} for prerequisites · Show"
 
 @Composable
 private fun OverviewCount(label: String, value: Int, color: Color) {

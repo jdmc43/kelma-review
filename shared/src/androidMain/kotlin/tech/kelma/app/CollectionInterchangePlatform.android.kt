@@ -75,6 +75,11 @@ private class AndroidCollectionDocumentIO(
         mimeTypes = arrayOf("application/octet-stream", "application/zip"),
     )
 
+    override suspend fun openRwkvPackage(): InterchangeDocument? = openDocument(
+        maximumBytes = MaxRwkvPackageBytes,
+        mimeTypes = arrayOf("application/zip", "application/octet-stream"),
+    )
+
     private suspend fun openDocument(maximumBytes: Int, mimeTypes: Array<String>): InterchangeDocument? {
         check(pendingOpen == null && pendingSave == null) { "A document picker is already open" }
         return CompletableDeferred<InterchangeDocument?>().also { deferred ->

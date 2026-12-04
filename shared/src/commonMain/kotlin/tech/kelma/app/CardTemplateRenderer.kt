@@ -44,7 +44,7 @@ object CardTemplateRenderer {
                 frontSide = "",
             )
         }
-        val fullAnswer = if (occlusionField != null) {
+        val renderedAnswer = if (occlusionField != null) {
             ImageOcclusion.render(fields, occlusionField, card.ord, answerSide = true)
         } else {
             renderFormat(
@@ -55,6 +55,9 @@ object CardTemplateRenderer {
                 frontSide = questionHtml,
             )
         }
+        val typeAnswer = TypeAnswerTemplate.prompt(questionFormat, fields, card.ord)
+            .takeIf { occlusionField == null }
+        val fullAnswer = if (typeAnswer != null) TypeAnswerTemplate.placeComparison(renderedAnswer) else renderedAnswer
         // An occlusion card's answer is the whole image with the asked shapes revealed.
         val answerHtml = if (occlusionField != null) fullAnswer else answerOnly(fullAnswer, questionHtml, answerFormat)
         val front = parseFace(questionHtml, media)
@@ -76,6 +79,7 @@ object CardTemplateRenderer {
             backHtml = answerHtml,
             fullAnswerHtml = fullAnswer,
             cardCss = definition.string("css").orEmpty(),
+            typeAnswer = typeAnswer,
         )
     }
 }
@@ -95,7 +99,7 @@ private data class MediaToken(
 )
 
 private val MustacheValue = Regex("""\{\{\s*([^{}]+?)\s*\}\}""")
-private val AnswerDivider = Regex(
+internal val AnswerDivider = Regex(
     """<hr\b[^>]*\bid\s*=\s*["']?answer["']?[^>]*>""",
     RegexOption.IGNORE_CASE,
 )
@@ -105,7 +109,7 @@ private val ImageToken = Regex(
     RegexOption.IGNORE_CASE,
 )
 private val MaskedImage = Regex("""\bdata-kelma-masked\b""", RegexOption.IGNORE_CASE)
-private val ClozeToken = Regex("""\{\{c(\d+)::(.*?)(?:::(.*?))?\}\}""", RegexOption.DOT_MATCHES_ALL)
+internal val ClozeToken = Regex("""\{\{c(\d+)::(.*?)(?:::(.*?))?\}\}""", RegexOption.DOT_MATCHES_ALL)
 
 internal fun JsonObject.fieldNames(fieldCount: Int): List<String> {
     val modern = array("flds").mapNotNull {
@@ -124,6 +128,20 @@ internal fun JsonObject.fieldNames(fieldCount: Int): List<String> {
 // Imported packages may not say which kind a note type is, so a cloze template also marks it.
 private fun JsonObject.isClozeNotetype(): Boolean =
     int("type") == 1 || template(0)?.string("qfmt")?.contains(ClozeReference) == true
+
+internal fun JsonObject.isClozeDefinition(): Boolean = isClozeNotetype()
+
+/** The card ordinals a normal note type's templates define, in template order. */
+internal fun JsonObject.templateOrdinals(): List<Int> =
+    array("tmpls").ifEmpty { array("templates") }.mapIndexedNotNull { index, element ->
+        runCatching { element.jsonObject }.getOrNull()?.let { it.int("ord") ?: index }
+    }
+
+/** Cloze numbers (1-based) used anywhere in [fields]. */
+internal fun clozeNumbers(fields: List<String>): Set<Int> =
+    fields.flatMap { field -> ClozeToken.findAll(field).mapNotNull { it.groupValues[1].toIntOrNull() } }
+        .filter { it > 0 }
+        .toSet()
 
 private val ClozeReference = Regex("""\{\{\s*cloze\s*:""", RegexOption.IGNORE_CASE)
 
@@ -154,14 +172,26 @@ private fun renderFormat(
         val expression = match.groupValues[1].trim()
         when {
             expression.equals("FrontSide", ignoreCase = true) -> frontSide
+            TypeAnswerTemplate.isExpression(expression) -> TypeAnswerTemplate.Marker
             expression.startsWith("cloze:", ignoreCase = true) -> {
                 val field = expression.substringAfter(':').trim()
                 renderCloze(fields[field].orEmpty(), cardOrdinal + 1, answerSide)
             }
             else -> CardSpeech.renderExpression(expression, fields, cardOrdinal, answerSide)
-                ?: fields[expression.substringAfterLast(':').trim()].orEmpty()
+                ?: fieldValue(expression, fields)
         }
     }.let(CardSpeech::replaceInlineTags)
+}
+
+/**
+ * A field's value. The `text:` filter (as in Anki) leaves out its HTML; quotes are escaped as well, so the value
+ * also fits in an attribute, e.g. formatting rules' `data-kelma-gender="{{text:Gender}}"`.
+ */
+private fun fieldValue(expression: String, fields: Map<String, String>): String {
+    val parts = expression.split(':')
+    val value = fields[parts.last().trim()].orEmpty()
+    val plainText = parts.dropLast(1).any { it.trim().equals("text", ignoreCase = true) }
+    return if (plainText) value.replace(HtmlElement, "").replace("\"", "&quot;") else value
 }
 
 private fun renderConditionalSections(
@@ -243,18 +273,38 @@ private fun matchingSectionClose(value: String, opening: TemplateToken): Templat
     return null
 }
 
-private fun renderCloze(value: String, target: Int, answerSide: Boolean): String =
-    ClozeToken.replace(value) { match ->
-        val ordinal = match.groupValues[1].toIntOrNull()
-        val answer = match.groupValues[2]
-        val hint = match.groupValues[3]
-        when {
-            ordinal != target -> answer
-            answerSide -> "<span class=cloze>$answer</span>"
-            hint.isNotBlank() -> "[$hint]"
-            else -> "[…]"
+/**
+ * The card's cloze (c[target]) in the cloze colour: its answer, or on the question `[…]` or `[hint]`.
+ * Inside maths the colour is TeX (`\class{cloze}`), since HTML there would stop MathJax finding the maths.
+ */
+private fun renderCloze(value: String, target: Int, answerSide: Boolean): String {
+    val clozes = ClozeToken.findAll(value).toList()
+    if (clozes.isEmpty()) return value
+    val maths = CardMath.regions(value, clozes.map(MatchResult::range))
+    return buildString {
+        var cursor = 0
+        clozes.forEach { match ->
+            append(value, cursor, match.range.first)
+            val answer = match.groupValues[2]
+            val hint = match.groupValues[3]
+            val shown = when {
+                match.groupValues[1].toIntOrNull() != target -> null
+                answerSide -> answer
+                hint.isNotBlank() -> "[$hint]"
+                else -> "[…]"
+            }
+            append(
+                when {
+                    shown == null -> answer
+                    maths.any { match.range.first in it } -> CardMath.clozeHighlight(shown)
+                    else -> "<span class=cloze>$shown</span>"
+                },
+            )
+            cursor = match.range.last + 1
         }
+        append(value, cursor, value.length)
     }
+}
 
 private fun answerOnly(fullAnswer: String, question: String, format: String): String {
     val divider = AnswerDivider.find(fullAnswer)
@@ -358,7 +408,8 @@ private val HtmlElement = Regex("<[^>]+>")
 private val ExcessLineBreaks = Regex("\n{3,}")
 
 internal fun String.asPlainCardText(): String =
-    replace(ScriptElement, "")
+    CardMath.withoutClozeHighlight(this)
+        .replace(ScriptElement, "")
         .replace(StyleElement, "")
         .replace(HtmlLineBreak, "\n")
         .replace(HtmlElement, "")

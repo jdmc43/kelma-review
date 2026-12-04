@@ -33,6 +33,7 @@ class PersistentCollectionStore(
     private val plugins = PluginPersistence(database, json)
     private val pluginRendererAssignments = PluginRendererAssignmentPersistence(database)
     private val browseIndex = BrowseIndexPersistence(database)
+    internal val assistantChats = AssistantChatPersistence(database)
     private val syncOutbox = SyncOutboxPersistence(
         database,
         json,
@@ -44,6 +45,10 @@ class PersistentCollectionStore(
         mediaAttachments::loadDownloadedBytes,
     )
     private val stringList = ListSerializer(String.serializer())
+
+    /** Batch note creation for any note type, card moves, and note-type edits. */
+    internal val contentEditor = CollectionContentEditor(database, json, ::loadCollection, ::loadLocalContent)
+    private val cardLinks = CardLinkPersistence(queries)
 
     fun load(
         nowMillis: Long = currentEpochMillis(),
@@ -125,6 +130,7 @@ class PersistentCollectionStore(
                     queries.clearLocalSchedules()
                     queries.clearLocalCardFlags()
                     queries.clearLocalCardFlagIntents()
+                    cardLinks.clear(includeIntents = true)
                     queries.clearLocalCardBuries()
                     queries.clearLocalNoteBuries()
                     queries.clearLocalCardDueOverrides()
@@ -273,6 +279,10 @@ class PersistentCollectionStore(
         nowMillis: Long = currentEpochMillis(),
     ): SavedMediaAttachment = mediaAttachments.save(requestedFilename, mimeType, bytes, nowMillis)
 
+    /** Withdraws a not-yet-uploaded local attachment (see [MediaAttachmentPersistence.withdrawPending]). */
+    fun withdrawPendingMedia(filename: String): LocalContentSnapshot? =
+        if (mediaAttachments.withdrawPending(filename)) loadLocalContent() else null
+
     fun queueMissingRemoteMedia(
         filenames: Set<String>,
         nowMillis: Long = currentEpochMillis(),
@@ -390,29 +400,7 @@ class PersistentCollectionStore(
     fun updateNoteFields(
         noteGuid: String, fields: List<String>, tags: List<String>, nowMillis: Long = currentEpochMillis(),
     ): LocalContentSnapshot {
-        require(fields.isNotEmpty() && fields.first().isNotBlank()) { "The first field cannot be empty" }
-        val normalizedTags = tags.map(String::trim).filter(String::isNotEmpty).distinct()
-        val fieldsJson = json.encodeToString(stringList, fields)
-        val tagsJson = json.encodeToString(stringList, normalizedTags)
-        database.transaction {
-            when {
-                queries.countLocalNote(noteGuid).executeAsOne() > 0 -> {
-                    queries.updateLocalNote(fieldsJson = fieldsJson, tagsJson = tagsJson, guid = noteGuid)
-                    queries.upsertLocalNoteSync(noteGuid, "upsert", "", nowMillis)
-                }
-                queries.countSyncNote(noteGuid).executeAsOne() > 0 -> {
-                    queries.upsertLocalNoteOverride(noteGuid, fieldsJson, tagsJson, nowMillis)
-                    queries.upsertLocalNoteSync(
-                        noteGuid,
-                        "upsert",
-                        queries.selectSyncNoteChecksum(noteGuid).executeAsOne(),
-                        nowMillis,
-                    )
-                }
-                else -> error("This note no longer exists")
-            }
-            queries.markBrowseIndexDirty()
-        }
+        contentEditor.updateNotes(listOf(NoteFieldsUpdate(noteGuid, fields, tags)), nowMillis)
         return loadLocalContent()
     }
 
@@ -438,33 +426,70 @@ class PersistentCollectionStore(
         flag: Int,
         nowMillis: Long = currentEpochMillis(),
     ): LocalContentSnapshot {
-        require(flag in 0..7) { "Card flag must be between 0 and 7" }
-        val card = loadCollection().cards[cardId] ?: loadLocalContent().cards[cardId]
-            ?: error("Card $cardId no longer exists")
-        val remoteTime = card.flag?.clientModifiedAt?.let(::rfc3339ToEpochMillis) ?: Long.MIN_VALUE
-        database.transaction {
-            val localTime = queries.selectLocalCardFlagTime(card.noteGuid, card.ord.toLong())
-                .executeAsOneOrNull() ?: Long.MIN_VALUE
-            val intentTime = maxOf(nowMillis, maxOf(localTime, remoteTime) + 1L)
-            queries.upsertLocalCardFlagIntent(
-                card.noteGuid,
-                card.ord.toLong(),
-                card.cardId,
-                flag.toLong(),
-                randomUuidString(),
-                intentTime,
-            )
-            if (flag == 0) queries.deleteLocalCardFlag(card.cardId)
-            else queries.upsertLocalCardFlag(card.cardId, flag.toLong())
-        }
+        setCardFlags(mapOf(cardId to flag), nowMillis)
         return loadLocalContent()
+    }
+
+    /** Sets several cards' flags in one transaction through the stable-intent flag outbox. */
+    internal fun setCardFlags(flags: Map<Long, Int>, nowMillis: Long = currentEpochMillis()) {
+        require(flags.values.all { it in 0..7 }) { "Card flag must be between 0 and 7" }
+        val downloaded = loadCollection().cards
+        val local = loadLocalContent().cards
+        val cards = flags.mapKeys { (cardId, _) ->
+            downloaded[cardId] ?: local[cardId] ?: error("Card $cardId no longer exists")
+        }
+        database.transaction {
+            cards.forEach { (card, flag) ->
+                val remoteTime = card.flag?.clientModifiedAt?.let(::rfc3339ToEpochMillis) ?: Long.MIN_VALUE
+                val localTime = queries.selectLocalCardFlagTime(card.noteGuid, card.ord.toLong())
+                    .executeAsOneOrNull() ?: Long.MIN_VALUE
+                val intentTime = maxOf(nowMillis, maxOf(localTime, remoteTime) + 1L)
+                queries.upsertLocalCardFlagIntent(
+                    card.noteGuid,
+                    card.ord.toLong(),
+                    card.cardId,
+                    flag.toLong(),
+                    randomUuidString(),
+                    intentTime,
+                )
+                if (flag == 0) queries.deleteLocalCardFlag(card.cardId)
+                else queries.upsertLocalCardFlag(card.cardId, flag.toLong())
+            }
+        }
+    }
+
+    /** Links or unlinks cards as prerequisites (ReviewFrontier.kt); refuses loops and over-limit links. */
+    internal fun setCardLinks(
+        links: Collection<CardLink>,
+        linked: Boolean,
+        nowMillis: Long = currentEpochMillis(),
+    ): LocalContentSnapshot {
+        database.transaction { cardLinks.change(links, linked, nowMillis) }
+        return loadLocalContent()
+    }
+
+    /** Stores the link rows a pull brought, with their cursor, and retires the link intents KelmaSync shows. */
+    internal fun applyPulledCardLinks(report: PullReport) {
+        database.transaction { cardLinks.applyPulled(report.cardLinks, report.collection.cardLinksCursor) }
     }
 
     fun buryCard(
         cardId: Long,
         nowMillis: Long = currentEpochMillis(),
-    ): LocalReviewSnapshot {
-        queries.upsertLocalCardBury(cardId, studyDayAt(nowMillis, studyDayPolicies.load()))
+    ): LocalReviewSnapshot = buryCards(listOf(cardId), nowMillis)
+
+    /** Buries cards until the next study day (device-local, like Bury Card in the reviewer). */
+    internal fun buryCards(cardIds: Collection<Long>, nowMillis: Long = currentEpochMillis()): LocalReviewSnapshot {
+        val studyDay = studyDayAt(nowMillis, studyDayPolicies.load())
+        database.transaction { cardIds.forEach { queries.upsertLocalCardBury(it, studyDay) } }
+        return loadLocalReviews(nowMillis)
+    }
+
+    internal fun deleteNotes(noteGuids: List<String>, nowMillis: Long = currentEpochMillis()): LocalContentSnapshot =
+        localNoteActions.deleteAll(noteGuids, nowMillis)
+
+    internal fun unburyCards(cardIds: Collection<Long>, nowMillis: Long = currentEpochMillis()): LocalReviewSnapshot {
+        database.transaction { cardIds.forEach(queries::deleteLocalCardBury) }
         return loadLocalReviews(nowMillis)
     }
 
@@ -617,7 +642,7 @@ class PersistentCollectionStore(
                 reviewedAtMillis,
                 null,
                 options,
-            ).alignedToStudyDay(policy)
+            ).alignedToStudyDay(policy).copy(lastRating = rating)
             upsertLocalSchedule(queries, schedule)
             queries.insertLocalReviewEvent(
                 card.cardId,
@@ -718,6 +743,7 @@ class PersistentCollectionStore(
             queries.clearLocalSchedules()
             queries.clearLocalCardFlags()
             queries.clearLocalCardFlagIntents()
+            cardLinks.clear(includeIntents = true)
             queries.clearLocalCardBuries()
             queries.clearLocalNoteBuries()
             queries.clearLocalCardDueOverrides()
@@ -737,6 +763,8 @@ class PersistentCollectionStore(
             queries.clearLocalNoteSync()
             queries.clearLocalNoteMarks()
             queries.clearLocalDeckSync()
+            queries.clearLocalCardMoves()
+            queries.clearLocalNotetypeEdits()
             schedulerProfiles.clearAccount()
             studyDayPolicies.clearAccount()
             schedulerOptimizer.clear()
@@ -744,6 +772,7 @@ class PersistentCollectionStore(
             pluginRendererAssignments.clear()
             queries.clearCollapsedDeckGroups()
             queries.clearSyncLogEntries()
+            assistantChats.clear()
         }
         mediaAttachments.clearCache()
     }
@@ -829,15 +858,28 @@ class PersistentCollectionStore(
         response: SchedulerProfileResponse,
         nowMillis: Long = currentEpochMillis(),
     ): SchedulerProfileState {
+        val serverDatesBefore = schedulerProfiles.load().cloud?.usesServerDates == true
         schedulerProfiles.observeCloud(response, nowMillis)
-        return schedulerProfiles.load()
+        val state = schedulerProfiles.load()
+        // Switching to or from a server-only model (RWKV) changes which cards take KelmaSync's dates.
+        if ((state.cloud?.usesServerDates == true) != serverDatesBefore) {
+            database.transaction { scheduleProjection.rebuild() }
+        }
+        return state
     }
 
     fun applyAccountSchedulerProfile(
         settings: SchedulerProfileSettings,
         publishToCloud: Boolean,
         nowMillis: Long = currentEpochMillis(),
-    ): SchedulerProfileState = schedulerProfiles.applyLocal(settings, publishToCloud, nowMillis)
+        spreadDays: Int = 0,
+    ): SchedulerProfileState = schedulerProfiles.applyLocal(settings, publishToCloud, nowMillis, spreadDays)
+
+    /** How switching the account scheduler to [options] would move due dates (read-only). */
+    fun previewSchedulerSwitch(
+        options: DeckOptions,
+        nowMillis: Long = currentEpochMillis(),
+    ): SchedulerSwitchPreview = scheduleProjection.previewSwitch(options.validated(), nowMillis)
 
     fun applyCloudSchedulerProfileLocally(
         nowMillis: Long = currentEpochMillis(),

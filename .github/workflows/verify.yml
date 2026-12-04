@@ -1,11 +1,35 @@
 name: Verify
 
+# Pull requests get fast gates (JVM/Android, Windows vault, iOS compile and
+# debug link). The slow iOS release checks (Kotlin/Native release link,
+# Lua-symbol scan, signed Simulator app) run in `ios-full` after merge on
+# pushes to rolling and main, nightly, and on demand. Moved, not removed.
 on:
   push:
+    branches:
+      - rolling
+      - main
   pull_request:
+  schedule:
+    # Nightly full verification of the default branch, plus a dispatch of the
+    # same workflow on rolling (see `nightly-rolling`).
+    - cron: "23 3 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  # One run per PR (a new push cancels the stale run). Branch pushes queue
+  # instead of cancelling, so a nearly finished post-merge iOS run is kept.
+  group: verify-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # setup-gradle only writes caches from the default branch by default, which
+  # left rolling and its PRs on stale main caches. Let both long-lived
+  # branches write; PRs only read (they restore rolling's and main's caches).
+  GRADLE_CACHE_READ_ONLY: ${{ github.ref != 'refs/heads/rolling' && github.ref != 'refs/heads/main' }}
 
 jobs:
   jvm-android:
@@ -16,7 +40,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: jdmc43/kelma-fsrs-v6
-          ref: 5e98ed9dc6ec44ce83c8006f16e3299747c635fd
+          ref: 9c4f256271fc710f01a1e1d6c408aa9568a1169b
           path: kelma-fsrs-v6
       - uses: actions/setup-java@v4
         with:
@@ -27,6 +51,8 @@ jobs:
           # The obsolete default `tools` package no longer exists in cmdline-tools 16.
           packages: platform-tools
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY }}
       - name: Install Android SDK 36 and native toolchain
         run: >-
           sdkmanager "platforms;android-36" "build-tools;36.0.0"
@@ -67,40 +93,127 @@ jobs:
             --artifact androidApp/build/outputs/bundle/play/androidApp-play.aab \
             --kind android-play
 
+  # Fast iOS gate for pull requests: iOS main and test compilation (including
+  # kelma-fsrs-v6), a debug framework link, and the App Store Xcode settings.
   ios:
+    if: github.event_name == 'pull_request'
+    timeout-minutes: 30
     # Compose 1.11 links UIKit symbols provided by the Xcode 26 SDK.
     runs-on: macos-26
-    # Kotlin/Native release linking alone now takes 16-22 minutes on hosted macOS runners.
-    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
           repository: jdmc43/kelma-fsrs-v6
-          ref: 5e98ed9dc6ec44ce83c8006f16e3299747c635fd
+          ref: 9c4f256271fc710f01a1e1d6c408aa9568a1169b
           path: kelma-fsrs-v6
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
+      # ~/.konan holds the toolchain, LLVM, and the dependency static caches
+      # that make the debug link take ~40 s instead of ~11 min (~570 MB packed).
+      # Only ios-full (rolling, main) saves it; pull requests restore it.
+      - name: Restore Kotlin/Native toolchain and dependency caches
+        id: konan
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml', 'kelma-fsrs-v6/gradle/libs.versions.toml') }}
+          restore-keys: |
+            konan-${{ runner.os }}-${{ runner.arch }}-
       - uses: gradle/actions/setup-gradle@v4
-      - name: Compile shared tests and plugin-free App Store framework for iOS Simulator
+        with:
+          cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY }}
+      - name: Compile iOS main and test sources and link the debug framework
+        run: >-
+          ./gradlew
+          -PkelmaFsrsPath=kelma-fsrs-v6
+          :shared:compileKotlinIosSimulatorArm64
+          :shared:compileTestKotlinIosSimulatorArm64
+          :shared:linkDebugFrameworkIosSimulatorArm64
+      - name: Verify store build policy and App Store Xcode settings
+        run: python3 scripts/check_store_build.py --check-xcode
+
+  # Full iOS verification (the gate above plus the release-only checks) on
+  # pushes to rolling and main, nightly, and on demand. One sequential job
+  # keeps a rolling push at three macOS jobs with the rolling previews, leaving
+  # hosted macOS runners for pull requests.
+  ios-full:
+    if: github.event_name != 'pull_request'
+    # Kotlin/Native release linking alone takes 16-22 minutes on hosted macOS runners.
+    timeout-minutes: 60
+    # Compose 1.11 links UIKit symbols provided by the Xcode 26 SDK.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: jdmc43/kelma-fsrs-v6
+          ref: 9c4f256271fc710f01a1e1d6c408aa9568a1169b
+          path: kelma-fsrs-v6
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      # ~/.konan holds the toolchain, LLVM, and the dependency static caches
+      # that make the debug link take ~40 s instead of ~11 min (~570 MB packed).
+      # Only ios-full (rolling, main) saves it; pull requests restore it.
+      - name: Restore Kotlin/Native toolchain and dependency caches
+        id: konan
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml', 'kelma-fsrs-v6/gradle/libs.versions.toml') }}
+          restore-keys: |
+            konan-${{ runner.os }}-${{ runner.arch }}-
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY }}
+      - name: Compile iOS main and test sources and link the debug framework
+        run: >-
+          ./gradlew
+          -PkelmaFsrsPath=kelma-fsrs-v6
+          :shared:compileKotlinIosSimulatorArm64
+          :shared:compileTestKotlinIosSimulatorArm64
+          :shared:linkDebugFrameworkIosSimulatorArm64
+      - name: Verify store build policy and App Store Xcode settings
+        run: python3 scripts/check_store_build.py --check-xcode
+      - name: Save Kotlin/Native caches
+        if: steps.konan.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml', 'kelma-fsrs-v6/gradle/libs.versions.toml') }}
+      - name: Link plugin-free App Store framework for iOS Simulator
+        run: >-
+          ./gradlew
+          -PkelmaFsrsPath=kelma-fsrs-v6
+          -PkelmaAppStoreBuild=true
+          :shared:linkReleaseFrameworkIosSimulatorArm64
+      - name: Verify the App Store framework carries no Lua runtime
         run: |
-          ./gradlew \
-            -PkelmaFsrsPath=kelma-fsrs-v6 \
-            :shared:compileTestKotlinIosSimulatorArm64
-          ./gradlew \
-            -PkelmaFsrsPath=kelma-fsrs-v6 \
-            -PkelmaAppStoreBuild=true \
-            :shared:linkReleaseFrameworkIosSimulatorArm64
           test -z "$(nm -gj shared/build/bin/iosSimulatorArm64/releaseFramework/Shared.framework/Shared | \
             grep -E 'kelma_lua|luaL_newstate' || true)"
-          python3 scripts/check_store_build.py --check-xcode
       - name: Verify signed Keychain-capable Simulator app
         env:
           IOS_SIMULATOR_BUILD_ONLY: "1"
           SHOW_SIMULATOR: "0"
         run: ./scripts/run-ios-simulator.sh
+
+  # Scheduled runs use the default branch's workflow and commit. Also verify
+  # rolling nightly with rolling's own copy of this workflow.
+  nightly-rolling:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch full verification on rolling
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run verify.yml --repo "$GITHUB_REPOSITORY" --ref rolling
 
   windows-vault:
     runs-on: windows-latest
@@ -110,13 +223,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: jdmc43/kelma-fsrs-v6
-          ref: 5e98ed9dc6ec44ce83c8006f16e3299747c635fd
+          ref: 9c4f256271fc710f01a1e1d6c408aa9568a1169b
           path: kelma-fsrs-v6
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY }}
       - name: Configure the MSVC compiler
         uses: ilammy/msvc-dev-cmd@v1
       - name: Windows Credential Manager round trip (sign-in token storage)

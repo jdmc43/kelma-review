@@ -42,6 +42,8 @@ data class SyncManifest(
     val decks: List<ManifestEntry> = emptyList(),
     val media: List<ManifestEntry> = emptyList(),
     val tombstones: List<SyncTombstone> = emptyList(),
+    /** Card prerequisites changed since `card_links_since` (CardLinkSync.kt). */
+    @SerialName("card_links") val cardLinks: List<SyncCardLink> = emptyList(),
     @SerialName("server_time") val serverTime: String,
 )
 
@@ -242,6 +244,8 @@ data class PullReport(
     val removed: Int,
     val remoteMediaMissing: Set<String> = emptySet(),
     val downloadedMediaFilenames: Set<String> = emptySet(),
+    /** Link rows that changed; stored with [SyncedCollection.cardLinksCursor] (CardLinkPersistence). */
+    val cardLinks: List<SyncCardLink> = emptyList(),
 )
 
 data class SyncedCollection(
@@ -256,6 +260,8 @@ data class SyncedCollection(
     val deckNames: Set<String> = emptySet(),
     val serverTime: String? = null,
     val capabilities: Set<String> = emptySet(),
+    /** The card links' own manifest cursor: null until a server that keeps links has sent them all. */
+    val cardLinksCursor: String? = null,
 ) {
     fun apply(
         manifest: SyncManifest,
@@ -322,6 +328,7 @@ data class SyncedCollection(
             deckNames = nextDeckNames,
             serverTime = manifest.serverTime,
             capabilities = manifest.capabilities,
+            cardLinksCursor = manifest.serverTime.takeIf { CardLinksSyncCapability in manifest.capabilities },
         )
         return PullReport(
             collection = next,
@@ -331,165 +338,7 @@ data class SyncedCollection(
             removed = removed,
             remoteMediaMissing = remoteMediaMissing,
             downloadedMediaFilenames = downloadedMedia.keys,
-        )
-    }
-
-    fun asDecks(
-        localSchedules: Map<Long, LocalCardSchedule> = emptyMap(),
-        nowMillis: Long = currentEpochMillis(),
-        deckOptions: Map<String, DeckOptions> = emptyMap(),
-        studiedTodayByDeck: Map<String, DeckStudyCounts> = emptyMap(),
-        studiedCardOrdsByNoteToday: Map<String, Set<Int>> = emptyMap(),
-        buriedCardIds: Set<Long> = emptySet(),
-        buriedNoteGuids: Set<String> = emptySet(),
-        dueDateOverrides: Map<Long, Long> = emptyMap(),
-        studyDayPolicy: AccountStudyDayPolicy = AccountStudyDayPolicy(dayStartHour = 0),
-    ): List<DeckSummary> = projectDecks(
-        localSchedules,
-        nowMillis,
-        deckOptions,
-        studiedTodayByDeck,
-        studiedCardOrdsByNoteToday,
-        buriedCardIds,
-        buriedNoteGuids,
-        dueDateOverrides,
-        studyDayPolicy,
-        loadQueues = true,
-    )
-
-    internal fun asDeckList(
-        localSchedules: Map<Long, LocalCardSchedule> = emptyMap(),
-        nowMillis: Long = currentEpochMillis(),
-        deckOptions: Map<String, DeckOptions> = emptyMap(),
-        studiedTodayByDeck: Map<String, DeckStudyCounts> = emptyMap(),
-        studiedCardOrdsByNoteToday: Map<String, Set<Int>> = emptyMap(),
-        buriedCardIds: Set<Long> = emptySet(),
-        buriedNoteGuids: Set<String> = emptySet(),
-        dueDateOverrides: Map<Long, Long> = emptyMap(),
-        studyDayPolicy: AccountStudyDayPolicy = AccountStudyDayPolicy(dayStartHour = 0),
-    ): List<DeckSummary> = projectDecks(
-        localSchedules,
-        nowMillis,
-        deckOptions,
-        studiedTodayByDeck,
-        studiedCardOrdsByNoteToday,
-        buriedCardIds,
-        buriedNoteGuids,
-        dueDateOverrides,
-        studyDayPolicy,
-        loadQueues = false,
-    )
-
-    private fun projectDecks(
-        localSchedules: Map<Long, LocalCardSchedule>,
-        nowMillis: Long,
-        deckOptions: Map<String, DeckOptions>,
-        studiedTodayByDeck: Map<String, DeckStudyCounts>,
-        studiedCardOrdsByNoteToday: Map<String, Set<Int>>,
-        buriedCardIds: Set<Long>,
-        buriedNoteGuids: Set<String>,
-        dueDateOverrides: Map<Long, Long>,
-        studyDayPolicy: AccountStudyDayPolicy,
-        loadQueues: Boolean,
-    ): List<DeckSummary> {
-        val allCards = cards.values.toList()
-        val knownDecks = (deckNames + deckRecords.keys + allCards.map(SyncCard::deckName))
-            .flatMap(::deckHierarchyNames)
-            .toSet()
-        return knownDecks.sortedWith(String.CASE_INSENSITIVE_ORDER).map { name ->
-            projectDeckCards(
-                name = name,
-                deckCards = allCards.filter { it.deckName.isDeckOrDescendantOf(name) },
-                localSchedules = localSchedules,
-                nowMillis = nowMillis,
-                deckOptions = deckOptions,
-                studiedTodayByDeck = studiedTodayByDeck,
-                studiedCardOrdsByNoteToday = studiedCardOrdsByNoteToday,
-                buriedCardIds = buriedCardIds,
-                buriedNoteGuids = buriedNoteGuids,
-                dueDateOverrides = dueDateOverrides,
-                studyDayPolicy = studyDayPolicy,
-                loadQueue = loadQueues,
-            )
-        }
-    }
-
-    internal fun projectDeckCards(
-        name: String,
-        deckCards: List<SyncCard>,
-        localSchedules: Map<Long, LocalCardSchedule>,
-        nowMillis: Long,
-        deckOptions: Map<String, DeckOptions>,
-        studiedTodayByDeck: Map<String, DeckStudyCounts>,
-        studiedCardOrdsByNoteToday: Map<String, Set<Int>>,
-        buriedCardIds: Set<Long>,
-        buriedNoteGuids: Set<String>,
-        dueDateOverrides: Map<Long, Long>,
-        studyDayPolicy: AccountStudyDayPolicy,
-        loadQueue: Boolean,
-    ): DeckSummary {
-        val options = effectiveDeckOptions(name, deckOptions)
-        val eligibleCards = deckCards.filter {
-            notes.containsKey(it.noteGuid) &&
-                it.studyState == CardStudyState.Active &&
-                it.cardId !in buriedCardIds &&
-                it.noteGuid !in buriedNoteGuids
-        }
-        val dueCards = buildDeckQueue(
-            cards = eligibleCards,
-            localSchedules = localSchedules,
-            options = options,
-            remainingNew = options.newCardsPerDay,
-            remainingReviews = options.maximumReviewsPerDay,
-            nowMillis = nowMillis,
-            dailyLimitPlan = dailyLimitPlan(name, eligibleCards, deckOptions, studiedTodayByDeck),
-            studiedCardOrdsByNoteToday = studiedCardOrdsByNoteToday,
-            dueDateOverrides = dueDateOverrides,
-            studyDayPolicy = studyDayPolicy,
-        )
-        val newCount = dueCards.count { it.cardId !in localSchedules }
-        val learningCount = dueCards.count { card ->
-            localSchedules[card.cardId]?.phase in setOf(ReviewPhase.Learning, ReviewPhase.Relearning)
-        }
-        return DeckSummary(
-            id = name,
-            name = name,
-            cards = if (loadQueue) dueCards.mapNotNull { reviewCard(it.cardId) } else emptyList(),
-            newCount = newCount,
-            learningCount = learningCount,
-            dueCount = (dueCards.size - newCount - learningCount).coerceAtLeast(0),
-            queueLoaded = loadQueue,
-        )
-    }
-
-    internal fun asDeck(
-        name: String,
-        localSchedules: Map<Long, LocalCardSchedule> = emptyMap(),
-        nowMillis: Long = currentEpochMillis(),
-        deckOptions: Map<String, DeckOptions> = emptyMap(),
-        studiedTodayByDeck: Map<String, DeckStudyCounts> = emptyMap(),
-        studiedCardOrdsByNoteToday: Map<String, Set<Int>> = emptyMap(),
-        buriedCardIds: Set<Long> = emptySet(),
-        buriedNoteGuids: Set<String> = emptySet(),
-        dueDateOverrides: Map<Long, Long> = emptyMap(),
-        studyDayPolicy: AccountStudyDayPolicy = AccountStudyDayPolicy(dayStartHour = 0),
-    ): DeckSummary? {
-        val scopedCards = cards.values.filter { it.deckName.isDeckOrDescendantOf(name) }
-        val knownDeck = name in deckNames || name in deckRecords || scopedCards.isNotEmpty()
-        if (!knownDeck) return null
-        return projectDeckCards(
-            name = name,
-            deckCards = scopedCards,
-            localSchedules = localSchedules,
-            nowMillis = nowMillis,
-            deckOptions = deckOptions,
-            studiedTodayByDeck = studiedTodayByDeck,
-            studiedCardOrdsByNoteToday = studiedCardOrdsByNoteToday,
-            buriedCardIds = buriedCardIds,
-            buriedNoteGuids = buriedNoteGuids,
-            dueDateOverrides = dueDateOverrides,
-            studyDayPolicy = studyDayPolicy,
-            loadQueue = true,
+            cardLinks = manifest.cardLinks,
         )
     }
 

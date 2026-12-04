@@ -367,8 +367,23 @@ class AnkiInterchangeRoundTripTest {
             notes = listOf(AnkiNoteRow(1, "modern-guid", 50, 0, tags = "", fields = "front\u001fback", sortField = "front", checksum = 0)),
             cards = listOf(AnkiCardRow(2, 1, 60, 0, 0, type = 0, queue = 0, due = 1, interval = 0, factor = 0, repetitions = 0, lapses = 0, remainingSteps = 0)),
             reviews = emptyList(),
-            normalizedNotetypes = listOf(AnkiNormalizedNotetype(50, "Modern", 0, 0, bytesField(3, ".card {}".encodeToByteArray()))),
-            normalizedFields = listOf(AnkiNormalizedField(50, 0, "Front", byteArrayOf()), AnkiNormalizedField(50, 1, "Back", byteArrayOf())),
+            normalizedNotetypes = listOf(
+                AnkiNormalizedNotetype(
+                    50,
+                    "Modern",
+                    0,
+                    0,
+                    concatenateBytes(
+                        bytesField(3, ".card {}".encodeToByteArray()),
+                        // Keys Anki doesn't know, as Anki 26.09 keeps them (`other`).
+                        bytesField(255, """{"kelmaFormatting":{"rules":[],"version":1}}""".encodeToByteArray()),
+                    ),
+                ),
+            ),
+            normalizedFields = listOf(
+                AnkiNormalizedField(50, 0, "Front", bytesField(255, """{"kelmaInput":{"scheme":"ru"}}""".encodeToByteArray())),
+                AnkiNormalizedField(50, 1, "Back", byteArrayOf()),
+            ),
             normalizedTemplates = listOf(
                 AnkiNormalizedTemplate(
                     50,
@@ -387,6 +402,10 @@ class AnkiInterchangeRoundTripTest {
         )
 
         val plan = AnkiImportMapper().map("modern.colpkg", snapshot, emptyList())
+        val definition = Json.parseToJsonElement(plan.notetypes.single().definitionJson).jsonObject
+        assertEquals(emptyList(), definition.formattingRules())
+        assertTrue(FormattingKey in definition)
+        assertEquals(listOf(FieldTypingSetting("ru"), null), definition.fieldTypingSettings())
         val options = plan.deckOptions.getValue("Modern::Deck").options
         assertEquals(41, options.newCardsPerDay)
         assertEquals(321, options.maximumReviewsPerDay)

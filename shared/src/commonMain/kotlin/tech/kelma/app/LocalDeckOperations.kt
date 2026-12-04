@@ -37,6 +37,7 @@ internal class LocalDeckOperations(private val database: KelmaDatabase) {
             }
 
             renameLocalRows(old, new, affectedLocal, nowMillis)
+            renameCardMoves(old, new)
             affectedVisible.forEach { source ->
                 queries.updateLocalReviewEventsInDeck(
                     newName = new + source.substring(old.length),
@@ -169,6 +170,15 @@ internal class LocalDeckOperations(private val database: KelmaDatabase) {
         }
     }
 
+    private fun renameCardMoves(old: String, new: String) {
+        queries.selectLocalCardMoves { noteGuid, ord, _, deck, _, _ -> Triple(noteGuid, ord, deck) }
+            .executeAsList()
+            .filter { (_, _, deck) -> deck.isDeckOrDescendantOf(old) }
+            .forEach { (noteGuid, ord, deck) ->
+                queries.updateLocalCardMoveDeck(new + deck.substring(old.length), noteGuid, ord)
+            }
+    }
+
     private fun renameOptions(old: String, new: String, nowMillis: Long) {
         queries.selectLocalDeckOptions { deckName, _ -> deckName }.executeAsList()
             .filter { it.isDeckOrDescendantOf(old) }
@@ -202,7 +212,7 @@ internal class LocalDeckOperations(private val database: KelmaDatabase) {
             queries.deleteLocalCardDueOverrideForCard(cardId)
             queries.deleteLocalCardFlag(cardId)
             queries.deleteLocalCardFlagIntentForCard(cardId)
-            queries.deleteLocalReviewEventsForCard(cardId)
+            // The deck's review history stays, as in Anki.
             queries.deleteLocalCard(cardId)
         }
         affectedCards.map { it.second }.distinct().forEach { noteGuid ->

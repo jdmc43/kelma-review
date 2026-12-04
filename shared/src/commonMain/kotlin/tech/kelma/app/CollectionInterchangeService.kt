@@ -20,6 +20,7 @@ class CollectionInterchangeService(
         schedules: Map<Long, LocalCardSchedule>,
         localReviews: List<ImmutableReviewExport>,
         exportedAtMillis: Long = currentEpochMillis(),
+        cardLinks: Set<CardLink> = emptySet(),
     ): CollectionExportFile {
         val effectiveOptions = if (options.format == CollectionExportFormat.AnkiCollectionPackage) {
             options.copy(deckName = null)
@@ -41,6 +42,7 @@ class CollectionInterchangeService(
                         effectiveOptions.includeMedia,
                         presets,
                         localReviews,
+                        cardLinks,
                     )
                 } ?: collection.exportCollection(
                     deckOptions,
@@ -51,8 +53,14 @@ class CollectionInterchangeService(
                     effectiveOptions.includeMedia,
                     presets,
                     localReviews,
+                    cardLinks,
                 )
-                CollectionExportFile(export.suggestedName, effectiveOptions.format.mimeType, export.content.encodeToByteArray())
+                CollectionExportFile(
+                    export.suggestedName,
+                    effectiveOptions.format.mimeType,
+                    export.content.encodeToByteArray(),
+                    export.leftOutCardLinks,
+                )
             }
             CollectionExportFormat.NotesText -> textFile(
                 "$baseName-notes.txt",
@@ -81,10 +89,18 @@ class CollectionInterchangeService(
                     emptyList()
                 }
                 val extension = effectiveOptions.format.extension
+                val links = collection.exportedCardLinks(effectiveOptions.deckName, cardLinks)
                 CollectionExportFile(
                     filename = "$baseName.$extension",
                     mimeType = effectiveOptions.format.mimeType,
-                    bytes = buildPackage(database, media, effectiveOptions.supportOlderAnkiVersions, exportedAtMillis),
+                    bytes = buildPackage(
+                        database,
+                        media,
+                        links.links,
+                        effectiveOptions.supportOlderAnkiVersions,
+                        exportedAtMillis,
+                    ),
+                    leftOutCardLinks = links.leftOut,
                 )
             }
         }
@@ -130,12 +146,24 @@ class CollectionInterchangeService(
             }
             val mediaResult = readPackageMedia(archive)
             val plan = importMapper.map(document.filename, sqlite.decode(databaseBytes), mediaResult.media)
-            plan.copy(warnings = (plan.warnings + mediaResult.warnings).distinct())
+            val warnings = (plan.warnings + mediaResult.warnings).toMutableList()
+            val links = if (archive.contains(CardLinksPackageEntry)) {
+                val (links, linkWarnings) = decodeCardLinksPackageEntry(
+                    { archive.read(CardLinksPackageEntry, MaxCardLinksEntryBytes) },
+                    json,
+                )
+                warnings += linkWarnings
+                importedCardLinks(links, plan.notes, plan.cards, warnings)
+            } else {
+                emptyList()
+            }
+            plan.copy(warnings = warnings.distinct(), cardLinks = links)
         }
 
     private fun buildPackage(
         database: ByteArray,
         media: List<SyncMediaFile>,
+        cardLinks: List<CardLink>,
         legacy: Boolean,
         exportedAtMillis: Long,
     ): ByteArray {
@@ -161,6 +189,9 @@ class CollectionInterchangeService(
         }
         media.forEachIndexed { index, file ->
             entries += StoredZipEntry(index.toString(), if (legacy) file.bytes else zstdCompress(file.bytes))
+        }
+        if (cardLinks.isNotEmpty()) {
+            entries += StoredZipEntry(CardLinksPackageEntry, encodeCardLinksPackageEntry(cardLinks))
         }
         return writeStoredZip(entries)
     }

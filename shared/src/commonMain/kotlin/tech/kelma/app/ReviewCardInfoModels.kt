@@ -33,6 +33,8 @@ data class ReviewCardInfo(
     val noteMarked: Boolean,
     val tags: List<String>,
     val recentReviews: List<ReviewHistoryInfo>,
+    /** Why the card waits for its prerequisites, or null (CardPrerequisites.waitingLabel). */
+    val waitingFor: String? = null,
 )
 
 internal fun buildReviewCardInfo(

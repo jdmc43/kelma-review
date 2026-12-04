@@ -1,0 +1,109 @@
+{
+ "about": "Complex templates written for Kelma's tests in the style of popular shared decks (furigana and tts filters, scripts, toggles, conditional sections, comments, unbalanced HTML).",
+ "notetypes": [
+  {
+   "name": "Japanese vocabulary (furigana, audio, hints)",
+   "fields": [
+    "Expression",
+    "Reading",
+    "Meaning",
+    "Audio",
+    "Picture",
+    "Example",
+    "Notes",
+    "Pitch"
+   ],
+   "templates": [
+    {
+     "name": "Recognition",
+     "qfmt": "<div class=\"jp big\">{{kanji:Expression}}</div>\n{{#Pitch}}<div class=\"pitch\" data-pitch=\"{{text:Pitch}}\"></div>{{/Pitch}}\n<script>\n  // highlight the target word in the example sentence\n  var target = \"{{text:Expression}}\";\n  document.querySelectorAll('.example').forEach(function (el) {\n    el.innerHTML = el.innerHTML.split(target).join('<b>' + target + '</b>');\n  });\n</script>\n",
+     "afmt": "{{FrontSide}}\n\n<hr id=answer>\n\n<div class=\"jp\">{{furigana:Reading}}</div>\n<div style=\"font-size: 26px; color: #3355aa\">{{Meaning}}</div>\n{{Audio}}\n{{#Picture}}<div class=\"picture\">{{Picture}}</div>{{/Picture}}\n{{#Example}}\n<div class=\"example\">{{Example}}</div>\n{{/Example}}\n{{hint:Notes}}\n"
+    },
+    {
+     "name": "Production",
+     "qfmt": "<div class=meaning>{{Meaning}}</div>\n<br>\n{{type:Expression}}",
+     "afmt": "<div class=meaning>{{Meaning}}</div>\n<HR id=\"answer\">\n{{type:Expression}}\n<div class=\"jp\">{{furigana:Reading}}</div>\n{{tts ja_JP voices=Apple_Kyoko speed=0.9:Expression}}"
+    }
+   ],
+   "css": ".card { font-family: 'Hiragino Sans', sans-serif; font-size: 24px; text-align: center; }\n.jp.big { font-size: 64px; }\n.example b { color: #c0392b; }\n.nightMode .example b { color: #ff8a80; }\n"
+  },
+  {
+   "name": "Medical (toggle buttons and lecture notes)",
+   "fields": [
+    "Text",
+    "Extra",
+    "Lecture Notes",
+    "Missed Questions",
+    "Source",
+    "One by one"
+   ],
+   "templates": [
+    {
+     "name": "Cloze",
+     "qfmt": "<div class=\"clozefield\">{{cloze:Text}}</div>\n\n<div id=\"extra\" class=\"hidden-q\"></div>\n<!-- buttons only on the back -->\n<script>\nvar isBack = !!document.getElementById('answer');\n</script>\n",
+     "afmt": "<div class=\"clozefield\">{{cloze:Text}}</div>\n<hr id=answer>\n{{#Extra}}<div id=\"extra\"><span class=\"label\">Extra</span><br>{{Extra}}</div>{{/Extra}}\n\n{{#Lecture Notes}}\n<button class=\"toggle\" onclick=\"toggle('notes', this)\">Lecture notes</button>\n<div id=\"notes\" style=\"display:none\">{{Lecture Notes}}</div>\n{{/Lecture Notes}}\n\n{{#Missed Questions}}<details><summary>Missed questions</summary>{{Missed Questions}}</details>{{/Missed Questions}}\n<div class=\"source\" title=\"{{text:Source}}\">{{Source}}</div>\n<script>\nfunction toggle(id, button) {\n  var el = document.getElementById(id);\n  var open = el.style.display !== 'none';\n  el.style.display = open ? 'none' : 'block';\n  button.classList.toggle('open', !open);\n  if (\"{{One by one}}\" !== \"\") { /* reveal clozes one by one */ }\n}\n</script>"
+    }
+   ],
+   "css": ".card { font-family: Arial; font-size: 20px; text-align: left; color: black; background-color: #d1cfce; }\n.cloze { font-weight: bold; color: blue; }\n.nightMode .cloze { color: #4697f5; }\n#extra { font-style: italic; font-size: 16px; }\nbutton.toggle.open { background: #ccc; }\n"
+  },
+  {
+   "name": "German nouns (gender colours by script)",
+   "fields": [
+    "Word",
+    "Gender",
+    "Plural",
+    "English",
+    "Sentence",
+    "Audio"
+   ],
+   "templates": [
+    {
+     "name": "German → English",
+     "qfmt": "<div id=\"word\" class=\"word\" data-gender=\"{{Gender}}\">{{Word}}</div>\n<div class=small>{{^Plural}}(no plural){{/Plural}}{{#Plural}}die {{Plural}}{{/Plural}}</div>\n<script>\n  var g = document.getElementById('word').dataset.gender.trim();\n  var colours = {der: '#2563eb', die: '#dc2626', das: '#16a34a'};\n  if (colours[g]) document.getElementById('word').style.color = colours[g];\n</script>",
+     "afmt": "{{FrontSide}}\n<hr id=answer>\n<p style=\"text-align:left;font-style:italic\">{{English}}</p>\n<p>{{Sentence}}</p>\n{{Audio}}\n<center>{{Gender}}</center>\n"
+    },
+    {
+     "name": "English → German",
+     "qfmt": "<h2>{{English}}</h2>\n{{type:nc:Word}}",
+     "afmt": "<h2>{{English}}</h2>\n\n<hr id=answer>\n\n{{type:nc:Word}}\n<span class=\"gender {{Gender}}\">{{Gender}}</span> {{Word}}"
+    }
+   ],
+   "css": ".card { font-family: Georgia, serif; font-size: 22px; text-align: center; }\n.word { font-size: 44px; font-weight: 600 }\n.small{font-size:14px;color:#777}\n"
+  },
+  {
+   "name": "Odd markup (comments, raw tags, unbalanced HTML)",
+   "fields": [
+    "Front",
+    "Back",
+    "Comment"
+   ],
+   "templates": [
+    {
+     "name": "Card 1",
+     "qfmt": "<!-- a comment with {{Front}} and <div> inside -->\n<style>.x > b { color: red; }</style>\n<DIV CLASS=\"q\" data-x='a > b'>{{Front}}</DIV>\n<div><div>{{Front}}</div></div>\n<div>\n{{Back}}\n<div>\nunclosed <b>bold\n{{#Comment}}<i>{{Comment}}</i>{{/Comment}} trailing text & entities &amp; &lt;tag&gt;\n{{/Missing}}\n<img src=\"_logo.png\"> {{ Front }}  ",
+     "afmt": "{{FrontSide}}<hr id=answer>{{Back}}<br><br/>{{Comment}}<br />\n<textarea>{{Front}}</textarea>\n<div style=\"color: red; font-family: 'A; B'\">{{Back}}</div>\n<p>Plain &amp; simple text</p>\n<div style=\"color:red\" style=\"color:blue\">{{Back}}</div>\n{{#Back}}<div>{{Front}}</div>{{/Back}}\n{{^Back}}<div>{{Back}}</div>{{/Back}}\n{{#Back}}\n  <div>{{Back}}</div>\n{{/Back}}"
+    }
+   ],
+   "css": ""
+  },
+  {
+   "name": "Language with pictures and conjugation table",
+   "fields": [
+    "Infinitive",
+    "Meaning",
+    "Present",
+    "Past",
+    "Image",
+    "Audio"
+   ],
+   "templates": [
+    {
+     "name": "Verb",
+     "qfmt": "<div class=\"verb\">{{Infinitive}}</div>{{Audio}}",
+     "afmt": "{{FrontSide}}<hr id=\"answer\"><div class=\"meaning\" style=\"font-size: 1.4em; font-weight: bold; text-align: center\">{{Meaning}}</div>\n<table class=\"conj\">\n  <tr><th>Present</th><td>{{Present}}</td></tr>\n  <tr><th>Past</th><td>{{Past}}</td></tr>\n</table>\n{{#Image}}<div class=\"img\" style=\"max-width: 300px\">{{Image}}</div>{{/Image}}"
+    }
+   ],
+   "css": ".card{font-size:22px;text-align:center}\ntable.conj{margin:auto}\n"
+  }
+ ]
+}

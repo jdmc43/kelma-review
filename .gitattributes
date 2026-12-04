@@ -1,2 +1,6 @@
 # Preserve Lua.org's source bytes, including its intentional extra EOF lines.
 native/lua/src/** whitespace=-blank-at-eof
+
+# Hash-pinned test fixtures must keep their exact bytes on Windows checkouts
+# (core.autocrlf would otherwise rewrite them and break the pinned SHA-256).
+shared/src/jvmTest/resources/fsrs/ts-fsrs-4.7.1-vectors.json -text

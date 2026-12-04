@@ -51,6 +51,8 @@ private class IosCollectionDocumentIO(private val presenter: UIViewController) :
 
     override suspend fun openPlugin(): InterchangeDocument? = openDocument(MaximumPluginPackageBytes)
 
+    override suspend fun openRwkvPackage(): InterchangeDocument? = openDocument(MaxRwkvPackageBytes)
+
     private suspend fun openDocument(maximumBytes: Int): InterchangeDocument? {
         check(pendingOpen == null && pendingSave == null) { "A document picker is already open" }
         val deferred = CompletableDeferred<InterchangeDocument?>()

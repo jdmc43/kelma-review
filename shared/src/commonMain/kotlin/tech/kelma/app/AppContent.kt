@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -32,6 +33,7 @@ import kotlinx.serialization.json.JsonObject
 internal fun AppContent(
     state: AppState,
     store: PersistentCollectionStore,
+    assistantController: tech.kelma.app.assistant.AssistantController,
     accountRegistry: LocalAccountRegistry,
     accountService: KelmaAccountService,
     scope: CoroutineScope,
@@ -67,27 +69,48 @@ internal fun AppContent(
     var destination by state.destination
     var preferredAddDeck by state.preferredAddDeck
     var preferredOptionsDeck by state.preferredOptionsDeck
+    var notetypeTarget by state.notetypeTarget
+    var preferredAddNotetype by state.preferredAddNotetype
     var initialBrowseQuery by state.initialBrowseQuery
     var showSignIn by state.showSignIn
     var working by state.working
     var error by state.error
     val accountAccessMessage by state.accountAccessMessage
     var syncMessage by state.syncMessage
+    val storageFull by state.storageFull
     var syncConflicts by state.syncConflicts
     var syncLogs by state.syncLogs
     val restored by state.restored
     val interchangeUiState = rememberCollectionInterchangeUiState()
-    val browsePageLoader = remember(store, ProjectionIdentity(displayCollection), working) {
-        BrowsePageLoader { request ->
-            store.loadBrowsePage(displayCollection, request, rebuildIfDirty = !working)
+    // Card prerequisites for Browse, the reviewer and card info (the queue computes the same frontier).
+    val cardPrerequisites = remember(
+        ProjectionIdentity(displayCollection),
+        ProjectionIdentity(localContent.cardLinks),
+        ProjectionIdentity(localReviews.schedules),
+        ProjectionIdentity(localContent.deckOptions),
+    ) {
+        CardPrerequisites(displayCollection, localContent.cardLinks, localReviews.schedules, localContent.deckOptions)
+    }
+    val cardPrerequisitesHost = remember(cardPrerequisites) {
+        CardPrerequisitesHost(cardPrerequisites) { links, linked ->
+            try {
+                localContent = withContext(Dispatchers.Default) { store.setCardLinks(links, linked) }
+                null
+            } catch (refused: IllegalArgumentException) {
+                refused.message ?: "The link could not be saved"
+            }
         }
     }
-    val syncedCardCount = remember(ProjectionIdentity(collection), ProjectionIdentity(displayCollection)) {
-        collection.cards.keys.count(displayCollection.cards::containsKey)
+    val browsePageLoader = remember(store, ProjectionIdentity(displayCollection), working, cardPrerequisites) {
+        BrowsePageLoader { request ->
+            store.loadBrowsePage(
+                displayCollection,
+                request.copy(waitingCardIds = cardPrerequisites.waitingCardIds),
+                rebuildIfDirty = !working,
+            )
+        }
     }
-    val syncedMediaBytes = remember(ProjectionIdentity(collection)) {
-        collection.media.values.sumOf(SyncMediaFile::sizeBytes)
-    }
+    val syncSummary by rememberKelmaSyncSummary(collection, displayCollection)
     val availableDeckNames = remember(ProjectionIdentity(displayCollection)) {
         deckPickerNames(
             displayCollection.deckNames +
@@ -155,6 +178,7 @@ internal fun AppContent(
     val renamePreset = actions.renamePreset
     val deletePreset = actions.deletePreset
     val applyAccountSchedulerProfile = actions.applyAccountSchedulerProfile
+    val schedulerSwitch = actions.schedulerSwitch
     val applyCloudSchedulerProfile = actions.applyCloudSchedulerProfile
     val saveStudyDayPolicy = actions.saveStudyDayPolicy
     val startSchedulerOptimization = actions.startSchedulerOptimization
@@ -163,6 +187,10 @@ internal fun AppContent(
     val discardSchedulerOptimizerCandidate = actions.discardSchedulerOptimizerCandidate
     val setPluginRendererAssignment = actions.setPluginRendererAssignment
     val resolveSyncConflict = actions.resolveSyncConflict
+    val openNotetypes = { target: NotetypeTarget ->
+        notetypeTarget = target
+        destination = destination.navigate(CollectionNavigationAction.OpenNoteTypes)
+    }
 
     fun runPluginOperation(operation: suspend () -> PluginHostState) {
         if (pluginWorking || runningCommandId != null) return
@@ -212,6 +240,7 @@ internal fun AppContent(
                         OpenAddCommand -> openAdd()
                         OpenBrowseCommand -> openBrowse()
                         OpenOptionsCommand -> openOptions()
+                        OpenNoteTypesCommand -> openNotetypes(NotetypeTarget(null))
                         OpenStatsCommand -> openStats()
                         OpenSyncLogCommand -> openSync()
                         OpenPluginsCommand -> openPlugins()
@@ -253,9 +282,38 @@ internal fun AppContent(
         setPluginHostState = { pluginHostState = it },
         leaveAccount = actions.signOut,
     )
+    val openAssistant = { destination = destination.navigate(CollectionNavigationAction.OpenAssistant) }
+    val notetypeHost = remember(ProjectionIdentity(displayCollection), ProjectionIdentity(localContent.notetypeEdits)) {
+        NotetypeEditorHost(displayCollection, localContent.notetypeEdits.keys, store::loadDownloadedMedia) { notetype, fieldMap ->
+            try {
+                localContent = withContext(Dispatchers.Default) {
+                    store.contentEditor.saveNotetype(notetype, fieldMap = fieldMap)
+                    store.loadLocalContent()
+                }
+                null
+            } catch (exception: Exception) {
+                exception.message ?: "Could not save the note type"
+            }
+        }
+    }
+    // One conversation for the Assistant screen and the reviewer's panel.
+    val assistantModel = rememberAssistantScreenModel(
+        assistantController,
+        defaultEmail = accountDeviceActions.username
+            ?.takeIf { accountDeviceActions.endpoint == null || accountDeviceActions.endpoint == DefaultKelmaSyncEndpoint },
+        loadMedia = store::loadDownloadedMedia,
+    )
+    val currentCollection by rememberUpdatedState(displayCollection)
+    val reviewAssistant = remember(assistantModel) {
+        ReviewAssistant(assistantModel) { card -> card.assistantContext(currentCollection) }
+    }
     CompositionLocalProvider(
         LocalOpenStats provides openStats,
         LocalBrowsePageLoader provides browsePageLoader,
+        LocalOpenAssistant provides openAssistant,
+        LocalReviewAssistant provides reviewAssistant,
+        LocalCardPrerequisites provides cardPrerequisitesHost,
+        LocalNotetypes provides notetypeHost,
     ) {
         KelmaTheme {
         Box(
@@ -312,15 +370,46 @@ internal fun AppContent(
                     }
                 },
             )
+            destination == CollectionDestination.Assistant -> AssistantScreen(
+                model = assistantModel,
+                navigation = AssistantNavigation(
+                    openDecks, openAdd, openBrowse, openOptions, openSync, working,
+                    onBackToReview = {
+                        destination = destination.navigate(CollectionNavigationAction.OpenDecks)
+                    }.takeIf { selectedDeck != null },
+                ),
+            )
+            destination == CollectionDestination.NoteTypes -> NotetypesScreen(
+                host = notetypeHost,
+                target = notetypeTarget,
+                syncing = working,
+                navigation = NotetypesNavigation(
+                    onBack = { destination = destination.navigate(notetypeTarget.returnTo) },
+                    onDecks = openDecks,
+                    onAdd = openAdd,
+                    onBrowse = openBrowse,
+                    onOptions = openOptions,
+                    onSync = openSync,
+                ),
+            )
             destination == CollectionDestination.Add -> AddScreen(
                 deckNames = availableDeckNames,
+                notetypes = remember(ProjectionIdentity(displayCollection.notetypes)) {
+                    displayCollection.listedNotetypes().map(AddNotetype::of)
+                },
                 syncing = working,
                 initialDeckName = preferredAddDeck,
+                initialNotetypeId = preferredAddNotetype,
                 onBack = openDecks,
                 onSync = if (isDesktopApp) openSync else requestSync,
                 onOpenSync = openSync,
                 onBrowse = openBrowse,
                 onOptions = openOptions,
+                onEditNotetype = { id, cards ->
+                    preferredAddNotetype = id
+                    val tab = if (cards) NotetypeTab.Cards else NotetypeTab.Fields
+                    openNotetypes(NotetypeTarget(id, tab, CollectionNavigationAction.OpenAdd))
+                },
                 onAttach = { media ->
                     val saved = withContext(Dispatchers.Default) {
                         store.saveMediaAttachment(media.filename, media.mimeType, media.bytes)
@@ -328,12 +417,14 @@ internal fun AppContent(
                     localContent = saved.content
                     saved.filename
                 },
+                storageFull = storageFull,
                 onSave = { draft ->
-                    try {
-                        localContent = withContext(Dispatchers.Default) { store.addLocalNote(draft) }.content
-                        null
-                    } catch (exception: Exception) {
-                        exception.message ?: "Could not save the note"
+                    runCatching {
+                        val (created, content) = withContext(Dispatchers.Default) {
+                            store.contentEditor.addNotes(listOf(draft)).single() to store.loadLocalContent()
+                        }
+                        localContent = content
+                        created.cardIds.size
                     }
                 },
             )
@@ -483,6 +574,7 @@ internal fun AppContent(
                 onBrowse = openBrowse,
                 onSync = openSync,
                 onCommands = { showCommandPalette = true },
+                onNoteTypes = { openNotetypes(NotetypeTarget(null)) },
                 onPlugins = openPlugins.takeIf { externalPluginsEnabled },
                 onSave = { deckName, options ->
                     try {
@@ -497,7 +589,9 @@ internal fun AppContent(
                     }
                 },
                 onApplyAccountProfile = applyAccountSchedulerProfile,
+                schedulerSwitch = schedulerSwitch,
                 onApplyCloudProfile = applyCloudSchedulerProfile,
+                rwkvModel = actions.rwkvModel.takeIf { token != null },
                 onSaveStudyDayPolicy = saveStudyDayPolicy,
                 onStartOptimization = startSchedulerOptimization,
                 onCancelOptimization = cancelSchedulerOptimization,
@@ -524,6 +618,7 @@ internal fun AppContent(
                 onAdd = openAdd,
                 onSyncLog = openSync,
                 onSyncNow = requestSync,
+                onNoteTypes = { openNotetypes(NotetypeTarget(null)) },
                 onPlugins = openPlugins.takeIf { externalPluginsEnabled },
                 onSave = { deckName, options ->
                     try {
@@ -538,7 +633,9 @@ internal fun AppContent(
                     }
                 },
                 onApplyAccountProfile = applyAccountSchedulerProfile,
+                schedulerSwitch = schedulerSwitch,
                 onApplyCloudProfile = applyCloudSchedulerProfile,
+                rwkvModel = actions.rwkvModel.takeIf { token != null },
                 onSaveStudyDayPolicy = saveStudyDayPolicy,
                 onStartOptimization = startSchedulerOptimization,
                 onCancelOptimization = cancelSchedulerOptimization,
@@ -559,6 +656,10 @@ internal fun AppContent(
                 onBrowse = openBrowse,
                 onOptions = openOptions,
                 onStudy = { desktopStudyStarted = true },
+                onShowWaiting = {
+                    initialBrowseQuery = browseQualifier("deck", activeDeck.name) + " is:waiting"
+                    destination = destination.navigate(CollectionNavigationAction.OpenBrowse)
+                },
             )
             activeDeck != null && !activeDeck.queueLoaded -> DeckQueueLoadingScreen(
                 deckName = activeDeck.name,
@@ -594,7 +695,7 @@ internal fun AppContent(
                         cloudSchedulerProfileVersion = schedulerProfile.cloud?.version,
                         schedulerProfileStatus = schedulerProfile.syncStatus.cardInfoLabel,
                         recentReviews = recentReviews,
-                    )
+                    )?.copy(waitingFor = cardPrerequisites.waitingLabel(cardId))
                 },
                 loadMedia = store::loadDownloadedMedia,
                 onSync = if (isDesktopApp) openSync else requestSync,
@@ -810,11 +911,11 @@ internal fun AppContent(
                 syncing = working || !restored,
                 syncMessage = error ?: syncMessage,
                 syncMessageIsError = error != null,
+                storageFull = storageFull,
                 studiedToday = localReviews.reviewedToday,
                 studiedMillisToday = localReviews.studiedMillisToday,
-                syncedCardCount = syncedCardCount,
                 localCardCount = localContent.cardCount,
-                syncedMediaBytes = syncedMediaBytes,
+                syncSummary = syncSummary,
                 canUndo = localReviews.canUndo,
                 collapsedDeckIds = collapsedDeckIds,
                 onDeckCollapsedChange = { deckId, collapsed ->

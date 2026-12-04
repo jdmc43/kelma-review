@@ -57,12 +57,15 @@ private val DesktopBrowseStateFlags = listOf(
     "Learning" to "is:learning",
     "Review" to "is:review",
     "Suspended" to "is:suspended",
+    "Waiting for prerequisites" to "is:waiting",
     "Added on this device" to "is:local",
 )
 
 @Composable
 internal fun DesktopBrowseScreen(state: BrowseUiState, actions: BrowseActions, syncing: Boolean) {
     var confirmDelete by remember { mutableStateOf<BrowseCardRow?>(null) }
+    var prerequisitesCardId by remember { mutableStateOf<Long?>(null) }
+    var formattingNotetypeId by remember { mutableStateOf<Long?>(null) }
     var editingId by remember { mutableStateOf<Long?>(null) }
     val browseListState = rememberLazyListState()
     BrowsePagingEffect(browseListState, state.rows.size, state.hasMore, actions.onLoadMore)
@@ -132,11 +135,15 @@ internal fun DesktopBrowseScreen(state: BrowseUiState, actions: BrowseActions, s
                         onStartEdit = { editingId = selected.cardId },
                         onStopEdit = { editingId = null },
                         onDelete = { confirmDelete = selected },
+                        onPrerequisites = { prerequisitesCardId = selected.cardId },
+                        onFormatting = { formattingNotetypeId = it },
                     )
                 }
             }
         }
     }
+    prerequisitesCardId?.let { CardPrerequisitesDialog(it) { prerequisitesCardId = null } }
+    formattingNotetypeId?.let { FormattingRulesDialog(it) { formattingNotetypeId = null } }
 
     confirmDelete?.let { row ->
         DeleteNoteDialog(
@@ -412,6 +419,8 @@ private fun DesktopBrowseDetail(
     onStartEdit: () -> Unit,
     onStopEdit: () -> Unit,
     onDelete: () -> Unit,
+    onPrerequisites: () -> Unit,
+    onFormatting: (Long) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -448,6 +457,12 @@ private fun DesktopBrowseDetail(
                     letterSpacing = 1.2.sp,
                 )
                 Spacer(Modifier.weight(1f))
+                state.selectedEdit?.notetypeId?.let { notetypeId ->
+                    DetailAction("Formatting…", onClick = { onFormatting(notetypeId) })
+                    Spacer(Modifier.width(8.dp))
+                }
+                DetailAction("Prerequisites…", onClick = onPrerequisites)
+                Spacer(Modifier.width(8.dp))
                 DetailAction("Edit", onClick = onStartEdit)
             }
             Surface(
@@ -476,6 +491,7 @@ private fun DesktopBrowseDetail(
             DetailLine("Note type", row.notetype)
             DetailLine("Deck", row.deck)
             DetailLine("State", row.state.label)
+            LocalCardPrerequisites.current?.model?.waitingLabel(row.cardId)?.let { DetailLine("Waiting for", it) }
             DetailLine("Due", row.dueMillis?.let(::formatDueDate) ?: "—")
             DetailLine("Created", row.createdAtMillis?.let(::formatDueDate) ?: "Unknown")
             DetailLine("Tags", row.tags.joinToString(", ").ifBlank { "—" })

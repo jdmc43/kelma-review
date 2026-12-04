@@ -26,6 +26,10 @@ data class ReviewSession private constructor(
     private val studyDayPolicy: AccountStudyDayPolicy,
     val showingAnswer: Boolean,
     val lastRating: Rating?,
+    // Cards answered in this session that will not come back today (see finishedCount).
+    private val finishedCardIds: Set<Long> = emptySet(),
+    // The deck's cards waiting for their prerequisites at the last reconcile (see followFrontier).
+    private val waitingCardIds: Set<Long> = emptySet(),
 ) {
     constructor(cards: List<ReviewCard>) : this(
         currentCard = cards.firstOrNull(),
@@ -74,12 +78,25 @@ data class ReviewSession private constructor(
     val isComplete: Boolean
         get() = currentCard == null && regularQueue.isEmpty() && learningQueue.isEmpty()
 
+    /**
+     * Cards finished in this session: answered and out of review for today. A review that leaves today's
+     * queue, a learning or relearning card that graduates or moves to a later day, and a new card that
+     * leaves learning for a later day count; a card still in a learning step due today does not. Undoing
+     * the answer that finished a card takes it back off. Burying, suspending or rescheduling is not an
+     * answer and does not count.
+     */
+    val finishedCount: Int
+        get() = finishedCardIds.size
+
     fun revealAnswer(): ReviewSession {
         check(currentCard != null) { "Cannot reveal a session without a current card" }
         return copy(showingAnswer = true)
     }
 
-    fun answer(rating: Rating): ReviewSession = completedCurrent(rating).selectNext(nowMillis = null)
+    fun answer(rating: Rating): ReviewSession {
+        val answeredId = checkNotNull(currentCard).id
+        return completedCurrent(rating).finished(answeredId).selectNext(nowMillis = null)
+    }
 
     fun answer(
         rating: Rating,
@@ -90,8 +107,10 @@ data class ReviewSession private constructor(
         val answeredCard = checkNotNull(currentCard)
         require(schedule.cardId == answeredCard.id) { "The committed schedule belongs to another card" }
         var updated = completedCurrent(rating).removeLearningCard(answeredCard.id)
-        if (schedule.isLearningPhase() && schedule.dueAtMillis < studyDayCutoffMillis) {
-            updated = updated.putLearningCard(answeredCard, schedule)
+        updated = if (schedule.isLearningPhase() && schedule.dueAtMillis < studyDayCutoffMillis) {
+            updated.putLearningCard(answeredCard, schedule)
+        } else {
+            updated.finished(answeredCard.id)
         }
         return updated.selectNext(nowMillis)
     }
@@ -120,6 +139,23 @@ data class ReviewSession private constructor(
             }
         }
         return updated.selectNext(nowMillis)
+    }
+
+    /**
+     * Follows the review frontier (ReviewFrontier.kt): cards that start waiting for their prerequisites leave the
+     * queues, though the card on screen stays; cards that stop waiting and are in the deck's queue ([admitted])
+     * join the end of this session. A learning card that stops waiting comes back with the learning queue.
+     */
+    fun followFrontier(admitted: List<ReviewCard>, waiting: Set<Long>, nowMillis: Long): ReviewSession {
+        if (waiting == waitingCardIds) return this
+        val unlocked = waitingCardIds - waiting
+        val seen = activeCardIds() + reviewedCards.map(ReviewCard::id)
+        return copy(
+            regularQueue = regularQueue.filterNot { it.id in waiting } +
+                admitted.filter { it.id in unlocked && it.id !in seen },
+            learningQueue = learningQueue.filterNot { it.card.id in waiting },
+            waitingCardIds = waiting,
+        ).selectNext(nowMillis)
     }
 
     fun mapCards(transform: (ReviewCard) -> ReviewCard): ReviewSession = copy(
@@ -179,6 +215,7 @@ data class ReviewSession private constructor(
             currentLearningEntry = null,
             showingAnswer = true,
             lastRating = null,
+            finishedCardIds = finishedCardIds - card.id,
         )
     }
 
@@ -215,6 +252,8 @@ data class ReviewSession private constructor(
             nextLearningSequence = if (existing == null) nextLearningSequence + 1L else nextLearningSequence,
         )
     }
+
+    private fun finished(cardId: Long): ReviewSession = copy(finishedCardIds = finishedCardIds + cardId)
 
     private fun removeLearningCard(cardId: Long): ReviewSession = copy(
         learningQueue = learningQueue.filterNot { it.card.id == cardId },

@@ -18,9 +18,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
@@ -39,17 +43,30 @@ internal fun StudyCard(
     modifier: Modifier = Modifier,
     preparedCard: PreparedStudyCard? = null,
     forceFallback: Boolean = false,
+    /** What the learner typed into a `{{type:…}}` card's answer box; the answer side compares it. */
+    typedAnswer: String = "",
+    /** Shows the card light (black on white), as Anki and the web do in light mode: the card designer's preview. */
+    light: Boolean = false,
 ) {
+    var mathReady by remember { mutableStateOf(CardMathEngine.loaded) }
+    LaunchedEffect(card) {
+        if (!mathReady && card.hasMath()) {
+            CardMathEngine.load()
+            mathReady = true
+        }
+    }
     // Desktop menus and dialogs render in-scene and cannot draw above the heavyweight WebView
     // panel, so callers force the lightweight renderer while such an overlay is open. The
     // retained browser keeps its last frame and remounts seamlessly when the overlay closes.
     if (shouldUseRichReviewCard() && !forceFallback) {
-        val prepared = preparedCard?.face(showingAnswer) ?: remember(card, showingAnswer, desktopLayout) {
-            prepareStudyCardFace(card, showingAnswer, desktopLayout)
-        }
+        val compares = showingAnswer && card.typeAnswer != null
+        val prepared = preparedCard?.face(showingAnswer)?.takeUnless { compares }
+            ?: remember(card, showingAnswer, desktopLayout, typedAnswer.takeIf { compares }, mathReady, light) {
+                prepareStudyCardFace(card, showingAnswer, desktopLayout, typedAnswer, light)
+            }
         Surface(
             modifier = modifier.fillMaxSize(),
-            color = KelmaColors.Surface,
+            color = if (light) androidx.compose.ui.graphics.Color.White else KelmaColors.Surface,
             contentColor = KelmaColors.TextPrimary,
             shape = androidx.compose.ui.graphics.RectangleShape,
         ) {
@@ -113,6 +130,13 @@ internal fun StudyCard(
                         modifier = Modifier.padding(vertical = 24.dp),
                         color = if (desktopLayout) KelmaDesktopColors.Border else KelmaColors.SurfaceBorder,
                     )
+                    card.typeAnswer?.let { prompt ->
+                        Text(
+                            TypeAnswerComparison.summary(prompt.expected, typedAnswer, prompt.ignoreDiacritics),
+                            modifier = Modifier.padding(bottom = 16.dp),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
                     CardSide(card, answer = true, desktop = desktopLayout, onPlayAudio = onPlayAudio)
                 }
             }
@@ -142,13 +166,16 @@ private fun prepareStudyCardFace(
     card: ReviewCard,
     showingAnswer: Boolean,
     desktopLayout: Boolean,
+    typedAnswer: String = "",
+    light: Boolean = false,
 ): PreparedStudyCardFace {
     val frontHtml = card.frontHtml ?: escapeHtml(card.front).replace("\n", "<br>")
     val backHtml = card.backHtml ?: escapeHtml(card.back).replace("\n", "<br>")
-    val body = if (showingAnswer) {
-        card.fullAnswerHtml ?: "$frontHtml<hr id=\"answer\">$backHtml"
-    } else {
-        frontHtml
+    val fullAnswer = card.fullAnswerHtml ?: "$frontHtml<hr id=\"answer\">$backHtml"
+    val body = when {
+        !showingAnswer -> frontHtml
+        card.typeAnswer != null -> TypeAnswerTemplate.answerWithComparison(fullAnswer, card.typeAnswer, typedAnswer)
+        else -> fullAnswer
     }
     val images = if (showingAnswer) card.frontImages + card.backImages else card.frontImages
     val audio = if (showingAnswer) card.frontAudio + card.backAudio else card.frontAudio
@@ -161,6 +188,7 @@ private fun prepareStudyCardFace(
         ),
         desktop = desktopLayout,
         scrollToAnswer = showingAnswer,
+        light = light,
     )
     return PreparedStudyCardFace(
         document = document,

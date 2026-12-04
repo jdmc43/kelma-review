@@ -59,6 +59,7 @@ internal enum class ReviewMoreAction(val label: String) {
     Options("Options"),
     CardInfo("Card Info"),
     PreviousCardInfo("Previous Card Info"),
+    Prerequisites("Prerequisites…"),
     MarkNote("Mark Note"),
     BuryNote("Bury Note"),
     SuspendNote("Suspend Note"),
@@ -71,6 +72,7 @@ internal enum class ReviewMoreAction(val label: String) {
     RecordOwnVoice("Record Own Voice"),
     ReplayOwnVoice("Replay Own Voice"),
     AutoAdvance("Auto Advance"),
+    AskAssistant("Ask about this card"),
 }
 
 private data class ReviewMoreItem(
@@ -80,6 +82,7 @@ private data class ReviewMoreItem(
 )
 
 private val CardActions = listOf(
+    ReviewMoreItem(ReviewMoreAction.AskAssistant, "⌘J"),
     ReviewMoreItem(ReviewMoreAction.BuryCard, "-"),
     ReviewMoreItem(ReviewMoreAction.ResetCard, "⌥⌘N"),
     ReviewMoreItem(ReviewMoreAction.SetDueDate, "⇧⌘D"),
@@ -88,6 +91,7 @@ private val CardActions = listOf(
     ReviewMoreItem(ReviewMoreAction.Options, "O"),
     ReviewMoreItem(ReviewMoreAction.CardInfo, "I"),
     ReviewMoreItem(ReviewMoreAction.PreviousCardInfo, "⌥⌘I"),
+    ReviewMoreItem(ReviewMoreAction.Prerequisites),
 )
 private val NoteActions = listOf(
     ReviewMoreItem(ReviewMoreAction.MarkNote, "*"),

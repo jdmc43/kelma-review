@@ -3,6 +3,8 @@ package tech.kelma.app
 import androidx.compose.runtime.Composable
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import tech.kelma.app.assistant.AssistantDeviceSettings
+import tech.kelma.app.assistant.AssistantSettingsStorage
 
 internal const val LegacyCollectionDatabaseName = "kelma.db"
 internal const val GuestCollectionDatabaseName = "kelma-guest.db"
@@ -24,6 +26,10 @@ private data class LocalAccountRegistryState(
     val colorScheme: String? = null,
     // Whether the reviewer shows the review round timer on this device (null: on, the default).
     val showReviewRoundTimer: Boolean? = null,
+    // Whether the reviewer shows how many cards this review finished for today (null: on, the default).
+    val showReviewFinishedCount: Boolean? = null,
+    // Assistant provider and endpoint for this device (secrets stay in the credential vault).
+    val assistant: AssistantDeviceSettings? = null,
 )
 
 internal interface LocalAccountRegistryStorage {
@@ -37,10 +43,17 @@ internal expect fun rememberLocalAccountRegistryStorage(): LocalAccountRegistryS
 internal class LocalAccountRegistry(
     private val storage: LocalAccountRegistryStorage,
     private val json: Json = Json { ignoreUnknownKeys = true },
-) {
+) : AssistantSettingsStorage {
     private var state = storage.read()?.let { encoded ->
         runCatching { json.decodeFromString<LocalAccountRegistryState>(encoded) }.getOrNull()
     } ?: LocalAccountRegistryState()
+
+    override fun loadAssistantSettings(): AssistantDeviceSettings = state.assistant ?: AssistantDeviceSettings()
+
+    override fun saveAssistantSettings(settings: AssistantDeviceSettings) {
+        state = state.copy(assistant = settings)
+        persist()
+    }
 
     fun activeDatabaseName(): String = when {
         !state.initialized -> LegacyCollectionDatabaseName
@@ -111,6 +124,14 @@ internal class LocalAccountRegistry(
     fun setShowReviewRoundTimer(show: Boolean) {
         if (state.showReviewRoundTimer == show) return
         state = state.copy(showReviewRoundTimer = show)
+        persist()
+    }
+
+    fun showReviewFinishedCount(): Boolean = state.showReviewFinishedCount ?: true
+
+    fun setShowReviewFinishedCount(show: Boolean) {
+        if (state.showReviewFinishedCount == show) return
+        state = state.copy(showReviewFinishedCount = show)
         persist()
     }
 
