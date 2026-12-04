@@ -30,9 +30,10 @@ import kotlin.test.assertTrue
 
 /**
  * The whole app, signed out of KelmaSync and kelma.tech, on a brand-new desktop profile: the assistant
- * runs with an OpenRouter key against a local mock OpenRouter (mock_openrouter.py), asks for consent once,
- * creates notes, applies and undoes them, then studies them: the panel opens beside the card, generates a
- * picture, the applied picture shows on the card and Undo removes it. Consent is revoked and the key removed. Uses the real desktop credential vault
+ * runs with an OpenRouter key against a local mock OpenRouter (mock_openrouter.py, streaming), asks for consent
+ * once, picks the model in the chat header, streams its thinking, creates notes, applies and undoes them, then
+ * studies them: the panel opens beside the card, generates a picture, the applied picture shows on the card and
+ * Undo removes it; the chats are saved. Consent is revoked and the key removed. Uses the real desktop credential vault
  * (Keychain / PasswordVault / Secret Service), so it is opt-in:
  * KELMA_SIGNED_OUT_HOME (must not exist yet), KELMA_OPENROUTER_MOCK_BASE (http://127.0.0.1:port/api/v1),
  * KELMA_OPENROUTER_MOCK_KEY (a fake key the mock accepts) and KELMA_SIGNED_OUT_OUT (screenshots).
@@ -79,20 +80,19 @@ class SignedOutOpenRouterAcceptanceTest {
                 onNodeWithTag("assistant-openrouter-save-key").performScrollTo().performClick()
                 waitUntilShown("assistant-openrouter-remove-key")
                 assertEquals(key, vault.read(openRouterVaultKey(mockBase)), "the key is in the OS vault")
-                onNodeWithTag("assistant-openrouter-choose-model").performScrollTo().performClick()
-                waitUntilShown("assistant-openrouter-model-anthropic/claude-haiku-4.5")
-                shot("04-model-picker")
-                onNodeWithTag("assistant-openrouter-model-search").performScrollTo().performTextInput("haiku")
-                waitForIdle()
-                onNodeWithTag("assistant-openrouter-model-anthropic/claude-haiku-4.5").performScrollTo().performClick()
-                waitForIdle()
                 onNodeWithTag("assistant-openrouter-image-choose-model").performScrollTo().performClick()
                 waitUntilShown("assistant-openrouter-image-model-google/gemini-2.5-flash-image")
                 shot("05a-image-model-picker")
                 onNodeWithTag("assistant-openrouter-image-choose-model").performScrollTo().performClick()
                 waitForIdle()
-                shot("05-key-saved-model-chosen")
-                onNodeWithText("Done").performClick()
+                shot("05-key-saved")
+                onNodeWithTag("assistant-pane-done").performClick()
+                waitForIdle()
+                // The chat model is chosen in the chat header's model menu.
+                onNodeWithTag("assistant-model-chip").performClick()
+                waitUntilShown("assistant-model-anthropic/claude-haiku-4.5")
+                shot("04-model-menu")
+                onNodeWithTag("assistant-model-anthropic/claude-haiku-4.5").performClick()
                 waitForIdle()
 
                 onNodeWithTag("assistant-input").performTextInput("Turn this list into cards: Baum - tree, Haus - house")
@@ -103,21 +103,38 @@ class SignedOutOpenRouterAcceptanceTest {
                 onNodeWithText("provider of anthropic/claude-haiku-4.5. When you ask for pictures or audio", substring = true).assertExists()
                 shot("06a-consent")
                 onNodeWithTag("assistant-consent-allow").performClick()
+                // The model's thinking streams in while it works, then folds above the reply.
+                waitUntil(timeoutMillis = 30_000) { onAllNodesWithTag("assistant-thought").fetchSemanticsNodes().isNotEmpty() }
+                shot("06b-thinking-live")
                 waitUntil(timeoutMillis = 30_000) { onAllNodesWithText("Apply").fetchSemanticsNodes().isNotEmpty() }
+                waitUntil(timeoutMillis = 30_000) { onAllNodesWithText("Thought for", substring = true).fetchSemanticsNodes().isNotEmpty() }
                 waitForIdle()
                 onNodeWithText("Sends your messages and only the cards it looks up to OpenRouter at 127.0.0.1", substring = true).assertExists()
-                onNodeWithTag("assistant-usage").assertExists()
+                assertTrue(onAllNodesWithTag("assistant-usage").fetchSemanticsNodes().isEmpty(), "no usage line in the transcript")
                 shot("06-proposal")
-                onNodeWithText("Apply").performClick()
+                onNodeWithTag("assistant-info").performClick()
+                waitUntilShown("assistant-info-usage")
+                onNodeWithText("tokens in", substring = true).assertExists()
+                shot("06c-info")
+                onNodeWithTag("assistant-pane-done").performClick()
+                waitForIdle()
+                onNodeWithText("Apply").performScrollTo().performClick()
                 waitUntil(timeoutMillis = 30_000) { onAllNodesWithText("Undo").fetchSemanticsNodes().isNotEmpty() }
                 waitForIdle()
                 shot("07-applied")
-                onNodeWithText("Undo").performClick()
+                onNodeWithText("Undo").performScrollTo().performClick()
                 waitUntil(timeoutMillis = 30_000) { onAllNodesWithText("Undo").fetchSemanticsNodes().isEmpty() }
                 waitForIdle()
                 shot("08-undone")
 
                 reviewAddAPictureApplyAndUndo()
+
+                // Both chats are saved on this device and can be reopened.
+                onNodeWithTag("assistant-history").performClick()
+                waitUntil(timeoutMillis = 30_000) { onAllNodesWithTag("assistant-history-delete").fetchSemanticsNodes().isNotEmpty() }
+                shot("14b-chats")
+                onNodeWithTag("assistant-pane-done").performClick()
+                waitForIdle()
 
                 onNodeWithTag("assistant-settings").performClick()
                 waitUntilShown("assistant-revoke-consent")
@@ -144,7 +161,7 @@ class SignedOutOpenRouterAcceptanceTest {
         onNodeWithTag("assistant-input").performTextInput("Turn this list into cards: Baum - tree, Haus - house")
         onNodeWithTag("assistant-send").performClick()
         waitUntil(timeoutMillis = 30_000) { onAllNodesWithText("Apply").fetchSemanticsNodes().isNotEmpty() }
-        onNodeWithText("Apply").performClick()
+        onNodeWithText("Apply").performScrollTo().performClick()
         waitUntil(timeoutMillis = 30_000) { onAllNodesWithText("Undo").fetchSemanticsNodes().isNotEmpty() }
 
         onAllNodesWithText("Decks").onFirst().performClick()
@@ -166,11 +183,11 @@ class SignedOutOpenRouterAcceptanceTest {
         waitUntil(timeoutMillis = 30_000) { onAllNodesWithText("Apply").fetchSemanticsNodes().isNotEmpty() }
         waitUntil(timeoutMillis = 30_000) { onAllNodes(showsGeneratedPicture).fetchSemanticsNodes().size == 1 }
         shot("12-picture-proposal")
-        onNodeWithText("Apply").performClick()
+        onNodeWithText("Apply").performScrollTo().performClick()
         // The current card re-renders with the picture next to the preview, without leaving the review.
         waitUntil(timeoutMillis = 30_000) { onAllNodes(showsGeneratedPicture).fetchSemanticsNodes().size == 2 }
         shot("13-card-shows-picture")
-        onNodeWithText("Undo").performClick()
+        onNodeWithText("Undo").performScrollTo().performClick()
         waitUntil(timeoutMillis = 30_000) { onAllNodes(showsGeneratedPicture).fetchSemanticsNodes().size == 1 }
         shot("14-picture-undone")
     }

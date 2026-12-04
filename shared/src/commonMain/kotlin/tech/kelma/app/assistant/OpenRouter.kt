@@ -24,12 +24,17 @@ internal val OpenRouterAttributionHeaders = mapOf(
     "X-Title" to "Kelma Review",
 )
 
+/** The default model's reasoning, as OpenRouter lists it, until the learner picks another model in the menu. */
+internal val DefaultOpenRouterReasoning = AssistantReasoning(listOf("high", "medium", "low", "minimal", "none"), "minimal")
+
+/** OpenRouter streams the reply (thinking, tool starts, text) and asks for [effort] when the model reasons. */
 internal fun openRouterClient(
     baseUrl: String,
     model: String,
     apiKey: () -> String?,
     httpClient: HttpClient,
     media: Set<AssistantMediaKind> = emptySet(),
+    effort: String? = null,
     today: () -> String,
 ) = OpenAiCompatibleClient(
     baseUrl = baseUrl,
@@ -43,6 +48,8 @@ internal fun openRouterClient(
     unauthorizedMessage = "OpenRouter rejected the key. Check it in the assistant settings.",
     paymentRequiredMessage = "Your OpenRouter account has no credits left. Add credits on openrouter.ai, then try again.",
     tools = assistantTools(media),
+    stream = true,
+    reasoningEffort = effort,
 )
 
 /**
@@ -57,6 +64,7 @@ internal data class OpenRouterModel(
     val promptPerMillion: Double? = null,
     val completionPerMillion: Double? = null,
     val voices: List<String> = emptyList(),
+    val reasoning: AssistantReasoning? = null,
 ) {
     val priceLabel: String?
         get() = if (promptPerMillion == null || completionPerMillion == null) {
@@ -66,6 +74,12 @@ internal data class OpenRouterModel(
         } else {
             "\$${formatPrice(promptPerMillion)} in · \$${formatPrice(completionPerMillion)} out per 1M tokens"
         }
+
+    /** As an entry of the chat header's model menu. */
+    fun option(): AssistantModelOption {
+        val (maker, shortName) = splitModelName(name, id)
+        return AssistantModelOption(id, shortName, maker, detail = priceLabel.orEmpty(), reasoning = reasoning)
+    }
 }
 
 /** Reads the public model list and checks keys. Neither call is billed. */
@@ -90,6 +104,7 @@ internal class OpenRouterCatalog(baseUrl: String, private val httpClient: HttpCl
                     contextLength = listing.contextLength,
                     promptPerMillion = listing.pricing?.prompt?.toDoubleOrNull()?.times(1_000_000),
                     completionPerMillion = listing.pricing?.completion?.toDoubleOrNull()?.times(1_000_000),
+                    reasoning = listing.reasoningOption(),
                 )
             }
             .distinctBy { it.id }
@@ -129,11 +144,8 @@ internal class OpenRouterCatalog(baseUrl: String, private val httpClient: HttpCl
 }
 
 /** Case-insensitive search over model ids and names; every word must match. */
-internal fun List<OpenRouterModel>.matching(query: String): List<OpenRouterModel> {
-    val words = query.trim().lowercase().split(Regex("\\s+")).filter(String::isNotEmpty)
-    if (words.isEmpty()) return this
-    return filter { model -> words.all { model.id.lowercase().contains(it) || model.name.lowercase().contains(it) } }
-}
+internal fun List<OpenRouterModel>.matching(query: String): List<OpenRouterModel> =
+    filter { model -> matchesWords(query, model.id, model.name) }
 
 private fun formatPrice(value: Double): String {
     val cents = kotlin.math.round(value * 100).toLong()
@@ -150,6 +162,24 @@ private data class ModelListing(
     @SerialName("context_length") val contextLength: Int? = null,
     val pricing: ModelPricing? = null,
     @SerialName("supported_parameters") val supportedParameters: List<String>? = null,
+    val reasoning: ReasoningListing? = null,
+) {
+    fun reasoningOption() = openRouterReasoning(
+        supportedParameters,
+        reasoning?.supportedEfforts,
+        reasoning?.defaultEffort,
+        mandatory = reasoning?.mandatory == true,
+        defaultEnabled = reasoning?.defaultEnabled,
+    )
+}
+
+/** OpenRouter's per-model reasoning metadata (`/models`). */
+@Serializable
+private data class ReasoningListing(
+    @SerialName("supported_efforts") val supportedEfforts: List<String>? = null,
+    @SerialName("default_effort") val defaultEffort: String? = null,
+    val mandatory: Boolean? = null,
+    @SerialName("default_enabled") val defaultEnabled: Boolean? = null,
 )
 
 @Serializable

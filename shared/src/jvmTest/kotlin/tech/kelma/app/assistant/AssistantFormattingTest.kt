@@ -46,7 +46,7 @@ class AssistantFormattingTest {
         assertTrue(".kelma-fmt-word[data-kelma-article~=\"der\" i]" in card.after.cardCss, card.after.cardCss)
         assertTrue("der: blue" in proposal.preview.diffs.single().rows.single().after)
 
-        val undo = assertNotNull(fixture.collection.apply(proposal.change))
+        val undo = assertNotNull(fixture.collection.apply(proposal.liveChange))
         val saved = fixture.snapshot().collection.notetypes.getValue(VocabTypeId).definition
         assertEquals("Article", saved.formattingRules().single().field)
         assertEquals(FormattingMatch.Is, saved.formattingRules().single().match)
@@ -86,7 +86,7 @@ class AssistantFormattingTest {
     fun noteTypeReadsAndTemplateEditsKeepRulesOutOfTheModelsWay() = runBlocking {
         val fixture = AssistantFixture()
         val executor = fixture.executor()
-        fixture.collection.apply(assertNotNull(executor.run(AssistantToolNames.SetFormattingRules, derBlue).proposal).change)
+        fixture.collection.apply(assertNotNull(executor.run(AssistantToolNames.SetFormattingRules, derBlue).proposal).liveChange)
 
         val read = executor.run(AssistantToolNames.GetNoteType, args { put("note_type", "Vocab") }).result
         assertTrue("kelma-fmt" !in read && "kelma-formatting" !in read, read)

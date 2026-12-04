@@ -1,5 +1,7 @@
 package tech.kelma.app.assistant
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import tech.kelma.app.CardTemplateRenderer
 import tech.kelma.app.ReviewCard
 import tech.kelma.app.SyncCard
@@ -7,18 +9,24 @@ import tech.kelma.app.SyncMediaFile
 import tech.kelma.app.SyncNote
 import tech.kelma.app.SyncNotetype
 
-/** What the learner sees before applying: a summary, field-level diffs, and rendered cards. */
+/**
+ * What the learner sees before applying: a summary, field-level diffs, and rendered cards. Saved chats keep
+ * the summary and diffs; the rendered cards are only shown while the proposal is live.
+ */
+@Serializable
 internal data class AssistantPreview(
     val title: String,
     val details: List<String> = emptyList(),
     val diffs: List<AssistantDiff> = emptyList(),
     val hiddenDiffs: Int = 0,
-    val cards: List<AssistantCardPreview> = emptyList(),
+    @Transient val cards: List<AssistantCardPreview> = emptyList(),
 )
 
+@Serializable
 internal data class AssistantDiff(val title: String, val rows: List<AssistantDiffRow>)
 
 /** `before == null` is an addition; `after == null` a removal. */
+@Serializable
 internal data class AssistantDiffRow(val label: String, val before: String?, val after: String)
 
 /**

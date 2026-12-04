@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
@@ -47,39 +45,44 @@ internal fun MobileAssistantScreen(
 ) {
     val palette = assistantPalette(desktop = false)
     val listState = rememberLazyListState()
+    val pane = model.pane
     Scaffold(
         containerColor = palette.background,
         topBar = {
             MobileAssistantTopBar(
-                title = if (model.showSettings) "Assistant settings" else "Assistant",
-                subtitle = if (connection.ready) "via ${connection.destination}" else "not set up",
+                title = pane?.title ?: "Assistant",
                 palette = palette,
                 onBack = {
                     when {
-                        model.showSettings -> model.showSettings = false
+                        pane != null -> model.pane = null
                         else -> (navigation.onBackToReview ?: navigation.onDecks)()
                     }
                 },
-                onNewChat = model::newChat.takeIf { !model.showSettings && state.entries.isNotEmpty() },
-                onSettings = { model.showSettings = true }.takeIf { !model.showSettings },
+                actions = {
+                    if (pane == null) {
+                        AssistantHistoryButton(model, palette, iconSize = 24.dp)
+                        if (state.entries.isNotEmpty()) {
+                            IconButton(onClick = model::newChat) { Icon(Icons.Rounded.Add, contentDescription = "New chat", tint = palette.secondary) }
+                        }
+                        IconButton(onClick = { model.pane = AssistantPane.Settings }, modifier = Modifier.testTag("assistant-settings")) {
+                            Icon(Icons.Rounded.Settings, contentDescription = "Assistant settings", tint = palette.secondary)
+                        }
+                    }
+                },
             )
         },
     ) { padding ->
-        if (model.showSettings) {
-            AssistantSettingsPanel(
-                model.controller,
-                settings,
-                connection,
-                model.defaultEmail,
-                palette,
-                Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
-            )
+        if (pane != null) {
+            Column(Modifier.padding(padding).fillMaxSize().imePadding().navigationBarsPadding().padding(20.dp)) {
+                AssistantPaneContent(pane, model, state, settings, connection, palette)
+            }
             return@Scaffold
         }
         Column(
             Modifier.padding(padding).fillMaxSize().imePadding().navigationBarsPadding().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            AssistantModelBar(model, connection, palette, Modifier.padding(top = 8.dp))
             AssistantPrivacyNotice(connection, palette, model.privacyExpanded) { model.privacyExpanded = !model.privacyExpanded }
             AssistantErrorArea(model, state, palette)
             AssistantTranscript(
@@ -101,7 +104,6 @@ internal fun MobileAssistantScreen(
                     }
                 },
             )
-            AssistantUsageLine(state, palette)
             AssistantInput(
                 text = model.input,
                 onTextChange = { model.input = it },
@@ -120,11 +122,9 @@ internal fun MobileAssistantScreen(
 @Composable
 private fun MobileAssistantTopBar(
     title: String,
-    subtitle: String,
     palette: AssistantPalette,
     onBack: () -> Unit,
-    onNewChat: (() -> Unit)?,
-    onSettings: (() -> Unit)?,
+    actions: @Composable () -> Unit,
 ) {
     Surface(Modifier.statusBarsPadding(), color = palette.background) {
         Column {
@@ -132,18 +132,8 @@ private fun MobileAssistantTopBar(
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = palette.secondary)
                 }
-                Column(Modifier.weight(1f)) {
-                    Text(title, color = palette.text, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                    Text(subtitle, color = palette.muted, fontSize = 12.sp)
-                }
-                onNewChat?.let {
-                    IconButton(onClick = it) { Icon(Icons.Rounded.Add, contentDescription = "New chat", tint = palette.secondary) }
-                }
-                onSettings?.let {
-                    IconButton(onClick = it, modifier = Modifier.testTag("assistant-settings")) {
-                        Icon(Icons.Rounded.Settings, contentDescription = "Assistant settings", tint = palette.secondary)
-                    }
-                }
+                Text(title, color = palette.text, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                actions()
             }
             HorizontalDivider(color = palette.border)
         }

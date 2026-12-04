@@ -57,7 +57,7 @@ class AssistantOpenRouterUiTest {
     }) { install(ContentNegotiation) { json(AssistantJson) } }
 
     @Test
-    fun openRouterIsAFirstClassChoiceWithKeyModelPickerAndAdvancedUrl() = runDesktopComposeUiTest(900, 1400) {
+    fun openRouterIsAFirstClassChoiceWithKeyAndAdvancedUrl() = runDesktopComposeUiTest(900, 1400) {
         val vault = InMemoryCredentialVault()
         val controller = AssistantController(
             InMemoryAssistantSettingsStorage(AssistantDeviceSettings()),
@@ -95,14 +95,8 @@ class AssistantOpenRouterUiTest {
         assertEquals(key, vault.read(openRouterVaultKey(OpenRouterBaseUrl)))
         onNodeWithText("OpenRouter key saved on this device.").assertExists()
 
-        onNodeWithTag("assistant-openrouter-choose-model").performClick()
-        waitUntil(timeoutMillis = 5_000) { onAllNodesWithTag("assistant-openrouter-model-anthropic/claude-haiku-4.5").fetchSemanticsNodes().isNotEmpty() }
-        onNodeWithText("2 of 2 models").assertExists()
-        onNodeWithTag("assistant-openrouter-model-search").performTextInput("haiku")
-        waitForIdle()
-        onAllNodesWithTag("assistant-openrouter-model-google/gemini-3.1-flash-lite").assertCountEquals(0)
-        onNodeWithTag("assistant-openrouter-model-anthropic/claude-haiku-4.5").performClick()
-        waitUntil(timeoutMillis = 5_000) { controller.settings.value.openRouterModel == "anthropic/claude-haiku-4.5" }
+        // The chat model is chosen in the chat header's model menu (AssistantChatHeaderUiTest); settings say so.
+        onNodeWithText("Chat model: google/gemini-3.1-flash-lite (choose it from the menu above the chat).").assertExists()
 
         onNodeWithTag("assistant-advanced").performClick()
         waitForIdle()

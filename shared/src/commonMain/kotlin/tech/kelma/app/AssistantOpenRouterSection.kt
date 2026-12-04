@@ -76,9 +76,7 @@ internal fun OpenRouterSection(
             modifier = Modifier.testTag("assistant-openrouter-save-key"),
         ) { Text("Save key") }
     }
-    OpenRouterModelPicker("Chat model", settings.openRouterModel, "assistant-openrouter", palette, controller::openRouterModels) {
-        controller.chooseOpenRouterModel(it.id)
-    }
+    Text("Chat model: ${settings.openRouterModel} (choose it from the menu above the chat).", color = palette.secondary, fontSize = 13.sp)
     OpenRouterModelPicker("Image model (\"add a picture\")", settings.openRouterImageModel, "assistant-openrouter-image", palette, controller::openRouterImageModels) {
         controller.chooseOpenRouterImageModel(it.id)
     }
