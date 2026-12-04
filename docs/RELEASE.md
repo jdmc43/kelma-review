@@ -52,8 +52,9 @@ and on demand. A new push to a pull request cancels its stale run.
   settings).
 - Everything else: `ios-full`, which runs the same steps and then the
   plugin-free App Store release framework link, its Lua-symbol scan, and the
-  signed, Keychain-capable Simulator app. The release link alone takes 16-22
-  minutes.
+  signed, Keychain-capable Simulator app. The release link alone takes about
+  30 minutes; the tag's `ios` job in `release.yml` links the device framework
+  the same way, restores the same Kotlin/Native cache and allows 120 minutes.
 
 A release-only iOS failure therefore surfaces on `rolling` after merge, or in
 the nightly run. Fix it on `rolling` before anything is promoted to `main` or
