@@ -114,4 +114,19 @@ class RwkvModelSectionUiTest {
         onNodeWithTag("rwkv-use-rwkv").assertIsNotEnabled()
         onNodeWithTag("rwkv-delete").assertIsDisplayed()
     }
+
+    @Test
+    fun phonesSayBigNeedsAPlanWithoutLinkingToIt() = runComposeUiTest {
+        val paused = RwkvModelStatus(state = "plan_required", big = RwkvBigInfo(access = "plan", plansUrl = "https://plans.example/"))
+        setContent {
+            KelmaTheme {
+                MobileRwkvModelSection(
+                    RwkvModelActions(loadStatus = { paused }, pickAndUpload = { null }, delete = { RwkvModelStatus() }, setRwkvScheduling = {}),
+                    plansLinks = false,
+                )
+            }
+        }
+        waitUntil { runCatching { onNodeWithTag("rwkv-big-note").assertIsDisplayed() }.isSuccess }
+        onNodeWithTag("rwkv-plans").assertDoesNotExist()
+    }
 }
