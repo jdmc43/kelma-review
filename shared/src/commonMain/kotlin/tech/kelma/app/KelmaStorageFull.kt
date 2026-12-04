@@ -47,16 +47,17 @@ private fun storageGb(bytes: Long): String {
     return if (gb >= 10) "${(gb + 0.5).toLong()} GB" else "${tenths / 10}.${tenths % 10} GB"
 }
 
-/** The storage-full sentence and, when the server has a plans page, a Plans link. */
+/** The storage-full sentence and, when the server has a plans page and the app may link to it, a Plans link. */
 @Composable
 fun KelmaStorageFullNotice(
     storageFull: KelmaStorageFull,
     modifier: Modifier = Modifier,
     fontSize: TextUnit = 13.sp,
+    plansLinks: Boolean = linksToPlans,
 ) {
     Column(modifier = modifier.testTag("kelma-storage-full")) {
         Text(storageFull.message, color = KelmaColors.Bad, fontSize = fontSize)
-        storageFull.plansLink?.let { url ->
+        storageFull.plansLink?.takeIf { plansLinks }?.let { url ->
             val uriHandler = LocalUriHandler.current
             TextButton(onClick = { uriHandler.openUri(url) }, modifier = Modifier.testTag("kelma-storage-plans")) {
                 Text("Plans", fontSize = fontSize)
