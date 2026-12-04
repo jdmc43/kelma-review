@@ -32,6 +32,7 @@ import tech.kelma.app.assistant.AssistantConnection
 import tech.kelma.app.assistant.AssistantController
 import tech.kelma.app.assistant.AssistantDeviceSettings
 import tech.kelma.app.assistant.AssistantEntry
+import tech.kelma.app.assistant.AssistantError
 import tech.kelma.app.assistant.AssistantModelException
 import tech.kelma.app.assistant.AssistantProvider
 import tech.kelma.app.assistant.AssistantUiState
@@ -143,11 +144,15 @@ internal class AssistantScreenModel(
         }
     }
 
-    /** The banner button for a failure, or null when there is nothing to do but read it. */
-    fun errorAction(kind: AssistantModelException.Kind?, openPlans: () -> Unit): AssistantErrorAction? = when (kind) {
+    /**
+     * The banner button for a failure, or null when there is nothing to do but read it. A plan limit offers
+     * Plans only where the app may link to it ([linksToPlans]); elsewhere, Settings to pick another provider.
+     */
+    fun errorAction(kind: AssistantModelException.Kind?, plansLinks: Boolean, openPlans: () -> Unit): AssistantErrorAction? = when (kind) {
         AssistantModelException.Kind.SignInRequired -> AssistantErrorAction("Settings") { pane = AssistantPane.Settings }
         AssistantModelException.Kind.ConsentRequired -> AssistantErrorAction("Allow") { showConsent = true }
-        AssistantModelException.Kind.PlanRequired -> AssistantErrorAction("Plans", run = openPlans)
+        AssistantModelException.Kind.PlanRequired ->
+            if (plansLinks) AssistantErrorAction("Plans", run = openPlans) else AssistantErrorAction("Settings") { pane = AssistantPane.Settings }
         AssistantModelException.Kind.Busy, AssistantModelException.Kind.Unavailable ->
             AssistantErrorAction("Retry", retries = true) { scope.launch { controller.session.retry() } }
         AssistantModelException.Kind.Invalid, null -> null
@@ -197,15 +202,20 @@ internal fun AssistantEffects(model: AssistantScreenModel, state: AssistantUiSta
 }
 
 @Composable
-internal fun AssistantErrorArea(model: AssistantScreenModel, state: AssistantUiState, palette: AssistantPalette) {
+internal fun AssistantErrorArea(
+    model: AssistantScreenModel,
+    state: AssistantUiState,
+    palette: AssistantPalette,
+    plansLinks: Boolean = linksToPlans,
+) {
     val error = state.error ?: return
     val uriHandler = LocalUriHandler.current
-    val action = model.errorAction(error.kind) {
+    val action = model.errorAction(error.kind, plansLinks) {
         uriHandler.openUri(kelmaPlansUrl(model.controller.settings.value.kelmaEndpoint))
     }
     val wait = if (action?.retries == true) rememberMillisUntil(error.retryAtMillis) else 0L
     AssistantErrorBanner(
-        message = error.message,
+        message = error.bannerMessage(plansLinks),
         actionLabel = action?.label?.let { if (wait > 0) "$it in ${formatAnswerTimer(wait + 999)}" else it },
         actionEnabled = wait <= 0,
         onAction = { action?.run?.invoke() },
@@ -213,6 +223,16 @@ internal fun AssistantErrorArea(model: AssistantScreenModel, state: AssistantUiS
         palette = palette,
     )
 }
+
+/**
+ * The banner's words. Without a Plans link, a plan limit is said in the app's own words: Kelma's message
+ * names prices and upgrades, which the store apps must not.
+ */
+internal fun AssistantError.bannerMessage(plansLinks: Boolean): String =
+    if (kind == AssistantModelException.Kind.PlanRequired && !plansLinks) AssistantPlanLimitMessage else message
+
+internal const val AssistantPlanLimitMessage =
+    "Your Kelma account doesn't cover this right now. You can switch to another provider in Settings."
 
 /** Milliseconds until [atMillis], counting down once a second (0 when it has passed or is unknown). */
 @Composable

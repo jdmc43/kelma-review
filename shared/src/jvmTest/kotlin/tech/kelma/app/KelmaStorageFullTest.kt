@@ -106,6 +106,20 @@ class KelmaStorageFullTest {
     }
 
     @Test
+    fun phonesShowTheNoticeWithoutAPlansLink() = runComposeUiTest {
+        setContent {
+            KelmaTheme {
+                KelmaStorageFullNotice(
+                    KelmaStorageFull(usedBytes = 1, quotaBytes = 1, plansUrl = "https://kelma.tech/#pricing"),
+                    plansLinks = false,
+                )
+            }
+        }
+        onNodeWithTag("kelma-storage-full").assertIsDisplayed()
+        onNodeWithTag("kelma-storage-plans").assertDoesNotExist()
+    }
+
+    @Test
     fun withoutAPlansPageTheNoticeHasNoLink() = runComposeUiTest {
         setContent { KelmaTheme { KelmaStorageFullNotice(KelmaStorageFull(usedBytes = 1, quotaBytes = 1)) } }
         onNodeWithTag("kelma-storage-full").assertIsDisplayed()
