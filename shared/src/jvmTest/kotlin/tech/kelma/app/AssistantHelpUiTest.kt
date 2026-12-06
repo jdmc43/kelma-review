@@ -1,7 +1,5 @@
 package tech.kelma.app
 
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -156,6 +154,7 @@ class AssistantHelpUiTest {
         save("phone-help-import")
     }
 
+    /** Help's "How do I…?" (and any entry point outside the assistant) opens the assistant on the list. */
     @Test
     fun otherScreensOpenTheAssistantOnHowDoI() = runDesktopComposeUiTest(800, 600) {
         var opened = 0
@@ -167,11 +166,11 @@ class AssistantHelpUiTest {
                 LocalReviewAssistant provides ReviewAssistant(model) { error("no card") },
                 LocalOpenAssistant provides { opened += 1 },
             ) {
-                val openHelp = rememberOpenAssistantHelp()
-                Button(onClick = { openHelp?.invoke() }) { Text("Ask the assistant") }
+                KelmaTheme { HelpDialog(HelpActions({}, {}, {}, onAskAssistant = rememberOpenAssistantHelp()), onDismiss = {}) }
             }
         }
-        onNodeWithText("Ask the assistant").performClick()
+        onNodeWithText("How do I…?").assertExists()
+        onNodeWithTag("help-assistant").performClick()
         waitForIdle()
         assertEquals(1, opened)
         assertEquals(AssistantPane.Help, model.pane)
