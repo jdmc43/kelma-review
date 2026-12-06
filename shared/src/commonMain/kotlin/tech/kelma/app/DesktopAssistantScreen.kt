@@ -143,7 +143,7 @@ private fun DesktopProposalRow(proposal: AssistantProposal, selected: Boolean, p
 
 @Composable
 private fun DesktopProposalPanel(model: AssistantScreenModel, state: AssistantUiState, palette: AssistantPalette, modifier: Modifier) {
-    val proposal = model.selectedProposalId?.let(state.proposals::get)
+    val proposal = model.selectedProposalId?.let(state.proposals::get)?.takeIf { it.place == null }
     Column(modifier.background(palette.surface, RoundedCornerShape(14.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Proposed change", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         if (proposal == null) {

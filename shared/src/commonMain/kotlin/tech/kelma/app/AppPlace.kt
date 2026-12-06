@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
  */
 internal enum class OptionsSectionId(val id: String, val title: String) {
     Appearance("appearance", "Appearance"),
-    StudyDay("study-day", "Study day"),
+    StudyDay("study-day", "Account study day"),
     DailyLimits("daily-limits", "Daily limits"),
     LearningSteps("learning-steps", "Learning steps"),
     DisplayOrder("display-order", "Display order"),

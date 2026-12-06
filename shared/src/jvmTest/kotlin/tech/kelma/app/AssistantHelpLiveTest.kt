@@ -52,13 +52,15 @@ class AssistantHelpLiveTest {
             val fixture = AssistantFixture()
             fixture.store.setCardLinks(listOf(CardLink(CardKey("note-hund", 0), CardKey("note-hund", 1))), linked = true)
             val controller = controller(fixture)
+            lateinit var model: AssistantScreenModel
             setContent {
                 KelmaTheme {
-                    AssistantScreen(rememberAssistantScreenModel(controller, null, openPlace = { opened += it }) { null }, AssistantNavigation({}, {}, {}, {}, {}, false))
+                    model = rememberAssistantScreenModel(controller, null, openPlace = { opened += it }) { null }
+                    AssistantScreen(model, AssistantNavigation({}, {}, {}, {}, {}, false))
                 }
             }
             waitUntil(timeoutMillis = 30_000) { controller.connection.value.ready }
-            Questions.forEachIndexed { index, question -> results += ask(controller, index + 1, question) }
+            Questions.forEachIndexed { index, question -> results += ask(model, index + 1, question) }
         }
         File(out, "help-live-report.json").writeText(JsonArray(results).toString())
         assertTrue(results.all { (it["error"] as JsonPrimitive).content.isEmpty() }, "a live turn failed: $results")
@@ -66,9 +68,10 @@ class AssistantHelpLiveTest {
         assertTrue(read >= 3, "how-do-I questions are answered from the help ($read of ${results.size})")
     }
 
-    private fun ComposeUiTest.ask(controller: AssistantController, number: Int, question: String): JsonObject {
-        runBlocking { controller.session.reset() }
-        waitForIdle()
+    private fun ComposeUiTest.ask(model: AssistantScreenModel, number: Int, question: String): JsonObject {
+        val controller = model.controller
+        model.newChat()
+        waitUntil(timeoutMillis = 10_000) { controller.session.state.value.entries.isEmpty() }
         val started = currentEpochMillis()
         onNodeWithTag("assistant-input").performTextInput(question)
         onNodeWithTag("assistant-send").performClick()
