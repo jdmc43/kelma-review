@@ -19,6 +19,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
+private const val StudyDayTimezoneHint = "Where you study, written like America/New_York or Europe/Berlin"
+private const val StudyDayHourLabel = "New day starts at (hour, 0–23)"
+
+/** Where the study day lives, without versions: it belongs to the account and every Kelma app uses it. */
+internal fun studyDayPolicyStatus(policy: AccountStudyDayPolicy, signedIn: Boolean): String = when {
+    !signedIn -> "Sign in to save it to your account"
+    policy.version == 0L -> "Not saved to your account yet"
+    else -> "Saved in your account · Kelma Review and Kelma Immersion use it"
+}
+
 @Composable
 internal fun DesktopStudyDayPolicyControls(
     policy: AccountStudyDayPolicy,
@@ -36,7 +46,7 @@ internal fun DesktopStudyDayPolicyControls(
     fun save() {
         val parsedHour = hour.toIntOrNull()
         if (parsedHour == null || parsedHour !in 0..23) {
-            message = "Study-day start hour must be between 0 and 23"
+            message = "Choose an hour from 0 to 23"
             messageIsError = true
             return
         }
@@ -45,7 +55,7 @@ internal fun DesktopStudyDayPolicyControls(
         scope.launch {
             val error = onSave(timezone, parsedHour)
             saving = false
-            message = error ?: "Study day saved to KelmaSync"
+            message = error ?: "Saved to your account"
             messageIsError = error != null
         }
     }
@@ -54,19 +64,19 @@ internal fun DesktopStudyDayPolicyControls(
         value = timezone,
         onValueChange = { timezone = it },
         modifier = Modifier.fillMaxWidth().testTag("options-study-day-timezone"),
-        label = { Text("Timezone") },
-        supportingText = { Text("IANA timezone, for example America/New_York") },
+        label = { Text("Time zone") },
+        supportingText = { Text(StudyDayTimezoneHint) },
         singleLine = true,
     )
     OutlinedTextField(
         value = hour,
         onValueChange = { hour = it.filter(Char::isDigit).take(2) },
         modifier = Modifier.fillMaxWidth().testTag("options-study-day-hour"),
-        label = { Text("Day starts at local hour") },
+        label = { Text(StudyDayHourLabel) },
         singleLine = true,
     )
     Text(
-        "KelmaSync v${policy.version} · used by Review and Immersion",
+        studyDayPolicyStatus(policy, signedIn),
         color = KelmaDesktopColors.TextSecondary,
         fontSize = 12.sp,
     )
@@ -103,7 +113,7 @@ internal fun MobileStudyDayPolicyControls(
     fun save() {
         val parsedHour = hour.toIntOrNull()
         if (parsedHour == null || parsedHour !in 0..23) {
-            message = "Study-day start hour must be between 0 and 23"
+            message = "Choose an hour from 0 to 23"
             messageIsError = true
             return
         }
@@ -112,7 +122,7 @@ internal fun MobileStudyDayPolicyControls(
         scope.launch {
             val error = onSave(timezone, parsedHour)
             saving = false
-            message = error ?: "Study day saved to KelmaSync"
+            message = error ?: "Saved to your account"
             messageIsError = error != null
         }
     }
@@ -125,19 +135,19 @@ internal fun MobileStudyDayPolicyControls(
             value = timezone,
             onValueChange = { timezone = it },
             modifier = Modifier.fillMaxWidth().testTag("mobile-options-study-day-timezone"),
-            label = { Text("Timezone") },
-            supportingText = { Text("IANA timezone, for example America/New_York") },
+            label = { Text("Time zone") },
+            supportingText = { Text(StudyDayTimezoneHint) },
             singleLine = true,
         )
         OutlinedTextField(
             value = hour,
             onValueChange = { hour = it.filter(Char::isDigit).take(2) },
             modifier = Modifier.fillMaxWidth().testTag("mobile-options-study-day-hour"),
-            label = { Text("Day starts at local hour") },
+            label = { Text(StudyDayHourLabel) },
             singleLine = true,
         )
         Text(
-            "KelmaSync v${policy.version} · shared with Immersion",
+            studyDayPolicyStatus(policy, signedIn),
             color = KelmaColors.TextSecondary,
             fontSize = 13.sp,
         )

@@ -96,12 +96,10 @@ private fun AccountSchedulerProfileControls(
         Text(summary.account, fontSize = textSize, modifier = Modifier.testTag("account-settings-account"))
         summary.device?.let { Text(it, fontSize = textSize, modifier = Modifier.testTag("account-settings-device")) }
         summary.status.forEach { Text(it, fontSize = textSize) }
-        val tryHere: () -> Unit = { run("This device now uses these settings.") { onApplyCurrent(false) } }
-        val useForAccount: () -> Unit = {
-            run("Saved for your account. Your other apps follow at their next sync.") { onApplyCurrent(true) }
-        }
-        val tryLabel = "Try on this device only"
-        val accountLabel = "Use for my account (all apps)"
+        val tryHere: () -> Unit = { run(TriedOnThisDeviceMessage) { onApplyCurrent(false) } }
+        val useForAccount: () -> Unit = { run(UsedForMyAccountMessage) { onApplyCurrent(true) } }
+        val tryLabel = TryOnThisDeviceLabel
+        val accountLabel = UseForMyAccountLabel
         if (compact) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 OutlinedButton(

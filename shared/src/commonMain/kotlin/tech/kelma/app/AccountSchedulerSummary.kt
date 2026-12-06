@@ -107,3 +107,9 @@ private fun formatPercent(value: Double): String {
     val tenths = (value * 1000).roundToInt()
     return if (tenths % 10 == 0) "${tenths / 10}%" else "${tenths / 10}.${tenths % 10}%"
 }
+
+/** The two ways to use scheduler settings, worded the same wherever they appear (account settings, optimizer). */
+internal const val TryOnThisDeviceLabel = "Try on this device only"
+internal const val UseForMyAccountLabel = "Use for my account (all apps)"
+internal const val TriedOnThisDeviceMessage = "This device now uses these settings."
+internal const val UsedForMyAccountMessage = "Saved for your account. Your other apps follow at their next sync."
