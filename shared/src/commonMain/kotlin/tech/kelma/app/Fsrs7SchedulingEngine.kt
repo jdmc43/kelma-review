@@ -8,8 +8,9 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * FSRS-7 adapter for kelma-fsrs-v6's `Scheduler7` (fsrs-rs v7.0.0 port with
- * Kelma's policy v2, identical to KelmaSync). Used when the account profile's
- * algorithm is FSRS-7; only the first learning and relearning steps matter.
+ * Kelma's policy v3, identical to KelmaSync). Used when the account profile's
+ * algorithm is FSRS-7; new and forgotten cards go through the deck's learning
+ * and relearning steps as under FSRS-6, then graduate at FSRS-7's interval.
  * Replays pass the account's switch time in [DeckOptions.fsrs7SwitchedAtMillis].
  */
 internal object Fsrs7SchedulingEngine {
@@ -40,7 +41,7 @@ internal object Fsrs7SchedulingEngine {
         return LocalCardSchedule(
             cardId = card.cardId,
             phase = phase,
-            step = null,
+            step = next.step,
             dueAtMillis = next.dueAtMillis,
             stability = checkNotNull(next.stability) { "FSRS-7 review produced no stability" },
             difficulty = checkNotNull(next.difficulty) { "FSRS-7 review produced no difficulty" },
@@ -73,7 +74,7 @@ private fun LocalCardSchedule?.toFsrs7Card(cardId: Long, reviewedAtMillis: Long)
             ReviewPhase.Review -> State.Review
             ReviewPhase.Relearning -> State.Relearning
         },
-        step = null,
+        step = step,
         stability = stability,
         difficulty = difficulty,
         dueAtMillis = dueAtMillis,
