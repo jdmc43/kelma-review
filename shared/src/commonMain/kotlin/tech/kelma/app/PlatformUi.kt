@@ -17,3 +17,7 @@ expect fun saveDeckExportFile(suggestedName: String, content: String): Boolean
 /** The app's version and its updates, in the account dialog's About section (desktop only; stores update the phone apps). */
 @Composable
 expect fun PlatformAppVersionSection(onOpenUri: (String) -> Unit)
+
+/** The system Back gesture or button (Android). Desktop and iOS have none, so it does nothing there. */
+@Composable
+expect fun SystemBackHandler(enabled: Boolean, onBack: () -> Unit)
