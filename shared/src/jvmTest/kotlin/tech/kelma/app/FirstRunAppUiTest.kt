@@ -19,30 +19,34 @@ import kotlin.test.Test
  * step and tips, basic and advanced Options, Browse and Help. Set KELMA_ONBOARDING_SCREENS to a directory to save
  * a screenshot of each state.
  */
+// Generous: CI machines are slow and the whole suite runs at once; saving an answer shows "Working…" until SQLite
+// commits. Each wait is written out where it happens, so a timeout names the step.
+private const val Wait = 60_000L
+
 @OptIn(ExperimentalTestApi::class)
 class FirstRunAppUiTest {
     @Test
     fun aNewLearnerGoesFromTheFirstQuestionThroughAGuidedFirstReview() = withNewInstall {
         setContent { App(externalPluginsEnabled = false) }
-        await(hasTestTag("first-run"), timeoutMillis = 20_000)
+        waitUntil("first-run", Wait) { exists(hasTestTag("first-run")) }
         saveScreen("desktop-01-first-run")
         onNodeWithTag("first-run-anki").performClick()
-        await(hasText("Bring your Anki decks"))
+        waitUntil("Bring your Anki decks", Wait) { exists(hasText("Bring your Anki decks")) }
         saveScreen("desktop-02-first-run-anki")
         onNodeWithTag("first-run-back").performClick()
         onNodeWithTag("first-run-new").performClick()
 
-        await(hasTestTag("guided-review-reveal"), timeoutMillis = 20_000)
+        waitUntil("guided-review-reveal", Wait) { exists(hasTestTag("guided-review-reveal")) }
         saveScreen("desktop-03-guided-reveal")
-        await(hasText("Show Answer"))
+        waitUntil("Show Answer", Wait) { exists(hasText("Show Answer")) }
         onNodeWithText("Show Answer", useUnmergedTree = true).performClick()
-        await(hasTestTag("guided-review-rate"))
+        waitUntil("guided-review-rate", Wait) { exists(hasTestTag("guided-review-rate")) }
         saveScreen("desktop-04-guided-rate")
         onNodeWithText("Good").performClick()
-        await(hasTestTag("guided-review-due"))
+        waitUntil("guided-review-due", Wait) { exists(hasTestTag("guided-review-due")) }
         saveScreen("desktop-05-guided-due")
         onNodeWithTag("guided-review-next").performClick()
-        await(hasTestTag("guided-review-undo"))
+        waitUntil("guided-review-undo", Wait) { exists(hasTestTag("guided-review-undo")) }
         saveScreen("desktop-06-guided-undo")
         onNodeWithTag("guided-review-next").performClick()
         while (onAllNodes(hasTestTag("guided-review-assistant")).fetchSemanticsNodes().isEmpty()) answerGood()
@@ -63,42 +67,41 @@ class FirstRunAppUiTest {
         }
 
         onNodeWithText("Decks").performClick()
-        await(hasTestTag("deck-list-studied-today"))
-        await(hasTestTag("tip-deck-gear"))
+        waitUntil("deck-list-studied-today", Wait) { exists(hasTestTag("deck-list-studied-today")) }
+        waitUntil("tip-deck-gear", Wait) { exists(hasTestTag("tip-deck-gear")) }
         saveScreen("desktop-09-deck-list-next-step")
 
         onNodeWithText("Options").performClick()
-        await(hasTestTag("options-show-advanced"))
+        waitUntil("options-show-advanced", Wait) { exists(hasTestTag("options-show-advanced")) }
         saveScreen("desktop-10-options-basic")
         onNodeWithTag("options-show-advanced").performClick()
-        await(hasText("Learning steps"))
+        waitUntil("Learning steps", Wait) { exists(hasText("Learning steps")) }
         saveScreen("desktop-11-options-advanced")
         onNodeWithTag("tip-fsrs-switch").performScrollTo()
         saveScreen("desktop-12-tip-fsrs-switch")
 
         onNodeWithText("Browse").performClick()
-        await(hasTestTag("tip-browse-search"))
+        waitUntil("tip-browse-search", Wait) { exists(hasTestTag("tip-browse-search")) }
         saveScreen("desktop-13-tip-browse-search")
 
         onNodeWithText("Decks").performClick()
-        await(hasTestTag("deck-list-help"))
+        waitUntil("deck-list-help", Wait) { exists(hasTestTag("deck-list-help")) }
         onNodeWithTag("deck-list-help").performClick()
-        await(hasTestTag("help-dialog"))
+        waitUntil("help-dialog", Wait) { exists(hasTestTag("help-dialog")) }
         saveScreen("desktop-14-help")
         onNodeWithTag("help-assistant").performClick()
-        await(hasTestTag("tip-assistant"))
+        waitUntil("tip-assistant", Wait) { exists(hasTestTag("tip-assistant")) }
         saveScreen("desktop-15-tip-assistant")
     }
 
-    // Generous: the whole suite runs in parallel, and saving an answer shows "Working…" until SQLite commits.
-    private fun ComposeUiTest.await(matcher: SemanticsMatcher, timeoutMillis: Long = 20_000) =
-        waitUntil(timeoutMillis = timeoutMillis) { onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+    private fun ComposeUiTest.exists(matcher: SemanticsMatcher): Boolean =
+        onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
-    /** Reveals the card on screen and answers Good, waiting for each control (saving shows "Working…" between). */
+    /** Reveals the card on screen and answers Good, waiting for each control. */
     private fun ComposeUiTest.answerGood() {
-        await(hasText("Show Answer"))
+        waitUntil("Show Answer", Wait) { exists(hasText("Show Answer")) }
         onNodeWithText("Show Answer", useUnmergedTree = true).performClick()
-        await(hasText("Good"))
+        waitUntil("Good", Wait) { exists(hasText("Good")) }
         onNodeWithText("Good").performClick()
         waitForIdle()
     }
