@@ -9,6 +9,12 @@ import javafx.util.Duration
 
 actual fun createAudioPlayer(): AudioPlayer = JvmAudioPlayer()
 
+/**
+ * Development only: the test tasks set this, so tests that play cards stay silent on a developer's machine
+ * (speech isn't started; media plays muted, so pause and seeking still work). The app never sets it.
+ */
+private val audioMuted: Boolean = System.getProperty("tech.kelma.mute-audio") == "true"
+
 private class JvmAudioPlayer : AudioPlayer {
     @Volatile
     private var player: MediaPlayer? = null
@@ -18,7 +24,7 @@ private class JvmAudioPlayer : AudioPlayer {
         DesktopSpeech.stop()
         CardSpeech.decode(media.filename)?.let { request ->
             runOnFxThread { closePlaybackOnFxThread() }
-            DesktopSpeech.speak(request)
+            if (!audioMuted) DesktopSpeech.speak(request)
             return
         }
         val suffix = media.filename.substringAfterLast('.', "media")
@@ -33,6 +39,7 @@ private class JvmAudioPlayer : AudioPlayer {
             closePlaybackOnFxThread()
             temporaryFile = file
             player = MediaPlayer(Media(file.toURI().toString())).apply {
+                isMute = audioMuted
                 setOnEndOfMedia(::closePlaybackOnFxThread)
                 play()
             }

@@ -10,6 +10,7 @@ internal const val OpenSyncLogCommand = "${KelmaCommandPrefix}open-sync"
 internal const val OpenPluginsCommand = "${KelmaCommandPrefix}open-plugins"
 internal const val OpenNoteTypesCommand = "${KelmaCommandPrefix}open-note-types"
 internal const val SyncNowCommand = "${KelmaCommandPrefix}sync-now"
+internal const val OpenHelpCommand = "${KelmaCommandPrefix}open-help"
 
 internal fun PluginCommandRegistry.registerKelmaCommands(externalPluginsEnabled: Boolean = true) {
     buildList {
@@ -22,6 +23,7 @@ internal fun PluginCommandRegistry.registerKelmaCommands(externalPluginsEnabled:
         add(OpenSyncLogCommand to "Open Sync activity")
         if (externalPluginsEnabled) add(OpenPluginsCommand to "Manage plugins")
         add(SyncNowCommand to "Sync now")
+        add(OpenHelpCommand to "Help: guided review, tips, how to start")
     }.forEach { (id, title) ->
         register(
             PluginCommand(
@@ -44,6 +46,7 @@ private val KelmaCommandIds = setOf(
     OpenSyncLogCommand,
     OpenPluginsCommand,
     SyncNowCommand,
+    OpenHelpCommand,
 )
 
 internal fun isKelmaCommand(commandId: String): Boolean = commandId in KelmaCommandIds

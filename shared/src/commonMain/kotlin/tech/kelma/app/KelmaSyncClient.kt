@@ -7,6 +7,8 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.timeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.get
+import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
@@ -54,6 +56,15 @@ interface KelmaSyncService {
     /** Optimizes FSRS-7 parameters from the account's history on KelmaSync (fsrs-rs). */
     suspend fun optimizeFsrs7(token: String): Fsrs7Optimization =
         throw KelmaSyncException("FSRS-7 optimization needs KelmaSync")
+
+    /** The account's shared preferences (capability `account_preferences_v1`). */
+    suspend fun getAccountPreferences(token: String): Map<String, AccountPreference> = emptyMap()
+
+    /** Sends [changes] (newest client time wins per key) and returns every preference of the account. */
+    suspend fun patchAccountPreferences(
+        token: String,
+        changes: Map<String, AccountPreference>,
+    ): Map<String, AccountPreference> = changes.mapValues { it.value.copy(pending = false) }
 
     suspend fun putStudyDayPolicy(
         token: String,
@@ -164,6 +175,28 @@ class KelmaSyncClient(
     override suspend fun deleteRwkvModel(token: String): RwkvModelStatus = rwkv.delete(token)
 
     override suspend fun setRwkvScheduling(token: String, useRwkv: Boolean) = rwkv.setAlgorithm(token, useRwkv)
+
+    override suspend fun getAccountPreferences(token: String): Map<String, AccountPreference> {
+        val response = http.get("$baseUrl/v2/preferences") { bearerAuth(token) }
+        if (!response.status.isSuccess()) throw KelmaSyncException("Preferences download failed (${response.status.value})")
+        return response.body<AccountPreferencesWire>().toPreferences()
+    }
+
+    override suspend fun patchAccountPreferences(
+        token: String,
+        changes: Map<String, AccountPreference>,
+    ): Map<String, AccountPreference> {
+        val response = http.patch("$baseUrl/v2/preferences") {
+            bearerAuth(token)
+            contentType(ContentType.Application.Json)
+            setBody(changes.toWire())
+        }
+        if (!response.status.isSuccess()) {
+            val error = runCatching { response.body<SyncError>() }.getOrNull()
+            throw KelmaSyncException(error?.message?.ifBlank { error.error } ?: "Preferences upload failed")
+        }
+        return response.body<AccountPreferencesWire>().toPreferences()
+    }
 
     override suspend fun putStudyDayPolicy(
         token: String,
