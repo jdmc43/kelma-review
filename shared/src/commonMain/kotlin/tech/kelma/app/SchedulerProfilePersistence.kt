@@ -49,7 +49,16 @@ internal class SchedulerProfilePersistence(
         nowMillis: Long,
         spreadDays: Int = 0,
     ): SchedulerProfileState {
-        val validated = settings.validated(forCloud = publishToCloud)
+        val previous = load().local.settings
+        // A run of FSRS-7 keeps its switch time (policy v2); KelmaSync's arrives with its profile.
+        val validated = settings.validated(forCloud = publishToCloud).copy(
+            fsrs7SwitchedAtMillis = when {
+                settings.algorithm != SchedulerAlgorithm.Fsrs7 -> null
+                settings.fsrs7SwitchedAtMillis != null -> settings.fsrs7SwitchedAtMillis
+                previous.algorithm == SchedulerAlgorithm.Fsrs7 -> previous.fsrs7SwitchedAtMillis ?: nowMillis
+                else -> nowMillis
+            },
+        )
         database.transaction {
             queries.insertLocalSchedulerProfile(json.encodeToString(validated), nowMillis)
             val localVersion = checkNotNull(
