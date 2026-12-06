@@ -91,9 +91,9 @@ internal fun SchedulerSwitchControls(
         }
         if (selected == SchedulerAlgorithm.Fsrs7) {
             Text(
-                "FSRS-7 learns from same-day reviews and sets learning steps itself; your first step " +
-                    "is the shortest delay. Its default parameters predict long-term reviews worse than " +
-                    "optimized FSRS-6, so optimize first.",
+                "FSRS-7 learns from same-day reviews too. New and forgotten cards still go through your " +
+                    "learning steps; after them FSRS-7 picks the interval. Its default parameters predict " +
+                    "long-term reviews worse than optimized FSRS-6, so optimize first.",
                 fontSize = textSize,
             )
             OutlinedButton(

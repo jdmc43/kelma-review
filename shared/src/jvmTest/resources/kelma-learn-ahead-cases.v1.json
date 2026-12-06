@@ -1,0 +1,420 @@
+{
+  "cases": [
+    {
+      "cards": [
+        {
+          "dueAtMillis": 1796637600000,
+          "id": 10,
+          "lastReviewAtMillis": 1796378400000,
+          "phase": "review",
+          "scheduledDays": 3
+        },
+        {
+          "id": 20,
+          "phase": "new"
+        },
+        {
+          "dueAtMillis": 1796644740000,
+          "id": 1,
+          "lastReviewAtMillis": 1796644140000,
+          "phase": "learning"
+        }
+      ],
+      "expected": {
+        "dueNow": {
+          "learn": 1,
+          "new": 1,
+          "review": 1
+        },
+        "next": 1
+      },
+      "name": "a learning card that is due comes first",
+      "nowMillis": 1796644800000
+    },
+    {
+      "cards": [
+        {
+          "dueAtMillis": 1796644680000,
+          "id": 1,
+          "lastReviewAtMillis": 1796644080000,
+          "phase": "learning"
+        },
+        {
+          "dueAtMillis": 1796644500000,
+          "id": 2,
+          "lastReviewAtMillis": 1796644440000,
+          "phase": "learning"
+        },
+        {
+          "dueAtMillis": 1796637600000,
+          "id": 10,
+          "lastReviewAtMillis": 1796378400000,
+          "phase": "review",
+          "scheduledDays": 3
+        }
+      ],
+      "expected": {
+        "dueNow": {
+          "learn": 2,
+          "new": 0,
+          "review": 1
+        },
+        "next": 2
+      },
+      "name": "due learning cards go in due order",
+      "nowMillis": 1796644800000
+    },
+    {
+      "cards": [
+        {
+          "dueAtMillis": 1796645100000,
+          "id": 1,
+          "lastReviewAtMillis": 1796644500000,
+          "phase": "learning"
+        },
+        {
+          "dueAtMillis": 1796637600000,
+          "id": 10,
+          "lastReviewAtMillis": 1796378400000,
+          "phase": "review",
+          "scheduledDays": 3
+        }
+      ],
+      "expected": {
+        "dueNow": {
+          "learn": 1,
+          "new": 0,
+          "review": 1
+        },
+        "next": 10
+      },
+      "name": "a learning card due in 5 minutes waits behind a due review",
+      "note": "It counts as due now (Anki's deck list counts it too) but is studied only when nothing else is left.",
+      "nowMillis": 1796644800000
+    },
+    {
+      "cards": [
+        {
+          "dueAtMillis": 1796645100000,
+          "id": 1,
+          "lastReviewAtMillis": 1796644500000,
+          "phase": "learning"
+        },
+        {
+          "id": 20,
+          "phase": "new"
+        }
+      ],
+      "expected": {
+        "dueNow": {
+          "learn": 1,
+          "new": 1,
+          "review": 0
+        },
+        "next": 20
+      },
+      "name": "a learning card due in 5 minutes waits behind a new card",
+      "nowMillis": 1796644800000
+    },
+    {
+      "cards": [
+        {
+          "dueAtMillis": 1796645100000,
+          "id": 1,
+          "lastReviewAtMillis": 1796644500000,
+          "phase": "relearning"
+        },
+        {
+          "id": 20,
+          "phase": "new"
+        }
+      ],
+      "expected": {
+        "dueNow": {
+          "learn": 1,
+          "new": 1,
+          "review": 0
+        },
+        "next": 20
+      },
+      "name": "a relearning card due in 5 minutes waits behind a new card",
+      "nowMillis": 1796644800000
+    },
+    {
+      "cards": [
+        {
+          "dueAtMillis": 1796645100000,
+          "id": 1,
+          "lastReviewAtMillis": 1796644500000,
+          "phase": "learning"
+        },
+        {
+          "dueAtMillis": 1796731200000,
+          "id": 12,
+          "lastReviewAtMillis": 1796385600000,
+          "phase": "review",
+          "scheduledDays": 4
+        }
+      ],
+      "expected": {
+        "dueNow": {
+          "learn": 1,
+          "new": 0,
+          "review": 0
+        },
+        "next": 1
+      },
+      "name": "nothing else left: the learning card is studied early",
+      "nowMillis": 1796644800000
+    },
+    {
+      "cards": [
+        {
+          "dueAtMillis": 1796645700000,
+          "id": 1,
+          "lastReviewAtMillis": 1796644740000,
+          "phase": "learning"
+        },
+        {
+          "dueAtMillis": 1796644980000,
+          "id": 2,
+          "lastReviewAtMillis": 1796644380000,
+          "phase": "learning"
+        }
+      ],
+      "expected": {
+        "dueNow": {
+          "learn": 2,
+          "new": 0,
+          "review": 0
+        },
+        "next": 2
+      },
+      "name": "learning ahead takes the earliest card first",
+      "nowMillis": 1796644800000
+    },
+    {
+      "cards": [
+        {
+          "dueAtMillis": 1796646000000,
+          "id": 1,
+          "lastReviewAtMillis": 1796644500000,
+          "phase": "learning"
+        }
+      ],
+      "expected": {
+        "dueNow": {
+          "learn": 1,
+          "new": 0,
+          "review": 0
+        },
+        "next": 1
+      },
+      "name": "exactly 20 minutes ahead still counts",
+      "nowMillis": 1796644800000
+    },
+    {
+      "cards": [
+        {
+          "dueAtMillis": 1796646001000,
+          "id": 1,
+          "lastReviewAtMillis": 1796644500000,
+          "phase": "learning"
+        }
+      ],
+      "expected": {
+        "dueNow": {
+          "learn": 0,
+          "new": 0,
+          "review": 0
+        },
+        "next": null
+      },
+      "name": "more than 20 minutes ahead is not due",
+      "nowMillis": 1796644800000
+    },
+    {
+      "cards": [
+        {
+          "dueAtMillis": 1796616300000,
+          "id": 1,
+          "lastReviewAtMillis": 1796615100000,
+          "phase": "learning"
+        }
+      ],
+      "expected": {
+        "dueNow": {
+          "learn": 0,
+          "new": 0,
+          "review": 0
+        },
+        "next": null
+      },
+      "name": "a learning card due on the next study day is never studied early",
+      "note": "Its last answer was before the 4 am day start and its due time after it: it waits for the new study day.",
+      "nowMillis": 1796615400000
+    },
+    {
+      "cards": [
+        {
+          "dueAtMillis": 1796666400000,
+          "id": 11,
+          "lastReviewAtMillis": 1796407200000,
+          "phase": "review",
+          "scheduledDays": 3
+        }
+      ],
+      "expected": {
+        "dueNow": {
+          "learn": 0,
+          "new": 0,
+          "review": 1
+        },
+        "next": 11
+      },
+      "name": "a review due later today is due from the start of the study day",
+      "nowMillis": 1796644800000
+    },
+    {
+      "cards": [
+        {
+          "dueAtMillis": 1796731200000,
+          "id": 12,
+          "lastReviewAtMillis": 1796385600000,
+          "phase": "review",
+          "scheduledDays": 4
+        }
+      ],
+      "expected": {
+        "dueNow": {
+          "learn": 0,
+          "new": 0,
+          "review": 0
+        },
+        "next": null
+      },
+      "name": "a review due tomorrow is not due",
+      "nowMillis": 1796644800000
+    }
+  ],
+  "learnAheadMillis": 1200000,
+  "name": "kelma-learn-ahead",
+  "roundCases": [
+    {
+      "answeredThisRound": {
+        "1": 1
+      },
+      "cards": [
+        {
+          "dueAtMillis": 1796644860000,
+          "id": 1,
+          "lastReviewAtMillis": 1796644800000,
+          "phase": "learning"
+        },
+        {
+          "id": 20,
+          "phase": "new"
+        }
+      ],
+      "expected": {
+        "next": 20
+      },
+      "name": "a card answered in this round comes back only when due",
+      "nowMillis": 1796644800000
+    },
+    {
+      "answeredThisRound": {
+        "1": 1
+      },
+      "cards": [
+        {
+          "dueAtMillis": 1796644860000,
+          "id": 1,
+          "lastReviewAtMillis": 1796644800000,
+          "phase": "learning"
+        }
+      ],
+      "expected": {
+        "next": 1
+      },
+      "name": "at the end of the round it comes back early",
+      "nowMillis": 1796644800000
+    },
+    {
+      "answeredThisRound": {
+        "1": 1
+      },
+      "cards": [
+        {
+          "dueAtMillis": 1796644799000,
+          "id": 1,
+          "lastReviewAtMillis": 1796644739000,
+          "phase": "learning"
+        },
+        {
+          "id": 20,
+          "phase": "new"
+        }
+      ],
+      "expected": {
+        "next": 1
+      },
+      "name": "a card that is due again comes before the round's other cards",
+      "nowMillis": 1796644800000
+    },
+    {
+      "answeredThisRound": {
+        "1": 2
+      },
+      "cards": [
+        {
+          "dueAtMillis": 1796644860000,
+          "id": 1,
+          "lastReviewAtMillis": 1796644800000,
+          "phase": "learning"
+        }
+      ],
+      "expected": {
+        "next": null
+      },
+      "name": "no card takes more than two of a round's slots",
+      "nowMillis": 1796644800000
+    },
+    {
+      "answeredThisRound": {
+        "1": 2
+      },
+      "cards": [
+        {
+          "dueAtMillis": 1796644799000,
+          "id": 1,
+          "lastReviewAtMillis": 1796644739000,
+          "phase": "learning"
+        },
+        {
+          "id": 20,
+          "phase": "new"
+        }
+      ],
+      "expected": {
+        "next": 20
+      },
+      "name": "not even when it is due again",
+      "nowMillis": 1796644800000
+    }
+  ],
+  "roundSlotsPerCard": 2,
+  "rules": [
+    "learnAheadMillis = 1200000 (20 minutes, Anki's default learn-ahead limit).",
+    "Study day: timeZone and dayStartHour below. A review's due time is the start of the study day scheduledDays after the study day of its last answer; a learning or relearning card due on a later study day than its last answer is due at the start of that study day; otherwise the due time is dueAtMillis.",
+    "Due now (the deck list's counts): every new card; a card whose due time is at or before nowMillis; and a learning or relearning card due on the study day of its last answer, no more than learnAheadMillis after nowMillis.",
+    "Next card: the learning or relearning card due at or before nowMillis with the earliest due time; else a review or new card that is due now (cases have one candidate); else the learning or relearning card due within learnAheadMillis with the earliest due time; else null. A learning card is studied early only when nothing else is left.",
+    "Rounds (short sessions such as review breaks, roundCases): the cards are the round's; answeredThisRound counts each card's answers in this round. A card answered twice in the round isn't offered again in it, even when due."
+  ],
+  "schemaVersion": 1,
+  "studyDayPolicy": {
+    "dayStartHour": 4,
+    "timeZone": "UTC"
+  },
+  "version": 1
+}

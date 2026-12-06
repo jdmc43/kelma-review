@@ -125,8 +125,9 @@ class Fsrs7ProfileTest {
                 .asDeckOptions()
             val preview = store.previewSchedulerSwitch(candidate, Fsrs7Now)
             assertEquals(2, preview.cardCount)
-            // The switch would start now (policy v2): answers from three weeks ago can't leave the card in learning.
-            assertEquals(0 to 0, preview.learningBefore to preview.learningAfter)
+            // FSRS-6 left the young card at a learning step three weeks ago. The switch would start now (policy
+            // v2): answers from three weeks ago can't leave it in learning under FSRS-7.
+            assertEquals(1 to 0, preview.learningBefore to preview.learningAfter)
         }
     }
 
@@ -134,7 +135,7 @@ class Fsrs7ProfileTest {
     fun answersBeforeTheAccountsSwitchToFsrs7NeverLeaveCardsInLearning() {
         withStore("kelma-fsrs7-policy-v2") { store ->
             store.saveSignedInState(Fsrs7Auth, youngCardCollection(), Fsrs7Now)
-            // A KelmaSync without the switch time (policy v1): FSRS-7 leaves the young card in learning.
+            // A KelmaSync without the switch time: the young card stays at its learning step.
             store.observeCloudSchedulerProfile(fsrs7Response(version = 2), Fsrs7Now)
             assertEquals(ReviewPhase.Learning, store.load(Fsrs7Now).localReviews.schedules.getValue(2).phase)
 
@@ -222,11 +223,11 @@ private fun fsrs7Response(version: Long, switchedAt: Long? = null): SchedulerPro
     ),
 )
 
-/** Plus a card answered Again, then Good through FSRS-6's 1m and 10m steps three weeks ago: FSRS-6 graduates it,
- * FSRS-7 (policy v1) leaves it with a sub-day delay. */
+/** Plus a card answered Again, then Good at its 1-minute step three weeks ago and never again: it is still at its
+ * 10-minute learning step under FSRS-6 and FSRS-7 alike. */
 private fun youngCardCollection(): SyncedCollection {
     val learnedAt = Fsrs7Now - 21 * MillisPerDay
-    val reviews = listOf(learnedAt to 1, learnedAt + 60_000L to 3, learnedAt + 660_000L to 3)
+    val reviews = listOf(learnedAt to 1, learnedAt + 60_000L to 3)
         .map { (at, ease) -> SyncReview(at, 2, "fsrs7-young", 0, "Deck", ease = ease) }
     return fsrs7Collection().let {
         it.copy(
