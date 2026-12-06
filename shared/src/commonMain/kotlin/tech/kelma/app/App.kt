@@ -1,6 +1,7 @@
 package tech.kelma.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -713,60 +714,63 @@ fun App(externalPluginsEnabled: Boolean = true) {
     }
 
     val assistantController = rememberAssistantController(store, appState, accountRegistry, credentialVault)
-    AppContent(
-        state = appState,
-        store = store,
-        assistantController = assistantController,
-        accountRegistry = accountRegistry,
-        accountService = accountClient,
-        scope = scope,
-        appFocusRequester = appFocusRequester,
-        displayCollection = displayCollection,
-        visibleDecks = visibleDecks,
-        decksLoading = deckProjection.loading,
-        activeDeck = activeDeck,
-        savedAccounts = savedAccounts,
-        interchangeDocuments = interchangePlatform.documents,
-        interchangeService = interchangeService,
-        pluginHost = pluginHost,
-        pluginCommands = pluginCommands,
-        pluginRenderers = pluginRenderers,
-        externalPluginsEnabled = pluginsEnabled,
-        actions = AppContentActions(
-            undoReview = undoReview,
-            requestSync = requestSync,
-            redownloadCollection = redownloadCollection,
-            signIn = accountAccess.signIn,
-            registerAccount = accountAccess.registerAccount,
-            requestPasswordReset = accountAccess.requestPasswordReset,
-            clearAccountAccessFeedback = accountAccess.clearFeedback,
-            selectAccount = accountAccess.selectAccount,
-            signOut = accountAccess.leaveAccount,
-            openDecks = openDecks,
-            openAdd = openAdd,
-            openBrowse = openBrowse,
-            openOptions = openOptions,
-            openPlugins = openPlugins,
-            openStats = openStats,
-            openSync = openSync,
-            assignPreset = assignPreset,
-            createPreset = createPreset,
-            clonePreset = clonePreset,
-            renamePreset = renamePreset,
-            deletePreset = deletePreset,
-            applyAccountSchedulerProfile = applyAccountSchedulerProfile,
-            schedulerSwitch = schedulerSwitch,
-            applyCloudSchedulerProfile = applyCloudSchedulerProfile,
-            saveStudyDayPolicy = saveStudyDayPolicy,
-            startSchedulerOptimization = startSchedulerOptimization,
-            cancelSchedulerOptimization = cancelSchedulerOptimization,
-            applySchedulerOptimizerCandidate = applySchedulerOptimizerCandidate,
-            discardSchedulerOptimizerCandidate = discardSchedulerOptimizerCandidate,
-            setPluginRendererAssignment = setPluginRendererAssignment,
-            resolveSyncConflict = resolveSyncConflict,
-            rwkvModel = remember(syncClient, interchangePlatform.documents) {
-                rwkvModelActions(syncClient, interchangePlatform.documents, { token }, { currentRequestSync() })
-            },
-        ),
-    )
+    val onboarding = rememberOnboarding(store, appState, accountRegistry, syncClient)
+    CompositionLocalProvider(LocalOnboarding provides onboarding) {
+        AppContent(
+            state = appState,
+            store = store,
+            assistantController = assistantController,
+            accountRegistry = accountRegistry,
+            accountService = accountClient,
+            scope = scope,
+            appFocusRequester = appFocusRequester,
+            displayCollection = displayCollection,
+            visibleDecks = visibleDecks,
+            decksLoading = deckProjection.loading,
+            activeDeck = activeDeck,
+            savedAccounts = savedAccounts,
+            interchangeDocuments = interchangePlatform.documents,
+            interchangeService = interchangeService,
+            pluginHost = pluginHost,
+            pluginCommands = pluginCommands,
+            pluginRenderers = pluginRenderers,
+            externalPluginsEnabled = pluginsEnabled,
+            actions = AppContentActions(
+                undoReview = undoReview,
+                requestSync = requestSync,
+                redownloadCollection = redownloadCollection,
+                signIn = accountAccess.signIn,
+                registerAccount = accountAccess.registerAccount,
+                requestPasswordReset = accountAccess.requestPasswordReset,
+                clearAccountAccessFeedback = accountAccess.clearFeedback,
+                selectAccount = accountAccess.selectAccount,
+                signOut = accountAccess.leaveAccount,
+                openDecks = openDecks,
+                openAdd = openAdd,
+                openBrowse = openBrowse,
+                openOptions = openOptions,
+                openPlugins = openPlugins,
+                openStats = openStats,
+                openSync = openSync,
+                assignPreset = assignPreset,
+                createPreset = createPreset,
+                clonePreset = clonePreset,
+                renamePreset = renamePreset,
+                deletePreset = deletePreset,
+                applyAccountSchedulerProfile = applyAccountSchedulerProfile,
+                schedulerSwitch = schedulerSwitch,
+                applyCloudSchedulerProfile = applyCloudSchedulerProfile,
+                saveStudyDayPolicy = saveStudyDayPolicy,
+                startSchedulerOptimization = startSchedulerOptimization,
+                cancelSchedulerOptimization = cancelSchedulerOptimization,
+                applySchedulerOptimizerCandidate = applySchedulerOptimizerCandidate,
+                discardSchedulerOptimizerCandidate = discardSchedulerOptimizerCandidate,
+                setPluginRendererAssignment = setPluginRendererAssignment,
+                resolveSyncConflict = resolveSyncConflict,
+                rwkvModel = remember(syncClient, interchangePlatform.documents) {
+                    rwkvModelActions(syncClient, interchangePlatform.documents, { token }, { currentRequestSync() })
+                },
+            ),
+        )
+    }
 }

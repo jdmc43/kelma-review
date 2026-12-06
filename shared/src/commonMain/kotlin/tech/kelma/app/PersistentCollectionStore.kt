@@ -49,6 +49,8 @@ class PersistentCollectionStore(
 
     /** Batch note creation for any note type, card moves, and note-type edits. */
     internal val contentEditor = CollectionContentEditor(database, json, ::loadCollection, ::loadLocalContent)
+    /** Onboarding steps, tips seen and other values shared by the account's clients (AccountPreferences.kt). */
+    internal val preferences = AccountPreferencesStore(database)
     private val cardLinks = CardLinkPersistence(queries)
 
     fun load(
@@ -934,6 +936,9 @@ class PersistentCollectionStore(
         schedulerOptimizer.applyCandidate(candidateId, publishToCloud, nowMillis)
 
     fun loadLocalContent(): LocalContentSnapshot = loadLocalContentSnapshot(queries, json)
+
+    /** The collection as the screens show it: downloaded content with this device's additions and edits. */
+    internal fun loadDisplayedCollection(): SyncedCollection = loadCollection().withLocalContent(loadLocalContent())
 
     internal fun loadDownloadedMedia(filename: String): ByteArray? =
         mediaAttachments.loadDownloadedBytes(filename)

@@ -1,6 +1,7 @@
 package tech.kelma.app
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -8,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -57,6 +59,7 @@ fun KelmaStorageFullNotice(
 ) {
     Column(modifier = modifier.testTag("kelma-storage-full")) {
         Text(storageFull.message, color = KelmaColors.Bad, fontSize = fontSize)
+        KelmaTip(Tip.StorageFull, Modifier.padding(top = 8.dp))
         storageFull.plansLink?.takeIf { plansLinks }?.let { url ->
             val uriHandler = LocalUriHandler.current
             TextButton(onClick = { uriHandler.openUri(url) }, modifier = Modifier.testTag("kelma-storage-plans")) {

@@ -82,6 +82,14 @@ internal fun AppContent(
     var syncLogs by state.syncLogs
     val restored by state.restored
     val interchangeUiState = rememberCollectionInterchangeUiState()
+    val onboarding = LocalOnboarding.current
+    val onboardingFlows = onboarding?.let {
+        remember(store, it) {
+            OnboardingFlows(state, store, scope, accountRegistry, it) {
+                interchangeUiState.requestImport(scope, interchangeDocuments) { message -> error = message }
+            }
+        }
+    }
     // Card prerequisites for Browse, the reviewer and card info (the queue computes the same frontier).
     val cardPrerequisites = remember(
         ProjectionIdentity(displayCollection),
@@ -245,6 +253,7 @@ internal fun AppContent(
                         OpenSyncLogCommand -> openSync()
                         OpenPluginsCommand -> openPlugins()
                         SyncNowCommand -> requestSync()
+                        OpenHelpCommand -> state.showHelp.value = true
                     }
                     PluginValue.StringValue("Command completed")
                 } else {
@@ -356,6 +365,7 @@ internal fun AppContent(
                     ?.takeIf { token == null }
                     ?.let { LocalAccountChoice(it.username, it.endpoint) },
             )
+            state.firstRun.value && onboardingFlows != null -> FirstRunScreen(onboardingFlows.firstRunActions)
             destination == CollectionDestination.Sync -> SyncScreen(
                 entries = syncLogs,
                 signedIn = token != null,
@@ -563,6 +573,8 @@ internal fun AppContent(
                 },
             )
             destination == CollectionDestination.Options && isDesktopApp -> DesktopOptionsScreen(
+                showAdvanced = onboarding?.state?.showAdvancedOptions ?: true,
+                onShowAdvancedChange = onboarding?.let { it::setShowAdvancedOptions },
                 deckNames = availableDeckNames,
                 optionsByDeck = effectiveOptionsByDeck,
                 syncing = working,
@@ -607,6 +619,8 @@ internal fun AppContent(
                 onDeletePreset = deletePreset,
             )
             destination == CollectionDestination.Options -> MobileOptionsScreen(
+                showAdvanced = onboarding?.state?.showAdvancedOptions ?: true,
+                onShowAdvancedChange = onboarding?.let { it::setShowAdvancedOptions },
                 deckNames = availableDeckNames,
                 optionsByDeck = effectiveOptionsByDeck,
                 syncing = working,
@@ -909,7 +923,7 @@ internal fun AppContent(
             )
             else -> DeckListScreen(
                 decks = visibleDecks,
-                loading = decksLoading,
+                loading = decksLoading || !restored,
                 signedIn = token != null,
                 syncing = working || !restored,
                 syncMessage = error ?: syncMessage,
@@ -1028,6 +1042,9 @@ internal fun AppContent(
                 onDeleteKelmaAccount = accountDeviceActions.deleteKelmaAccount,
                 activeAccountUsername = accountDeviceActions.username,
                 activeAccountServer = accountDeviceActions.endpoint,
+                studyPaceMillis = localReviews.studyPace.millisPerAnswer,
+                onHelp = { state.showHelp.value = true },
+                onTryStarterDeck = onboardingFlows?.let { it::tryStarterDeck }?.takeUnless { StarterDeck.isIn(displayCollection) },
             )
         }
         CollectionInterchangeHost(
@@ -1058,6 +1075,12 @@ internal fun AppContent(
                     { resolveSyncConflict(conflict, true) }
                 },
                 onUseServer = { resolveSyncConflict(conflict, false) },
+            )
+        }
+        if (state.showHelp.value && onboardingFlows != null) {
+            HelpDialog(
+                onboardingFlows.helpActions(StarterDeck.isIn(displayCollection), openAssistant),
+                onDismiss = { state.showHelp.value = false },
             )
         }
         if (isDesktopApp && showCommandPalette) {

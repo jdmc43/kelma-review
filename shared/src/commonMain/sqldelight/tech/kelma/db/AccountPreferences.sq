@@ -1,0 +1,23 @@
+-- Account preferences shared by every client of the account through KelmaSync (GET/PATCH /v2/preferences):
+-- onboarding steps, tips seen, Basic or Advanced options. A value is JSON; the newest client time wins per key.
+-- pending = set on this device and not yet confirmed by KelmaSync. See AccountPreferences.kt.
+CREATE TABLE account_preferences (
+    preference_key TEXT NOT NULL PRIMARY KEY,
+    value_json TEXT NOT NULL,
+    client_time_ms INTEGER NOT NULL,
+    pending INTEGER NOT NULL CHECK (pending IN (0, 1))
+);
+
+selectAccountPreferences:
+SELECT preference_key, value_json, client_time_ms, pending FROM account_preferences;
+
+upsertAccountPreference:
+INSERT OR REPLACE INTO account_preferences(preference_key, value_json, client_time_ms, pending) VALUES (?, ?, ?, ?);
+
+confirmAccountPreference:
+UPDATE account_preferences SET pending = 0 WHERE preference_key = ? AND client_time_ms = ?;
+
+-- Takes the write lock first: a transaction that reads and then writes would otherwise fail at once (SQLITE_BUSY)
+-- when another connection is writing, instead of waiting for it.
+lockAccountPreferences:
+UPDATE account_preferences SET pending = pending WHERE 0;

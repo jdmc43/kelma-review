@@ -76,6 +76,7 @@ fun DesktopDeckOverviewScreen(
                             color = KelmaDesktopColors.TextMuted,
                             fontSize = 13.sp,
                         )
+                        KelmaTip(Tip.Waiting, Modifier.width(520.dp).padding(top = 12.dp))
                     }
                 }
                 Row(
