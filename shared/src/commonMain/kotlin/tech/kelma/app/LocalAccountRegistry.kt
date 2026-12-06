@@ -30,6 +30,8 @@ private data class LocalAccountRegistryState(
     val showReviewFinishedCount: Boolean? = null,
     // Assistant provider and endpoint for this device (secrets stay in the credential vault).
     val assistant: AssistantDeviceSettings? = null,
+    // This device's answer to "How do you want to start?" (StartChoice.key); null until asked.
+    val startChoice: String? = null,
 )
 
 internal interface LocalAccountRegistryStorage {
@@ -132,6 +134,15 @@ internal class LocalAccountRegistry(
     fun setShowReviewFinishedCount(show: Boolean) {
         if (state.showReviewFinishedCount == show) return
         state = state.copy(showReviewFinishedCount = show)
+        persist()
+    }
+
+    /** The first-run answer given on this device (before any account was open), or null. */
+    fun startChoice(): StartChoice? = StartChoice.of(state.startChoice)
+
+    fun setStartChoice(choice: StartChoice) {
+        if (state.startChoice == choice.key) return
+        state = state.copy(startChoice = choice.key)
         persist()
     }
 

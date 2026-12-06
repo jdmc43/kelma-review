@@ -80,8 +80,12 @@ fun DeckListScreen(
     onSignOut: () -> Unit,
     onRemoveFromDevice: () -> Unit,
     onDeleteKelmaAccount: (String) -> Unit,
+    studyPaceMillis: Long? = null,
+    onHelp: () -> Unit = {},
+    onTryStarterDeck: (() -> Unit)? = null,
 ) {
     var showGetShared by remember { mutableStateOf(false) }
+    val summary = deckListSummary(remainingStudyCards(decks), studiedToday, studiedMillisToday, studyPaceMillis)
     var showUndoConfirmation by remember { mutableStateOf(false) }
     var showAccountControls by remember { mutableStateOf(false) }
     val requestUndo = {
@@ -99,8 +103,7 @@ fun DeckListScreen(
             syncMessage = syncMessage,
             syncMessageIsError = syncMessageIsError,
             storageFull = storageFull,
-            studiedToday = studiedToday,
-            studiedMillisToday = studiedMillisToday,
+            summary = summary,
             localCardCount = localCardCount,
             syncSummary = syncSummary,
             canUndo = canUndo && !syncing,
@@ -120,6 +123,8 @@ fun DeckListScreen(
             onSync = onOpenSync,
             onSyncNow = onSync,
             onAccount = { showAccountControls = true },
+            onHelp = onHelp,
+            onTryStarterDeck = onTryStarterDeck,
         )
     } else {
         MobileDeckListScreen(
@@ -130,7 +135,7 @@ fun DeckListScreen(
             syncMessage = syncMessage,
             syncMessageIsError = syncMessageIsError,
             storageFull = storageFull,
-            studiedSummary = studiedTodaySummary(studiedToday, studiedMillisToday),
+            studiedSummary = summary,
             canUndo = canUndo,
             collapsedDeckIds = collapsedDeckIds,
             onDeckCollapsedChange = onDeckCollapsedChange,
@@ -146,6 +151,8 @@ fun DeckListScreen(
             onSync = onSync,
             onOpenSync = onOpenSync,
             onOpenAccount = { showAccountControls = true },
+            onHelp = onHelp,
+            emptyActions = EmptyDeckListActions(onImportFile, onCreate = onAdd, onStarterDeck = onTryStarterDeck),
         )
     }
     if (showUndoConfirmation) {
@@ -220,6 +227,8 @@ private fun MobileDeckListScreen(
     onSync: () -> Unit,
     onOpenSync: () -> Unit,
     onOpenAccount: () -> Unit,
+    onHelp: () -> Unit,
+    emptyActions: EmptyDeckListActions,
 ) {
     val deckListState = rememberLazyListState()
     val rows = remember(decks, collapsedDeckIds) { deckListRows(decks, collapsedDeckIds) }
@@ -238,6 +247,7 @@ private fun MobileDeckListScreen(
                 onImportFile,
                 onExportCollection,
                 onGetShared,
+                onHelp,
             )
         },
         bottomBar = {
@@ -305,12 +315,7 @@ private fun MobileDeckListScreen(
                                 color = KelmaColors.TextSecondary,
                             )
                         } else {
-                            Text(
-                                text = "No decks yet\nAdd a card to start your first deck.",
-                                color = KelmaColors.TextSecondary,
-                                lineHeight = 22.sp,
-                                textAlign = TextAlign.Center,
-                            )
+                            EmptyDeckList(emptyActions)
                         }
                     }
                 }
@@ -331,6 +336,7 @@ private fun MobileToolbar(
     onImportFile: () -> Unit,
     onExportCollection: () -> Unit,
     onGetShared: () -> Unit,
+    onHelp: () -> Unit,
 ) {
     var accountMenu by remember { mutableStateOf(false) }
     val onStats = LocalOpenStats.current
@@ -400,6 +406,14 @@ private fun MobileToolbar(
                         onClick = {
                             accountMenu = false
                             onGetShared()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Help") },
+                        modifier = Modifier.testTag("deck-list-help"),
+                        onClick = {
+                            accountMenu = false
+                            onHelp()
                         },
                     )
                     DropdownMenuItem(
