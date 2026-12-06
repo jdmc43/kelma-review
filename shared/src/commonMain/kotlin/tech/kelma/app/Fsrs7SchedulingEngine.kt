@@ -8,8 +8,9 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * FSRS-7 adapter for kelma-fsrs-v6's `Scheduler7` (fsrs-rs v7.0.0 port with
- * Kelma's policy, identical to KelmaSync). Used when the account profile's
+ * Kelma's policy v2, identical to KelmaSync). Used when the account profile's
  * algorithm is FSRS-7; only the first learning and relearning steps matter.
+ * Replays pass the account's switch time in [DeckOptions.fsrs7SwitchedAtMillis].
  */
 internal object Fsrs7SchedulingEngine {
     fun review(
@@ -26,6 +27,7 @@ internal object Fsrs7SchedulingEngine {
                 learningSteps = options.effectiveLearningStepsSeconds.map { it.seconds },
                 relearningSteps = options.effectiveRelearningStepsSeconds.map { it.seconds },
                 maximumIntervalDays = options.maximumIntervalDays,
+                switchedAtMillis = options.fsrs7SwitchedAtMillis,
             ),
         )
         val next = scheduler.review(previous.toFsrs7Card(card.cardId, reviewedAtMillis), rating.toFsrsRating(), reviewedAtMillis)

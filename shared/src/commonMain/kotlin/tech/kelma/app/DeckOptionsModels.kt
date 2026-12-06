@@ -1,6 +1,7 @@
 package tech.kelma.app
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import tech.kelma.fsrs.DefaultParameters
 import tech.kelma.fsrs.DefaultParameters7
 import tech.kelma.fsrs.validateParameters7
@@ -122,6 +123,11 @@ data class DeckOptions(
     val buryInterdayLearningSiblings: Boolean = false,
     /** Hold back cards until the cards they build on are answered correctly (card prerequisites). */
     val usePrerequisites: Boolean = true,
+    /**
+     * When the account switched to FSRS-7 (policy v2, [fsrs7SwitchedAtMillis]): schedule replays set it from the
+     * account profile. Never stored with deck options.
+     */
+    @Transient val fsrs7SwitchedAtMillis: Long? = null,
 ) {
     val effectiveSchedulerAlgorithm: SchedulerAlgorithm
         get() = schedulerAlgorithm ?: when {
