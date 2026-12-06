@@ -40,7 +40,12 @@ internal fun HelpDialog(actions: HelpActions, onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 actions.onAskAssistant?.let {
-                    HelpEntry("Ask the assistant", "Ask how to do something, in your own words.", "help-assistant", run(it))
+                    HelpEntry(
+                        "How do I…?",
+                        "Short answers about Kelma Review. Ask the assistant in your own words; it can also do it for you.",
+                        "help-assistant",
+                        run(it),
+                    )
                 }
                 HelpEntry(
                     "Guided first review",

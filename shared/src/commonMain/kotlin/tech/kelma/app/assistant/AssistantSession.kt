@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import tech.kelma.app.AppPlace
 import tech.kelma.app.currentEpochMillis
 import tech.kelma.app.randomUuidString
 
@@ -62,10 +63,15 @@ internal class AssistantSession(
         run()
     }
 
-    suspend fun apply(proposalId: String) = mutex.withLock {
-        val proposal = state.value.proposals[proposalId]?.takeIf { it.status == AssistantProposal.Status.Pending }
-            ?: return@withLock
-        val change = proposal.change ?: return@withLock
+    /**
+     * Applies a pending change. A place is returned for the app to open (again, if the learner comes back for
+     * it); the model is told the first time.
+     */
+    suspend fun apply(proposalId: String): AppPlace? = mutex.withLock {
+        val proposal = state.value.proposals[proposalId] ?: return@withLock null
+        proposal.place?.let { place -> return@withLock open(proposal, place) }
+        if (proposal.status != AssistantProposal.Status.Pending) return@withLock null
+        val change = proposal.change ?: return@withLock null
         setProposal(proposal.copy(status = AssistantProposal.Status.Applying))
         try {
             val inverse = collection.apply(change)
@@ -78,6 +84,20 @@ internal class AssistantSession(
             setProposal(proposal.copy(status = AssistantProposal.Status.Failed, error = failure.message ?: "Could not apply"))
         }
         save()
+        null
+    }
+
+    private suspend fun open(proposal: AssistantProposal, place: AppPlace): AppPlace? {
+        when (proposal.status) {
+            AssistantProposal.Status.Applied -> Unit
+            AssistantProposal.Status.Pending -> {
+                setProposal(proposal.copy(status = AssistantProposal.Status.Applied))
+                decisions += "The learner used proposal ${proposal.id} (${place.title})."
+                save()
+            }
+            else -> return null
+        }
+        return place
     }
 
     suspend fun discard(proposalId: String) = mutex.withLock {

@@ -265,7 +265,7 @@ private fun ColumnScope.PanelConversation(panel: ReviewAssistantPanelState, desk
     AssistantConsentDialog(model, connection)
 }
 
-/** "Assistant" (phones: and the card it covers) with Chats, New chat, Expand and Close. */
+/** "Assistant" (phones: and the card it covers) with How do I…?, Chats, New chat, Expand and Close. */
 @Composable
 private fun PanelHeader(panel: ReviewAssistantPanelState, subtitle: String?, palette: AssistantPalette) {
     val model = panel.assistant.model
@@ -277,6 +277,7 @@ private fun PanelHeader(panel: ReviewAssistantPanelState, subtitle: String?, pal
                 Text("Assistant", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 subtitle?.let { Text(it, color = palette.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
+            AssistantHelpButton(model, palette)
             AssistantHistoryButton(model, palette)
             IconButton(onClick = model::newChat) {
                 Icon(Icons.Rounded.Add, contentDescription = "New chat", tint = palette.secondary, modifier = Modifier.size(20.dp))

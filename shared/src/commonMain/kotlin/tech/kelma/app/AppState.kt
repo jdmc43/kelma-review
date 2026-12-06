@@ -24,6 +24,8 @@ internal class AppState {
     val destination = mutableStateOf(CollectionDestination.Decks)
     val preferredAddDeck = mutableStateOf<String?>(null)
     val preferredOptionsDeck = mutableStateOf<String?>(null)
+    /** The part of Options to show when it opens (from the assistant or a help topic); reset by the next Options. */
+    val optionsSection = mutableStateOf<OptionsSectionId?>(null)
     val notetypeTarget = mutableStateOf(NotetypeTarget(null))
     /** The note type Add had open when it went to the Note types screen. */
     val preferredAddNotetype = mutableStateOf<Long?>(null)

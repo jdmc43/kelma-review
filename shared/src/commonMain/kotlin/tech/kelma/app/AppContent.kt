@@ -69,6 +69,7 @@ internal fun AppContent(
     var destination by state.destination
     var preferredAddDeck by state.preferredAddDeck
     var preferredOptionsDeck by state.preferredOptionsDeck
+    val optionsSection by state.optionsSection
     var notetypeTarget by state.notetypeTarget
     var preferredAddNotetype by state.preferredAddNotetype
     var initialBrowseQuery by state.initialBrowseQuery
@@ -306,11 +307,26 @@ internal fun AppContent(
         }
     }
     // One conversation for the Assistant screen and the reviewer's panel.
+    val showAdvancedOptions = showsAdvancedOptions(onboarding?.state?.showAdvancedOptions ?: true, optionsSection)
+    val changeShowAdvancedOptions = onboarding?.let { host ->
+        { show: Boolean ->
+            if (!show) state.optionsSection.value = null
+            host.setShowAdvancedOptions(show)
+        }
+    }
+    val placeNavigator by rememberUpdatedState(
+        AppPlaceNavigator(
+            state, actions, openNotetypes,
+            importFile = { interchangeUiState.requestImport(scope, interchangeDocuments) { error = it } },
+            startTour = { onboardingFlows?.startGuidedReview(StarterDeck.isIn(displayCollection)) },
+        ),
+    )
     val assistantModel = rememberAssistantScreenModel(
         assistantController,
         defaultEmail = accountDeviceActions.username
             ?.takeIf { accountDeviceActions.endpoint == null || accountDeviceActions.endpoint == DefaultKelmaSyncEndpoint },
         loadMedia = store::loadDownloadedMedia,
+        openPlace = { place -> placeNavigator.open(place) },
     )
     val currentCollection by rememberUpdatedState(displayCollection)
     val reviewAssistant = remember(assistantModel) {
@@ -587,8 +603,8 @@ internal fun AppContent(
                 },
             )
             destination == CollectionDestination.Options && isDesktopApp -> DesktopOptionsScreen(
-                showAdvanced = onboarding?.state?.showAdvancedOptions ?: true,
-                onShowAdvancedChange = onboarding?.let { it::setShowAdvancedOptions },
+                showAdvanced = showAdvancedOptions,
+                onShowAdvancedChange = changeShowAdvancedOptions,
                 deckNames = availableDeckNames,
                 optionsByDeck = effectiveOptionsByDeck,
                 syncing = working,
@@ -598,6 +614,7 @@ internal fun AppContent(
                 deckPresets = localContent.deckPresets,
                 signedIn = token != null,
                 initialDeckName = preferredOptionsDeck,
+                initialSection = optionsSection,
                 onDecks = openDecks,
                 onAdd = openAdd,
                 onBrowse = openBrowse,
@@ -633,8 +650,8 @@ internal fun AppContent(
                 onDeletePreset = deletePreset,
             )
             destination == CollectionDestination.Options -> MobileOptionsScreen(
-                showAdvanced = onboarding?.state?.showAdvancedOptions ?: true,
-                onShowAdvancedChange = onboarding?.let { it::setShowAdvancedOptions },
+                showAdvanced = showAdvancedOptions,
+                onShowAdvancedChange = changeShowAdvancedOptions,
                 deckNames = availableDeckNames,
                 optionsByDeck = effectiveOptionsByDeck,
                 syncing = working,
@@ -644,6 +661,7 @@ internal fun AppContent(
                 deckPresets = localContent.deckPresets,
                 signedIn = token != null,
                 initialDeckName = preferredOptionsDeck,
+                initialSection = optionsSection,
                 onDecks = openDecks,
                 onBrowse = openBrowse,
                 onAdd = openAdd,
@@ -1093,7 +1111,7 @@ internal fun AppContent(
         }
         if (state.showHelp.value && onboardingFlows != null) {
             HelpDialog(
-                onboardingFlows.helpActions(StarterDeck.isIn(displayCollection), openAssistant),
+                onboardingFlows.helpActions(StarterDeck.isIn(displayCollection), rememberOpenAssistantHelp()),
                 onDismiss = { state.showHelp.value = false },
             )
         }

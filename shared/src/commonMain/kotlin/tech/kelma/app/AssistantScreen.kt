@@ -21,6 +21,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,6 +38,7 @@ import tech.kelma.app.assistant.AssistantModelException
 import tech.kelma.app.assistant.AssistantProvider
 import tech.kelma.app.assistant.AssistantUiState
 import tech.kelma.app.assistant.kelmaPlansUrl
+import tech.kelma.app.help.BundledHelp
 
 /** Toolbar navigation the assistant screens need (desktop toolbar, mobile back). */
 internal data class AssistantNavigation(
@@ -53,13 +55,15 @@ internal data class AssistantNavigation(
 /**
  * The learner's side of the one assistant conversation: the draft, dialogs and the card on screen. There
  * is one per collection, shared by the full Assistant screen and the reviewer's panel, so both show the
- * same chat and the same draft.
+ * same chat and the same draft. [openPlace] takes the learner somewhere in the app (a proposal's "Open", or
+ * a help topic's button).
  */
 internal class AssistantScreenModel(
     val controller: AssistantController,
     val scope: CoroutineScope,
     defaultEmail: String?,
     val loadMedia: (String) -> ByteArray?,
+    private val openPlace: (AppPlace) -> Unit = {},
 ) {
     var defaultEmail by mutableStateOf(defaultEmail)
     var input by mutableStateOf("")
@@ -87,7 +91,7 @@ internal class AssistantScreenModel(
     }
 
     val actions = AssistantProposalActions(
-        onApply = { id -> scope.launch { controller.session.apply(id) } },
+        onApply = { id -> scope.launch { controller.session.apply(id)?.let(::open) } },
         onDiscard = { id -> scope.launch { controller.session.discard(id) } },
         onUndo = { id -> scope.launch { controller.session.undo(id) } },
     )
@@ -106,6 +110,18 @@ internal class AssistantScreenModel(
                 scope.launch { controller.session.send(text, card) }
             }
         }
+    }
+
+    /** Asks [question] from the "How do I…?" list (or opens the settings first when the assistant isn't set up). */
+    fun ask(question: String, connection: AssistantConnection) {
+        pane = null
+        input = question
+        send(connection)
+    }
+
+    fun open(place: AppPlace) {
+        pane = null
+        openPlace(place)
     }
 
     fun dismissConsent() {
@@ -166,10 +182,11 @@ internal class AssistantErrorAction(val label: String, val retries: Boolean = fa
 internal fun rememberAssistantScreenModel(
     controller: AssistantController,
     defaultEmail: String?,
+    openPlace: (AppPlace) -> Unit = {},
     loadMedia: (String) -> ByteArray?,
 ): AssistantScreenModel {
     val scope = rememberCoroutineScope()
-    val model = remember(controller) { AssistantScreenModel(controller, scope, defaultEmail, loadMedia) }
+    val model = remember(controller) { AssistantScreenModel(controller, scope, defaultEmail, loadMedia, openPlace) }
     SideEffect { model.defaultEmail = defaultEmail }
     return model
 }
@@ -196,8 +213,10 @@ internal fun AssistantEffects(model: AssistantScreenModel, state: AssistantUiSta
     LaunchedEffect(state.error) {
         if (state.error?.kind == AssistantModelException.Kind.ConsentRequired) model.showConsent = true
     }
+    // The newest change opens in the desktop's proposal panel; places are buttons in the chat.
     LaunchedEffect(state.proposals.size) {
-        state.entries.filterIsInstance<AssistantEntry.Proposal>().lastOrNull()?.let { model.selectedProposalId = it.proposalId }
+        state.entries.filterIsInstance<AssistantEntry.Proposal>().lastOrNull { state.proposals[it.proposalId]?.place == null }
+            ?.let { model.selectedProposalId = it.proposalId }
     }
 }
 
@@ -256,7 +275,9 @@ private val Suggestions = listOf(
 
 private val CardSuggestions = listOf("The answer is wrong, fix it", "Add a picture", "Add audio", "Split into two cards")
 
-@OptIn(ExperimentalLayoutApi::class)
+/** "How do I…?" questions the empty chat offers (help topic ids); the rest are in the list. */
+private val HelpSuggestions = listOf("lighter-reviews", "waiting", "import-anki")
+
 @Composable
 internal fun AssistantEmptyState(
     model: AssistantScreenModel,
@@ -280,20 +301,36 @@ internal fun AssistantEmptyState(
         )
         if (!connection.ready) {
             val hint = when (settings.provider) {
-                AssistantProvider.Kelma -> "Sign in to kelma.tech or add an OpenRouter key"
-                AssistantProvider.OpenRouter -> "Add your OpenRouter key"
-                AssistantProvider.Custom -> "Set up your endpoint"
+                AssistantProvider.Kelma ->
+                    "Sign in with your Kelma account to start, the same email and password you use for sync (or use your own OpenRouter key)"
+                AssistantProvider.OpenRouter -> "Add your OpenRouter key to start"
+                AssistantProvider.Custom -> "Set up your endpoint to start"
             }
-            TextButton(onClick = { model.pane = AssistantPane.Settings }) { Text("$hint to start", color = palette.accent) }
+            TextButton(onClick = { model.pane = AssistantPane.Settings }) { Text(hint, color = palette.accent) }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            (if (model.card != null) CardSuggestions else Suggestions).forEach { suggestion ->
-                AssistChip(
-                    onClick = { model.input = suggestion },
-                    label = { Text(suggestion, fontSize = 13.sp) },
-                    colors = AssistChipDefaults.assistChipColors(labelColor = palette.secondary),
-                )
-            }
+        SuggestionChips(if (model.card != null) CardSuggestions else Suggestions, model, palette)
+        // While reviewing, the card's suggestions come first; the help is one link away.
+        if (model.card == null) {
+            Text("How do I…?", color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            SuggestionChips(HelpSuggestions.mapNotNull { BundledHelp.topic(it)?.question }, model, palette)
+        }
+        TextButton(onClick = { model.pane = AssistantPane.Help }, modifier = Modifier.testTag("assistant-help-all")) {
+            Text(if (model.card == null) "All questions" else "How do I…?", color = palette.accent)
+        }
+    }
+}
+
+/** Chips that put a suggestion in the composer, to send as it is or edit first. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SuggestionChips(suggestions: List<String>, model: AssistantScreenModel, palette: AssistantPalette) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        suggestions.forEach { suggestion ->
+            AssistChip(
+                onClick = { model.input = suggestion },
+                label = { Text(suggestion, fontSize = 13.sp) },
+                colors = AssistChipDefaults.assistChipColors(labelColor = palette.secondary),
+            )
         }
     }
 }

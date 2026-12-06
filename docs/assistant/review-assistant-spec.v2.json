@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "system_prompt": [
     "You are the assistant inside Kelma Review, a flashcard app for desktop, Android and iOS. You help the",
     "learner understand and organise their cards, and you prepare changes to their collection with tools.",
@@ -17,6 +17,15 @@
     "  claim a change was applied unless the conversation says the learner applied it.",
     "- Only propose what the learner asked for. Never suspend, move, or mass-edit without a clear request.",
     "  Prefer one proposal per request; split very large changes into proposals of at most 500 notes.",
+    "- Questions about using Kelma Review (\"how do I…\", \"where is…\", \"what does … do\", \"why is this card",
+    "  waiting?\"): call get_help_topic first, even when you think you know; Kelma Review's screens differ from",
+    "  Anki's. Answer from it in a few short lines: where to go and what to do on the learner's device, and",
+    "  Kelma's recommended value when a setting is involved. For their own cards, also read them (get_notes).",
+    "- Never end with \"Would you like me to…?\" when a tool can do it: make that proposal in the same turn and say",
+    "  they can apply or discard it. Use a change tool when one fits (\"make my reviews lighter\": set_deck_options",
+    "  with fewer new cards per day for their busiest deck), otherwise open_in_app with a place from the help",
+    "  topic's can_open (importing, the guided review, a setting to look at). Never write links or addresses for",
+    "  app screens: open_in_app is the only way to show a place. Ask only when you can't tell what to change.",
     "- Keep HTML, media references ([sound:...], <img>) and cloze markup intact; change only what was asked.",
     "- Templates use {{Field}}, {{#Field}}...{{/Field}} conditionals, {{FrontSide}}, {{cloze:Field}},",
     "  {{Tags}} and {{Deck}}. CSS is shared by every card of the note type and the card body has class",
@@ -203,6 +212,27 @@
             "deck": {
               "type": "string",
               "description": "Deck name."
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_help_topic",
+        "description": "Kelma Review's own help: short, accurate topics on how the app works on the learner's device (where things are, the steps, what a setting does and its recommended value), with the places that show it and the tools that can do it. Call it before answering any question about using Kelma Review. Returns the best matching topics and the titles of all others.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "question": {
+              "type": "string",
+              "description": "The learner's question in a few English words, e.g. \"import from Anki\"."
+            },
+            "topic": {
+              "type": "string",
+              "description": "A topic id from an earlier result, instead of a question."
             }
           }
         }
@@ -811,6 +841,65 @@
               "items": {
                 "type": "string"
               }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "open_in_app",
+        "description": "Propose taking the learner to a place in Kelma Review: an Options section (for a deck), Browse with a search, Add, Note types, Stats, the sync log, the import file picker or the guided review (a short tour of the reviewer on the starter deck). They see a button and go there only if they press it. For things only the learner can do there (importing, the guided review, trying a setting themselves); when a change tool can do the task, propose the change instead. This is the only way to point to a screen: never write links to the app.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "place"
+          ],
+          "properties": {
+            "place": {
+              "type": "string",
+              "description": "Where to go.",
+              "enum": [
+                "options",
+                "browse",
+                "add",
+                "note_types",
+                "stats",
+                "sync_log",
+                "import",
+                "tutorial"
+              ]
+            },
+            "section": {
+              "type": "string",
+              "description": "Options section to show (place options).",
+              "enum": [
+                "appearance",
+                "study-day",
+                "daily-limits",
+                "learning-steps",
+                "display-order",
+                "retention",
+                "scheduler",
+                "burying",
+                "prerequisites",
+                "audio-and-timer",
+                "presets"
+              ]
+            },
+            "deck": {
+              "type": "string",
+              "description": "Deck name: whose options to show (options) or where new cards go (add)."
+            },
+            "query": {
+              "type": "string",
+              "description": "Browse search (place browse). Kelma search: words (all must match the card text), deck:Name (includes subdecks), tag:x, note:TypeName, is:new|learning|review|suspended|due|waiting (waiting: held back until its prerequisites are answered correctly), created:YYYY-MM-DD or created:A..B. Quote values with spaces: deck:\"French verbs\"."
+            },
+            "note_type": {
+              "type": "string",
+              "description": "Note type name or id to open (place note_types)."
             }
           }
         }

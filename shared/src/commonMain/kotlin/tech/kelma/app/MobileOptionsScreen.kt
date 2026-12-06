@@ -29,6 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +55,8 @@ internal fun MobileOptionsScreen(
     deckPresets: DeckPresetState = DeckPresetState(),
     signedIn: Boolean = false,
     initialDeckName: String?,
+    /** The part to show first (outlined), when the learner was sent here for it. */
+    initialSection: OptionsSectionId? = null,
     onDecks: () -> Unit,
     onBrowse: () -> Unit,
     onAdd: () -> Unit,
@@ -106,6 +109,7 @@ internal fun MobileOptionsScreen(
             }
         } else {
             key(selectedDeck, optionsByDeck[selectedDeck], studyDayPolicy) {
+                CompositionLocalProvider(LocalOptionsTarget provides initialSection) {
                 MobileDeckOptionsEditor(
                     modifier = Modifier.padding(padding),
                     deckNames = deckNames,
@@ -136,6 +140,7 @@ internal fun MobileOptionsScreen(
                     showAdvanced = showAdvanced,
                     onShowAdvancedChange = onShowAdvancedChange,
                 )
+                }
             }
         }
     }
@@ -255,12 +260,12 @@ private fun MobileDeckOptionsEditor(
             MobileSaveButton(saving, syncing, ::save)
             return@Column
         }
-        MobileOptionSection("Appearance") {
+        MobileOptionSection("Appearance", shows = listOf(OptionsSectionId.Appearance)) {
             ColorSchemeOption(desktop = false)
             ReviewRoundTimerOption(desktop = false)
             ReviewFinishedCountOption(desktop = false)
         }
-        MobileOptionSection("Account study day") {
+        MobileOptionSection("Account study day", shows = listOf(OptionsSectionId.StudyDay)) {
             MobileOptionWhy(OptionGuides.StudyDay)
             MobileStudyDayPolicyControls(
                 policy = studyDayPolicy,
@@ -269,15 +274,15 @@ private fun MobileDeckOptionsEditor(
                 onSave = onSaveStudyDayPolicy,
             )
         }
-        MobileOptionSection("Daily limits") {
+        MobileOptionSection("Daily limits", shows = listOf(OptionsSectionId.DailyLimits)) {
             MobileOptionField("New cards per day", draft.newLimit, { draft.newLimit = it }, "mobile-options-new-limit", guide = OptionGuides.NewCardsPerDay)
             MobileOptionField("Maximum reviews per day", draft.reviewLimit, { draft.reviewLimit = it }, guide = OptionGuides.MaximumReviewsPerDay)
         }
-        MobileOptionSection("Learning") {
+        MobileOptionSection("Learning", shows = listOf(OptionsSectionId.LearningSteps)) {
             MobileOptionField("Learning steps", draft.learningSteps, { draft.learningSteps = it }, guide = OptionGuides.LearningSteps)
             MobileOptionField("Relearning step", draft.relearningSteps, { draft.relearningSteps = it }, guide = OptionGuides.RelearningSteps)
         }
-        MobileOptionSection("Sibling burying") {
+        MobileOptionSection("Sibling burying", shows = listOf(OptionsSectionId.Burying)) {
             MobileToggleOption("Bury new siblings", draft.buryNewSiblings, "mobile-options-bury-new", OptionGuides.BuryNewSiblings) {
                 draft.buryNewSiblings = it
             }
@@ -291,7 +296,7 @@ private fun MobileDeckOptionsEditor(
                 OptionGuides.BuryInterdayLearningSiblings,
             ) { draft.buryInterdaySiblings = it }
         }
-        MobileOptionSection("Prerequisites") {
+        MobileOptionSection("Prerequisites", shows = listOf(OptionsSectionId.Prerequisites)) {
             MobileToggleOption(
                 "Hold back cards until their prerequisites",
                 draft.usePrerequisites,
@@ -299,7 +304,7 @@ private fun MobileDeckOptionsEditor(
                 OptionGuides.Prerequisites,
             ) { draft.usePrerequisites = it }
         }
-        MobileOptionSection("Audio and timer") {
+        MobileOptionSection("Audio and timer", shows = listOf(OptionsSectionId.AudioAndTimer)) {
             MobileToggleOption("Automatically play audio", draft.autoplay, "mobile-options-autoplay", OptionGuides.AutoplayAudio) {
                 draft.autoplay = it
             }
@@ -313,7 +318,7 @@ private fun MobileDeckOptionsEditor(
                 OptionGuides.ConfirmBeforeUndo,
             ) { draft.confirmBeforeUndo = it }
         }
-        MobileOptionSection("Display order") {
+        MobileOptionSection("Display order", shows = listOf(OptionsSectionId.DisplayOrder)) {
             val defaults = DeckOptions()
             MobileEnumOption(
                 "New card gather order", draft.newGatherOrder, NewCardGatherOrder.entries,
@@ -341,7 +346,7 @@ private fun MobileDeckOptionsEditor(
                 OptionGuides.ReviewSortOrder, defaults.reviewSortOrder,
             )
         }
-        MobileOptionSection(draft.schedulerAlgorithm.label) {
+        MobileOptionSection(draft.schedulerAlgorithm.label, shows = listOf(OptionsSectionId.Retention, OptionsSectionId.Scheduler)) {
             MobileOptionField("Desired retention (%)", draft.retention, { draft.retention = it }, "mobile-options-retention",
                 guide = OptionGuides.DesiredRetention)
             if (draft.schedulerAlgorithm == SchedulerAlgorithm.Fsrs7) {
@@ -392,7 +397,7 @@ private fun MobileDeckOptionsEditor(
             )
             rwkvModel?.let { MobileRwkvModelSection(it) }
         }
-        MobileOptionSection("Presets") {
+        MobileOptionSection("Presets", shows = listOf(OptionsSectionId.Presets)) {
             MobileOptionWhy(OptionGuides.Presets)
             DeckPresetControls(
                 state = deckPresets,

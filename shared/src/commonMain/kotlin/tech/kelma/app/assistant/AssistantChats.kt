@@ -1,6 +1,7 @@
 package tech.kelma.app.assistant
 
 import kotlinx.serialization.Serializable
+import tech.kelma.app.AppPlace
 
 /** A saved chat in the history list. */
 internal data class AssistantChatSummary(
@@ -69,27 +70,27 @@ internal data class SavedProposal(
     val preview: AssistantPreview,
     val status: AssistantProposal.Status,
     val error: String? = null,
+    val place: AppPlace? = null,
 ) {
     /**
-     * A reopened proposal shows how it ended. One that was never applied can't be applied any more (the
-     * collection may have changed, and generated files were not kept): it shows as discarded.
+     * A reopened proposal shows how it ended. A change that was never applied can't be applied any more (the
+     * collection may have changed, and generated files were not kept): it shows as discarded. A place changes
+     * nothing, so it can still be opened.
      */
     fun restore(): AssistantProposal = AssistantProposal(
         id = id,
         change = null,
         preview = preview,
-        status = when (status) {
-            AssistantProposal.Status.Pending, AssistantProposal.Status.Applying -> AssistantProposal.Status.Discarded
-            else -> status
-        },
+        status = if (expired) AssistantProposal.Status.Discarded else status,
         error = error,
+        place = place,
     )
 
     val expired: Boolean
-        get() = status == AssistantProposal.Status.Pending || status == AssistantProposal.Status.Applying
+        get() = place == null && (status == AssistantProposal.Status.Pending || status == AssistantProposal.Status.Applying)
 }
 
-internal fun AssistantProposal.saved() = SavedProposal(id, preview, status, error)
+internal fun AssistantProposal.saved() = SavedProposal(id, preview, status, error, place)
 
 /** The history list's title: the first message, or the card it was about. */
 internal fun assistantChatTitle(first: AssistantEntry.User): String {

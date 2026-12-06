@@ -105,6 +105,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
     var destination by appState.destination
     var preferredAddDeck by appState.preferredAddDeck
     var preferredOptionsDeck by appState.preferredOptionsDeck
+    var optionsSection by appState.optionsSection
     var initialBrowseQuery by appState.initialBrowseQuery
     var showSignIn by appState.showSignIn
     var working by appState.working
@@ -463,6 +464,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
         desktopStudyStarted = false
         preferredAddDeck = null
         preferredOptionsDeck = null
+        optionsSection = null
         initialBrowseQuery = ""
     }
     val openAdd: () -> Unit = {
@@ -475,6 +477,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
     }
     val openOptions: () -> Unit = {
         preferredOptionsDeck = activeDeck?.id
+        optionsSection = null
         destination = destination.navigate(CollectionNavigationAction.OpenOptions)
     }
     val openPlugins: () -> Unit = {
