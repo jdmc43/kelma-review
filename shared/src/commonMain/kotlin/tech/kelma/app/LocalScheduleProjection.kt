@@ -219,28 +219,28 @@ internal class LocalScheduleProjection(
 
     /**
      * How switching the account profile to [candidate] would move every studied
-     * card's due date, by replaying each card's history under both. Read-only.
+     * card's due date and phase, by replaying each card's history under both. Read-only.
      */
     fun previewSwitch(candidate: DeckOptions, nowMillis: Long): SchedulerSwitchPreview {
         val localContent = loadLocalContentSnapshot(queries, json)
         val collection = loadDownloadedCollection(queries, json).withLocalContent(localContent)
         val current = activeAccountOptions()
         val eventsByCard = collectEvents(collection, targetIdentities = null)
-        fun dueUnder(card: SyncCard, events: List<ProjectionReview>, options: DeckOptions): Long? {
+        fun scheduleUnder(card: SyncCard, events: List<ProjectionReview>, options: DeckOptions): SwitchSchedule? {
             var schedule: LocalCardSchedule? = null
             events.sortedBy(ProjectionReview::reviewId).forEach { event ->
                 if (event.reviewId > 0L) {
                     schedule = scheduler.review(card, schedule, event.rating, event.reviewedAtMillis, null, options)
                 }
             }
-            return schedule?.dueAtMillis
+            return schedule?.let { SwitchSchedule(it.dueAtMillis, learning = it.phase != ReviewPhase.Review) }
         }
         val moves = eventsByCard.mapNotNull { (cardId, events) ->
             val card = collection.cards[cardId]?.copy(scheduling = JsonObject(emptyMap())) ?: return@mapNotNull null
             if (card.studyState == CardStudyState.Suspended) return@mapNotNull null
             val deckOptions = localContent.deckOptions[card.deckName]
-            val before = dueUnder(card, events, deckOptions ?: current) ?: return@mapNotNull null
-            val after = dueUnder(card, events, deckOptions ?: candidate) ?: return@mapNotNull null
+            val before = scheduleUnder(card, events, deckOptions ?: current) ?: return@mapNotNull null
+            val after = scheduleUnder(card, events, deckOptions ?: candidate) ?: return@mapNotNull null
             before to after
         }
         val recentReviews = eventsByCard.values.sumOf { events ->
