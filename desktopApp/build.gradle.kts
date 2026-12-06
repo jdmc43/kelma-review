@@ -31,7 +31,7 @@ val writeUpdateChannel by tasks.registering {
     }
 }
 tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(writeUpdateChannel) }
-val desktopPackageVersion = providers.gradleProperty("kelmaPackageVersion").orElse("1.0.31").get()
+val desktopPackageVersion = providers.gradleProperty("kelmaPackageVersion").orElse("1.0.32").get()
 
 /**
  * Reads [desktopApp/jvm-args.txt], the single source of truth shared with
