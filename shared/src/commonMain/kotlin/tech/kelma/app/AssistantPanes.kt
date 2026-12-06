@@ -25,9 +25,10 @@ internal enum class AssistantPane(val title: String, val tag: String) {
     Models("Model", "assistant-pane-models"),
     History("Chats", "assistant-pane-history"),
     Info("About this chat", "assistant-pane-info"),
+    Help("How do I…?", "assistant-pane-help"),
 }
 
-/** The open pane's content; the model list and the chats scroll themselves, the others scroll as a page. */
+/** The open pane's content; the model list, the chats and the help scroll themselves, the others scroll as a page. */
 @Composable
 internal fun ColumnScope.AssistantPaneContent(
     pane: AssistantPane,
@@ -44,6 +45,7 @@ internal fun ColumnScope.AssistantPaneContent(
         AssistantPane.Models -> AssistantModelPicker(model, settings, connection, palette, list)
         AssistantPane.History -> AssistantHistoryPane(model, state, palette, list)
         AssistantPane.Info -> AssistantInfoPanel(model, state, connection, palette, page)
+        AssistantPane.Help -> AssistantHelpPane(model, connection, palette, list)
     }
 }
 

@@ -65,7 +65,7 @@ internal fun DesktopAssistantScreen(
                         listState = listState,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         empty = { AssistantEmptyState(model, settings, connection, palette) },
-                        proposal = { id -> state.proposals[id]?.let { DesktopProposalRow(it, it.id == model.selectedProposalId, palette) { model.selectedProposalId = id } } },
+                        proposal = { id -> state.proposals[id]?.let { DesktopTranscriptProposal(model, it, palette) } },
                     )
                     AssistantInput(
                         text = model.input,
@@ -99,6 +99,9 @@ private fun DesktopAssistantHeader(
         AssistantModelBar(model, connection, palette)
         Spacer(Modifier.weight(1f))
         onBackToReview?.let { TextButton(onClick = it) { Text("Back to review", color = palette.accent) } }
+        TextButton(onClick = { model.pane = AssistantPane.Help }, modifier = Modifier.testTag("assistant-help")) {
+            Text("How do I…?", color = palette.secondary)
+        }
         TextButton(onClick = { model.pane = AssistantPane.History }, modifier = Modifier.testTag("assistant-history")) {
             Text("Chats", color = palette.secondary)
         }
@@ -106,6 +109,16 @@ private fun DesktopAssistantHeader(
         TextButton(onClick = { model.pane = AssistantPane.Settings }, modifier = Modifier.testTag("assistant-settings")) {
             Text("Settings", color = palette.secondary)
         }
+    }
+}
+
+/** A change is a row that opens in the proposal panel; a place has nothing to preview, so its button sits in the chat. */
+@Composable
+private fun DesktopTranscriptProposal(model: AssistantScreenModel, proposal: AssistantProposal, palette: AssistantPalette) {
+    if (proposal.place != null) {
+        AssistantProposalView(proposal, canUndo = false, palette, desktop = true, model.actions, model.loadMedia)
+    } else {
+        DesktopProposalRow(proposal, proposal.id == model.selectedProposalId, palette) { model.selectedProposalId = proposal.id }
     }
 }
 
