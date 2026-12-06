@@ -76,15 +76,16 @@ fun DesktopDeckOverviewScreen(
                             color = KelmaDesktopColors.TextMuted,
                             fontSize = 13.sp,
                         )
+                        KelmaTip(Tip.Waiting, Modifier.width(520.dp).padding(top = 12.dp))
                     }
                 }
                 Row(
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    DesktopUtilityButton("Options")
-                    DesktopUtilityButton("Custom Study")
-                    DesktopUtilityButton("Description")
+                    // Only what works: Custom Study and Description aren't built, and a button that
+                    // does nothing is worse than none.
+                    DesktopUtilityButton("Options", Modifier.testTag("deck-overview-options"), onClick = onOptions)
                 }
             }
         }

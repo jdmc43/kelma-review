@@ -76,6 +76,8 @@ internal fun MobileOptionsScreen(
     onClonePreset: suspend (String, String, String) -> String? = { _, _, _ -> null },
     onRenamePreset: suspend (String, String) -> String? = { _, _ -> null },
     onDeletePreset: suspend (String) -> String? = { null },
+    showAdvanced: Boolean = true,
+    onShowAdvancedChange: ((Boolean) -> Unit)? = null,
 ) {
     var selectedDeck by remember(deckNames, initialDeckName) {
         mutableStateOf(initialDeckName?.takeIf { requested ->
@@ -85,7 +87,7 @@ internal fun MobileOptionsScreen(
     Scaffold(
         containerColor = KelmaColors.Background,
         topBar = {
-            MobileOptionsTopBar(syncing, onSyncNow, onNoteTypes, onPlugins)
+            MobileOptionsTopBar(syncing, onSyncNow, onNoteTypes.takeIf { showAdvanced }, onPlugins)
         },
         bottomBar = {
             MobileBottomNavigation(
@@ -131,6 +133,8 @@ internal fun MobileOptionsScreen(
                     onClonePreset = onClonePreset,
                     onRenamePreset = onRenamePreset,
                     onDeletePreset = onDeletePreset,
+                    showAdvanced = showAdvanced,
+                    onShowAdvancedChange = onShowAdvancedChange,
                 )
             }
         }
@@ -141,7 +145,7 @@ internal fun MobileOptionsScreen(
 private fun MobileOptionsTopBar(
     syncing: Boolean,
     onSync: () -> Unit,
-    onNoteTypes: () -> Unit,
+    onNoteTypes: (() -> Unit)?,
     onPlugins: (() -> Unit)?,
 ) {
     Surface(modifier = Modifier.statusBarsPadding(), color = KelmaColors.Background) {
@@ -151,8 +155,10 @@ private fun MobileOptionsTopBar(
         ) {
             Text("Options", Modifier.weight(1f), color = KelmaColors.TextPrimary,
                 fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-            TextButton(onClick = onNoteTypes, modifier = Modifier.testTag("mobile-note-types")) {
-                Text("Note types", color = KelmaColors.GoldSoft, fontWeight = FontWeight.SemiBold)
+            onNoteTypes?.let { openNoteTypes ->
+                TextButton(onClick = openNoteTypes, modifier = Modifier.testTag("mobile-note-types")) {
+                    Text("Note types", color = KelmaColors.GoldSoft, fontWeight = FontWeight.SemiBold)
+                }
             }
             onPlugins?.let { openPlugins ->
                 IconButton(onClick = openPlugins) {
@@ -195,58 +201,16 @@ private fun MobileDeckOptionsEditor(
     onClonePreset: suspend (String, String, String) -> String?,
     onRenamePreset: suspend (String, String) -> String?,
     onDeletePreset: suspend (String) -> String?,
+    showAdvanced: Boolean,
+    onShowAdvancedChange: ((Boolean) -> Unit)?,
 ) {
-    var newLimit by remember { mutableStateOf(initial.newCardsPerDay.toString()) }
-    var reviewLimit by remember { mutableStateOf(initial.maximumReviewsPerDay.toString()) }
-    var learningSteps by remember { mutableStateOf(formatMinuteSteps(initial.learningStepsMinutes)) }
-    var relearningSteps by remember { mutableStateOf(formatMinuteSteps(initial.relearningStepsMinutes)) }
-    var autoplay by remember { mutableStateOf(initial.autoplayAudio) }
-    var answerSeconds by remember { mutableStateOf(initial.maximumAnswerSeconds.toString()) }
-    var confirmBeforeUndo by remember { mutableStateOf(initial.confirmBeforeUndo) }
-    var retention by remember { mutableStateOf((initial.desiredRetention * 100).toString()) }
-    var parameters by remember { mutableStateOf(initial.fsrsParameters.joinToString(", ")) }
-    var schedulerAlgorithm by remember { mutableStateOf(initial.effectiveSchedulerAlgorithm) }
-    var fsrs7Parameters by remember { mutableStateOf(initial.fsrs7Parameters.joinToString(", ")) }
-    var maximumInterval by remember { mutableStateOf(initial.maximumIntervalDays.toString()) }
-    var newGatherOrder by remember { mutableStateOf(initial.newCardGatherOrder) }
-    var newSortOrder by remember { mutableStateOf(initial.newCardSortOrder) }
-    var newMixOrder by remember { mutableStateOf(initial.newReviewMixOrder) }
-    var interdayMixOrder by remember { mutableStateOf(initial.interdayLearningMixOrder) }
-    var reviewSortOrder by remember { mutableStateOf(initial.reviewSortOrder) }
-    var buryNewSiblings by remember { mutableStateOf(initial.buryNewSiblings) }
-    var buryReviewSiblings by remember { mutableStateOf(initial.buryReviewSiblings) }
-    var buryInterdaySiblings by remember { mutableStateOf(initial.buryInterdayLearningSiblings) }
-    var usePrerequisites by remember { mutableStateOf(initial.usePrerequisites) }
+    val draft = remember { DeckOptionsDraft(initial) }
     var saving by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var messageIsError by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    fun currentOptions(): DeckOptions = DeckOptions(
-        newCardsPerDay = newLimit.toInt(),
-        maximumReviewsPerDay = reviewLimit.toInt(),
-        learningStepsMinutes = parseMinuteSteps(learningSteps),
-        relearningStepsMinutes = parseMinuteSteps(relearningSteps),
-        autoplayAudio = autoplay,
-        maximumAnswerSeconds = answerSeconds.toInt(),
-        confirmBeforeUndo = confirmBeforeUndo,
-        desiredRetention = retention.toDouble() / 100.0,
-        fsrsParameters = parameters.split(Regex("[,\\s]+"))
-            .filter(String::isNotBlank).map(String::toDouble),
-        schedulerAlgorithm = schedulerAlgorithm,
-        fsrs7Parameters = fsrs7Parameters.split(Regex("[,\\s]+"))
-            .filter(String::isNotBlank).map(String::toDouble),
-        maximumIntervalDays = maximumInterval.toInt(),
-        newCardGatherOrder = newGatherOrder,
-        newCardSortOrder = newSortOrder,
-        newReviewMixOrder = newMixOrder,
-        interdayLearningMixOrder = interdayMixOrder,
-        reviewSortOrder = reviewSortOrder,
-        buryNewSiblings = buryNewSiblings,
-        buryReviewSiblings = buryReviewSiblings,
-        buryInterdayLearningSiblings = buryInterdaySiblings,
-        usePrerequisites = usePrerequisites,
-    ).validated()
+    fun currentOptions(): DeckOptions = draft.options()
 
     fun save() {
         if (saving || syncing) return
@@ -285,6 +249,12 @@ private fun MobileDeckOptionsEditor(
             Text(text, color = if (messageIsError) KelmaColors.Bad else KelmaColors.Good,
                 fontSize = 14.sp, lineHeight = 20.sp)
         }
+        onShowAdvancedChange?.let { AdvancedOptionsSwitch(showAdvanced, it) }
+        if (!showAdvanced) {
+            MobileBasicOptions(draft)
+            MobileSaveButton(saving, syncing, ::save)
+            return@Column
+        }
         MobileOptionSection("Appearance") {
             ColorSchemeOption(desktop = false)
             ReviewRoundTimerOption(desktop = false)
@@ -300,100 +270,101 @@ private fun MobileDeckOptionsEditor(
             )
         }
         MobileOptionSection("Daily limits") {
-            MobileOptionField("New cards per day", newLimit, { newLimit = it }, "mobile-options-new-limit", guide = OptionGuides.NewCardsPerDay)
-            MobileOptionField("Maximum reviews per day", reviewLimit, { reviewLimit = it }, guide = OptionGuides.MaximumReviewsPerDay)
+            MobileOptionField("New cards per day", draft.newLimit, { draft.newLimit = it }, "mobile-options-new-limit", guide = OptionGuides.NewCardsPerDay)
+            MobileOptionField("Maximum reviews per day", draft.reviewLimit, { draft.reviewLimit = it }, guide = OptionGuides.MaximumReviewsPerDay)
         }
         MobileOptionSection("Learning") {
-            MobileOptionField("Learning steps", learningSteps, { learningSteps = it }, guide = OptionGuides.LearningSteps)
-            MobileOptionField("Relearning step", relearningSteps, { relearningSteps = it }, guide = OptionGuides.RelearningSteps)
+            MobileOptionField("Learning steps", draft.learningSteps, { draft.learningSteps = it }, guide = OptionGuides.LearningSteps)
+            MobileOptionField("Relearning step", draft.relearningSteps, { draft.relearningSteps = it }, guide = OptionGuides.RelearningSteps)
         }
         MobileOptionSection("Sibling burying") {
-            MobileToggleOption("Bury new siblings", buryNewSiblings, "mobile-options-bury-new", OptionGuides.BuryNewSiblings) {
-                buryNewSiblings = it
+            MobileToggleOption("Bury new siblings", draft.buryNewSiblings, "mobile-options-bury-new", OptionGuides.BuryNewSiblings) {
+                draft.buryNewSiblings = it
             }
-            MobileToggleOption("Bury review siblings", buryReviewSiblings, "mobile-options-bury-review", OptionGuides.BuryReviewSiblings) {
-                buryReviewSiblings = it
+            MobileToggleOption("Bury review siblings", draft.buryReviewSiblings, "mobile-options-bury-review", OptionGuides.BuryReviewSiblings) {
+                draft.buryReviewSiblings = it
             }
             MobileToggleOption(
                 "Bury interday learning siblings",
-                buryInterdaySiblings,
+                draft.buryInterdaySiblings,
                 "mobile-options-bury-interday",
                 OptionGuides.BuryInterdayLearningSiblings,
-            ) { buryInterdaySiblings = it }
+            ) { draft.buryInterdaySiblings = it }
         }
         MobileOptionSection("Prerequisites") {
             MobileToggleOption(
                 "Hold back cards until their prerequisites",
-                usePrerequisites,
+                draft.usePrerequisites,
                 "mobile-options-prerequisites",
                 OptionGuides.Prerequisites,
-            ) { usePrerequisites = it }
+            ) { draft.usePrerequisites = it }
         }
         MobileOptionSection("Audio and timer") {
-            MobileToggleOption("Automatically play audio", autoplay, "mobile-options-autoplay", OptionGuides.AutoplayAudio) {
-                autoplay = it
+            MobileToggleOption("Automatically play audio", draft.autoplay, "mobile-options-autoplay", OptionGuides.AutoplayAudio) {
+                draft.autoplay = it
             }
-            MobileOptionField("Maximum answer seconds", answerSeconds, { answerSeconds = it }, guide = OptionGuides.MaximumAnswerSeconds)
+            MobileOptionField("Maximum answer seconds", draft.answerSeconds, { draft.answerSeconds = it }, guide = OptionGuides.MaximumAnswerSeconds)
         }
         MobileOptionSection("Review actions") {
             MobileToggleOption(
                 "Confirm before undo",
-                confirmBeforeUndo,
+                draft.confirmBeforeUndo,
                 "mobile-options-confirm-undo",
                 OptionGuides.ConfirmBeforeUndo,
-            ) { confirmBeforeUndo = it }
+            ) { draft.confirmBeforeUndo = it }
         }
         MobileOptionSection("Display order") {
             val defaults = DeckOptions()
             MobileEnumOption(
-                "New card gather order", newGatherOrder, NewCardGatherOrder.entries,
-                { it.label }, { newGatherOrder = it }, "mobile-options-new-gather-order",
+                "New card gather order", draft.newGatherOrder, NewCardGatherOrder.entries,
+                { it.label }, { draft.newGatherOrder = it }, "mobile-options-new-gather-order",
                 OptionGuides.NewCardGatherOrder, defaults.newCardGatherOrder,
             )
             MobileEnumOption(
-                "New card sort order", newSortOrder, NewCardSortOrder.entries,
-                { it.label }, { newSortOrder = it }, "mobile-options-new-sort-order",
+                "New card sort order", draft.newSortOrder, NewCardSortOrder.entries,
+                { it.label }, { draft.newSortOrder = it }, "mobile-options-new-sort-order",
                 OptionGuides.NewCardSortOrder, defaults.newCardSortOrder,
             )
             MobileEnumOption(
-                "New/review order", newMixOrder, QueueMixOrder.entries,
-                { it.label }, { newMixOrder = it }, "mobile-options-new-mix-order",
+                "New/review order", draft.newMixOrder, QueueMixOrder.entries,
+                { it.label }, { draft.newMixOrder = it }, "mobile-options-new-mix-order",
                 OptionGuides.NewReviewMix, defaults.newReviewMixOrder,
             )
             MobileEnumOption(
-                "Interday learning/review order", interdayMixOrder, QueueMixOrder.entries,
-                { it.label }, { interdayMixOrder = it }, "mobile-options-interday-mix-order",
+                "Interday learning/review order", draft.interdayMixOrder, QueueMixOrder.entries,
+                { it.label }, { draft.interdayMixOrder = it }, "mobile-options-interday-mix-order",
                 OptionGuides.InterdayLearningMix, defaults.interdayLearningMixOrder,
             )
             MobileEnumOption(
-                "Review sort order", reviewSortOrder, ReviewSortOrder.entries,
-                { it.label }, { reviewSortOrder = it }, "mobile-options-review-sort-order",
+                "Review sort order", draft.reviewSortOrder, ReviewSortOrder.entries,
+                { it.label }, { draft.reviewSortOrder = it }, "mobile-options-review-sort-order",
                 OptionGuides.ReviewSortOrder, defaults.reviewSortOrder,
             )
         }
-        MobileOptionSection(schedulerAlgorithm.label) {
-            MobileOptionField("Desired retention (%)", retention, { retention = it }, "mobile-options-retention",
+        MobileOptionSection(draft.schedulerAlgorithm.label) {
+            MobileOptionField("Desired retention (%)", draft.retention, { draft.retention = it }, "mobile-options-retention",
                 guide = OptionGuides.DesiredRetention)
-            if (schedulerAlgorithm == SchedulerAlgorithm.Fsrs7) {
-                MobileOptionField("FSRS-7 parameters", fsrs7Parameters, { fsrs7Parameters = it },
+            if (draft.schedulerAlgorithm == SchedulerAlgorithm.Fsrs7) {
+                MobileOptionField("FSRS-7 parameters", draft.fsrs7Parameters, { draft.fsrs7Parameters = it },
                     supporting = "34 comma-separated values.", minLines = 3, guide = OptionGuides.SchedulerParameters)
             } else {
-                MobileOptionField("FSRS parameters", parameters, { parameters = it },
-                    supporting = "${schedulerAlgorithm.parameterCount} comma-separated values.", minLines = 3,
+                MobileOptionField("FSRS parameters", draft.parameters, { draft.parameters = it },
+                    supporting = "${draft.schedulerAlgorithm.parameterCount} comma-separated values.", minLines = 3,
                     guide = OptionGuides.SchedulerParameters)
             }
-            MobileOptionField("Maximum interval (days)", maximumInterval, { maximumInterval = it }, guide = OptionGuides.MaximumInterval)
+            MobileOptionField("Maximum interval (days)", draft.maximumInterval, { draft.maximumInterval = it }, guide = OptionGuides.MaximumInterval)
             MobileOptionWhy(OptionGuides.Scheduler)
+            KelmaTip(Tip.FsrsSwitch)
             SchedulerSwitchControls(
                 accountAlgorithm = schedulerProfile.cloud?.effectiveAccountAlgorithm
                     ?: checkNotNull(schedulerProfile.local.settings.algorithm.profileName),
-                selected = schedulerAlgorithm,
+                selected = draft.schedulerAlgorithm,
                 signedIn = signedIn,
-                enabled = schedulerAlgorithm != SchedulerAlgorithm.Fsrs5 && !syncing,
+                enabled = draft.schedulerAlgorithm != SchedulerAlgorithm.Fsrs5 && !syncing,
                 compact = false,
-                onSelect = { schedulerAlgorithm = it },
+                onSelect = { draft.schedulerAlgorithm = it },
                 onOptimizeFsrs7 = {
-                    fsrs7Parameters = schedulerSwitch.optimizeFsrs7().joinToString(", ")
+                    draft.fsrs7Parameters = schedulerSwitch.optimizeFsrs7().joinToString(", ")
                     "FSRS-7 parameters optimized for your reviews"
                 },
                 onPreview = { schedulerSwitch.preview(currentOptions()) },
@@ -402,7 +373,7 @@ private fun MobileDeckOptionsEditor(
             SchedulerOptimizerControls(
                 state = schedulerOptimizer,
                 signedIn = signedIn,
-                enabled = schedulerAlgorithm == SchedulerAlgorithm.Fsrs6 && !syncing,
+                enabled = draft.schedulerAlgorithm == SchedulerAlgorithm.Fsrs6 && !syncing,
                 compact = false,
                 onStart = onStartOptimization,
                 onCancel = onCancelOptimization,
@@ -412,7 +383,7 @@ private fun MobileDeckOptionsEditor(
             MobileAccountSchedulerProfileControls(
                 state = schedulerProfile,
                 signedIn = signedIn,
-                enabled = schedulerAlgorithm != SchedulerAlgorithm.Fsrs5 && !syncing,
+                enabled = draft.schedulerAlgorithm != SchedulerAlgorithm.Fsrs5 && !syncing,
                 onApplyCurrent = { publish ->
                     runCatching { onApplyAccountProfile(currentOptions(), publish) }
                         .getOrElse { it.message ?: "Check the scheduler profile values" }
@@ -440,12 +411,17 @@ private fun MobileDeckOptionsEditor(
                 Text(it, color = KelmaColors.TextMuted, fontSize = 14.sp, lineHeight = 22.sp)
             }
         }
-        Button(
-            onClick = ::save,
-            enabled = !saving && !syncing,
-            modifier = Modifier.fillMaxWidth().testTag("mobile-options-save"),
-        ) { Text(if (saving) "Saving…" else "Save options", fontWeight = FontWeight.Bold) }
+        MobileSaveButton(saving, syncing, ::save)
     }
+}
+
+@Composable
+private fun MobileSaveButton(saving: Boolean, syncing: Boolean, onSave: () -> Unit) {
+    Button(
+        onClick = onSave,
+        enabled = !saving && !syncing,
+        modifier = Modifier.fillMaxWidth().testTag("mobile-options-save"),
+    ) { Text(if (saving) "Saving…" else "Save options", fontWeight = FontWeight.Bold) }
 }
 
 @Composable

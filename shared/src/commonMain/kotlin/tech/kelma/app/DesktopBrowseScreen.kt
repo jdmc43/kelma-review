@@ -88,6 +88,7 @@ internal fun DesktopBrowseScreen(state: BrowseUiState, actions: BrowseActions, s
                 Surface(color = KelmaDesktopColors.Border, modifier = Modifier.width(1.dp).fillMaxHeight()) {}
                 Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
                     DesktopBrowseSearch(state, actions)
+                    KelmaTip(Tip.BrowseSearch, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
                     DesktopBrowseHeader(state, actions)
                     Surface(color = KelmaDesktopColors.Border, modifier = Modifier.fillMaxWidth().height(1.dp)) {}
                     if (state.rows.isEmpty()) {
@@ -491,7 +492,7 @@ private fun DesktopBrowseDetail(
             DetailLine("Note type", row.notetype)
             DetailLine("Deck", row.deck)
             DetailLine("State", row.state.label)
-            LocalCardPrerequisites.current?.model?.waitingLabel(row.cardId)?.let { DetailLine("Waiting for", it) }
+            LocalCardPrerequisites.current?.model?.waitingLabel(row.cardId)?.let { DetailLine("Waiting for", it); KelmaTip(Tip.Waiting) }
             DetailLine("Due", row.dueMillis?.let(::formatDueDate) ?: "—")
             DetailLine("Created", row.createdAtMillis?.let(::formatDueDate) ?: "Unknown")
             DetailLine("Tags", row.tags.joinToString(", ").ifBlank { "—" })

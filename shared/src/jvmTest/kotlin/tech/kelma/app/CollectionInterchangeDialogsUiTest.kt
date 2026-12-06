@@ -73,9 +73,9 @@ class CollectionInterchangeDialogsUiTest {
         }
 
         waitUntil(timeoutMillis = 5_000) {
-            runCatching { onNodeWithText("1 notes · 1 cards · 1 decks").fetchSemanticsNode() }.isSuccess
+            runCatching { onNodeWithText("1 note · 1 card · 1 deck").fetchSemanticsNode() }.isSuccess
         }
-        onNodeWithText("Existing GUIDs are merged only when content matches; conflicts are retained as copies.")
+        onNodeWithText("Notes you already have aren't duplicated. If one differs from yours, both versions are kept.")
             .assertIsDisplayed()
         onNodeWithTag("confirm-import").performClick()
         waitForIdle()

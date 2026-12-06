@@ -29,7 +29,7 @@ class LocalAccountCollectionIsolationTest {
 
                 assertEquals(null, store.load().auth)
                 assertEquals(setOf("kept-note"), store.loadLocalContent().notes.keys)
-                assertEquals(null, vault.read("client"))
+                assertEquals(null, vault.read(syncTokenVaultKey(DefaultKelmaSyncEndpoint, "client")))
             }
         } finally {
             directory.deleteRecursively()
@@ -49,7 +49,7 @@ class LocalAccountCollectionIsolationTest {
                 )
             }
 
-            assertEquals("saved-token", vault.read("saved-client"))
+            assertEquals("saved-token", vault.read(syncTokenVaultKey(DefaultKelmaSyncEndpoint, "saved-client")))
             openDesktopDatabase(database).use { driver ->
                 val restored = PersistentCollectionStore(
                     KelmaDatabase(driver),

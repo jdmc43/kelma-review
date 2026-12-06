@@ -61,14 +61,16 @@ fun SignInScreen(
     accounts: List<LocalAccountChoice> = emptyList(),
     onSelectAccount: (LocalAccountChoice) -> Unit = {},
     onOpenUri: ((String) -> Unit)? = null,
+    /** A saved account whose server asked it to sign in again: filled in, waiting for its password. */
+    signInAgain: LocalAccountChoice? = null,
 ) {
     val uriHandler = LocalUriHandler.current
     val openUri = onOpenUri ?: { uri: String -> uriHandler.openUri(uri) }
     var mode by remember { mutableStateOf(AccountAccessMode.SignIn) }
-    var username by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf(signInAgain?.username.orEmpty()) }
     var password by remember { mutableStateOf("") }
-    var selectedAccount by remember(accounts) { mutableStateOf<LocalAccountChoice?>(null) }
-    val server = remember { SignInServerState() }
+    var selectedAccount by remember(accounts) { mutableStateOf(signInAgain) }
+    val server = remember { SignInServerState().apply { signInAgain?.let { show(it.endpoint) } } }
     val showMode: (AccountAccessMode) -> Unit = {
         onClearFeedback()
         mode = it
@@ -104,6 +106,7 @@ fun SignInScreen(
         selectedAccount = it
         username = it.username
         password = ""
+        server.show(it.endpoint)
         onSelectAccount(it)
     }
     val updateUsername: (String) -> Unit = {
@@ -183,13 +186,14 @@ private fun DesktopSignInScreen(
                             .padding(horizontal = 36.dp, vertical = 32.dp),
                     ) {
                         Text(
-                            text = if (accounts.isEmpty()) "Sign in to KelmaSync" else "KelmaSync accounts",
+                            text = signInTitle(accounts, server),
                             color = KelmaDesktopColors.TextPrimary,
                             fontSize = 24.sp,
+                            lineHeight = 30.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            text = "Open a saved account without entering its password, or add another account.",
+                            text = signInSubtitle(accounts, server),
                             modifier = Modifier.padding(top = 7.dp),
                             color = KelmaDesktopColors.TextSecondary,
                             style = MaterialTheme.typography.bodyMedium,
@@ -266,7 +270,7 @@ private fun MobileSignInScreen(
                 )
                 Spacer(Modifier.height(20.dp))
                 Text(
-                    text = if (accounts.isEmpty()) "Sign in to KelmaSync" else "KelmaSync accounts",
+                    text = signInTitle(accounts, server),
                     color = KelmaColors.TextPrimary,
                     fontSize = 32.sp,
                     lineHeight = 38.sp,
@@ -274,7 +278,7 @@ private fun MobileSignInScreen(
                     letterSpacing = (-0.8).sp,
                 )
                 Text(
-                    text = "Open a saved account without entering its password, or add another account.",
+                    text = signInSubtitle(accounts, server),
                     modifier = Modifier.padding(top = 12.dp),
                     color = KelmaColors.TextSecondary,
                     fontSize = 16.sp,
@@ -450,7 +454,7 @@ private fun SignInFields(
         }
     }
     Text(
-        text = "In Review, a Kelma account is optional and only needed for KelmaSync.",
+        text = "You can use Kelma Review without an account. Your cards then stay on this device.",
         modifier = Modifier.padding(top = 18.dp),
         color = if (desktop) KelmaDesktopColors.TextSecondary else KelmaColors.TextSecondary,
         style = MaterialTheme.typography.bodySmall,

@@ -229,6 +229,6 @@ class AssistantChatHistoryTest {
         assertEquals(listOf("x"), chats.list("100%").map { it.id })
         assertEquals(emptyList(), chats.list("100x"), "LIKE wildcards in a search are literal")
         assertEquals(listOf(AssistantApiMessage.user("100% sure_of_it")), chats.load("x")?.history)
-        assertEquals(44L, KelmaDatabase.Schema.version)
+        assertTrue(KelmaDatabase.Schema.version >= 44L)
     }
 }

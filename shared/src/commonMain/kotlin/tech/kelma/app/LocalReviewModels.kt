@@ -49,6 +49,8 @@ data class LocalReviewSnapshot(
     val reviewedToday: Int = 0,
     /** Answer time recorded today, each review capped at its deck's maximum answer time. */
     val studiedMillisToday: Long = 0,
+    /** The learner's answers over the last 30 days, for "about N min" on the deck list. */
+    val studyPace: StudyPace = StudyPace(),
     val studiedTodayByDeck: Map<String, DeckStudyCounts> = emptyMap(),
     val studiedCardOrdsByNoteToday: Map<String, Set<Int>> = emptyMap(),
     val reviewLimitConsumedCardKeysToday: Set<String> = emptySet(),
@@ -130,6 +132,7 @@ internal fun LocalReviewSnapshot.applying(
         },
         reviewedToday = reviewedToday + 1,
         studiedMillisToday = studiedMillisToday + delta.durationMillis.coerceAtLeast(0),
+        studyPace = studyPace + delta.durationMillis,
         studiedTodayByDeck = studiedTodayByDeck + (delta.deckName to nextCounts),
         reviewLimitConsumedCardKeysToday = if (newlyConsumedReviewLimit) {
             reviewLimitConsumedCardKeysToday + reviewCardKey

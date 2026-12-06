@@ -37,7 +37,7 @@ class AccountDeviceActionsTest {
         assertFalse(working)
         assertTrue(leftAccount)
         assertEquals("person@example.com", fixture.registry.activeAccount()?.username)
-        assertNull(fixture.vault.read("client"))
+        assertNull(fixture.vault.read(syncTokenVaultKey(DefaultKelmaSyncEndpoint, "client")))
         assertTrue(fixture.store.loadLocalContent().notes.containsKey("local-account-action-test"))
         assertTrue(fixture.mediaCache.read("image.jpg")?.isNotEmpty() == true)
         fixture.close()
@@ -70,7 +70,7 @@ class AccountDeviceActionsTest {
         assertTrue(leftAccount)
         assertNull(fixture.registry.activeAccount())
         assertTrue(fixture.registry.accounts().isEmpty())
-        assertNull(fixture.vault.read("client"))
+        assertNull(fixture.vault.read(syncTokenVaultKey(DefaultKelmaSyncEndpoint, "client")))
         assertTrue(fixture.store.loadLocalContent().notes.isEmpty())
         assertTrue(fixture.store.listInstalledPlugins().isEmpty())
         assertNull(fixture.mediaCache.read("image.jpg"))
@@ -106,7 +106,7 @@ class AccountDeviceActionsTest {
         assertTrue(leftAccount)
         assertTrue(fixture.registry.accounts().isEmpty())
         assertTrue(fixture.store.loadLocalContent().notes.isEmpty())
-        assertNull(fixture.vault.read("client"))
+        assertNull(fixture.vault.read(syncTokenVaultKey(DefaultKelmaSyncEndpoint, "client")))
         fixture.close()
     }
 }

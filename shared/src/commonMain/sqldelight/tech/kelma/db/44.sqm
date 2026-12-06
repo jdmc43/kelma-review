@@ -1,0 +1,7 @@
+-- Account preferences shared through KelmaSync (AccountPreferences.sq).
+CREATE TABLE account_preferences (
+    preference_key TEXT NOT NULL PRIMARY KEY,
+    value_json TEXT NOT NULL,
+    client_time_ms INTEGER NOT NULL,
+    pending INTEGER NOT NULL CHECK (pending IN (0, 1))
+);

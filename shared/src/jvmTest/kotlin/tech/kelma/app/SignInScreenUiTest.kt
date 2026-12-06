@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -29,7 +30,7 @@ class SignInScreenUiTest {
                     syncing = false,
                     syncMessage = null,
                     syncMessageIsError = false,
-                    studiedToday = 0,
+                    summary = "",
                     localCardCount = 0,
                     canUndo = false,
                     onUndo = {},
@@ -75,7 +76,12 @@ class SignInScreenUiTest {
             }
         }
 
-        onNodeWithText("In Review, a Kelma account is optional and only needed for KelmaSync.")
+        onNodeWithText("Sign in with your Kelma account").assertIsDisplayed()
+        onNodeWithText(
+            "The same account as Kelma Immersion and kelma.tech. Your account's cards and progress " +
+                "stay the same on all your devices.",
+        ).assertIsDisplayed()
+        onNodeWithText("You can use Kelma Review without an account. Your cards then stay on this device.")
             .assertIsDisplayed()
         onNodeWithTag("create-kelma-account").performClick()
         onNodeWithText("Create your Kelma account").assertIsDisplayed()
@@ -120,6 +126,7 @@ class SignInScreenUiTest {
             }
         }
 
+        onNodeWithText("Choose an account").assertIsDisplayed()
         onNodeWithTag("saved-account-alice@example.com").assertIsDisplayed().performClick()
         onNodeWithTag("saved-account-bob@example.com").assertIsDisplayed()
         onNodeWithTag("sign-in-username").assertTextContains("alice@example.com")
@@ -146,6 +153,8 @@ class SignInScreenUiTest {
         onNodeWithText("Kelma · sync2.kelma.tech").assertIsDisplayed()
         onNodeWithTag("create-kelma-account").assertIsDisplayed()
         onNodeWithTag("sign-in-change-server").performClick()
+        // Accounts on another server come from whoever runs it, not from Kelma.
+        onNodeWithText("Sign in to your sync server").assertIsDisplayed()
 
         onNodeWithTag("sign-in-server").performTextInput("http://sync.example.org")
         onNodeWithTag("sign-in-server-unencrypted").assertIsDisplayed()
@@ -208,6 +217,56 @@ class SignInScreenUiTest {
     }
 
     @Test
+    fun anAccountAskedToSignInAgainIsFilledInWithItsServer() = runComposeUiTest {
+        val submitted = AtomicReference<Triple<String, String, String>?>(null)
+        val copy = LocalAccountChoice("owner@example.org", "http://127.0.0.1:3211")
+        val message = "127.0.0.1:3211 no longer accepts this device's sign-in. Sign in again to keep syncing."
+        setContent {
+            KelmaTheme {
+                SignInScreen(
+                    signingIn = false,
+                    error = message,
+                    accounts = listOf(LocalAccountChoice("owner@example.org", DefaultKelmaSyncEndpoint), copy),
+                    onSignIn = { username, password, endpoint -> submitted.set(Triple(username, password, endpoint)) },
+                    onBack = {},
+                    signInAgain = copy,
+                )
+            }
+        }
+
+        onNodeWithText(message).assertIsDisplayed()
+        onNodeWithTag("sign-in-username").assertTextContains("owner@example.org")
+        onNodeWithTag("sign-in-server").assertTextContains("http://127.0.0.1:3211")
+        onNodeWithTag("sign-in-password").performTextInput("secret")
+        onNodeWithTag("sign-in-submit").performScrollTo().performClick()
+
+        assertEquals(Triple("owner@example.org", "secret", "http://127.0.0.1:3211"), submitted.get())
+    }
+
+    @Test
+    fun choosingASavedAccountAlsoChoosesItsServer() = runComposeUiTest {
+        setContent {
+            KelmaTheme {
+                SignInScreen(
+                    signingIn = false,
+                    error = null,
+                    accounts = listOf(
+                        LocalAccountChoice("maria@example.org", DefaultKelmaSyncEndpoint),
+                        LocalAccountChoice("maria@home.example", "https://sync.home.example"),
+                    ),
+                    onSignIn = { _, _, _ -> },
+                    onBack = {},
+                )
+            }
+        }
+
+        onNodeWithTag("saved-account-maria@home.example").performClick()
+        onNodeWithTag("sign-in-server").assertTextContains("https://sync.home.example")
+        onNodeWithTag("saved-account-maria@example.org").performClick()
+        onNodeWithTag("sign-in-server-summary").assertIsDisplayed()
+    }
+
+    @Test
     fun aSelfHostedAccountCannotBeDeletedThroughKelma() = runComposeUiTest {
         setContent {
             KelmaTheme {
@@ -229,6 +288,9 @@ class SignInScreenUiTest {
 
         onNodeWithText("Signed in as maria@home.example on sync.home.example").assertIsDisplayed()
         onNodeWithTag("account-self-hosted").assertExists()
+        // A self-hosted account isn't a Kelma account: no word about Kelma Immersion or kelma.tech.
+        onNodeWithText("Your synced cards and history belong to your Kelma account", substring = true)
+            .assertDoesNotExist()
         onNodeWithTag("account-delete-kelma").assertDoesNotExist()
     }
 }

@@ -2,14 +2,20 @@ package tech.kelma.app
 
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.HttpResponseValidator
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.timeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.get
+import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.request
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
@@ -51,6 +57,15 @@ interface KelmaSyncService {
     suspend fun optimizeFsrs7(token: String): Fsrs7Optimization =
         throw KelmaSyncException("FSRS-7 optimization needs KelmaSync")
 
+    /** The account's shared preferences (capability `account_preferences_v1`). */
+    suspend fun getAccountPreferences(token: String): Map<String, AccountPreference> = emptyMap()
+
+    /** Sends [changes] (newest client time wins per key) and returns every preference of the account. */
+    suspend fun patchAccountPreferences(
+        token: String,
+        changes: Map<String, AccountPreference>,
+    ): Map<String, AccountPreference> = changes.mapValues { it.value.copy(pending = false) }
+
     suspend fun putStudyDayPolicy(
         token: String,
         candidate: StudyDayPolicyCandidate,
@@ -62,21 +77,35 @@ interface KelmaSyncService {
     )
 }
 
-class KelmaSyncException(message: String) : Exception(message)
+open class KelmaSyncException(message: String) : Exception(message)
+
+/** [server] answered an authenticated request with 401: it no longer accepts this sign-in token. */
+class KelmaSyncTokenRejected(server: String) :
+    KelmaSyncException("$server no longer accepts this device's sign-in. Sign in again to keep syncing.")
 
 class KelmaSyncClient(
     endpoint: String = DefaultKelmaSyncEndpoint,
     private val clientLabel: String = "Kelma Review",
-    private val httpClient: HttpClient = defaultHttpClient(),
+    httpClient: HttpClient = defaultHttpClient(),
     mediaCache: MediaCache = NoOpMediaCache,
 ) : KelmaSyncService, AutoCloseable {
     private val baseUrl = endpoint.trimEnd('/')
-    private val pusher = KelmaSyncPusher(baseUrl, httpClient)
-    private val puller = KelmaSyncPuller(baseUrl, httpClient, mediaCache)
-    private val rwkv = KelmaSyncRwkvApi(baseUrl, httpClient)
+    private val http = httpClient.config {
+        HttpResponseValidator {
+            validateResponse { response ->
+                val authenticated = response.request.headers.contains(HttpHeaders.Authorization)
+                if (authenticated && response.status == HttpStatusCode.Unauthorized) {
+                    throw KelmaSyncTokenRejected(SyncServerAddress.label(baseUrl))
+                }
+            }
+        }
+    }
+    private val pusher = KelmaSyncPusher(baseUrl, http)
+    private val puller = KelmaSyncPuller(baseUrl, http, mediaCache)
+    private val rwkv = KelmaSyncRwkvApi(baseUrl, http)
 
     override suspend fun login(username: String, password: String): LoginResponse {
-        val response = httpClient.post("$baseUrl/v2/auth/login") {
+        val response = http.post("$baseUrl/v2/auth/login") {
             contentType(ContentType.Application.Json)
             setBody(
                 LoginRequest(
@@ -88,7 +117,7 @@ class KelmaSyncClient(
         }
         if (!response.status.isSuccess()) {
             val error = runCatching { response.body<SyncError>() }.getOrNull()
-            throw KelmaSyncException(error?.message?.ifBlank { error.error } ?: "Sign-in failed")
+            throw KelmaSyncException(signInErrorMessage(error))
         }
         return response.body()
     }
@@ -118,7 +147,7 @@ class KelmaSyncClient(
         puller.getStudyDayPolicy(token)
 
     override suspend fun optimizeFsrs7(token: String): Fsrs7Optimization {
-        val response = httpClient.post("$baseUrl/v2/scheduler-profile/fsrs7-optimizations") {
+        val response = http.post("$baseUrl/v2/scheduler-profile/fsrs7-optimizations") {
             bearerAuth(token)
             timeout { requestTimeoutMillis = 6 * 60_000L }
         }
@@ -147,11 +176,33 @@ class KelmaSyncClient(
 
     override suspend fun setRwkvScheduling(token: String, useRwkv: Boolean) = rwkv.setAlgorithm(token, useRwkv)
 
+    override suspend fun getAccountPreferences(token: String): Map<String, AccountPreference> {
+        val response = http.get("$baseUrl/v2/preferences") { bearerAuth(token) }
+        if (!response.status.isSuccess()) throw KelmaSyncException("Preferences download failed (${response.status.value})")
+        return response.body<AccountPreferencesWire>().toPreferences()
+    }
+
+    override suspend fun patchAccountPreferences(
+        token: String,
+        changes: Map<String, AccountPreference>,
+    ): Map<String, AccountPreference> {
+        val response = http.patch("$baseUrl/v2/preferences") {
+            bearerAuth(token)
+            contentType(ContentType.Application.Json)
+            setBody(changes.toWire())
+        }
+        if (!response.status.isSuccess()) {
+            val error = runCatching { response.body<SyncError>() }.getOrNull()
+            throw KelmaSyncException(error?.message?.ifBlank { error.error } ?: "Preferences upload failed")
+        }
+        return response.body<AccountPreferencesWire>().toPreferences()
+    }
+
     override suspend fun putStudyDayPolicy(
         token: String,
         candidate: StudyDayPolicyCandidate,
     ): AccountStudyDayPolicy {
-        val response = httpClient.put("$baseUrl/v2/study-day-policy") {
+        val response = http.put("$baseUrl/v2/study-day-policy") {
             bearerAuth(token)
             contentType(ContentType.Application.Json)
             setBody(candidate)
@@ -169,7 +220,7 @@ class KelmaSyncClient(
     }
 
     override fun close() {
-        httpClient.close()
+        http.close()
     }
 }
 

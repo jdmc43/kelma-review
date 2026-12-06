@@ -211,29 +211,33 @@ private fun ImportPreview(plan: CollectionImportPlan) {
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Text("Ready to import", color = KelmaColors.TextPrimary, fontWeight = FontWeight.SemiBold)
         Text(
-            "${plan.notes.size} notes · ${plan.cards.size} cards · ${plan.decks.size} decks",
+            listOf(
+                counted(plan.notes.size, "note"),
+                counted(plan.cards.size, "card"),
+                counted(plan.decks.size, "deck"),
+            ).joinToString(" · "),
             color = KelmaColors.TextSecondary,
             fontSize = 14.sp,
         )
         if (plan.reviews.isNotEmpty()) {
-            Text("${plan.reviews.size} immutable reviews", color = KelmaColors.TextSecondary, fontSize = 14.sp)
+            Text(counted(plan.reviews.size, "past review"), color = KelmaColors.TextSecondary, fontSize = 14.sp)
         }
         if (plan.media.isNotEmpty()) {
-            Text("${plan.media.size} media files", color = KelmaColors.TextSecondary, fontSize = 14.sp)
+            Text(counted(plan.media.size, "media file"), color = KelmaColors.TextSecondary, fontSize = 14.sp)
         }
         if (plan.deckOptions.isNotEmpty() || plan.presets.isNotEmpty()) {
             val presetCount = (plan.deckOptions.values + plan.presets)
                 .distinctBy(ImportedDeckOptions::sourceId)
                 .size
             Text(
-                "$presetCount deck ${if (presetCount == 1) "preset" else "presets"}",
+                counted(presetCount, "deck preset"),
                 color = KelmaColors.TextSecondary,
                 fontSize = 14.sp,
             )
         }
         plan.warnings.forEach { warning -> Text(warning, color = KelmaColors.GoldSoft, fontSize = 12.sp) }
         Text(
-            "Existing GUIDs are merged only when content matches; conflicts are retained as copies.",
+            "Notes you already have aren't duplicated. If one differs from yours, both versions are kept.",
             color = KelmaColors.TextMuted,
             fontSize = 12.sp,
         )
@@ -303,3 +307,6 @@ private fun formatInterchangeSize(bytes: Long): String = when {
     bytes < 1_048_576 -> "${bytes / 1_024} KiB"
     else -> "${bytes / 1_048_576} MiB"
 }
+
+/** "1 card", "2 cards". */
+private fun counted(count: Int, noun: String): String = "$count $noun${if (count == 1) "" else "s"}"

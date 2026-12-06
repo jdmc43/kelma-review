@@ -2,6 +2,7 @@ package tech.kelma.app
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class ReviewAnswerTimerTest {
     @Test
@@ -24,7 +25,7 @@ class ReviewAnswerTimerTest {
 
     @Test
     fun theDeckScreenSummarizesTodaysCardsAndTime() {
-        assertEquals("Ready to study", studiedTodaySummary(0, 0))
+        assertNull(studiedTodaySummary(0, 0))
         assertEquals("Studied 1 card today", studiedTodaySummary(1, 0))
         assertEquals("Studied 3 cards in less than a minute today (5.0s/card)", studiedTodaySummary(3, 15_000))
         assertEquals("Studied 77 cards in 6.3 minutes today (4.9s/card)", studiedTodaySummary(77, 378_000))

@@ -105,7 +105,7 @@ internal class LocalScheduleProjection(
         val cardsByIdentity = collection.cards.values.associateBy { it.portableIdentity() }
         val accountOptions = activeAccountOptions()
         val studyDayPolicy = loadStudyDayPolicy(queries, json)
-        val serverDates = accountUsesServerDates()
+        val serverDates = cloudProfile()?.usesServerDates == true
         val eventsByCard = collectEvents(collection, targetIdentities)
 
         if (changes == null) {
@@ -119,7 +119,7 @@ internal class LocalScheduleProjection(
         eventsByCard.forEach { (cardId, events) ->
             val source = collection.cards[cardId] ?: return@forEach
             val card = source.copy(scheduling = JsonObject(emptyMap()))
-            val options = localContent.deckOptions[card.deckName] ?: accountOptions
+            val options = localContent.deckOptions[card.deckName]?.withSwitchOf(accountOptions) ?: accountOptions
             val ordered = events.sortedBy(ProjectionReview::reviewId)
             var schedule: LocalCardSchedule? = null
             ordered.forEach { event ->
@@ -139,16 +139,18 @@ internal class LocalScheduleProjection(
         }
     }
 
-    private fun accountUsesServerDates(): Boolean =
+    private fun cloudProfile(): CloudSchedulerProfile? =
         queries.selectCloudSchedulerProfile { cloudJson, projectionsJson -> cloudJson to projectionsJson }
             .executeAsOneOrNull()?.first
             ?.let { runCatching { json.decodeFromString<CloudSchedulerProfile>(it) }.getOrNull() }
-            ?.usesServerDates == true
 
-    private fun activeAccountOptions(): DeckOptions =
-        queries.selectActiveLocalSchedulerProfile { _, settingsJson, _ ->
-            json.decodeFromString<SchedulerProfileSettings>(settingsJson).validated().asDeckOptions()
-        }.executeAsOneOrNull() ?: DeckOptions()
+    /** The account profile's options, carrying its FSRS-7 switch time (policy v2) for replays. */
+    private fun activeAccountOptions(): DeckOptions {
+        val settings = queries.selectActiveLocalSchedulerProfile { _, settingsJson, _ ->
+            json.decodeFromString<SchedulerProfileSettings>(settingsJson).validated()
+        }.executeAsOneOrNull() ?: return DeckOptions()
+        return settings.asDeckOptions().copy(fsrs7SwitchedAtMillis = fsrs7SwitchedAtMillis(settings, cloudProfile()))
+    }
 
     /** Each card's replayable reviews: confirmed and pending, after resets, without retractions. */
     private fun collectEvents(
@@ -219,28 +221,35 @@ internal class LocalScheduleProjection(
 
     /**
      * How switching the account profile to [candidate] would move every studied
-     * card's due date, by replaying each card's history under both. Read-only.
+     * card's due date and phase, by replaying each card's history under both. Read-only.
      */
     fun previewSwitch(candidate: DeckOptions, nowMillis: Long): SchedulerSwitchPreview {
         val localContent = loadLocalContentSnapshot(queries, json)
         val collection = loadDownloadedCollection(queries, json).withLocalContent(localContent)
         val current = activeAccountOptions()
+        // A switch to FSRS-7 would start now; staying on FSRS-7 keeps the account's switch time.
+        val next = candidate.copy(
+            fsrs7SwitchedAtMillis = (current.fsrs7SwitchedAtMillis ?: nowMillis)
+                .takeIf { candidate.effectiveSchedulerAlgorithm == SchedulerAlgorithm.Fsrs7 },
+        )
         val eventsByCard = collectEvents(collection, targetIdentities = null)
-        fun dueUnder(card: SyncCard, events: List<ProjectionReview>, options: DeckOptions): Long? {
+        val studyDayPolicy = loadStudyDayPolicy(queries, json)
+        fun scheduleUnder(card: SyncCard, events: List<ProjectionReview>, options: DeckOptions): SwitchSchedule? {
             var schedule: LocalCardSchedule? = null
             events.sortedBy(ProjectionReview::reviewId).forEach { event ->
                 if (event.reviewId > 0L) {
                     schedule = scheduler.review(card, schedule, event.rating, event.reviewedAtMillis, null, options)
                 }
             }
-            return schedule?.dueAtMillis
+            return schedule?.switchSchedule(nowMillis, studyDayPolicy)
         }
         val moves = eventsByCard.mapNotNull { (cardId, events) ->
             val card = collection.cards[cardId]?.copy(scheduling = JsonObject(emptyMap())) ?: return@mapNotNull null
             if (card.studyState == CardStudyState.Suspended) return@mapNotNull null
             val deckOptions = localContent.deckOptions[card.deckName]
-            val before = dueUnder(card, events, deckOptions ?: current) ?: return@mapNotNull null
-            val after = dueUnder(card, events, deckOptions ?: candidate) ?: return@mapNotNull null
+            val before = scheduleUnder(card, events, deckOptions?.withSwitchOf(current) ?: current)
+                ?: return@mapNotNull null
+            val after = scheduleUnder(card, events, deckOptions?.withSwitchOf(next) ?: next) ?: return@mapNotNull null
             before to after
         }
         val recentReviews = eventsByCard.values.sumOf { events ->
@@ -251,6 +260,10 @@ internal class LocalScheduleProjection(
 
     private fun upsert(schedule: LocalCardSchedule) = upsertLocalSchedule(queries, schedule)
 }
+
+/** Deck options replay with the account's FSRS-7 switch time: the switch is the account's, not a deck's. */
+private fun DeckOptions.withSwitchOf(account: DeckOptions): DeckOptions =
+    copy(fsrs7SwitchedAtMillis = account.fsrs7SwitchedAtMillis)
 
 private data class ProjectionReview(
     val reviewId: Long,

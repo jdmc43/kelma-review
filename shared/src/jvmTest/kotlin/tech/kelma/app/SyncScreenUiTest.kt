@@ -39,7 +39,7 @@ class SyncScreenUiTest {
             }
         }
 
-        onNodeWithText("KelmaSync activity").assertIsDisplayed()
+        onNodeWithText("Sync activity").assertIsDisplayed()
         onNodeWithText("Sync").assertIsSelected()
         onNodeWithText("delete: german34 · 0 cards · delete 2 cards/2 notes").assertIsDisplayed()
         onNodeWithText("Sync now").performClick()

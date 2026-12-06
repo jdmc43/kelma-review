@@ -74,6 +74,11 @@ data class SchedulerProfileSettings(
     val qualityMetrics: JsonObject = JsonObject(emptyMap()),
     /** FSRS-7 parameter set; required when [algorithm] is FSRS-7, kept otherwise. */
     val fsrs7: Fsrs7ProfileSettings? = null,
+    /**
+     * When this profile's run of FSRS-7 began (policy v2); set by
+     * [SchedulerProfilePersistence.applyLocal] or taken from KelmaSync, never a user setting.
+     */
+    val fsrs7SwitchedAtMillis: Long? = null,
 ) {
     fun validated(forCloud: Boolean = false): SchedulerProfileSettings {
         require(algorithm == SchedulerAlgorithm.Fsrs6 || algorithm == SchedulerAlgorithm.Fsrs7) {
@@ -180,6 +185,8 @@ data class CloudSchedulerProfile(
     @SerialName("quality_metrics") val qualityMetrics: JsonObject = JsonObject(emptyMap()),
     @SerialName("created_at") val createdAt: String = "",
     val fsrs7: Fsrs7ProfileSettings? = null,
+    /** When the account switched to FSRS-7 (kelma-fsrs7-policy v2); set while it schedules with FSRS-7. */
+    @SerialName("fsrs7_switched_at_ms") val fsrs7SwitchedAtMillis: Long? = null,
     /** Set by KelmaSync when it shows this client a different algorithm than the account's (e.g. RWKV). */
     @SerialName("account_algorithm") val accountAlgorithm: String = "",
 ) {
@@ -208,9 +215,25 @@ data class CloudSchedulerProfile(
             optimizationHistoryHash = optimizationHistoryHash,
             optimizationThroughReviewId = optimizationThroughReviewId,
             qualityMetrics = qualityMetrics,
+            fsrs7SwitchedAtMillis = fsrs7SwitchedAtMillis.takeIf { local == SchedulerAlgorithm.Fsrs7 },
         ).validated()
     }
 }
+
+/**
+ * When the account switched to FSRS-7 (kelma-fsrs7-policy v2): answers given before it can't leave a card in
+ * learning. While KelmaSync schedules the account with FSRS-7 its time decides (none from a server without
+ * policy v2, so dates match its own); otherwise this device's own switch (signed out, or a switch not yet
+ * confirmed). Null unless this device schedules with FSRS-7.
+ */
+internal fun fsrs7SwitchedAtMillis(local: SchedulerProfileSettings, cloud: CloudSchedulerProfile?): Long? = when {
+    local.algorithm != SchedulerAlgorithm.Fsrs7 -> null
+    cloud?.algorithm == "fsrs-7" -> cloud.fsrs7SwitchedAtMillis
+    else -> local.fsrs7SwitchedAtMillis
+}
+
+internal val SchedulerProfileState.fsrs7SwitchedAtMillis: Long?
+    get() = fsrs7SwitchedAtMillis(local.settings, cloud)
 
 /** A KelmaSync FSRS-7 optimization result (`POST /v2/scheduler-profile/fsrs7-optimizations`). */
 @Serializable

@@ -72,8 +72,7 @@ fun DesktopDeckListScreen(
     syncMessage: String?,
     syncMessageIsError: Boolean,
     storageFull: KelmaStorageFull? = null,
-    studiedToday: Int,
-    studiedMillisToday: Long = 0,
+    summary: String,
     localCardCount: Int,
     syncSummary: KelmaSyncSummaryState = KelmaSyncSummaryState.Loading,
     canUndo: Boolean,
@@ -93,10 +92,12 @@ fun DesktopDeckListScreen(
     onSync: () -> Unit,
     onSyncNow: () -> Unit = onSync,
     onAccount: () -> Unit = {},
+    onHelp: () -> Unit = {},
+    onTryStarterDeck: (() -> Unit)? = null,
 ) {
     val syncAction = if (signedIn) onSync else onSignIn
     val rows = remember(decks, collapsedDeckIds) { deckListRows(decks, collapsedDeckIds) }
-    val panelHeight = (70 + rows.size.coerceAtMost(8) * 48).coerceIn(166, 440).dp
+    val panelHeight = (70 + rows.size.coerceAtMost(8) * 48).coerceIn(if (decks.isEmpty()) 190 else 166, 440).dp
     var showCreateDeck by remember { mutableStateOf(false) }
     var renameDeck by remember { mutableStateOf<DeckSummary?>(null) }
     var deleteDeck by remember { mutableStateOf<DeckSummary?>(null) }
@@ -127,6 +128,7 @@ fun DesktopDeckListScreen(
                         isError = syncMessageIsError,
                     )
                     storageFull?.let { KelmaStorageFullNotice(it, Modifier.width(560.dp).padding(bottom = 4.dp)) }
+                    if (decks.isNotEmpty()) KelmaTip(Tip.DeckGear, Modifier.width(560.dp).padding(bottom = 8.dp))
                     Spacer(Modifier.height(2.dp))
                     Surface(
                         modifier = Modifier
@@ -141,11 +143,13 @@ fun DesktopDeckListScreen(
                             HorizontalDivider(color = KelmaDesktopColors.Border)
                             if (decks.isEmpty()) {
                                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = if (loading) "Loading decks…" else "No decks yet",
-                                        color = KelmaDesktopColors.TextMuted,
-                                        fontSize = 14.sp,
-                                    )
+                                    if (loading) {
+                                        Text("Loading decks…", color = KelmaDesktopColors.TextMuted, fontSize = 14.sp)
+                                    } else {
+                                        EmptyDeckList(
+                                            EmptyDeckListActions(onImportFile, onCreate = { showCreateDeck = true }, onTryStarterDeck),
+                                        )
+                                    }
                                 }
                             } else {
                                 LazyColumn(modifier = Modifier.weight(1f)) {
@@ -174,8 +178,8 @@ fun DesktopDeckListScreen(
                     }
                     Spacer(Modifier.weight(1f))
                     Text(
-                        text = studiedTodaySummary(studiedToday, studiedMillisToday),
-                        modifier = Modifier.padding(bottom = 20.dp),
+                        text = summary.takeIf { decks.isNotEmpty() }.orEmpty(),
+                        modifier = Modifier.padding(bottom = 20.dp).testTag("deck-list-studied-today"),
                         color = KelmaDesktopColors.TextPrimary,
                         fontSize = 14.sp,
                     )
@@ -193,6 +197,7 @@ fun DesktopDeckListScreen(
                         DesktopUtilityButton("Create Deck", onClick = { showCreateDeck = true })
                         DesktopUtilityButton("Import File", onClick = onImportFile)
                         DesktopUtilityButton("Export", onClick = onExportCollection)
+                        DesktopUtilityButton("Help", Modifier.testTag("deck-list-help"), onClick = onHelp)
                     }
                 }
             }

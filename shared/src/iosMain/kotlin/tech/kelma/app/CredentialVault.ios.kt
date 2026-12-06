@@ -48,7 +48,7 @@ actual fun rememberCredentialVault(): CredentialVault = remember { IosCredential
 
 @OptIn(ExperimentalForeignApi::class)
 internal class IosCredentialVault : CredentialVault {
-    override fun read(clientId: String): String? = withQuery(clientId, includeReturnData = true) { query ->
+    override fun read(key: String): String? = withQuery(key, includeReturnData = true) { query ->
         memScoped {
             val result = alloc<CFTypeRefVar>()
             val status = SecItemCopyMatching(query, result.ptr)
@@ -65,7 +65,7 @@ internal class IosCredentialVault : CredentialVault {
         }
     }
 
-    override fun write(clientId: String, token: String) {
+    override fun write(key: String, token: String) {
         require(token.isNotBlank()) { "Authentication token cannot be blank" }
         val bytes = token.encodeToByteArray()
         bytes.usePinned { pinned ->
@@ -74,9 +74,9 @@ internal class IosCredentialVault : CredentialVault {
             try {
                 withDictionary { attributes ->
                     CFDictionarySetValue(attributes, kSecValueData, data)
-                    val updated = withQuery(clientId) { query -> SecItemUpdate(query, attributes) }
+                    val updated = withQuery(key) { query -> SecItemUpdate(query, attributes) }
                     if (updated == errSecItemNotFound) {
-                        withQuery(clientId) { query ->
+                        withQuery(key) { query ->
                             CFDictionarySetValue(query, kSecValueData, data)
                             CFDictionarySetValue(
                                 query,
@@ -99,8 +99,8 @@ internal class IosCredentialVault : CredentialVault {
         }
     }
 
-    override fun delete(clientId: String) {
-        val status = withQuery(clientId) { SecItemDelete(it) }
+    override fun delete(key: String) {
+        val status = withQuery(key) { SecItemDelete(it) }
         check(status == errSecSuccess || status == errSecItemNotFound) {
             "Could not remove the authentication token from iOS Keychain (status $status)"
         }
@@ -109,12 +109,12 @@ internal class IosCredentialVault : CredentialVault {
 
 @OptIn(ExperimentalForeignApi::class)
 private inline fun <T> withQuery(
-    clientId: String,
+    key: String,
     includeReturnData: Boolean = false,
     block: (CFDictionaryRef) -> T,
 ): T {
     val service = CFStringCreateWithCString(null, IosVaultService, kCFStringEncodingUTF8)
-    val account = CFStringCreateWithCString(null, clientId, kCFStringEncodingUTF8)
+    val account = CFStringCreateWithCString(null, key, kCFStringEncodingUTF8)
     requireNotNull(service)
     requireNotNull(account)
     try {

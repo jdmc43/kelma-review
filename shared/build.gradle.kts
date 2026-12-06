@@ -125,4 +125,6 @@ sqldelight {
 
 tasks.withType<Test>().configureEach {
     systemProperty("tech.kelma.disable-native-card-renderer", "true")
+    // Tests that play cards (speech, audio) must never make a sound on a developer's machine.
+    systemProperty("tech.kelma.mute-audio", "true")
 }

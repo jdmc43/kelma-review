@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: jdmc43/kelma-fsrs-v6
-          ref: 9c4f256271fc710f01a1e1d6c408aa9568a1169b
+          ref: c5287ae62525035993b2fcecda11414ab61b0959
           path: kelma-fsrs-v6
       - uses: actions/setup-java@v4
         with:
@@ -73,6 +73,16 @@ jobs:
           ./gradlew
           -PkelmaFsrsPath=kelma-fsrs-v6
           :shared:jvmTest
+      - name: Linux Secret Service round trip (sign-in token storage)
+        env:
+          KELMA_REQUIRE_DESKTOP_VAULT_ACCEPTANCE: 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libsecret-tools gnome-keyring dbus
+          dbus-run-session -- bash -c '
+            printf ci | gnome-keyring-daemon --unlock --components=secrets > /dev/null
+            ./gradlew -PkelmaFsrsPath=kelma-fsrs-v6 :shared:jvmTest \
+              --tests tech.kelma.app.DesktopCredentialVaultAcceptanceTest'
       - name: Verify migrations, Android, and desktop compilation
         run: >-
           ./gradlew
@@ -105,7 +115,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: jdmc43/kelma-fsrs-v6
-          ref: 9c4f256271fc710f01a1e1d6c408aa9568a1169b
+          ref: c5287ae62525035993b2fcecda11414ab61b0959
           path: kelma-fsrs-v6
       - uses: actions/setup-java@v4
         with:
@@ -150,7 +160,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: jdmc43/kelma-fsrs-v6
-          ref: 9c4f256271fc710f01a1e1d6c408aa9568a1169b
+          ref: c5287ae62525035993b2fcecda11414ab61b0959
           path: kelma-fsrs-v6
       - uses: actions/setup-java@v4
         with:
@@ -223,7 +233,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: jdmc43/kelma-fsrs-v6
-          ref: 9c4f256271fc710f01a1e1d6c408aa9568a1169b
+          ref: c5287ae62525035993b2fcecda11414ab61b0959
           path: kelma-fsrs-v6
       - uses: actions/setup-java@v4
         with:

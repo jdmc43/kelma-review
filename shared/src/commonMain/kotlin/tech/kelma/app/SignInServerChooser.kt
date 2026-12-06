@@ -46,10 +46,32 @@ internal class SignInServerState(private val desktop: Boolean = isDesktopApp) {
         }
 
     val isKelma: Boolean get() = endpoint?.let(SyncServerAddress::isDefault) ?: false
+
+    /** Shows a saved account's server: Kelma's as the default choice, any other as its address. */
+    fun show(endpoint: String) {
+        custom = !SyncServerAddress.isDefault(endpoint)
+        input = if (custom) endpoint else ""
+    }
 }
 
 internal fun savedAccountServer(endpoint: String): String =
     if (SyncServerAddress.isDefault(endpoint)) "Kelma · ${SyncServerAddress.host(endpoint)}" else endpoint
+
+/** Saved accounts come first; otherwise the heading says whose account to use. */
+internal fun signInTitle(accounts: List<LocalAccountChoice>, server: SignInServerState): String = when {
+    accounts.isNotEmpty() -> "Choose an account"
+    server.custom -> "Sign in to your sync server"
+    else -> "Sign in with your Kelma account"
+}
+
+internal fun signInSubtitle(accounts: List<LocalAccountChoice>, server: SignInServerState): String = when {
+    accounts.isNotEmpty() -> "Open an account saved on this device without typing its password, or sign in " +
+        "to another one."
+    server.custom -> "Use the account the server's operator gave you. Your account's cards and progress " +
+        "stay the same on all your devices."
+    else -> "The same account as Kelma Immersion and kelma.tech. Your account's cards and progress " +
+        "stay the same on all your devices."
+}
 
 @Composable
 internal fun SignInServerChooser(state: SignInServerState, signingIn: Boolean, desktop: Boolean) {

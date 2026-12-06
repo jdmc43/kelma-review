@@ -63,6 +63,8 @@ fun DesktopOptionsScreen(
     onClonePreset: suspend (String, String, String) -> String? = { _, _, _ -> null },
     onRenamePreset: suspend (String, String) -> String? = { _, _ -> null },
     onDeletePreset: suspend (String) -> String? = { null },
+    showAdvanced: Boolean = true,
+    onShowAdvancedChange: ((Boolean) -> Unit)? = null,
 ) {
     var selectedDeck by remember(deckNames, initialDeckName) {
         mutableStateOf(
@@ -85,8 +87,10 @@ fun DesktopOptionsScreen(
                 Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
-                Button(onClick = onNoteTypes, modifier = Modifier.testTag("desktop-note-types")) {
-                    Text("Note types")
+                if (showAdvanced) {
+                    Button(onClick = onNoteTypes, modifier = Modifier.testTag("desktop-note-types")) {
+                        Text("Note types")
+                    }
                 }
                 Button(onClick = onCommands, modifier = Modifier.testTag("desktop-command-palette")) {
                     Text("Commands")
@@ -129,6 +133,8 @@ fun DesktopOptionsScreen(
                         onClonePreset = onClonePreset,
                         onRenamePreset = onRenamePreset,
                         onDeletePreset = onDeletePreset,
+                        showAdvanced = showAdvanced,
+                        onShowAdvancedChange = onShowAdvancedChange,
                     )
                 }
             }
@@ -163,58 +169,16 @@ private fun DeckOptionsEditor(
     onClonePreset: suspend (String, String, String) -> String?,
     onRenamePreset: suspend (String, String) -> String?,
     onDeletePreset: suspend (String) -> String?,
+    showAdvanced: Boolean,
+    onShowAdvancedChange: ((Boolean) -> Unit)?,
 ) {
-    var newLimit by remember { mutableStateOf(initial.newCardsPerDay.toString()) }
-    var reviewLimit by remember { mutableStateOf(initial.maximumReviewsPerDay.toString()) }
-    var learningSteps by remember { mutableStateOf(formatMinuteSteps(initial.learningStepsMinutes)) }
-    var relearningSteps by remember { mutableStateOf(formatMinuteSteps(initial.relearningStepsMinutes)) }
-    var autoplay by remember { mutableStateOf(initial.autoplayAudio) }
-    var answerSeconds by remember { mutableStateOf(initial.maximumAnswerSeconds.toString()) }
-    var confirmBeforeUndo by remember { mutableStateOf(initial.confirmBeforeUndo) }
-    var retention by remember { mutableStateOf((initial.desiredRetention * 100).toString()) }
-    var parameters by remember { mutableStateOf(initial.fsrsParameters.joinToString(", ")) }
-    var schedulerAlgorithm by remember { mutableStateOf(initial.effectiveSchedulerAlgorithm) }
-    var fsrs7Parameters by remember { mutableStateOf(initial.fsrs7Parameters.joinToString(", ")) }
-    var maximumInterval by remember { mutableStateOf(initial.maximumIntervalDays.toString()) }
-    var newGatherOrder by remember { mutableStateOf(initial.newCardGatherOrder) }
-    var newSortOrder by remember { mutableStateOf(initial.newCardSortOrder) }
-    var newMixOrder by remember { mutableStateOf(initial.newReviewMixOrder) }
-    var interdayMixOrder by remember { mutableStateOf(initial.interdayLearningMixOrder) }
-    var reviewSortOrder by remember { mutableStateOf(initial.reviewSortOrder) }
-    var buryNewSiblings by remember { mutableStateOf(initial.buryNewSiblings) }
-    var buryReviewSiblings by remember { mutableStateOf(initial.buryReviewSiblings) }
-    var buryInterdaySiblings by remember { mutableStateOf(initial.buryInterdayLearningSiblings) }
-    var usePrerequisites by remember { mutableStateOf(initial.usePrerequisites) }
+    val draft = remember { DeckOptionsDraft(initial) }
     var saving by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var messageIsError by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    fun currentOptions(): DeckOptions = DeckOptions(
-        newCardsPerDay = newLimit.toInt(),
-        maximumReviewsPerDay = reviewLimit.toInt(),
-        learningStepsMinutes = parseMinuteSteps(learningSteps),
-        relearningStepsMinutes = parseMinuteSteps(relearningSteps),
-        autoplayAudio = autoplay,
-        maximumAnswerSeconds = answerSeconds.toInt(),
-        confirmBeforeUndo = confirmBeforeUndo,
-        desiredRetention = retention.toDouble() / 100.0,
-        fsrsParameters = parameters.split(Regex("[,\\s]+"))
-            .filter(String::isNotBlank).map(String::toDouble),
-        schedulerAlgorithm = schedulerAlgorithm,
-        fsrs7Parameters = fsrs7Parameters.split(Regex("[,\\s]+"))
-            .filter(String::isNotBlank).map(String::toDouble),
-        maximumIntervalDays = maximumInterval.toInt(),
-        newCardGatherOrder = newGatherOrder,
-        newCardSortOrder = newSortOrder,
-        newReviewMixOrder = newMixOrder,
-        interdayLearningMixOrder = interdayMixOrder,
-        reviewSortOrder = reviewSortOrder,
-        buryNewSiblings = buryNewSiblings,
-        buryReviewSiblings = buryReviewSiblings,
-        buryInterdayLearningSiblings = buryInterdaySiblings,
-        usePrerequisites = usePrerequisites,
-    ).validated()
+    fun currentOptions(): DeckOptions = draft.options()
 
     fun save() {
         if (saving || syncing) return
@@ -266,6 +230,11 @@ private fun DeckOptionsEditor(
                 fontSize = 13.sp,
             )
         }
+        onShowAdvancedChange?.let { AdvancedOptionsSwitch(showAdvanced, it, Modifier.width(940.dp).padding(bottom = 14.dp)) }
+        if (!showAdvanced) {
+            DesktopBasicOptions(draft, Modifier.width(940.dp).padding(bottom = 28.dp))
+            return@Column
+        }
         Row(
             modifier = Modifier.width(940.dp).padding(bottom = 28.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -278,74 +247,75 @@ private fun DeckOptionsEditor(
                     ReviewFinishedCountOption(desktop = true)
                 }
                 OptionsSection("Daily limits") {
-                    NumberOption("New cards/day", newLimit, { newLimit = it }, "options-new-limit", OptionGuides.NewCardsPerDay)
-                    NumberOption("Maximum reviews/day", reviewLimit, { reviewLimit = it }, guide = OptionGuides.MaximumReviewsPerDay)
+                    NumberOption("New cards/day", draft.newLimit, { draft.newLimit = it }, "options-new-limit", OptionGuides.NewCardsPerDay)
+                    NumberOption("Maximum reviews/day", draft.reviewLimit, { draft.reviewLimit = it }, guide = OptionGuides.MaximumReviewsPerDay)
                     DisabledOption("New cards ignore review limit")
                     DisabledOption("Limits start from top")
                 }
                 OptionsSection("New cards") {
-                    TextOption("Learning steps", learningSteps, { learningSteps = it }, "1m 10m", guide = OptionGuides.LearningSteps)
+                    TextOption("Learning steps", draft.learningSteps, { draft.learningSteps = it }, "1m 10m", guide = OptionGuides.LearningSteps)
                     DisabledOption("Insertion order")
                 }
                 OptionsSection("Lapses") {
-                    TextOption("Relearning steps", relearningSteps, { relearningSteps = it }, "10m", guide = OptionGuides.RelearningSteps)
+                    TextOption("Relearning steps", draft.relearningSteps, { draft.relearningSteps = it }, "10m", guide = OptionGuides.RelearningSteps)
                     DisabledOption("Leech threshold")
                     DisabledOption("Leech action")
                 }
                 OptionsSection("Display order") {
                     val defaults = DeckOptions()
                     EnumOption(
-                        "New card gather order", newGatherOrder, NewCardGatherOrder.entries,
-                        { it.label }, { newGatherOrder = it }, "options-new-gather-order",
+                        "New card gather order", draft.newGatherOrder, NewCardGatherOrder.entries,
+                        { it.label }, { draft.newGatherOrder = it }, "options-new-gather-order",
                         OptionGuides.NewCardGatherOrder, defaults.newCardGatherOrder,
                     )
                     EnumOption(
-                        "New card sort order", newSortOrder, NewCardSortOrder.entries,
-                        { it.label }, { newSortOrder = it }, "options-new-sort-order",
+                        "New card sort order", draft.newSortOrder, NewCardSortOrder.entries,
+                        { it.label }, { draft.newSortOrder = it }, "options-new-sort-order",
                         OptionGuides.NewCardSortOrder, defaults.newCardSortOrder,
                     )
                     EnumOption(
-                        "New/review order", newMixOrder, QueueMixOrder.entries,
-                        { it.label }, { newMixOrder = it }, "options-new-mix-order",
+                        "New/review order", draft.newMixOrder, QueueMixOrder.entries,
+                        { it.label }, { draft.newMixOrder = it }, "options-new-mix-order",
                         OptionGuides.NewReviewMix, defaults.newReviewMixOrder,
                     )
                     EnumOption(
-                        "Interday learning/review order", interdayMixOrder, QueueMixOrder.entries,
-                        { it.label }, { interdayMixOrder = it }, "options-interday-mix-order",
+                        "Interday learning/review order", draft.interdayMixOrder, QueueMixOrder.entries,
+                        { it.label }, { draft.interdayMixOrder = it }, "options-interday-mix-order",
                         OptionGuides.InterdayLearningMix, defaults.interdayLearningMixOrder,
                     )
                     EnumOption(
-                        "Review sort order", reviewSortOrder, ReviewSortOrder.entries,
-                        { it.label }, { reviewSortOrder = it }, "options-review-sort-order",
+                        "Review sort order", draft.reviewSortOrder, ReviewSortOrder.entries,
+                        { it.label }, { draft.reviewSortOrder = it }, "options-review-sort-order",
                         OptionGuides.ReviewSortOrder, defaults.reviewSortOrder,
                     )
                 }
-                OptionsSection(schedulerAlgorithm.label) {
+                OptionsSection(draft.schedulerAlgorithm.label) {
                     FixedSwitch("FSRS", true)
-                    NumberOption("Desired retention (%)", retention, { retention = it }, "options-retention", OptionGuides.DesiredRetention)
-                    if (schedulerAlgorithm == SchedulerAlgorithm.Fsrs7) {
+                    NumberOption("Desired retention (%)", draft.retention, { draft.retention = it }, "options-retention", OptionGuides.DesiredRetention)
+                    if (draft.schedulerAlgorithm == SchedulerAlgorithm.Fsrs7) {
                         TextOption(
-                            "FSRS-7 parameters", fsrs7Parameters, { fsrs7Parameters = it },
+                            "FSRS-7 parameters", draft.fsrs7Parameters, { draft.fsrs7Parameters = it },
                             "34 comma-separated values", minLines = 3, guide = OptionGuides.SchedulerParameters,
                         )
                     } else {
                         TextOption(
-                            "FSRS parameters", parameters, { parameters = it },
-                            "${schedulerAlgorithm.parameterCount} comma-separated values", minLines = 3,
+                            "FSRS parameters", draft.parameters, { draft.parameters = it },
+                            "${draft.schedulerAlgorithm.parameterCount} comma-separated values", minLines = 3,
                             guide = OptionGuides.SchedulerParameters,
                         )
                     }
                     OptionWhy(OptionGuides.Scheduler)
+                    KelmaTip(Tip.FsrsSwitch)
                     SchedulerSwitchControls(
                         accountAlgorithm = schedulerProfile.cloud?.effectiveAccountAlgorithm
                             ?: checkNotNull(schedulerProfile.local.settings.algorithm.profileName),
-                        selected = schedulerAlgorithm,
+                        selected = draft.schedulerAlgorithm,
                         signedIn = signedIn,
-                        enabled = schedulerAlgorithm != SchedulerAlgorithm.Fsrs5 && !syncing,
+                        enabled = draft.schedulerAlgorithm != SchedulerAlgorithm.Fsrs5 && !syncing,
                         compact = true,
-                        onSelect = { schedulerAlgorithm = it },
+                        onSelect = { draft.schedulerAlgorithm = it },
                         onOptimizeFsrs7 = {
-                            fsrs7Parameters = schedulerSwitch.optimizeFsrs7().joinToString(", ")
+                            draft.fsrs7Parameters = schedulerSwitch.optimizeFsrs7().joinToString(", ")
                             "FSRS-7 parameters optimized for your reviews"
                         },
                         onPreview = { schedulerSwitch.preview(currentOptions()) },
@@ -354,7 +324,7 @@ private fun DeckOptionsEditor(
                     SchedulerOptimizerControls(
                         state = schedulerOptimizer,
                         signedIn = signedIn,
-                        enabled = schedulerAlgorithm == SchedulerAlgorithm.Fsrs6 && !syncing,
+                        enabled = draft.schedulerAlgorithm == SchedulerAlgorithm.Fsrs6 && !syncing,
                         compact = true,
                         onStart = onStartOptimization,
                         onCancel = onCancelOptimization,
@@ -364,7 +334,7 @@ private fun DeckOptionsEditor(
                     DesktopAccountSchedulerProfileControls(
                         state = schedulerProfile,
                         signedIn = signedIn,
-                        enabled = schedulerAlgorithm != SchedulerAlgorithm.Fsrs5 && !syncing,
+                        enabled = draft.schedulerAlgorithm != SchedulerAlgorithm.Fsrs5 && !syncing,
                         onApplyCurrent = { publish ->
                             runCatching { onApplyAccountProfile(currentOptions(), publish) }
                                 .getOrElse { it.message ?: "Check the scheduler profile values" }
@@ -387,35 +357,35 @@ private fun DeckOptionsEditor(
                     )
                 }
                 OptionsSection("Burying") {
-                    ToggleOption("Bury new siblings", buryNewSiblings, "options-bury-new", OptionGuides.BuryNewSiblings) {
-                        buryNewSiblings = it
+                    ToggleOption("Bury new siblings", draft.buryNewSiblings, "options-bury-new", OptionGuides.BuryNewSiblings) {
+                        draft.buryNewSiblings = it
                     }
-                    ToggleOption("Bury review siblings", buryReviewSiblings, "options-bury-review", OptionGuides.BuryReviewSiblings) {
-                        buryReviewSiblings = it
+                    ToggleOption("Bury review siblings", draft.buryReviewSiblings, "options-bury-review", OptionGuides.BuryReviewSiblings) {
+                        draft.buryReviewSiblings = it
                     }
                     ToggleOption(
                         "Bury interday learning siblings",
-                        buryInterdaySiblings,
+                        draft.buryInterdaySiblings,
                         "options-bury-interday",
                         OptionGuides.BuryInterdayLearningSiblings,
-                    ) { buryInterdaySiblings = it }
+                    ) { draft.buryInterdaySiblings = it }
                 }
                 OptionsSection("Prerequisites") {
                     ToggleOption(
                         "Hold back cards until their prerequisites",
-                        usePrerequisites,
+                        draft.usePrerequisites,
                         "options-prerequisites",
                         OptionGuides.Prerequisites,
-                    ) { usePrerequisites = it }
+                    ) { draft.usePrerequisites = it }
                 }
                 OptionsSection("Audio") {
-                    ToggleOption("Automatically play audio", autoplay, guide = OptionGuides.AutoplayAudio) { autoplay = it }
+                    ToggleOption("Automatically play audio", draft.autoplay, guide = OptionGuides.AutoplayAudio) { draft.autoplay = it }
                     DisabledOption("Skip question audio when replaying answer")
                 }
                 OptionsSection("Timer") {
-                    NumberOption("Maximum answer seconds", answerSeconds, { answerSeconds = it }, guide = OptionGuides.MaximumAnswerSeconds)
-                    ToggleOption("Confirm before undo", confirmBeforeUndo, "options-confirm-undo", OptionGuides.ConfirmBeforeUndo) {
-                        confirmBeforeUndo = it
+                    NumberOption("Maximum answer seconds", draft.answerSeconds, { draft.answerSeconds = it }, guide = OptionGuides.MaximumAnswerSeconds)
+                    ToggleOption("Confirm before undo", draft.confirmBeforeUndo, "options-confirm-undo", OptionGuides.ConfirmBeforeUndo) {
+                        draft.confirmBeforeUndo = it
                     }
                     DisabledOption("Show answer timer")
                     DisabledOption("Stop timer on answer")
@@ -432,7 +402,7 @@ private fun DeckOptionsEditor(
                         .forEach { day -> DisabledOption(day) }
                 }
                 OptionsSection("Advanced") {
-                    NumberOption("Maximum interval (days)", maximumInterval, { maximumInterval = it }, guide = OptionGuides.MaximumInterval)
+                    NumberOption("Maximum interval (days)", draft.maximumInterval, { draft.maximumInterval = it }, guide = OptionGuides.MaximumInterval)
                     DisabledOption("Historical retention")
                     DisabledOption("Ignore reviews before")
                     DisabledOption("Custom scheduling")
