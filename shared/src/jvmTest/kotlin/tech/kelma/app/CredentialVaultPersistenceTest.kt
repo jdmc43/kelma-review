@@ -21,7 +21,7 @@ class CredentialVaultPersistenceTest {
 
         val restarted = PersistentCollectionStore(KelmaDatabase(driver), credentialVault = vault).load()
         assertEquals(auth, restarted.auth)
-        vault.delete(auth.clientId)
+        vault.delete(syncTokenVaultKey(auth.endpoint, auth.clientId))
         assertNull(PersistentCollectionStore(KelmaDatabase(driver), credentialVault = vault).load().auth)
         driver.close()
     }

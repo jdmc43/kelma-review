@@ -904,20 +904,15 @@ class KelmaSyncClientContractTest {
     }
 
     @Test
-    fun loginErrorUsesServerMessage() = runBlocking {
-        val engine = MockEngine {
-            respondJson(
-                SyncError("invalid_credentials", "Incorrect username or password"),
-                status = HttpStatusCode.Unauthorized,
-            )
-        }
+    fun loginErrorsAreInPlainWordsAndUnknownOnesKeepTheServerMessage() = runBlocking {
+        var answer = SyncError("invalid_credentials", "Incorrect username or password")
+        val engine = MockEngine { respondJson(answer, status = HttpStatusCode.Unauthorized) }
         val client = contractClient(engine)
+        suspend fun refusal() = assertFailsWith<KelmaSyncException> { client.login("wrong@example.com", "wrong") }
 
-        val error = assertFailsWith<KelmaSyncException> {
-            client.login("wrong@example.com", "wrong")
-        }
-
-        assertEquals("Incorrect username or password", error.message)
+        assertEquals("That email or password isn't right.", refusal().message)
+        answer = SyncError("rate_limited", "Too many sign-in attempts; wait a minute")
+        assertEquals("Too many sign-in attempts; wait a minute", refusal().message)
         client.close()
     }
 }

@@ -36,7 +36,7 @@ internal fun SchedulerOptimizerControls(
     var message by remember { mutableStateOf<String?>(null) }
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    fun run(action: suspend () -> String?) {
+    fun run(success: String, action: suspend () -> String?) {
         if (working) return
         working = true
         message = null
@@ -45,16 +45,17 @@ internal fun SchedulerOptimizerControls(
             val error = result.exceptionOrNull()?.message ?: result.getOrNull()
             working = false
             failed = error != null
-            message = error ?: "Optimizer candidate updated"
+            message = error ?: success
         }
     }
     val fontSize = if (compact) 11.sp else 13.sp
     val job = state.job
     val candidate = state.pendingCandidate
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Text("Local optimization", fontWeight = FontWeight.Bold, fontSize = if (compact) 12.sp else 14.sp)
+        Text("Optimize on this device", fontWeight = FontWeight.Bold, fontSize = if (compact) 12.sp else 14.sp)
         Text(
-            "Uses immutable review history on this device. Starting never changes active settings.",
+            "Fits the scheduler to your own review history on this device. Nothing changes until you choose " +
+                "to use the result.",
             fontSize = fontSize,
         )
         when {
@@ -62,9 +63,9 @@ internal fun SchedulerOptimizerControls(
                 val runningJob = requireNotNull(job)
                 Text(
                     if (runningJob.completedEpochs == 0) {
-                        "Formatting history…"
+                        "Reading your review history…"
                     } else {
-                        "Training epoch ${runningJob.completedEpochs}/${runningJob.totalEpochs}"
+                        "Optimizing… step ${runningJob.completedEpochs} of ${runningJob.totalEpochs}"
                     },
                     fontSize = fontSize,
                     modifier = Modifier.testTag("optimizer-progress"),
@@ -73,15 +74,17 @@ internal fun SchedulerOptimizerControls(
                     onClick = onCancel,
                     enabled = !runningJob.cancelRequested,
                     modifier = Modifier.fillMaxWidth().testTag("optimizer-cancel"),
-                ) { Text(if (runningJob.cancelRequested) "Cancellation requested" else "Cancel") }
+                ) { Text(if (runningJob.cancelRequested) "Stopping…" else "Cancel") }
             }
             candidate != null -> CandidateReview(
                 candidate = candidate,
                 signedIn = signedIn,
                 compact = compact,
                 enabled = enabled && !working,
-                onApply = { publish -> run { onApply(publish) } },
-                onDiscard = { run(onDiscard) },
+                onApply = { publish ->
+                    run(if (publish) UsedForMyAccountMessage else TriedOnThisDeviceMessage) { onApply(publish) }
+                },
+                onDiscard = { run("Result discarded; your settings didn't change.", onDiscard) },
             )
             else -> {
                 val statusMessage = state.candidate
@@ -120,42 +123,43 @@ private fun CandidateReview(
     val payload = candidate.payload
     val fontSize = if (compact) 11.sp else 13.sp
     Text(
-        "Candidate ready · ${payload.qualifyingReviews} reviews across ${payload.qualifyingCards} cards",
+        "Result ready · ${payload.qualifyingReviews} reviews across ${payload.qualifyingCards} cards",
         fontWeight = FontWeight.Bold,
         fontSize = fontSize,
         modifier = Modifier.testTag("optimizer-candidate"),
     )
     Text(
-        "Training loss ${payload.metrics.trainingLossBefore} → ${payload.metrics.trainingLossAfter} · " +
-            "validation ${payload.metrics.validationLossBefore} → ${payload.metrics.validationLossAfter}",
+        "Prediction error (lower is better): ${payload.metrics.trainingLossBefore} → " +
+            "${payload.metrics.trainingLossAfter}; on reviews it didn't learn from: " +
+            "${payload.metrics.validationLossBefore} → ${payload.metrics.validationLossAfter}",
         fontSize = fontSize,
     )
-    Text("Current: ${parameterSummary(payload.previousParameters)}", fontSize = fontSize)
-    Text("Candidate: ${parameterSummary(payload.parameters)}", fontSize = fontSize)
+    Text("Current parameters: ${parameterSummary(payload.previousParameters)}", fontSize = fontSize)
+    Text("New parameters: ${parameterSummary(payload.parameters)}", fontSize = fontSize)
     if (compact) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             Button(
                 onClick = { onApply(false) },
                 enabled = enabled,
                 modifier = Modifier.weight(1f).testTag("optimizer-apply"),
-            ) { Text("Apply", fontSize = 11.sp) }
+            ) { Text(TryOnThisDeviceLabel, fontSize = 11.sp) }
             Button(
                 onClick = { onApply(true) },
                 enabled = enabled && signedIn,
                 modifier = Modifier.weight(1f).testTag("optimizer-apply-publish"),
-            ) { Text("Apply & publish", fontSize = 11.sp) }
+            ) { Text(UseForMyAccountLabel, fontSize = 11.sp) }
         }
     } else {
         Button(
             onClick = { onApply(false) },
             enabled = enabled,
             modifier = Modifier.fillMaxWidth().testTag("mobile-optimizer-apply"),
-        ) { Text("Apply locally") }
+        ) { Text(TryOnThisDeviceLabel) }
         Button(
             onClick = { onApply(true) },
             enabled = enabled && signedIn,
             modifier = Modifier.fillMaxWidth().testTag("mobile-optimizer-apply-publish"),
-        ) { Text("Apply locally and publish") }
+        ) { Text(UseForMyAccountLabel) }
     }
     OutlinedButton(
         onClick = onDiscard,
@@ -163,29 +167,29 @@ private fun CandidateReview(
         modifier = Modifier.fillMaxWidth().testTag(
             if (compact) "optimizer-discard" else "mobile-optimizer-discard",
         ),
-    ) { Text("Discard") }
+    ) { Text("Discard result") }
 }
 
 private fun candidateMessage(candidate: SchedulerOptimizerCandidate): String = when (candidate.status) {
-    SchedulerOptimizerCandidateStatus.Pending -> "Candidate ready for review."
-    SchedulerOptimizerCandidateStatus.Applied -> "Candidate applied."
-    SchedulerOptimizerCandidateStatus.Discarded -> "Candidate discarded; active settings were unchanged."
-    SchedulerOptimizerCandidateStatus.Stale -> "Review history changed; run Optimize again."
+    SchedulerOptimizerCandidateStatus.Pending -> "Result ready."
+    SchedulerOptimizerCandidateStatus.Applied -> "Result in use."
+    SchedulerOptimizerCandidateStatus.Discarded -> "Result discarded; your settings didn't change."
+    SchedulerOptimizerCandidateStatus.Stale -> "Your review history changed; optimize again."
 }
 
 private fun jobMessage(job: SchedulerOptimizerJob): String = when (job.status) {
-    SchedulerOptimizerJobStatus.Running -> "Optimization is running"
-    SchedulerOptimizerJobStatus.Completed -> "Candidate completed"
+    SchedulerOptimizerJobStatus.Running -> "Optimizing…"
+    SchedulerOptimizerJobStatus.Completed -> "Result ready"
     SchedulerOptimizerJobStatus.Ineligible -> when (job.reasonCode) {
-        "insufficient_reviews" -> "More cross-day review history is required (minimum 1,000)."
-        "insufficient_cards" -> "More reviewed cards are required (minimum 100)."
-        "missing_recalled_outcome" -> "History needs at least one recalled outcome."
-        "missing_forgotten_outcome" -> "History needs at least one forgotten outcome."
-        else -> "Review history is not yet eligible for optimization."
+        "insufficient_reviews" -> "Needs more history: at least 1,000 reviews on different days."
+        "insufficient_cards" -> "Needs at least 100 reviewed cards."
+        "missing_recalled_outcome" -> "Needs at least one review you remembered."
+        "missing_forgotten_outcome" -> "Needs at least one review you forgot."
+        else -> "Your review history isn't enough to optimize yet."
     }
-    SchedulerOptimizerJobStatus.Cancelled -> "Optimization was cancelled; active settings were unchanged."
-    SchedulerOptimizerJobStatus.Interrupted -> "Optimization was interrupted; no candidate was created."
-    SchedulerOptimizerJobStatus.Failed -> "Optimization failed; active settings were unchanged."
+    SchedulerOptimizerJobStatus.Cancelled -> "Stopped; your settings didn't change."
+    SchedulerOptimizerJobStatus.Interrupted -> "Interrupted; no result was made."
+    SchedulerOptimizerJobStatus.Failed -> "Optimizing failed; your settings didn't change."
 }
 
 private fun parameterSummary(parameters: List<Double>): String =

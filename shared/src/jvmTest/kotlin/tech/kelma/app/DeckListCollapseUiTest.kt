@@ -103,7 +103,7 @@ private fun TestDesktopDeckList(
         syncing = false,
         syncMessage = null,
         syncMessageIsError = false,
-        studiedToday = 0,
+        summary = "",
         localCardCount = 0,
         canUndo = false,
         collapsedDeckIds = collapsedDeckIds,

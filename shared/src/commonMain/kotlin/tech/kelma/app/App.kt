@@ -1,6 +1,7 @@
 package tech.kelma.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -123,6 +124,18 @@ fun App(externalPluginsEnabled: Boolean = true) {
     LaunchedEffect(Unit) {
         if (isDesktopApp) appFocusRequester.requestFocus()
     }
+    // The account's server rejected its token: forget only that entry and ask for the password again.
+    // The session drops the token either way; if the vault refuses, the next sign-in overwrites it.
+    suspend fun signInAgainAfter(failure: Exception) {
+        if (failure !is KelmaSyncTokenRejected) return
+        token = null
+        showSignIn = true
+        try {
+            withContext(Dispatchers.Default) { store.forgetSyncToken() }
+        } catch (vaultFailure: IllegalStateException) {
+            error = listOfNotNull(error, vaultFailure.message).joinToString(" ")
+        }
+    }
     LaunchedEffect(store, pendingAccountSignIn) {
         val pending = pendingAccountSignIn
         collapsedDeckIds = emptySet()
@@ -204,6 +217,8 @@ fun App(externalPluginsEnabled: Boolean = true) {
                 showSignIn = false
                 syncMessage = initialized.syncMessage
                 error = initialized.error
+                // The sign-in's first sync streamed on the Sync tab; once it worked, the decks are what's next.
+                if (initialized.error == null) destination = destination.navigate(CollectionNavigationAction.OpenDecks)
             }
             collapsedDeckIds = withContext(Dispatchers.Default) { store.loadCollapsedDeckIds() }
             if (pluginsEnabled) {
@@ -221,6 +236,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
             runCatching {
                 log(SyncProgress(SyncLogLevel.Error, "FAILED", error.orEmpty()))
             }
+            signInAgainAfter(exception)
         } finally {
             pendingAccountSignIn = null
             openingSavedAccount = false
@@ -397,6 +413,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
                 syncConflicts = withContext(Dispatchers.Default) { store.loadSyncConflicts() }
                 error = exception.userMessage("Could not sync with KelmaSync", "KelmaSync")
                 log(SyncProgress(SyncLogLevel.Error, "FAILED", error.orEmpty()))
+                signInAgainAfter(exception)
             } finally {
                 working = false
             }
@@ -699,60 +716,63 @@ fun App(externalPluginsEnabled: Boolean = true) {
     }
 
     val assistantController = rememberAssistantController(store, appState, accountRegistry, credentialVault)
-    AppContent(
-        state = appState,
-        store = store,
-        assistantController = assistantController,
-        accountRegistry = accountRegistry,
-        accountService = accountClient,
-        scope = scope,
-        appFocusRequester = appFocusRequester,
-        displayCollection = displayCollection,
-        visibleDecks = visibleDecks,
-        decksLoading = deckProjection.loading,
-        activeDeck = activeDeck,
-        savedAccounts = savedAccounts,
-        interchangeDocuments = interchangePlatform.documents,
-        interchangeService = interchangeService,
-        pluginHost = pluginHost,
-        pluginCommands = pluginCommands,
-        pluginRenderers = pluginRenderers,
-        externalPluginsEnabled = pluginsEnabled,
-        actions = AppContentActions(
-            undoReview = undoReview,
-            requestSync = requestSync,
-            redownloadCollection = redownloadCollection,
-            signIn = accountAccess.signIn,
-            registerAccount = accountAccess.registerAccount,
-            requestPasswordReset = accountAccess.requestPasswordReset,
-            clearAccountAccessFeedback = accountAccess.clearFeedback,
-            selectAccount = accountAccess.selectAccount,
-            signOut = accountAccess.leaveAccount,
-            openDecks = openDecks,
-            openAdd = openAdd,
-            openBrowse = openBrowse,
-            openOptions = openOptions,
-            openPlugins = openPlugins,
-            openStats = openStats,
-            openSync = openSync,
-            assignPreset = assignPreset,
-            createPreset = createPreset,
-            clonePreset = clonePreset,
-            renamePreset = renamePreset,
-            deletePreset = deletePreset,
-            applyAccountSchedulerProfile = applyAccountSchedulerProfile,
-            schedulerSwitch = schedulerSwitch,
-            applyCloudSchedulerProfile = applyCloudSchedulerProfile,
-            saveStudyDayPolicy = saveStudyDayPolicy,
-            startSchedulerOptimization = startSchedulerOptimization,
-            cancelSchedulerOptimization = cancelSchedulerOptimization,
-            applySchedulerOptimizerCandidate = applySchedulerOptimizerCandidate,
-            discardSchedulerOptimizerCandidate = discardSchedulerOptimizerCandidate,
-            setPluginRendererAssignment = setPluginRendererAssignment,
-            resolveSyncConflict = resolveSyncConflict,
-            rwkvModel = remember(syncClient, interchangePlatform.documents) {
-                rwkvModelActions(syncClient, interchangePlatform.documents, { token }, { currentRequestSync() })
-            },
-        ),
-    )
+    val onboarding = rememberOnboarding(store, appState, accountRegistry, syncClient)
+    CompositionLocalProvider(LocalOnboarding provides onboarding) {
+        AppContent(
+            state = appState,
+            store = store,
+            assistantController = assistantController,
+            accountRegistry = accountRegistry,
+            accountService = accountClient,
+            scope = scope,
+            appFocusRequester = appFocusRequester,
+            displayCollection = displayCollection,
+            visibleDecks = visibleDecks,
+            decksLoading = deckProjection.loading,
+            activeDeck = activeDeck,
+            savedAccounts = savedAccounts,
+            interchangeDocuments = interchangePlatform.documents,
+            interchangeService = interchangeService,
+            pluginHost = pluginHost,
+            pluginCommands = pluginCommands,
+            pluginRenderers = pluginRenderers,
+            externalPluginsEnabled = pluginsEnabled,
+            actions = AppContentActions(
+                undoReview = undoReview,
+                requestSync = requestSync,
+                redownloadCollection = redownloadCollection,
+                signIn = accountAccess.signIn,
+                registerAccount = accountAccess.registerAccount,
+                requestPasswordReset = accountAccess.requestPasswordReset,
+                clearAccountAccessFeedback = accountAccess.clearFeedback,
+                selectAccount = accountAccess.selectAccount,
+                signOut = accountAccess.leaveAccount,
+                openDecks = openDecks,
+                openAdd = openAdd,
+                openBrowse = openBrowse,
+                openOptions = openOptions,
+                openPlugins = openPlugins,
+                openStats = openStats,
+                openSync = openSync,
+                assignPreset = assignPreset,
+                createPreset = createPreset,
+                clonePreset = clonePreset,
+                renamePreset = renamePreset,
+                deletePreset = deletePreset,
+                applyAccountSchedulerProfile = applyAccountSchedulerProfile,
+                schedulerSwitch = schedulerSwitch,
+                applyCloudSchedulerProfile = applyCloudSchedulerProfile,
+                saveStudyDayPolicy = saveStudyDayPolicy,
+                startSchedulerOptimization = startSchedulerOptimization,
+                cancelSchedulerOptimization = cancelSchedulerOptimization,
+                applySchedulerOptimizerCandidate = applySchedulerOptimizerCandidate,
+                discardSchedulerOptimizerCandidate = discardSchedulerOptimizerCandidate,
+                setPluginRendererAssignment = setPluginRendererAssignment,
+                resolveSyncConflict = resolveSyncConflict,
+                rwkvModel = remember(syncClient, interchangePlatform.documents) {
+                    rwkvModelActions(syncClient, interchangePlatform.documents, { token }, { currentRequestSync() })
+                },
+            ),
+        )
+    }
 }

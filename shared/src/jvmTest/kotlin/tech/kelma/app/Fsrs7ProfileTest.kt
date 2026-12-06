@@ -118,6 +118,58 @@ class Fsrs7ProfileTest {
     }
 
     @Test
+    fun aSwitchPreviewKeepsOldAnswersOutOfLearning() {
+        withStore("kelma-fsrs7-preview-learning") { store ->
+            store.saveSignedInState(Fsrs7Auth, youngCardCollection(), Fsrs7Now)
+            val candidate = SchedulerProfileSettings(algorithm = SchedulerAlgorithm.Fsrs7, fsrs7 = Fsrs7ProfileSettings())
+                .asDeckOptions()
+            val preview = store.previewSchedulerSwitch(candidate, Fsrs7Now)
+            assertEquals(2, preview.cardCount)
+            // FSRS-6 left the young card at a learning step three weeks ago. The switch would start now (policy
+            // v2): answers from three weeks ago can't leave it in learning under FSRS-7.
+            assertEquals(1 to 0, preview.learningBefore to preview.learningAfter)
+        }
+    }
+
+    @Test
+    fun answersBeforeTheAccountsSwitchToFsrs7NeverLeaveCardsInLearning() {
+        withStore("kelma-fsrs7-policy-v2") { store ->
+            store.saveSignedInState(Fsrs7Auth, youngCardCollection(), Fsrs7Now)
+            // A KelmaSync without the switch time: the young card stays at its learning step.
+            store.observeCloudSchedulerProfile(fsrs7Response(version = 2), Fsrs7Now)
+            assertEquals(ReviewPhase.Learning, store.load(Fsrs7Now).localReviews.schedules.getValue(2).phase)
+
+            // The account switched a day ago: the same algorithm, a switch time, so old answers are re-dated.
+            val switchedAt = Fsrs7Now - MillisPerDay
+            store.observeCloudSchedulerProfile(fsrs7Response(version = 3, switchedAt = switchedAt), Fsrs7Now)
+            assertEquals(switchedAt, store.loadSchedulerProfile().fsrs7SwitchedAtMillis)
+            val young = store.load(Fsrs7Now).localReviews.schedules.getValue(2)
+            assertEquals(ReviewPhase.Review, young.phase)
+            assertEquals(1, young.scheduledDays, "a Review due the study day after the last answer")
+
+            // An answer after the switch follows FSRS-7.
+            val card = youngCardCollection().cards.getValue(2)
+            store.recordReview(card, Rating.Again, Fsrs7Now)
+            assertEquals(ReviewPhase.Relearning, store.load(Fsrs7Now).localReviews.schedules.getValue(2).phase)
+        }
+    }
+
+    @Test
+    fun aLocalSwitchToFsrs7StartsWhenItIsAppliedAndLastsThroughEdits() {
+        withStore("kelma-fsrs7-local-switch") { store ->
+            store.saveSignedInState(Fsrs7Auth, youngCardCollection(), Fsrs7Now)
+            val fsrs7 = SchedulerProfileSettings(algorithm = SchedulerAlgorithm.Fsrs7, fsrs7 = Fsrs7ProfileSettings())
+            store.applyAccountSchedulerProfile(fsrs7, publishToCloud = false, nowMillis = Fsrs7Now)
+            assertEquals(Fsrs7Now, store.loadSchedulerProfile().fsrs7SwitchedAtMillis)
+            assertEquals(ReviewPhase.Review, store.load(Fsrs7Now).localReviews.schedules.getValue(2).phase)
+            store.applyAccountSchedulerProfile(fsrs7.copy(desiredRetention = 0.85), false, Fsrs7Now + 60_000L)
+            assertEquals(Fsrs7Now, store.loadSchedulerProfile().fsrs7SwitchedAtMillis)
+            store.applyAccountSchedulerProfile(SchedulerProfileSettings(), false, Fsrs7Now + 120_000L)
+            assertNull(store.loadSchedulerProfile().fsrs7SwitchedAtMillis)
+        }
+    }
+
+    @Test
     fun migrationFortyAddsTheFastTraceColumn() {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         driver.execute(
@@ -160,15 +212,30 @@ private fun expectedFsrs7Card(reviews: List<Pair<Long, Int>>): Card {
     return scheduler.replay(Card.new(1, reviews.first().first), events).last().card
 }
 
-private fun fsrs7Response(version: Long): SchedulerProfileResponse = SchedulerProfileResponse(
+private fun fsrs7Response(version: Long, switchedAt: Long? = null): SchedulerProfileResponse = SchedulerProfileResponse(
     profile = CloudSchedulerProfile(
         version = version,
         algorithm = "fsrs-7",
-        schedulerVersion = "7.0.0-kelma.1",
+        schedulerVersion = if (switchedAt == null) "7.0.0-kelma.1" else "7.0.0-kelma.2",
         fsrs7 = Fsrs7ProfileSettings(),
         configHash = "fsrs7-$version",
+        fsrs7SwitchedAtMillis = switchedAt,
     ),
 )
+
+/** Plus a card answered Again, then Good at its 1-minute step three weeks ago and never again: it is still at its
+ * 10-minute learning step under FSRS-6 and FSRS-7 alike. */
+private fun youngCardCollection(): SyncedCollection {
+    val learnedAt = Fsrs7Now - 21 * MillisPerDay
+    val reviews = listOf(learnedAt to 1, learnedAt + 60_000L to 3)
+        .map { (at, ease) -> SyncReview(at, 2, "fsrs7-young", 0, "Deck", ease = ease) }
+    return fsrs7Collection().let {
+        it.copy(
+            cards = it.cards + (2L to SyncCard(2, "fsrs7-young", "Deck")),
+            reviews = it.reviews + reviews.associateBy(SyncReview::reviewId),
+        )
+    }
+}
 
 private const val Fsrs7Now = 1_800_000_000_000L
 

@@ -1,6 +1,7 @@
 package tech.kelma.app
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -8,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -24,12 +26,12 @@ data class KelmaStorageFull(
     @SerialName("plans_url") val plansUrl: String = "",
     val error: String = "",
 ) {
-    /** "KelmaSync storage is full (4.9 GB of 5.0 GB used). …" */
+    /** "Your sync storage is full (4.9 GB of 5.0 GB used). …" */
     val message: String
         get() {
             val usage = if (quotaBytes > 0) " (${storageGb(usedBytes)} of ${storageGb(quotaBytes)} used)" else ""
-            return "KelmaSync storage is full$usage. Studying keeps syncing; new media waits on this device " +
-                "until you delete media or get more storage."
+            return "Your sync storage is full$usage. Reviews and edits still sync; new pictures and sounds wait " +
+                "on this device until you delete some or get more storage."
         }
 
     /** The server's plans page, only when it sent one (https). */
@@ -57,6 +59,7 @@ fun KelmaStorageFullNotice(
 ) {
     Column(modifier = modifier.testTag("kelma-storage-full")) {
         Text(storageFull.message, color = KelmaColors.Bad, fontSize = fontSize)
+        KelmaTip(Tip.StorageFull, Modifier.padding(top = 8.dp))
         storageFull.plansLink?.takeIf { plansLinks }?.let { url ->
             val uriHandler = LocalUriHandler.current
             TextButton(onClick = { uriHandler.openUri(url) }, modifier = Modifier.testTag("kelma-storage-plans")) {

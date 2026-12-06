@@ -39,6 +39,16 @@ class DeckSyncBadgeUiTest {
     }
 
     @Test
+    fun theBadgeSaysWhatItsMarksMean() = runComposeUiTest {
+        assertEquals("1 new and 2 changed cards waiting to sync", deckSyncBadgeDescription(pending))
+        assertEquals("1 new card waiting to sync", deckSyncBadgeDescription(PendingDeckChanges(setOf(1))))
+        assertEquals("No changes waiting to sync", deckSyncBadgeDescription(PendingDeckChanges()))
+        setContent { KelmaTheme { DeckSyncBadge(pending, Modifier.testTag("deck-sync-badge")) } }
+
+        onNodeWithContentDescription("1 new and 2 changed cards waiting to sync").assertIsDisplayed()
+    }
+
+    @Test
     fun mobileDeckRowDisplaysSyncBadge() = runComposeUiTest {
         val deck = DeckSummary("Arabic", "Arabic", emptyList(), 0, 0, 0, pending)
         setContent {

@@ -75,8 +75,10 @@ internal fun ReviewHeader(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        LocalReviewAssistantPanel.current?.let { MobileReviewAssistantButton(it) }
-        IconButton(onClick = onUndo, enabled = undoEnabled) {
+        LocalReviewAssistantPanel.current?.let {
+            Box(Modifier.coachTarget(TourStep.Assistant)) { MobileReviewAssistantButton(it) }
+        }
+        IconButton(onClick = onUndo, enabled = undoEnabled, modifier = Modifier.coachTarget(TourStep.Undo)) {
             Icon(
                 Icons.AutoMirrored.Rounded.Undo,
                 contentDescription = "Undo last review",
@@ -103,11 +105,11 @@ internal fun ReviewHeader(
                 onCommand = onMenuCommand,
             )
         }
-        CountPill(deck.newCount, KelmaColors.NewCard)
-        Spacer(Modifier.width(5.dp))
-        CountPill(deck.learningCount, KelmaColors.Bad)
-        Spacer(Modifier.width(5.dp))
-        CountPill(deck.dueCount, KelmaColors.Good)
+        Row(Modifier.coachTarget(TourStep.Due), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            CountPill(deck.newCount, KelmaColors.NewCard)
+            CountPill(deck.learningCount, KelmaColors.Bad)
+            CountPill(deck.dueCount, KelmaColors.Good)
+        }
     }
 }
 
@@ -172,7 +174,7 @@ internal fun DesktopReviewFooter(
                 )
             }
         Row(
-            modifier = Modifier.height(23.dp).align(Alignment.Center),
+            modifier = Modifier.height(23.dp).align(Alignment.Center).coachTarget(TourStep.Due),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FooterCount(deck.newCount, KelmaDesktopColors.New)
@@ -196,7 +198,7 @@ internal fun DesktopReviewFooter(
             if (canUndo && !savingReview) {
                 DesktopUtilityButton(
                     label = "Undo",
-                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp),
+                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp).coachTarget(TourStep.Undo),
                     width = 84.dp,
                     onClick = onUndo,
                 )
@@ -220,7 +222,7 @@ internal fun DesktopReviewFooter(
                         "Show Answer",
                         width = 300.dp,
                         height = 40.dp,
-                        modifier = Modifier.focusProperties { canFocus = false },
+                        modifier = Modifier.focusProperties { canFocus = false }.coachTarget(TourStep.Reveal),
                         shortcut = revealShortcut,
                         onClick = onReveal,
                     )
@@ -231,7 +233,7 @@ internal fun DesktopReviewFooter(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                assistantPanel?.let { DesktopReviewAssistantButton(it) }
+                assistantPanel?.let { Box(Modifier.coachTarget(TourStep.Assistant)) { DesktopReviewAssistantButton(it) } }
                 Box {
                 DesktopUtilityButton(
                     label = "More",
@@ -322,7 +324,7 @@ internal fun MobileReviewControls(
             )
         } else {
             Button(
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier.fillMaxWidth().height(56.dp).coachTarget(TourStep.Reveal),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = KelmaColors.Surface,
                     contentColor = KelmaColors.GoldSoft,
@@ -346,7 +348,8 @@ private fun RatingButtons(
     Row(
         modifier = Modifier
             .widthIn(max = if (desktopLayout) 620.dp else 640.dp)
-            .fillMaxWidth(),
+            .fillMaxWidth()
+            .coachTarget(TourStep.Rate),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Rating.entries.forEach { rating ->

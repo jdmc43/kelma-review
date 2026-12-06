@@ -79,8 +79,8 @@ installations). A desktop release smoke test must also install the example
 plugin (`examples/hello-plugin`), run its command from the palette, assign its
 renderer to a deck, and review both sides of a card.
 
-Windows PasswordVault and Linux Secret Service must run on their native release
-builders before publishing those installers.
+CI runs the same acceptance test against Windows PasswordVault (`windows-vault`)
+and Linux Secret Service (a gnome-keyring step in `jvm-android`) on every run.
 
 ## Desktop JVM arguments
 

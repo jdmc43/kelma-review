@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -78,10 +77,8 @@ internal fun CardContent(
     var infoCard by remember(card.id) { mutableStateOf<ReviewCardInfo?>(null) }
     var prerequisitesCardId by remember(card.id) { mutableStateOf<Long?>(null) }
     var infoLoading by remember(card.id) { mutableStateOf(false) }
-    var resetConfirmationCard by remember(card.id) { mutableStateOf<ReviewCard?>(null) }
+    var confirmation by remember(card.id) { mutableStateOf<ReviewConfirmation?>(null) }
     var setDueDateCard by remember(card.id) { mutableStateOf<ReviewCard?>(null) }
-    var copyConfirmationCard by remember(card.id) { mutableStateOf<ReviewCard?>(null) }
-    var deleteConfirmationCard by remember(card.id) { mutableStateOf<ReviewCard?>(null) }
     var voiceDialogOpen by remember { mutableStateOf(false) }
     var voiceRecording by remember { mutableStateOf(false) }
     var voiceRecordingError by remember { mutableStateOf<String?>(null) }
@@ -135,9 +132,7 @@ internal fun CardContent(
         }
     }
     val actionSurfaceOpen = moreMenuExpanded || voiceDialogOpen || infoCard != null || infoLoading ||
-        prerequisitesCardId != null ||
-        resetConfirmationCard != null || setDueDateCard != null || copyConfirmationCard != null ||
-        deleteConfirmationCard != null || dialogOpen
+        prerequisitesCardId != null || confirmation != null || setDueDateCard != null || dialogOpen
     LaunchedEffect(autoAdvanceEnabled, card.id, session.showingAnswer, savingReview, actionSurfaceOpen) {
         if (!autoAdvanceEnabled || savingReview || actionSurfaceOpen) return@LaunchedEffect
         delay(if (session.showingAnswer) AutoAdvanceAnswerMillis else AutoAdvanceQuestionMillis)
@@ -154,15 +149,15 @@ internal fun CardContent(
             ReviewMoreAction.AskAssistant -> assistantPanel?.open()
                 ?: run { moreMessage = "The assistant is not available here." }
             ReviewMoreAction.BuryCard -> onBuryCard()
-            ReviewMoreAction.ResetCard -> resetConfirmationCard = card
+            ReviewMoreAction.ResetCard -> confirmation = ReviewConfirmation.ResetCard
             ReviewMoreAction.SetDueDate -> setDueDateCard = card
             ReviewMoreAction.EditNote -> onEditNote()
             ReviewMoreAction.SuspendCard -> onSuspendCard()
             ReviewMoreAction.MarkNote -> onMarkNote()
             ReviewMoreAction.BuryNote -> onBuryNote()
             ReviewMoreAction.SuspendNote -> onSuspendNote()
-            ReviewMoreAction.CreateCopy -> copyConfirmationCard = card
-            ReviewMoreAction.DeleteNote -> deleteConfirmationCard = card
+            ReviewMoreAction.CreateCopy -> confirmation = ReviewConfirmation.CreateCopy
+            ReviewMoreAction.DeleteNote -> confirmation = ReviewConfirmation.DeleteNote
             ReviewMoreAction.Options -> onOptions()
             ReviewMoreAction.CardInfo -> openCardInfo(card)
             ReviewMoreAction.PreviousCardInfo -> openCardInfo(session.previousReviewedCard)
@@ -228,6 +223,7 @@ internal fun CardContent(
                     typedAnswer = typeAnswerInput.text,
                 )
             }
+            ReviewGuidance(card, session.showingAnswer, desktop = true, Modifier.padding(horizontal = 24.dp, vertical = 6.dp))
             if (card.typeAnswer != null && !session.showingAnswer) {
                 val padding = Modifier.padding(horizontal = 24.dp, vertical = 10.dp)
                 TypeAnswerField(typeAnswerInput, enabled = !savingReview, onSubmit = onReveal, modifier = padding)
@@ -316,6 +312,7 @@ internal fun CardContent(
                     typedAnswer = typeAnswerInput.text,
                 )
             }
+            ReviewGuidance(card, session.showingAnswer, desktop = false, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp))
             if (card.typeAnswer != null && !session.showingAnswer) {
                 val padding = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)
                 TypeAnswerField(typeAnswerInput, enabled = !savingReview, onSubmit = onReveal, modifier = padding)
@@ -371,63 +368,18 @@ internal fun CardContent(
             },
         )
     }
-    copyConfirmationCard?.let {
-        AlertDialog(
-            onDismissRequest = { copyConfirmationCard = null },
-            title = { Text("Create Copy") },
-            text = { Text("Create a new note with the same fields, tags, cards, and decks?") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        copyConfirmationCard = null
-                        onCopyNote()
-                    },
-                ) { Text("Create Copy") }
+    confirmation?.let { asked ->
+        ReviewConfirmationDialog(
+            confirmation = asked,
+            onConfirm = {
+                confirmation = null
+                when (asked) {
+                    ReviewConfirmation.CreateCopy -> onCopyNote()
+                    ReviewConfirmation.DeleteNote -> onDeleteNote()
+                    ReviewConfirmation.ResetCard -> onResetCard()
+                }
             },
-            dismissButton = {
-                TextButton(onClick = { copyConfirmationCard = null }) { Text("Cancel") }
-            },
-        )
-    }
-    deleteConfirmationCard?.let {
-        AlertDialog(
-            onDismissRequest = { deleteConfirmationCard = null },
-            title = { Text("Delete Note") },
-            text = { Text("Delete this note and all of its cards? This action will synchronize.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        deleteConfirmationCard = null
-                        onDeleteNote()
-                    },
-                ) { Text("Delete") }
-            },
-            dismissButton = {
-                TextButton(onClick = { deleteConfirmationCard = null }) { Text("Cancel") }
-            },
-        )
-    }
-    resetConfirmationCard?.let {
-        AlertDialog(
-            onDismissRequest = { resetConfirmationCard = null },
-            title = { Text("Reset Card") },
-            text = {
-                Text(
-                    "Reset this card to New? Its review history will be kept, " +
-                        "but this device will schedule it as a new card.",
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        resetConfirmationCard = null
-                        onResetCard()
-                    },
-                ) { Text("Reset") }
-            },
-            dismissButton = {
-                TextButton(onClick = { resetConfirmationCard = null }) { Text("Cancel") }
-            },
+            onDismiss = { confirmation = null },
         )
     }
     prerequisitesCardId?.let { CardPrerequisitesDialog(it) { prerequisitesCardId = null } }
@@ -467,6 +419,7 @@ internal fun CompletionContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyLarge,
         )
+        LocalGuidedReview.current?.let { GuidedReviewCoach(it, Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp)) }
         Row(
             modifier = Modifier.padding(top = 28.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),

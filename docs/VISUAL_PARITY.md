@@ -60,7 +60,7 @@ The JVM desktop application follows the supplied Kelma Review desktop references
 - A flat reviewer canvas with centered card content, circular gold audio control, and no mobile card shell.
 - A `{{type:}}` card's answer box (at most 520 dp wide) sits centered between the card and the bottom bar and holds the keyboard while the question is shown; the answer comparison then appears in the card in Anki's green/red/grey, with dark-scheme variants on dark cards.
 - Reviewer counts and actions live against the bottom edge, with Edit and More flanking the gold answer action. An Assistant button beside More (⌘/Ctrl+J) opens a 400 dp assistant panel to the right of the card, never over the card's browser view.
-- A native desktop title bar reading `User 1 - Kelma`.
+- A native desktop title bar reading `Kelma Review` (no Anki-style profile name: there are no profiles, only accounts).
 - Add uses a purpose-built wide note editor: a Type and Deck row, a full formatting toolbar, per-field pin and preview toggles, tag chips, and a Help/Add/History/Close footer with a visible keyboard shortcut. It matches Anki's editor capabilities without copying its legacy dialog styling.
 - Note types (Options › Note types, under the Options pill) is a three-part workspace: a 250 dp list of note types with note counts and New note type at the bottom; the open note type's name, Fields/Cards/Styling chips, Discard changes and a gold Save… in one row; and below it the card designer (template and Front/Back chips, rounded block cards with a gold kind label, the selected block's settings inline) beside a 430 dp live preview in the native card browser with Dark/Light chips. Colour swatches show each colour's light and dark-card value side by side.
 - Browse uses a three-part workspace: a narrow filter sidebar, a sortable results table with a search bar, and a wider card detail panel with preview, metadata, and actions. Edit lives at the top of the detail panel and changes the preview surface into an inline source editor; it is not a popup. Save and Cancel share the `EDIT NOTE` row above the bordered field surface. The Browse toolbar pill shows the active state.
@@ -80,6 +80,10 @@ The JVM desktop application follows the supplied Kelma Review desktop references
 | New | `#86BEF4` |
 | Learning | `#FF6B73` |
 | Due | `#18C45A` |
+
+## Onboarding
+
+First run is a focused screen in both families: an eyebrow, a 28 sp (desktop) / 32 sp (phones) title, and three full-width choice cards (gold icon tile, bold title, one line of text, chevron; 14/18 dp corners), with Skip for now underneath; the Anki path replaces the cards with Import a file / Connect the Kelma add-on. Tips and the guided review's coach marks share one card: surface colour, a thin gold border, a gold icon or "Guided review · n of 5" eyebrow, a bold title, two lines of text and gold text actions on the right; at most 680 dp wide. In the reviewer the coach mark sits between the card and the answer controls (never over the desktop card's browser view), and the control it explains gets a 2 dp gold ring drawn outside its bounds. Options start with a "Show advanced options" switch card above the basic sections. The empty deck list centres "No decks yet", one line, and Import a file / Create a deck / a gold Try a starter deck (desktop pills in the deck panel; full-width stacked buttons on phones, the starter deck first).
 
 ## Shared semantics
 
