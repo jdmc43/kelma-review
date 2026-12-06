@@ -155,13 +155,24 @@ Because optimization is never automatic, “disabled” means that no prior or
 delayed result may overwrite the active manual value. The user must explicitly
 press Optimize and later Apply to replace it.
 
-The Options UI always identifies the active source, for example:
+Options › *Account settings* says in plain words which scheduler and settings
+the account uses (every Kelma app follows them) and whether this device
+differs, for example:
 
 ```text
-Parameters: optimized on this device
-Desired retention: manually set to 95%
-Cloud profile: upload pending
+Your account schedules with FSRS-7 (parameters optimized for your reviews,
+desired retention 90%). All your Kelma apps follow these settings.
+This device uses different settings: FSRS-6 (default parameters, desired retention 85%).
+Your change goes to your account at the next sync.
+The server is still updating due dates for 120 cards.
+[Try on this device only] [Use for my account (all apps)]
+[Use my account's settings here]
 ```
+
+Status lines (an upload on its way, a conflict, cards the server is still
+re-dating) appear only when there is something to say, and *Use my account's
+settings here* only when the device differs. Parameters equal to the defaults
+read as defaults whatever their recorded source (`AccountSchedulerSummary.kt`).
 
 Reset to defaults, Optimize, and Apply optimized settings are separate actions.
 
@@ -422,7 +433,9 @@ of FSRS-6, which stays the default. Every Kelma app follows the profile.
   *Optimize FSRS-7 on KelmaSync* runs the server's fsrs-rs optimizer and keeps
   its provenance (`server_optimized`). *Preview the change* replays every
   studied card under both settings on this device: "N cards move earlier, M
-  later", the typical shift, and the 24-hour due change. *Switch & publish* can
+  later", the typical shift, the due-now and 24-hour due changes, and how many
+  cards would be in learning or relearning (FSRS-7 can leave cards answered long
+  ago with a sub-day interval; learning cards have no daily limit). *Switch & publish* can
   ask KelmaSync to spread newly due cards over N days (`spread_days`, written
   as due-date overrides that sync back).
 - The local FSRS-6 optimizer stays FSRS-6-only. FSRS-7 optimization runs on
