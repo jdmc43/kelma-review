@@ -63,8 +63,8 @@ class KelmaStorageFullTest {
         val full = result.storageFull ?: error("no storage-full result")
         assertEquals("https://kelma.tech/#pricing", full.plansLink)
         assertEquals(
-            "KelmaSync storage is full (5.0 GB of 5.0 GB used). Studying keeps syncing; new media waits on " +
-                "this device until you delete media or get more storage.",
+            "Your sync storage is full (5.0 GB of 5.0 GB used). Reviews and edits still sync; new pictures " +
+                "and sounds wait on this device until you delete some or get more storage.",
             full.message,
         )
     }
@@ -82,10 +82,10 @@ class KelmaStorageFullTest {
     fun thePlansLinkIsOnlyTheServersHttpsPage() {
         assertNull(KelmaStorageFull(plansUrl = "").plansLink)
         assertNull(KelmaStorageFull(plansUrl = "javascript:alert(1)").plansLink)
-        assertTrue(KelmaStorageFull().message.startsWith("KelmaSync storage is full. "), "no quota numbers: no usage")
+        assertTrue(KelmaStorageFull().message.startsWith("Your sync storage is full. "), "no quota numbers: no usage")
         assertEquals(
-            "KelmaSync storage is full (20 GB of 20 GB used). Studying keeps syncing; new media waits on this " +
-                "device until you delete media or get more storage.",
+            "Your sync storage is full (20 GB of 20 GB used). Reviews and edits still sync; new pictures and " +
+                "sounds wait on this device until you delete some or get more storage.",
             KelmaStorageFull(usedBytes = 21_474_836_480, quotaBytes = 21_474_836_480).message,
         )
         val merged = SyncPushResult(storageFull = KelmaStorageFull(usedBytes = 1)).mergedWith(SyncPushResult())

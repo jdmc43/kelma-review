@@ -24,12 +24,12 @@ data class KelmaStorageFull(
     @SerialName("plans_url") val plansUrl: String = "",
     val error: String = "",
 ) {
-    /** "KelmaSync storage is full (4.9 GB of 5.0 GB used). …" */
+    /** "Your sync storage is full (4.9 GB of 5.0 GB used). …" */
     val message: String
         get() {
             val usage = if (quotaBytes > 0) " (${storageGb(usedBytes)} of ${storageGb(quotaBytes)} used)" else ""
-            return "KelmaSync storage is full$usage. Studying keeps syncing; new media waits on this device " +
-                "until you delete media or get more storage."
+            return "Your sync storage is full$usage. Reviews and edits still sync; new pictures and sounds wait " +
+                "on this device until you delete some or get more storage."
         }
 
     /** The server's plans page, only when it sent one (https). */

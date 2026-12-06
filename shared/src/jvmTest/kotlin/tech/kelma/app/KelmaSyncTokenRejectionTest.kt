@@ -43,7 +43,7 @@ class KelmaSyncTokenRejectionTest {
         val failure = assertFailsWith<KelmaSyncException> { client.login("owner@example.org", "wrong") }
 
         assertFalse(failure is KelmaSyncTokenRejected)
-        assertEquals("invalid username or password", failure.message)
+        assertEquals("That email or password isn't right.", failure.message)
         client.close()
     }
 

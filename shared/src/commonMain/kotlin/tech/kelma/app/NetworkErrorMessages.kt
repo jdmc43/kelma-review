@@ -39,3 +39,14 @@ internal fun connectionProblem(error: Throwable): ConnectionProblem? {
     }
     return null
 }
+
+/**
+ * A refused sign-in in plain words. The server's own codes come first (its messages are written for
+ * logs, e.g. "invalid username or password"); an unknown code keeps the server's message.
+ */
+internal fun signInErrorMessage(error: SyncError?): String = when (error?.error) {
+    "invalid_credentials" -> "That email or password isn't right."
+    "account_service_unavailable" -> "The account service isn't answering right now. Try again in a few minutes."
+    "account_deletion_pending" -> "This account is being deleted, so it can't sign in."
+    else -> error?.message?.ifBlank { error.error } ?: "Sign-in failed"
+}
