@@ -233,6 +233,7 @@ internal class LocalScheduleProjection(
                 .takeIf { candidate.effectiveSchedulerAlgorithm == SchedulerAlgorithm.Fsrs7 },
         )
         val eventsByCard = collectEvents(collection, targetIdentities = null)
+        val studyDayPolicy = loadStudyDayPolicy(queries, json)
         fun scheduleUnder(card: SyncCard, events: List<ProjectionReview>, options: DeckOptions): SwitchSchedule? {
             var schedule: LocalCardSchedule? = null
             events.sortedBy(ProjectionReview::reviewId).forEach { event ->
@@ -240,7 +241,7 @@ internal class LocalScheduleProjection(
                     schedule = scheduler.review(card, schedule, event.rating, event.reviewedAtMillis, null, options)
                 }
             }
-            return schedule?.let { SwitchSchedule(it.dueAtMillis, learning = it.phase != ReviewPhase.Review) }
+            return schedule?.switchSchedule(nowMillis, studyDayPolicy)
         }
         val moves = eventsByCard.mapNotNull { (cardId, events) ->
             val card = collection.cards[cardId]?.copy(scheduling = JsonObject(emptyMap())) ?: return@mapNotNull null
