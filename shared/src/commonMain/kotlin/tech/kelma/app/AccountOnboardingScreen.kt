@@ -64,8 +64,9 @@ internal fun AccountRegistrationScreen(
     val canSubmit = validEmail && password.length >= 5 && password == confirmation && acceptsTerms && !working
     AccountOnboardingFrame(
         title = "Create your Kelma account",
-        description = "One account for Kelma Review, Kelma Immersion and kelma.tech. It keeps your cards and " +
-            "progress the same on all your devices. We’ll email you a link to confirm your address before you sign in.",
+        description = "One account for Kelma Review, Kelma Immersion and kelma.tech, so your account's cards " +
+            "and progress are the same on all your devices. We’ll email you a link to confirm your address " +
+            "before you sign in.",
         working = working,
         onBack = onBack,
     ) {

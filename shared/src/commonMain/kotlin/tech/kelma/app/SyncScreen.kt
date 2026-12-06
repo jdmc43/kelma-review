@@ -210,7 +210,7 @@ private fun MobileSyncScreen(
                 if (signedIn) {
                     "Detailed sync history, newest first"
                 } else {
-                    "Not signed in. Sign in to keep your cards and progress the same on all your devices."
+                    "Not signed in. Sign in to sync with your account."
                 },
                 modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
                 color = KelmaColors.TextSecondary,

@@ -78,8 +78,8 @@ class SignInScreenUiTest {
 
         onNodeWithText("Sign in with your Kelma account").assertIsDisplayed()
         onNodeWithText(
-            "The same account as Kelma Immersion and kelma.tech. Signing in keeps your cards and progress " +
-                "the same on all your devices.",
+            "The same account as Kelma Immersion and kelma.tech. Your account's cards and progress " +
+                "stay the same on all your devices.",
         ).assertIsDisplayed()
         onNodeWithText("You can use Kelma Review without an account. Your cards then stay on this device.")
             .assertIsDisplayed()

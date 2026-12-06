@@ -67,10 +67,10 @@ internal fun signInTitle(accounts: List<LocalAccountChoice>, server: SignInServe
 internal fun signInSubtitle(accounts: List<LocalAccountChoice>, server: SignInServerState): String = when {
     accounts.isNotEmpty() -> "Open an account saved on this device without typing its password, or sign in " +
         "to another one."
-    server.custom -> "Use the account the server's operator gave you. Signing in keeps your cards and progress " +
-        "the same on all your devices."
-    else -> "The same account as Kelma Immersion and kelma.tech. Signing in keeps your cards and progress " +
-        "the same on all your devices."
+    server.custom -> "Use the account the server's operator gave you. Your account's cards and progress " +
+        "stay the same on all your devices."
+    else -> "The same account as Kelma Immersion and kelma.tech. Your account's cards and progress " +
+        "stay the same on all your devices."
 }
 
 @Composable
