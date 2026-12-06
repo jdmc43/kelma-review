@@ -151,8 +151,8 @@ private fun KelmaSection(
     var password by remember { mutableStateOf("") }
     var endpoint by remember(settings.kelmaEndpoint) { mutableStateOf(settings.kelmaEndpoint) }
     Text(
-        "Sign in to kelma.tech once (the KelmaSync sign-in can't be used for AI). Only the returned token is kept, " +
-            "in this device's keychain.",
+        "Sign in once with your Kelma account, the one you use for kelma.tech and Kelma Immersion. Kelma Review " +
+            "keeps only a sign-in token, in this device's keychain.",
         color = palette.secondary,
         fontSize = 13.sp,
     )

@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -90,13 +91,13 @@ internal fun SyncScreen(
                 ) {
                     Column {
                         Text(
-                            "KelmaSync activity",
+                            "Sync activity",
                             color = if (isDesktopApp) KelmaDesktopColors.TextPrimary else KelmaColors.TextPrimary,
                             fontSize = 24.sp,
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            "Newest entries first · retained across restarts",
+                            "Newest first",
                             color = KelmaDesktopColors.TextMuted,
                             fontSize = 13.sp,
                         )
@@ -206,12 +207,23 @@ private fun MobileSyncScreen(
             Text("Activity", color = KelmaColors.TextPrimary, fontSize = 30.sp,
                 lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold)
             Text(
-                if (signedIn) "Detailed sync history, newest first" else "Sign in from Decks to start syncing",
+                if (signedIn) {
+                    "Detailed sync history, newest first"
+                } else {
+                    "Not signed in. Sign in to keep your cards and progress the same on all your devices."
+                },
                 modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
                 color = KelmaColors.TextSecondary,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
             )
+            if (!signedIn) {
+                Button(
+                    onClick = onSync,
+                    enabled = !syncing,
+                    modifier = Modifier.padding(bottom = 12.dp).testTag("sync-sign-in"),
+                ) { Text("Sign in to sync") }
+            }
             if (signedIn) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),

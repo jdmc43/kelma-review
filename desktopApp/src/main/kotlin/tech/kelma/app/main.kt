@@ -32,7 +32,7 @@ fun main() {
         Window(
             onCloseRequest = ::exitApplication,
             state = rememberWindowState(width = 1080.dp, height = 760.dp),
-            title = "User 1 - Kelma Review",
+            title = "Kelma Review",
         ) {
             // The native window layers follow the colour scheme in use (switching recomposes).
             val schemeBackground = KelmaDesktopColors.Background

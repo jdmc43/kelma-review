@@ -127,8 +127,8 @@ private fun AccountLegalOverview(
                 Text(
                     text = when {
                         username != null -> "Signed in as $username$onServer"
-                        signedIn -> "Signed in to KelmaSync$onServer"
-                        else -> "Using a local collection without an account"
+                        signedIn -> "Signed in$onServer"
+                        else -> "Not signed in. Your cards are only on this device."
                     },
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 13.sp,
@@ -146,16 +146,15 @@ private fun AccountLegalOverview(
                     )
                     AccountAction(
                         title = "Sign out",
-                        description = "Remove this account's secure token but keep its local collection " +
-                            "on this device.",
+                        description = "Forget this account's sign-in but keep its cards on this device.",
                         testTag = "account-sign-out",
                         enabled = !working,
                         onClick = onSignOut,
                     )
                     AccountAction(
                         title = "Remove from this device",
-                        description = "Delete this account's local collection, media cache, plugins, settings, " +
-                            "and token. Cloud data is unchanged.",
+                        description = "Delete this account's cards, media, plugins, settings and sign-in from " +
+                            "this device. The synced data in your account stays.",
                         testTag = "account-remove-device",
                         enabled = !working,
                         destructive = true,
@@ -164,7 +163,7 @@ private fun AccountLegalOverview(
                 } else {
                     AccountAction(
                         title = "Choose or add an account",
-                        description = "Sign in for KelmaSync or reopen an account saved on this device.",
+                        description = "Sign in to sync, or open an account saved on this device.",
                         testTag = "account-choose",
                         enabled = !working,
                         onClick = onChooseAccount,
@@ -172,11 +171,11 @@ private fun AccountLegalOverview(
                 }
 
                 SectionDivider()
-                AccountSectionTitle("Cloud data")
+                AccountSectionTitle("Synced data")
                 Text(
-                    text = "Review cloud data belongs to your shared Kelma account. There is no separate " +
-                        "Review-only cloud deletion action. Deleting the Kelma account removes Review sync data " +
-                        "and Immersion cloud data.",
+                    text = "Your synced cards and history belong to your Kelma account, which Kelma Immersion " +
+                        "and kelma.tech share. Kelma Review has no separate delete for them: deleting the Kelma " +
+                        "account deletes the synced data of every Kelma app.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 13.sp,
                     lineHeight = 20.sp,
@@ -185,7 +184,7 @@ private fun AccountLegalOverview(
                     Spacer(Modifier.height(10.dp))
                     Text(
                         text = "This account is on ${SyncServerAddress.label(server.orEmpty())}, a self-hosted " +
-                            "KelmaSync server. Its cloud data and the account itself are managed by whoever " +
+                            "sync server. Its synced data and the account itself are managed by whoever " +
                             "runs that server.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 13.sp,
@@ -197,7 +196,8 @@ private fun AccountLegalOverview(
                     Spacer(Modifier.height(10.dp))
                     AccountAction(
                         title = "Delete Kelma account",
-                        description = "Permanently delete the shared account here after password confirmation.",
+                        description = "Permanently delete your Kelma account for every Kelma app. " +
+                            "You confirm with your password.",
                         testTag = "account-delete-kelma",
                         enabled = !working,
                         destructive = true,
@@ -207,10 +207,10 @@ private fun AccountLegalOverview(
 
                 SectionDivider()
                 AccountSectionTitle("Legal & help")
-                ResourceLink("Privacy Policy", "What Review stores locally and in KelmaSync", "legal-privacy") {
+                ResourceLink("Privacy Policy", "What Kelma Review stores on this device and in sync", "legal-privacy") {
                     onOpenUri(KelmaReviewPrivacyUrl)
                 }
-                ResourceLink("Terms of Use", "Terms for Review and optional KelmaSync", "legal-terms") {
+                ResourceLink("Terms of Use", "Terms for Kelma Review and sync", "legal-terms") {
                     onOpenUri(KelmaReviewTermsUrl)
                 }
                 ResourceLink("Support", "Private account help and public issue reporting", "legal-support") {
@@ -323,9 +323,9 @@ private fun RemoveFromDeviceConfirmation(username: String?, onConfirm: () -> Uni
         title = { Text("Remove local account data?", fontWeight = FontWeight.ExtraBold) },
         text = {
             Text(
-                "This permanently deletes the local collection, pending unsynced changes, downloaded media, " +
-                    "plugins, settings, and secure token for ${username ?: "this account"}. KelmaSync cloud data " +
-                    "is not deleted. Export anything you need first.",
+                "This permanently deletes the cards on this device, changes not synced yet, downloaded media, " +
+                    "plugins, settings and sign-in for ${username ?: "this account"}. The synced data in your " +
+                    "account is not deleted. Export anything you need first.",
                 lineHeight = 21.sp,
             )
         },
@@ -353,9 +353,9 @@ private fun DeleteKelmaAccountConfirmation(
         text = {
             Column {
                 Text(
-                    "Deleting ${username ?: "this Kelma account"} permanently removes authentication, KelmaSync " +
-                        "decks, cards, review history, settings, cloud media, and Immersion cloud data. Active Kelma " +
-                        "subscriptions are canceled. Offline exports remain until you remove them separately.",
+                    "Deleting ${username ?: "this Kelma account"} permanently removes the account and its synced " +
+                        "decks, cards, review history, settings and media, including Kelma Immersion's. Active Kelma " +
+                        "subscriptions are canceled. Files you exported stay until you delete them.",
                     lineHeight = 21.sp,
                 )
                 Spacer(Modifier.height(16.dp))

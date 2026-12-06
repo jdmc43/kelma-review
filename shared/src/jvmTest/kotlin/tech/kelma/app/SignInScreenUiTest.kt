@@ -76,7 +76,12 @@ class SignInScreenUiTest {
             }
         }
 
-        onNodeWithText("In Review, a Kelma account is optional and only needed for KelmaSync.")
+        onNodeWithText("Sign in with your Kelma account").assertIsDisplayed()
+        onNodeWithText(
+            "The same account as Kelma Immersion and kelma.tech. Signing in keeps your cards and progress " +
+                "the same on all your devices.",
+        ).assertIsDisplayed()
+        onNodeWithText("You can use Kelma Review without an account. Your cards then stay on this device.")
             .assertIsDisplayed()
         onNodeWithTag("create-kelma-account").performClick()
         onNodeWithText("Create your Kelma account").assertIsDisplayed()
@@ -121,6 +126,7 @@ class SignInScreenUiTest {
             }
         }
 
+        onNodeWithText("Choose an account").assertIsDisplayed()
         onNodeWithTag("saved-account-alice@example.com").assertIsDisplayed().performClick()
         onNodeWithTag("saved-account-bob@example.com").assertIsDisplayed()
         onNodeWithTag("sign-in-username").assertTextContains("alice@example.com")
@@ -147,6 +153,8 @@ class SignInScreenUiTest {
         onNodeWithText("Kelma · sync2.kelma.tech").assertIsDisplayed()
         onNodeWithTag("create-kelma-account").assertIsDisplayed()
         onNodeWithTag("sign-in-change-server").performClick()
+        // Accounts on another server come from whoever runs it, not from Kelma.
+        onNodeWithText("Sign in to your sync server").assertIsDisplayed()
 
         onNodeWithTag("sign-in-server").performTextInput("http://sync.example.org")
         onNodeWithTag("sign-in-server-unencrypted").assertIsDisplayed()
