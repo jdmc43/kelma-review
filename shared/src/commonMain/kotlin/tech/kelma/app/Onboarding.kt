@@ -96,11 +96,12 @@ internal class OnboardingHost(
         }
     }
 
+    /** Records the answer; its Options default applies only while the learner hasn't chosen Basic or Advanced. */
     fun chooseStart(choice: StartChoice) {
-        val values = mutableMapOf<String, JsonElement>(
-            OnboardingKeys.Start to JsonPrimitive(choice.key),
-            OnboardingKeys.Advanced to JsonPrimitive(choice.showsAdvancedOptions),
-        )
+        val values = mutableMapOf<String, JsonElement>(OnboardingKeys.Start to JsonPrimitive(choice.key))
+        if (state.preferences.boolean(OnboardingKeys.Advanced) == null) {
+            values[OnboardingKeys.Advanced] = JsonPrimitive(choice.showsAdvancedOptions)
+        }
         if (choice == StartChoice.New) values += tourRestart()
         write(values)
     }
@@ -139,14 +140,11 @@ internal class OnboardingHost(
     /** Copies the device's first-run answer into an account that has none (it was asked before sign-in). */
     fun adoptStart(choice: StartChoice) {
         if (state.start != null) return
-        write(
-            buildMap {
-                put(OnboardingKeys.Start, JsonPrimitive(choice.key))
-                if (state.preferences.boolean(OnboardingKeys.Advanced) == null) {
-                    put(OnboardingKeys.Advanced, JsonPrimitive(choice.showsAdvancedOptions))
-                }
-            },
-        )
+        val values = mutableMapOf<String, JsonElement>(OnboardingKeys.Start to JsonPrimitive(choice.key))
+        if (state.preferences.boolean(OnboardingKeys.Advanced) == null) {
+            values[OnboardingKeys.Advanced] = JsonPrimitive(choice.showsAdvancedOptions)
+        }
+        write(values)
     }
 
     private fun tourRestart(): Map<String, JsonElement> =

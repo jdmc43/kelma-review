@@ -91,8 +91,11 @@ class OnboardingTest {
         assertNull(host.state.tourStep)
         host.chooseStart(StartChoice.New)
         advanceUntilIdle()
-        assertFalse(host.state.showAdvancedOptions, "newcomers start with the basic options")
-        assertEquals(TourStep.Reveal, host.state.tourStep, "and the guided review")
+        assertTrue(host.state.showAdvancedOptions, "a later answer (from Help) keeps the learner's Basic/Advanced choice")
+        assertEquals(TourStep.Reveal, host.state.tourStep, "and starts the guided review")
+        val (newcomer, _) = host()
+        newcomer.chooseStart(StartChoice.New)
+        assertFalse(newcomer.state.showAdvancedOptions, "newcomers start with the basic options")
         assertEquals(JsonPrimitive("new"), saved.last()[OnboardingKeys.Start], "every change is written")
     }
 

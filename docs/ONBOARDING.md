@@ -35,7 +35,8 @@ start?** (`FirstRunScreen.kt`). Help opens it again at any time.
 - **I'm new to flashcards:** the starter deck is added and opens in the reviewer with the guided review.
 - **Skip for now.**
 
-Every choice except Anki starts Options in the basic view. The answer is also kept on the device
+Every choice except Anki starts Options in the basic view, unless the learner has already chosen Basic or Advanced
+(answering again from Help keeps that choice). The answer is also kept on the device
 (`LocalAccountRegistry.startChoice`), because it is asked before sign-in: an account that has no answer yet gets
 the device's (`OnboardingHost.adoptStart`).
 

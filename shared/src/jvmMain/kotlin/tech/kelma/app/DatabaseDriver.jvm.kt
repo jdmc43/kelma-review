@@ -3,10 +3,8 @@ package tech.kelma.app
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import app.cash.sqldelight.db.SqlDriver
-import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import java.io.File
 import java.sql.DriverManager
-import java.util.Properties
 import tech.kelma.db.KelmaDatabase
 
 @Composable
@@ -19,10 +17,7 @@ internal fun openDesktopDatabase(databaseFile: File): SqlDriver {
     databaseFile.parentFile?.mkdirs()
     val jdbcUrl = "jdbc:sqlite:${databaseFile.absolutePath}"
     val storedVersion = if (existed) readDatabaseVersion(jdbcUrl) else 0L
-    // Each thread has its own connection: a write that meets another thread's transaction (the Browse index
-    // rebuild, a background preference write) waits for it, as on Android and iOS, instead of failing at once.
-    val properties = Properties().apply { setProperty("busy_timeout", "10000") }
-    return JdbcSqliteDriver(jdbcUrl, properties).also { driver ->
+    return DesktopSqliteDriver(jdbcUrl).also { driver ->
         if (!existed || storedVersion == 0L && !databaseHasTable(jdbcUrl, "sync_auth")) {
             KelmaDatabase.Schema.create(driver)
         } else {

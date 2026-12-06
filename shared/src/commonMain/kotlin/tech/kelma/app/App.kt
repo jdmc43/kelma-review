@@ -217,6 +217,8 @@ fun App(externalPluginsEnabled: Boolean = true) {
                 showSignIn = false
                 syncMessage = initialized.syncMessage
                 error = initialized.error
+                // The sign-in's first sync streamed on the Sync tab; once it worked, the decks are what's next.
+                if (initialized.error == null) destination = destination.navigate(CollectionNavigationAction.OpenDecks)
             }
             collapsedDeckIds = withContext(Dispatchers.Default) { store.loadCollapsedDeckIds() }
             if (pluginsEnabled) {

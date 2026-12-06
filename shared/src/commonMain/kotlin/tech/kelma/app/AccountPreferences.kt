@@ -78,7 +78,6 @@ internal class AccountPreferencesStore(private val database: KelmaDatabase) {
 
     private fun update(change: (AccountPreferences) -> AccountPreferences): AccountPreferences =
         database.transactionWithResult {
-            queries.lockAccountPreferences()
             val before = load()
             val after = change(before)
             after.entries.filter { (key, entry) -> before.entries[key] != entry }.forEach { (key, entry) ->

@@ -16,8 +16,3 @@ INSERT OR REPLACE INTO account_preferences(preference_key, value_json, client_ti
 
 confirmAccountPreference:
 UPDATE account_preferences SET pending = 0 WHERE preference_key = ? AND client_time_ms = ?;
-
--- Takes the write lock first: a transaction that reads and then writes would otherwise fail at once (SQLITE_BUSY)
--- when another connection is writing, instead of waiting for it.
-lockAccountPreferences:
-UPDATE account_preferences SET pending = pending WHERE 0;
