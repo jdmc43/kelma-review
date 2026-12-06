@@ -91,9 +91,10 @@ class FirstRunAppUiTest {
         onNodeWithTag("deck-list-help").performClick()
         waitUntil("help-dialog", Wait) { exists(hasTestTag("help-dialog")) }
         saveScreen("desktop-14-help")
-        onNodeWithTag("help-assistant").performClick()
-        waitUntil("tip-assistant", Wait) { exists(hasTestTag("tip-assistant")) }
-        saveScreen("desktop-15-tip-assistant")
+        // Help's entries are covered by OnboardingScreensUiTest; opening the assistant here would read the
+        // platform credential vault, which a Linux CI machine doesn't have.
+        onNodeWithText("Close").performClick()
+        waitUntil("Help closed", Wait) { !exists(hasTestTag("help-dialog")) }
     }
 
     private fun ComposeUiTest.exists(matcher: SemanticsMatcher): Boolean =
