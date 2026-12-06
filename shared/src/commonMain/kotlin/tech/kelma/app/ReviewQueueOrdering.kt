@@ -4,6 +4,20 @@ import kotlin.math.pow
 
 internal const val DefaultLearnAheadMillis = 20L * 60L * 1_000L
 
+/**
+ * Anki's learn-ahead rule: a learning or relearning card due later on the study day of its last answer, no more than
+ * [DefaultLearnAheadMillis] from now, counts as due now (the deck list counts it) but is studied only when nothing
+ * else is left. Pinned by kelma-learn-ahead-cases.v1.json, shared with KelmaSync and the web review core.
+ */
+internal fun LocalCardSchedule.isLearnAhead(
+    dueAtMillis: Long,
+    nowMillis: Long,
+    policy: AccountStudyDayPolicy,
+): Boolean =
+    (phase == ReviewPhase.Learning || phase == ReviewPhase.Relearning) && dueAtMillis > nowMillis &&
+        dueAtMillis - nowMillis <= DefaultLearnAheadMillis &&
+        studyDayAt(dueAtMillis, policy) == studyDayAt(lastReviewAtMillis, policy)
+
 internal fun buildDeckQueue(
     cards: List<SyncCard>,
     localSchedules: Map<Long, LocalCardSchedule>,
@@ -16,11 +30,6 @@ internal fun buildDeckQueue(
     dueDateOverrides: Map<Long, Long> = emptyMap(),
     studyDayPolicy: AccountStudyDayPolicy = AccountStudyDayPolicy(dayStartHour = 0),
 ): List<SyncCard> {
-    val learnAheadCutoff = if (nowMillis > Long.MAX_VALUE - DefaultLearnAheadMillis) {
-        Long.MAX_VALUE
-    } else {
-        nowMillis + DefaultLearnAheadMillis
-    }
     fun effectiveDueAt(card: SyncCard): Long? =
         dueDateOverrides[card.cardId] ?: localSchedules[card.cardId]?.dueAtMillis
 
@@ -31,10 +40,7 @@ internal fun buildDeckQueue(
     }
     val learnAhead = activeCards.filter { card ->
         val schedule = localSchedules[card.cardId] ?: return@filter false
-        val dueAt = effectiveDueAt(card) ?: return@filter false
-        schedule.phase in setOf(ReviewPhase.Learning, ReviewPhase.Relearning) &&
-            !schedule.isInterdayLearning(dueDateOverrides[card.cardId], studyDayPolicy) &&
-            dueAt > nowMillis && dueAt <= learnAheadCutoff
+        schedule.isLearnAhead(effectiveDueAt(card) ?: return@filter false, nowMillis, studyDayPolicy)
     }.sortedWith(
         compareBy<SyncCard> { effectiveDueAt(it) ?: Long.MAX_VALUE }.thenBy(SyncCard::cardId),
     )

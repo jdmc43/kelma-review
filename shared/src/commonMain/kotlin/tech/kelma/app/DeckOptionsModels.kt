@@ -153,7 +153,7 @@ data class DeckOptions(
         }
         require(normalized.newCardsPerDay in 0..9999) { "New cards/day must be between 0 and 9999" }
         require(normalized.maximumReviewsPerDay in 0..9999) { "Maximum reviews/day must be between 0 and 9999" }
-        // FSRS-7 shares FSRS-6's step rules; it uses only the first step of each list.
+        // FSRS-7 shares FSRS-6's steps and their rules (kelma-fsrs7-policy v3).
         val isFsrs6 = normalized.effectiveSchedulerAlgorithm != SchedulerAlgorithm.Fsrs5
         if (isFsrs6) {
             require(

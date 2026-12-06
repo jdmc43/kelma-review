@@ -413,12 +413,17 @@ The account scheduler profile can choose FSRS-7 (`algorithm: "fsrs-7"`) instead
 of FSRS-6, which stays the default. Every Kelma app follows the profile.
 
 - **Library:** `kelma-fsrs-v6`'s `Scheduler7` ports fsrs-rs v7.0.0
-  (BSD-3-Clause) with Kelma's policy (`kelma-fsrs7-policy` v1), identical to
+  (BSD-3-Clause) with Kelma's policy (`kelma-fsrs7-policy` v3), identical to
   KelmaSync's Go `Scheduler7`. Shared golden vectors
   (`fsrs-rs-7.0.0-vectors.json`) pin all ports. Memory advances with
-  fractional elapsed days, so same-day reviews count. An interval that rounds
-  to at least a day is a Review interval; shorter ones stay Learning or
-  Relearning in whole minutes, no sooner than the first (re)learning step.
+  fractional elapsed days on every answer, so same-day reviews count.
+- **Learning steps (policy v3):** new and forgotten cards go through the
+  deck's learning and relearning steps exactly as under FSRS-6 (the library's
+  shared `learningStep`), then graduate to a Review at FSRS-7's interval in
+  whole days, at least one. Without steps FSRS-7 picks short delays itself:
+  an interval that rounds to at least a day is a Review interval; shorter ones
+  stay Learning or Relearning in whole minutes, at least 60 s. Shared vectors:
+  `kelma-fsrs7-policy-v3-vectors.json` (kelma-fsrs-v6 `Fsrs7PolicyTest`).
 - **Switch rule (policy v2):** an answer given before the account switched to
   FSRS-7 can't leave a card in learning: where FSRS-7 would keep it short-term
   it becomes a Review due one day later (memory unchanged), like rescheduling
@@ -430,12 +435,13 @@ of FSRS-6, which stays the default. Every Kelma app follows the profile.
   profile changes to FSRS-7 and kept through edits). Replays pass it in
   `DeckOptions.fsrs7SwitchedAtMillis` (never stored); a new switch time
   rebuilds every schedule. Shared vectors:
-  `kelma-fsrs7-policy-v2-vectors.json` (kelma-fsrs-v6 `Fsrs7PolicyV2Test`).
+  `kelma-fsrs7-policy-v2-vectors.json` (kelma-fsrs-v6 `Fsrs7PolicyTest`).
 - **App:** `SchedulerAlgorithm.Fsrs7`; `DeckOptions.fsrs7Parameters` (34) sit
   beside the FSRS-6 `fsrsParameters`, which are kept for switching back.
   `Fsrs7SchedulingEngine` replays and answers cards;
   `local_card_schedules.stability_fast` (migration 40) holds the fast memory
-  trace.
+  trace and `step` the learning step. Schedules are rebuilt from history at
+  every start, so a policy change needs no migration.
 - **Profile sync:** requests send `X-Kelma-Scheduler-Algorithms: fsrs-6,fsrs-7`
   (KelmaSync shows older apps an FSRS-6 view). Candidates always name their
   algorithm and carry `fsrs7` (parameters plus provenance). When the cloud
@@ -447,11 +453,24 @@ of FSRS-6, which stays the default. Every Kelma app follows the profile.
   studied card under both settings on this device: "N cards move earlier, M
   later", the typical shift, the due-now and 24-hour due changes, and how many
   cards would be in learning or relearning (FSRS-7 can leave cards answered long
-  ago with a sub-day interval; learning cards have no daily limit). *Switch & publish* can
+  ago with a sub-day interval; learning cards have no daily limit). Due now
+  counts as the deck list does (below). *Switch & publish* can
   ask KelmaSync to spread newly due cards over N days (`spread_days`, written
   as due-date overrides that sync back).
 - The local FSRS-6 optimizer stays FSRS-6-only. FSRS-7 optimization runs on
   KelmaSync.
+
+## Learning ahead (Anki's rule)
+
+A learning or relearning card due later on the study day of its last answer,
+within 20 minutes (`DefaultLearnAheadMillis`, Anki's learn-ahead limit),
+counts as due now on the deck list but is studied only when nothing else is
+left: `ReviewSession` shows due learning cards first, then reviews and new
+cards, then learning cards within the limit (`buildDeckQueue` puts them last).
+`LocalCardSchedule.isLearnAhead` is the one rule; the scheduler switch preview
+counts due cards with it too. `kelma-learn-ahead-cases.v1.json`
+(`LearnAheadFixtureTest`) pins it with KelmaSync and the web and Immersion
+review core.
 
 ## Server-only models (RWKV)
 
