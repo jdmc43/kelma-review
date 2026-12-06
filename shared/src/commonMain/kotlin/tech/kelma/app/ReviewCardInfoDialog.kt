@@ -65,13 +65,16 @@ internal fun ReviewCardInfoDialog(
                 CardInfoSection("FSRS") {
                     CardInfoLine("Scheduler", info.scheduler)
                     CardInfoLine(
-                        "Profile",
-                        if (info.schedulerProfileVersion > 0L) "Local v${info.schedulerProfileVersion}" else "Local default",
+                        "Settings",
+                        if (info.schedulerProfileVersion > 0L) "Changed on this device" else "Default",
                     )
                     CardInfoLine(
-                        "Cloud",
-                        info.cloudSchedulerProfileVersion?.let { "v$it · ${info.schedulerProfileStatus}" }
-                            ?: "Not published · ${info.schedulerProfileStatus}",
+                        "Account",
+                        if (info.cloudSchedulerProfileVersion != null) {
+                            info.schedulerProfileStatus
+                        } else {
+                            "Not saved to your account"
+                        },
                     )
                     CardInfoLine("Desired retention", "${(info.desiredRetention * 100).roundToInt()}%")
                     CardInfoLine("Stability", info.stability?.let { formatCardInfoDecimal(it, " days") } ?: "—")

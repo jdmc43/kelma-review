@@ -86,10 +86,10 @@ internal fun buildReviewCardInfo(
 
 internal val SchedulerProfileSyncStatus.cardInfoLabel: String
     get() = when (this) {
-        SchedulerProfileSyncStatus.Current -> "Current"
-        SchedulerProfileSyncStatus.Pending -> "Pending upload"
-        SchedulerProfileSyncStatus.AwaitingConfirmation -> "Awaiting confirmation"
-        SchedulerProfileSyncStatus.Conflict -> "Conflict"
+        SchedulerProfileSyncStatus.Current -> "Up to date"
+        SchedulerProfileSyncStatus.Pending -> "Waiting to sync"
+        SchedulerProfileSyncStatus.AwaitingConfirmation -> "Syncing"
+        SchedulerProfileSyncStatus.Conflict -> "Needs your choice (see Options)"
     }
 
 internal fun formatStoredReviewInterval(interval: Int): String {
