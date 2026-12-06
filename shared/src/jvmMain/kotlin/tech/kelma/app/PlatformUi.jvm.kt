@@ -19,3 +19,6 @@ actual fun saveDeckExportFile(suggestedName: String, content: String): Boolean {
 
 @Composable
 actual fun PlatformAppVersionSection(onOpenUri: (String) -> Unit) = DesktopVersionSection(onOpenUri)
+
+@Composable
+actual fun SystemBackHandler(enabled: Boolean, onBack: () -> Unit) = Unit
