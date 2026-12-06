@@ -152,7 +152,7 @@ class ReviewScreenUiTest {
             scheduler = "FSRS-6",
             schedulerProfileVersion = 4L,
             cloudSchedulerProfileVersion = 3L,
-            schedulerProfileStatus = "Pending upload",
+            schedulerProfileStatus = SchedulerProfileSyncStatus.Pending.cardInfoLabel,
             desiredRetention = 0.93,
             flag = ReviewFlag.Blue.value,
             noteMarked = true,
@@ -168,6 +168,8 @@ class ReviewScreenUiTest {
         onNodeWithText("SCHEDULE").assertIsDisplayed()
         onNodeWithText("FSRS").assertIsDisplayed()
         onNodeWithText("93%").assertIsDisplayed()
+        onNodeWithText("Changed on this device").assertIsDisplayed()
+        onNodeWithText("Waiting to sync").assertIsDisplayed()
         onNodeWithText("Flag 4").assertIsDisplayed()
     }
 
