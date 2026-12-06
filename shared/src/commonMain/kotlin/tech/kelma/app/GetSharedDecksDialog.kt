@@ -32,6 +32,7 @@ internal fun GetSharedDecksDialog(
         title = { Text("Get shared decks") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Opens the website in your browser. Download a deck there, then add it here with Import File.")
                 SharedDeckSource(
                     title = "Kelma",
                     address = "kelma.tech",

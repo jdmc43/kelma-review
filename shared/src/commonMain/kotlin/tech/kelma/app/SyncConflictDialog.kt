@@ -17,7 +17,7 @@ fun SyncConflictDialog(
     val resource = when (conflict.kind) {
         "note" -> "note ${conflict.resourceKey}"
         "deck" -> "deck ${conflict.resourceKey}"
-        SchedulerProfileConflictKind -> "account scheduler profile"
+        SchedulerProfileConflictKind -> "your account settings"
         NotetypeConflictKind -> "note type ${notetypeConflictName(conflict.serverJson) ?: conflict.resourceKey}"
         else -> "review ${conflict.resourceKey}"
     }
@@ -28,22 +28,24 @@ fun SyncConflictDialog(
             Text(
                 when (conflict.kind) {
                     "review" ->
-                        "KelmaSync already contains different immutable history for this review. Use the server copy to continue."
+                        "Your account already has a different record of this review. " +
+                            "Use your account's copy to continue."
                     SchedulerProfileConflictKind ->
-                        "Another device changed the cloud scheduler profile. Keep this device to retry against the new version, " +
-                            "or use KelmaSync while leaving this device's local profile unchanged."
+                        "Another device changed your account settings at the same time. Keep this device's " +
+                            "version to send it again, or use your account's version (this device's own " +
+                            "settings stay as they are)."
                     else ->
-                        "Both this device and KelmaSync changed $resource. Choose which version should become authoritative."
+                        "This device and your account both changed $resource. Which version do you want to keep?"
                 },
             )
         },
         confirmButton = {
             onKeepLocal?.let { action ->
-                TextButton(onClick = action) { Text("Keep this device") }
+                TextButton(onClick = action) { Text("Keep this device's version") }
             }
         },
         dismissButton = {
-            TextButton(onClick = onUseServer) { Text("Use KelmaSync") }
+            TextButton(onClick = onUseServer) { Text("Use the account's version") }
         },
     )
 }

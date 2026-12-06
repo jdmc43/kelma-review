@@ -127,7 +127,7 @@ private fun DeckNameDialog(
                         }
                         .testTag(inputTag),
                     label = { Text("Deck name") },
-                    supportingText = { Text("Use :: to create a nested deck") },
+                    supportingText = { Text("Tip: Spanish::Verbs puts Verbs inside Spanish") },
                     singleLine = true,
                     enabled = !saving,
                 )
