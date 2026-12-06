@@ -14,6 +14,16 @@ class StudyDayPolicyTest {
     )
 
     @Test
+    fun theStatusLineSaysWhereTheStudyDayLivesWithoutVersions() {
+        assertEquals("Sign in to save it to your account", studyDayPolicyStatus(newYork, signedIn = false))
+        assertEquals("Not saved to your account yet", studyDayPolicyStatus(AccountStudyDayPolicy(), signedIn = true))
+        assertEquals(
+            "Saved in your account · Kelma Review and Kelma Immersion use it",
+            studyDayPolicyStatus(newYork, signedIn = true),
+        )
+    }
+
+    @Test
     fun eventsBeforeFourAmBelongToThePreviousCivilDay() {
         val before = Instant.parse("2025-03-09T07:59:59Z").toEpochMilliseconds()
         val atBoundary = Instant.parse("2025-03-09T08:00:00Z").toEpochMilliseconds()

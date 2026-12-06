@@ -130,7 +130,7 @@ private fun RwkvModelSection(actions: RwkvModelActions, compact: Boolean, plansL
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("Remove the RWKV model?") },
-            text = { Text("KelmaSync deletes the weights and their state. Cards fall back to FSRS.") },
+            text = { Text("The sync server deletes your model and what it learned. Your cards go back to FSRS dates.") },
             confirmButton = {
                 TextButton(
                     onClick = {

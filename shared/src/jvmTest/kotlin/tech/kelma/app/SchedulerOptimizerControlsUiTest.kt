@@ -35,7 +35,7 @@ class SchedulerOptimizerControlsUiTest {
             }
         }
         onNodeWithTag("optimizer-candidate").assertIsDisplayed()
-        onNodeWithText("Candidate ready · 1440 reviews across 120 cards").assertIsDisplayed()
+        onNodeWithText("Result ready · 1440 reviews across 120 cards").assertIsDisplayed()
         onNodeWithTag("optimizer-apply").performClick()
         waitUntil { local.get() == 1 }
         onNodeWithTag("optimizer-apply-publish").performClick()
@@ -84,7 +84,7 @@ class SchedulerOptimizerControlsUiTest {
                 )
             }
         }
-        onNodeWithText("Training epoch 1/3").assertIsDisplayed()
+        onNodeWithText("Optimizing… step 1 of 3").assertIsDisplayed()
         onNodeWithTag("optimizer-cancel").performClick()
         assertEquals(1, cancelled.get())
     }
