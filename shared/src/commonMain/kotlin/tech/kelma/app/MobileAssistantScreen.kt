@@ -60,6 +60,7 @@ internal fun MobileAssistantScreen(
                 },
                 actions = {
                     if (pane == null) {
+                        AssistantHelpButton(model, palette, iconSize = 24.dp)
                         AssistantHistoryButton(model, palette, iconSize = 24.dp)
                         if (state.entries.isNotEmpty()) {
                             IconButton(onClick = model::newChat) { Icon(Icons.Rounded.Add, contentDescription = "New chat", tint = palette.secondary) }

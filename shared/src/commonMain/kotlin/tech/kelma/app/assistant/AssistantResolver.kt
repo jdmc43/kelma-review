@@ -89,6 +89,9 @@ internal class AssistantResolver(
         return filtered.distinctBy(SyncCard::cardId)
     }
 
+    /** How many cards a query matches. */
+    suspend fun countCards(query: String): Int = collection.search(query, 0, 1).totalCards
+
     /** Every card a query matches, in search order, refusing unbounded scans. */
     suspend fun queryCards(query: String): List<SyncCard> {
         val first = collection.search(query, 0, SearchPageSize)

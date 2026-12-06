@@ -117,12 +117,17 @@ internal fun DeckSelector(deckNames: List<String>, selected: String, onSelect: (
 }
 
 @Composable
-internal fun OptionsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun OptionsSection(
+    title: String,
+    shows: List<OptionsSectionId> = emptyList(),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val target = rememberOptionsTargetSection(shows)
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(target.modifier),
         color = KelmaDesktopColors.Surface,
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, KelmaDesktopColors.Border),
+        border = target.border(KelmaDesktopColors.Border, KelmaDesktopColors.Accent),
     ) {
         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text(title.uppercase(), color = KelmaDesktopColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)

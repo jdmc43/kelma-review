@@ -96,7 +96,7 @@ class ReviewAssistantPanelUiTest {
     private fun Reviewer(world: World, desktopLayout: Boolean) {
         val version by world.version
         val deck = remember(version) { world.deck() }
-        val model = rememberAssistantScreenModel(world.controller, null, world::loadMedia)
+        val model = rememberAssistantScreenModel(world.controller, null, loadMedia = world::loadMedia)
         val assistant = remember(model) { ReviewAssistant(model) { card -> card.assistantContext(world.collection()) } }
         KelmaTheme {
             CompositionLocalProvider(LocalReviewAssistant provides assistant) {

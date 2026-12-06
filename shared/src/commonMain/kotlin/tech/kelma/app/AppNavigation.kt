@@ -36,3 +36,38 @@ internal fun CollectionDestination.navigate(action: CollectionNavigationAction):
     CollectionNavigationAction.OpenAssistant -> CollectionDestination.Assistant
     CollectionNavigationAction.OpenNoteTypes -> CollectionDestination.NoteTypes
 }
+
+/**
+ * Takes the learner to an [AppPlace]: an assistant proposal's "Open" and the help topics' buttons. Screens open
+ * through the app's own actions, so a place behaves exactly like the toolbar or tab that leads there.
+ */
+internal class AppPlaceNavigator(
+    private val state: AppState,
+    private val actions: AppContentActions,
+    private val openNotetypes: (NotetypeTarget) -> Unit,
+    private val importFile: () -> Unit,
+    private val startTour: () -> Unit,
+) {
+    fun open(place: AppPlace) {
+        when (place) {
+            is AppPlace.Options -> {
+                actions.openOptions()
+                place.deck?.let { state.preferredOptionsDeck.value = it }
+                state.optionsSection.value = place.sectionId
+            }
+            is AppPlace.Browse -> {
+                actions.openBrowse()
+                state.initialBrowseQuery.value = place.query
+            }
+            is AppPlace.Add -> {
+                actions.openAdd()
+                state.preferredAddDeck.value = place.deck
+            }
+            is AppPlace.NoteTypes -> openNotetypes(NotetypeTarget(place.notetypeId))
+            AppPlace.Stats -> actions.openStats()
+            AppPlace.SyncLog -> actions.openSync()
+            AppPlace.Import -> importFile()
+            AppPlace.Tutorial -> startTour()
+        }
+    }
+}
