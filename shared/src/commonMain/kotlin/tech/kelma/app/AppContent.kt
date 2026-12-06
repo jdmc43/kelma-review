@@ -337,6 +337,20 @@ internal fun AppContent(
                     },
             ),
         ) {
+        SystemBackNavigation(
+            showSignIn = showSignIn,
+            destination = destination,
+            deckOpen = activeDeck != null,
+            onCloseSignIn = {
+                showSignIn = false
+                actions.clearAccountAccessFeedback()
+            },
+            onOpenDecks = openDecks,
+            onLeaveDeck = {
+                selectedDeck = null
+                desktopStudyStarted = false
+            },
+        )
         when {
             showSignIn -> SignInScreen(
                 signingIn = working,
