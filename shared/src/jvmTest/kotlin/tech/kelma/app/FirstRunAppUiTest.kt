@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import java.nio.file.Files
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * The whole app on a new install (its own empty home directory): "How do you want to start?", "I'm new to
@@ -19,8 +20,9 @@ import kotlin.test.Test
  * step and tips, basic and advanced Options, Browse and Help. Set KELMA_ONBOARDING_SCREENS to a directory to save
  * a screenshot of each state.
  */
-// Generous: CI machines are slow and the whole suite runs at once; saving an answer shows "Working…" until SQLite
-// commits. Each wait is written out where it happens, so a timeout names the step.
+// Generous: the whole app on a CI machine is slow (this test takes over a minute there, against 15 s on a laptop),
+// and saving an answer shows "Working…" until SQLite commits. Each wait is written out where it happens, so a timeout
+// names the step.
 private const val Wait = 60_000L
 
 @OptIn(ExperimentalTestApi::class)
@@ -111,7 +113,7 @@ class FirstRunAppUiTest {
         val previousHome = System.getProperty("user.home")
         System.setProperty("user.home", home.absolutePath)
         try {
-            runComposeUiTest { block() }
+            runComposeUiTest(testTimeout = 4.minutes) { block() }
         } finally {
             System.setProperty("user.home", previousHome)
             home.deleteRecursively()
