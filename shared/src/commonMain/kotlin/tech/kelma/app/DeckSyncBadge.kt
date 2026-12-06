@@ -10,13 +10,21 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -35,11 +43,35 @@ internal fun DeckSyncBadgeSlot(
     }
 }
 
+/** What the badge means, for its tooltip and screen readers: "+1 ~2" alone explains nothing. */
+internal fun deckSyncBadgeDescription(changes: PendingDeckChanges): String {
+    val parts = buildList {
+        if (changes.added > 0) add("${changes.added} new")
+        if (changes.changed > 0) add("${changes.changed} changed")
+    }
+    if (parts.isEmpty()) return "No changes waiting to sync"
+    val cards = if (changes.added + changes.changed == 1) "card" else "cards"
+    return "${parts.joinToString(" and ")} $cards waiting to sync"
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DeckSyncBadge(
     changes: PendingDeckChanges,
     modifier: Modifier = Modifier,
 ) {
+    val description = deckSyncBadgeDescription(changes)
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        tooltip = { PlainTooltip { Text(description) } },
+        state = rememberTooltipState(),
+    ) {
+        DeckSyncBadgeMark(changes, modifier.semantics { contentDescription = description })
+    }
+}
+
+@Composable
+private fun DeckSyncBadgeMark(changes: PendingDeckChanges, modifier: Modifier) {
     val synced = changes.added == 0 && changes.changed == 0
     val label = buildList {
         if (changes.added > 0) add("+${changes.added}")

@@ -106,7 +106,7 @@ class KelmaSyncClient(
         }
         if (!response.status.isSuccess()) {
             val error = runCatching { response.body<SyncError>() }.getOrNull()
-            throw KelmaSyncException(error?.message?.ifBlank { error.error } ?: "Sign-in failed")
+            throw KelmaSyncException(signInErrorMessage(error))
         }
         return response.body()
     }

@@ -25,7 +25,9 @@ class SyncConflictDialogUiTest {
         }
 
         onNodeWithText("Sync conflict").assertIsDisplayed()
-        onNodeWithText("Keep this device").performClick()
+        onNodeWithText("This device and your account both changed note note-guid. Which version do you want to keep?")
+            .assertIsDisplayed()
+        onNodeWithText("Keep this device's version").performClick()
         assertTrue(keptLocal)
         assertTrue(!usedServer)
     }
@@ -43,8 +45,8 @@ class SyncConflictDialogUiTest {
             }
         }
 
-        onNodeWithText("Keep this device").assertDoesNotExist()
-        onNodeWithText("Use KelmaSync").performClick()
+        onNodeWithText("Keep this device's version").assertDoesNotExist()
+        onNodeWithText("Use the account's version").performClick()
         assertTrue(usedServer)
     }
 }
