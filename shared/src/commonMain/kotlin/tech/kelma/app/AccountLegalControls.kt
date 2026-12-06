@@ -172,16 +172,17 @@ private fun AccountLegalOverview(
 
                 SectionDivider()
                 AccountSectionTitle("Synced data")
-                Text(
-                    text = "Your synced cards and history belong to your Kelma account, which Kelma Immersion " +
-                        "and kelma.tech share. Kelma Review has no separate delete for them: deleting the Kelma " +
-                        "account deletes the synced data of every Kelma app.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp,
-                    lineHeight = 20.sp,
-                )
+                if (kelmaAccount) {
+                    Text(
+                        text = "Your synced cards and history belong to your Kelma account, which Kelma Immersion " +
+                            "and kelma.tech share. Kelma Review has no separate delete for them: deleting the " +
+                            "Kelma account deletes the synced data of every Kelma app.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp,
+                        lineHeight = 20.sp,
+                    )
+                }
                 if (signedIn && !kelmaAccount) {
-                    Spacer(Modifier.height(10.dp))
                     Text(
                         text = "This account is on ${SyncServerAddress.label(server.orEmpty())}, a self-hosted " +
                             "sync server. Its synced data and the account itself are managed by whoever " +

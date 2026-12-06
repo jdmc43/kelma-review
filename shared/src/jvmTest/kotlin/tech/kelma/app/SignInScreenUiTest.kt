@@ -288,6 +288,9 @@ class SignInScreenUiTest {
 
         onNodeWithText("Signed in as maria@home.example on sync.home.example").assertIsDisplayed()
         onNodeWithTag("account-self-hosted").assertExists()
+        // A self-hosted account isn't a Kelma account: no word about Kelma Immersion or kelma.tech.
+        onNodeWithText("Your synced cards and history belong to your Kelma account", substring = true)
+            .assertDoesNotExist()
         onNodeWithTag("account-delete-kelma").assertDoesNotExist()
     }
 }
