@@ -26,7 +26,7 @@ data class SchedulerSwitchPreview(
     /** Cards due within the next 24 hours, before and after the switch. */
     val dueNowBefore: Int = 0,
     val dueNowAfter: Int = 0,
-    /** Cards due at this moment (overdue ones included), before and after the switch. */
+    /** Cards due now as the deck list counts them (learning ahead included), before and after the switch. */
     val dueBefore: Int = 0,
     val dueAfter: Int = 0,
     /** Cards in learning or relearning (a delay under a day), before and after the switch. */
@@ -59,8 +59,20 @@ data class SchedulerSwitchPreview(
         }
 }
 
-/** A studied card's due time and whether it is in (re)learning, under one setting. */
-internal data class SwitchSchedule(val dueAtMillis: Long, val learning: Boolean)
+/**
+ * A studied card under one setting: its due time, whether it is in (re)learning, and whether the deck list counts
+ * it as due now (study-day aligned, learning ahead included: [isLearnAhead]).
+ */
+internal data class SwitchSchedule(val dueAtMillis: Long, val learning: Boolean, val dueNow: Boolean)
+
+internal fun LocalCardSchedule.switchSchedule(nowMillis: Long, policy: AccountStudyDayPolicy): SwitchSchedule {
+    val aligned = alignedToStudyDay(policy)
+    return SwitchSchedule(
+        dueAtMillis = dueAtMillis,
+        learning = phase != ReviewPhase.Review,
+        dueNow = aligned.dueAtMillis <= nowMillis || aligned.isLearnAhead(aligned.dueAtMillis, nowMillis, policy),
+    )
+}
 
 private fun cards(count: Int) = "${groupedCount(count)} ${if (count == 1) "card" else "cards"}"
 
@@ -110,8 +122,8 @@ internal fun summarizeSchedulerSwitch(
         medianLaterDays = median(laterDays),
         dueNowBefore = dueNowBefore,
         dueNowAfter = dueNowAfter,
-        dueBefore = moves.count { it.first.dueAtMillis <= nowMillis },
-        dueAfter = moves.count { it.second.dueAtMillis <= nowMillis },
+        dueBefore = moves.count { it.first.dueNow },
+        dueAfter = moves.count { it.second.dueNow },
         learningBefore = moves.count { it.first.learning },
         learningAfter = moves.count { it.second.learning },
         suggestedSpreadDays = if (extra > 0) min(ceil(extra / pace).toInt(), MaxSchedulerSpreadDays) else 0,
