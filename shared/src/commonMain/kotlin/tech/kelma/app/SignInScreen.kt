@@ -186,13 +186,14 @@ private fun DesktopSignInScreen(
                             .padding(horizontal = 36.dp, vertical = 32.dp),
                     ) {
                         Text(
-                            text = if (accounts.isEmpty()) "Sign in to KelmaSync" else "KelmaSync accounts",
+                            text = signInTitle(accounts, server),
                             color = KelmaDesktopColors.TextPrimary,
                             fontSize = 24.sp,
+                            lineHeight = 30.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            text = "Open a saved account without entering its password, or add another account.",
+                            text = signInSubtitle(accounts, server),
                             modifier = Modifier.padding(top = 7.dp),
                             color = KelmaDesktopColors.TextSecondary,
                             style = MaterialTheme.typography.bodyMedium,
@@ -269,7 +270,7 @@ private fun MobileSignInScreen(
                 )
                 Spacer(Modifier.height(20.dp))
                 Text(
-                    text = if (accounts.isEmpty()) "Sign in to KelmaSync" else "KelmaSync accounts",
+                    text = signInTitle(accounts, server),
                     color = KelmaColors.TextPrimary,
                     fontSize = 32.sp,
                     lineHeight = 38.sp,
@@ -277,7 +278,7 @@ private fun MobileSignInScreen(
                     letterSpacing = (-0.8).sp,
                 )
                 Text(
-                    text = "Open a saved account without entering its password, or add another account.",
+                    text = signInSubtitle(accounts, server),
                     modifier = Modifier.padding(top = 12.dp),
                     color = KelmaColors.TextSecondary,
                     fontSize = 16.sp,
@@ -453,7 +454,7 @@ private fun SignInFields(
         }
     }
     Text(
-        text = "In Review, a Kelma account is optional and only needed for KelmaSync.",
+        text = "You can use Kelma Review without an account. Your cards then stay on this device.",
         modifier = Modifier.padding(top = 18.dp),
         color = if (desktop) KelmaDesktopColors.TextSecondary else KelmaColors.TextSecondary,
         style = MaterialTheme.typography.bodySmall,
