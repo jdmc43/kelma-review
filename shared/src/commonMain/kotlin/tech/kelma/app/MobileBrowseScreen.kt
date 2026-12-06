@@ -93,6 +93,7 @@ internal fun MobileBrowseScreen(state: BrowseUiState, actions: BrowseActions) {
                             modifier = Modifier.padding(horizontal = 16.dp),
                         )
                         MobileBrowseSearch(state, actions)
+                        KelmaTip(Tip.BrowseSearch, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
                         MobileBrowseChips(state, actions)
                         MobileBrowseList(state, actions)
                     } else {
@@ -410,7 +411,7 @@ private fun MobileBrowseDetail(
             MobileDetailLine("Note type", row.notetype)
             MobileDetailLine("Deck", row.deck)
             MobileDetailLine("State", row.state.label)
-            LocalCardPrerequisites.current?.model?.waitingLabel(row.cardId)?.let { MobileDetailLine("Waiting for", it) }
+            LocalCardPrerequisites.current?.model?.waitingLabel(row.cardId)?.let { MobileDetailLine("Waiting for", it); KelmaTip(Tip.Waiting) }
             MobileDetailLine("Due", row.dueMillis?.let(::formatDueDate) ?: "—")
             MobileDetailLine("Created", row.createdAtMillis?.let(::formatDueDate) ?: "Unknown")
             MobileDetailLine("Tags", row.tags.joinToString(", ").ifBlank { "—" })

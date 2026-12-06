@@ -38,6 +38,9 @@ internal class AppState {
     val syncConflicts = mutableStateOf<List<SyncUploadConflict>>(emptyList())
     val syncLogs = mutableStateOf<List<SyncLogEntry>>(emptyList())
     val restored = mutableStateOf(false)
+    /** "How do you want to start?" is showing (a new install, or opened from Help). */
+    val firstRun = mutableStateOf(false)
+    val showHelp = mutableStateOf(false)
 
     fun clearDisplayedAccount() {
         token.value = null

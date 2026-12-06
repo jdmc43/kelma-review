@@ -3,7 +3,6 @@ package tech.kelma.app
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import app.cash.sqldelight.db.SqlDriver
-import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import java.io.File
 import java.sql.DriverManager
 import tech.kelma.db.KelmaDatabase
@@ -18,7 +17,7 @@ internal fun openDesktopDatabase(databaseFile: File): SqlDriver {
     databaseFile.parentFile?.mkdirs()
     val jdbcUrl = "jdbc:sqlite:${databaseFile.absolutePath}"
     val storedVersion = if (existed) readDatabaseVersion(jdbcUrl) else 0L
-    return JdbcSqliteDriver(jdbcUrl).also { driver ->
+    return DesktopSqliteDriver(jdbcUrl).also { driver ->
         if (!existed || storedVersion == 0L && !databaseHasTable(jdbcUrl, "sync_auth")) {
             KelmaDatabase.Schema.create(driver)
         } else {

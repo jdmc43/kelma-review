@@ -330,6 +330,7 @@ fun ReviewScreen(
             if (typing) typeAnswerInput.focusRequester.requestFocus() else focusRequester.requestFocus()
         }
     }
+    val guidedReview = rememberGuidedReview(session.moment(canUndo, editing = editTarget != null), assistantPanel?.let { it::open })
     val answerTimer = AnswerTimerSpec(
         answerClock.startedAtMillis,
         options.maximumAnswerSeconds * 1_000L,
@@ -417,6 +418,7 @@ fun ReviewScreen(
     ) {
         CompositionLocalProvider(
             LocalReviewAssistantPanel provides assistantPanel,
+            LocalGuidedReview provides guidedReview,
             LocalOpenAssistant provides (assistantPanel?.let { panel -> panel::open } ?: LocalOpenAssistant.current),
         ) {
             when {

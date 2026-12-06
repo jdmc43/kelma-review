@@ -154,6 +154,12 @@ internal fun loadLocalReviewSnapshot(
         }
     }
     val revision = queries.selectMaximumReviewMutationId { value -> value ?: 0L }.executeAsOne()
+    val paceSince = nowMillis - StudyPaceWindowMillis
+    val studyPace = StudyPace.of(
+        confirmed.filter { it.reviewId >= paceSince }.map(CountedReview::takenMillis) +
+            localEvents.filter { it.reviewId !in confirmedIds && it.reviewedAtMillis >= paceSince }
+                .map(LocalCountedReview::durationMillis),
+    )
     return LocalReviewSnapshot(
         revision = revision,
         studyDay = studyDay,
@@ -164,6 +170,7 @@ internal fun loadLocalReviewSnapshot(
         buriedNoteGuids = buriedNoteGuids,
         reviewedToday = reviewedToday,
         studiedMillisToday = studiedMillisToday,
+        studyPace = studyPace,
         studiedTodayByDeck = counts.mapValues { (_, value) ->
             DeckStudyCounts(value.newCards, value.reviews)
         },

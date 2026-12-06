@@ -81,6 +81,10 @@ The JVM desktop application follows the supplied Kelma Review desktop references
 | Learning | `#FF6B73` |
 | Due | `#18C45A` |
 
+## Onboarding
+
+First run is a focused screen in both families: an eyebrow, a 28 sp (desktop) / 32 sp (phones) title, and three full-width choice cards (gold icon tile, bold title, one line of text, chevron; 14/18 dp corners), with Skip for now underneath; the Anki path replaces the cards with Import a file / Connect the Kelma add-on. Tips and the guided review's coach marks share one card: surface colour, a thin gold border, a gold icon or "Guided review · n of 5" eyebrow, a bold title, two lines of text and gold text actions on the right; at most 680 dp wide. In the reviewer the coach mark sits between the card and the answer controls (never over the desktop card's browser view), and the control it explains gets a 2 dp gold ring drawn outside its bounds. Options start with a "Show advanced options" switch card above the basic sections. The empty deck list centres "No decks yet", one line, and Import a file / Create a deck / a gold Try a starter deck (desktop pills in the deck panel; full-width stacked buttons on phones, the starter deck first).
+
 ## Shared semantics
 
 New, learning/again, good/due, hard, and easy retain their semantic blue/red/green/amber colors across platforms. Media, card content, keyboard behavior, and accessibility semantics remain shared even when their containers differ.

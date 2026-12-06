@@ -1,5 +1,6 @@
 package tech.kelma.app
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -38,6 +39,36 @@ suspend fun runSyncCycle(
     current: SyncedCollection,
     onProgress: suspend (SyncProgress) -> Unit = {},
     clock: () -> Long = ::currentEpochMillis,
+): CompletedSyncCycle {
+    val completed = runCollectionPasses(client, store, token, current, onProgress, clock)
+    shareAccountPreferences(client, store, token, completed.report.collection.capabilities, onProgress)
+    return completed
+}
+
+/** Onboarding progress and tips seen travel last; failing to send them never fails the sync (they stay pending). */
+private suspend fun shareAccountPreferences(
+    client: KelmaSyncService,
+    store: PersistentCollectionStore,
+    token: String,
+    capabilities: Set<String>,
+    onProgress: suspend (SyncProgress) -> Unit,
+) {
+    try {
+        syncAccountPreferences(client, store.preferences, token, capabilities)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        onProgress(SyncProgress(SyncLogLevel.Warning, "PREFERENCES", "Guided review and tip progress didn't sync: ${failure.message}"))
+    }
+}
+
+private suspend fun runCollectionPasses(
+    client: KelmaSyncService,
+    store: PersistentCollectionStore,
+    token: String,
+    current: SyncedCollection,
+    onProgress: suspend (SyncProgress) -> Unit,
+    clock: () -> Long,
 ): CompletedSyncCycle {
     val first = runSinglePass(client, store, token, current, onProgress, clock)
     // A review is sent only once its note is on the server. When this sync uploaded new notes (for example

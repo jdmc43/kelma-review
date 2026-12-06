@@ -125,9 +125,9 @@ internal fun formatAnswerTimer(millis: Long): String {
     return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
 }
 
-/** "Studied 77 cards in 6 minutes today (4.7s/card)", like the desktop deck screen. */
-internal fun studiedTodaySummary(cards: Int, millis: Long): String {
-    if (cards <= 0) return "Ready to study"
+/** "Studied 77 cards in 6 minutes today (4.7s/card)", like the desktop deck screen; null before studying. */
+internal fun studiedTodaySummary(cards: Int, millis: Long): String? {
+    if (cards <= 0) return null
     val minutes = millis / 60_000.0
     val minutesText = when {
         millis <= 0L -> null

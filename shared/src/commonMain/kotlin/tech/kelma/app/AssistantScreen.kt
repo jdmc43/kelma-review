@@ -266,6 +266,7 @@ internal fun AssistantEmptyState(
     compact: Boolean = false,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = if (compact) 8.dp else 16.dp)) {
+        KelmaTip(Tip.Assistant)
         Text(
             if (model.card != null) "Ask about this card or say what to change." else "Ask about your cards or describe a change.",
             color = palette.text,
