@@ -42,7 +42,7 @@
 
 <p align="center">
   <a href="https://github.com/jdmc43/kelma-review/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/jdmc43/kelma-review?style=flat-square"></a>
-  <a href="https://github.com/jdmc43/kelma-review/actions/workflows/release.yml"><img alt="Release builds" src="https://img.shields.io/github/actions/workflow/status/jdmc43/kelma-review/release.yml?style=flat-square&label=release"></a>
+  <a href="#download"><img alt="Platforms: iOS, Android, macOS, Windows, Linux" src="https://img.shields.io/badge/platforms-iOS%20%C2%B7%20Android%20%C2%B7%20macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-4c9a5e?style=flat-square"></a>
   <a href="LICENSE"><img alt="Apache License 2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square"></a>
   <img alt="Kotlin Multiplatform" src="https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?style=flat-square&logo=kotlin&logoColor=white">
 </p>
