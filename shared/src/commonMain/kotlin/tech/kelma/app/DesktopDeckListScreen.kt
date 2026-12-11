@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.sp
 private val DesktopDeckRowHeight = 32.dp
 private val DesktopRowInset = 8.dp
 private val DesktopDeckProgressGap = 18.dp
+private val DesktopDeckStreakWidth = 56.dp
 // From the sync marks to a top-level deck's name: the subdeck arrow, then 4 dp.
 private val DesktopNameInset = 28.dp
 
@@ -87,6 +88,7 @@ fun DesktopDeckListScreen(
     onAccount: () -> Unit = {},
     onHelp: () -> Unit = {},
     onTryStarterDeck: (() -> Unit)? = null,
+    deckStreaks: Map<String, ReviewStreak> = emptyMap(),
 ) {
     val syncAction = if (signedIn) onSync else onSignIn
     val rows = remember(decks, collapsedDeckIds) { deckListRows(decks, collapsedDeckIds) }
@@ -161,6 +163,7 @@ fun DesktopDeckListScreen(
                                             val deck = row.deck
                                             DesktopDeckRow(
                                                 deck = deck,
+                                                streak = deckStreaks[deck.id],
                                                 depth = row.depth,
                                                 hasChildren = row.hasChildren,
                                                 isCollapsed = row.isCollapsed,
@@ -282,6 +285,7 @@ private fun DesktopTableHeader(decks: List<DeckSummary>, deckManagement: DeckMan
         TableLabel("Deck", Modifier.weight(1f).padding(start = DesktopNameInset), TextAlign.Start)
         TableLabel("All Cards", Modifier.width(DesktopDeckCardsWidth), TextAlign.Start)
         Spacer(Modifier.width(DesktopDeckProgressGap))
+        TableLabel("Streak", Modifier.width(DesktopDeckStreakWidth), TextAlign.Center)
         TableLabel("Today", Modifier.width(DesktopDeckTodayWidth), TextAlign.Center)
     }
 }
@@ -301,6 +305,7 @@ private fun TableLabel(text: String, modifier: Modifier, alignment: TextAlign) {
 @Composable
 private fun DesktopDeckRow(
     deck: DeckSummary,
+    streak: ReviewStreak?,
     depth: Int,
     hasChildren: Boolean,
     isCollapsed: Boolean,
@@ -355,6 +360,9 @@ private fun DesktopDeckRow(
         )
         DeckCardsBar(deck, DesktopDeckRowHeight)
         Spacer(Modifier.width(DesktopDeckProgressGap))
+        Box(Modifier.width(DesktopDeckStreakWidth), contentAlignment = Alignment.Center) {
+            DeckStreakMark(streak, desktop = true, deckId = deck.id)
+        }
         DeckTodayCount(deck, desktop = true, DesktopDeckTodayWidth, DesktopDeckRowHeight)
     }
 }

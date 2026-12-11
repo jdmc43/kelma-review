@@ -1088,6 +1088,7 @@ internal fun AppContent(
                 studyPaceMillis = localReviews.studyPace.millisPerAnswer,
                 onHelp = { state.showHelp.value = true },
                 onTryStarterDeck = onboardingFlows?.let { it::tryStarterDeck }?.takeUnless { StarterDeck.isIn(displayCollection) },
+                deckStreaks = studyStats?.deckStreaks.orEmpty(),
             )
         }
         CollectionInterchangeHost(

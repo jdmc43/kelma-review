@@ -24,21 +24,24 @@ internal fun statsTodayLine(stats: StudyStats): String {
     }
 }
 
-/** The headline: the streak when there is one, else how to start (or win back) one. */
+/** The headline: the streak (the blue flame) when there is one, else the best one, else how to start one. */
 internal fun statsStreakHeadline(stats: StudyStats): String = when {
-    stats.currentStreakDays > 0 -> "${stats.currentStreakDays}-day streak"
-    stats.graphs.longestStreakDays > 0 -> "Best streak: ${countOf(stats.graphs.longestStreakDays, "day")}"
+    stats.streak.current > 0 -> "${stats.streak.current}-day streak"
+    stats.streak.best > 0 -> "Best streak: ${countOf(stats.streak.best, "day")}"
     else -> "Your streak starts today"
 }
 
-/** The line under the headline. */
-internal fun statsStreakDetail(stats: StudyStats): String = when {
-    stats.currentStreakDays > 0 && stats.graphs.longestStreakDays > stats.currentStreakDays ->
-        "Your best is ${countOf(stats.graphs.longestStreakDays, "day")}. Keep going."
-    stats.currentStreakDays > 0 && stats.currentStreakDays >= 7 -> "Your best yet. Keep going."
-    stats.currentStreakDays > 0 -> "Study again tomorrow to keep it."
-    stats.graphs.longestStreakDays > 0 -> "Review a card today to start a new one."
-    else -> "Review a card a day and watch it grow."
+/** The line under the headline: what today needs, then the best. */
+internal fun statsStreakDetail(stats: StudyStats): String {
+    val streak = stats.streak
+    val best = if (streak.best > streak.current) "Your best is ${countOf(streak.best, "day")}." else "Your best yet."
+    return when {
+        streak.current > 0 && streak.todayDone -> "Done for today. $best"
+        streak.current > 0 && streak.today == StreakDay.Rest -> "Nothing to review today. $best"
+        streak.current > 0 -> "Finish today's cards to keep it."
+        streak.best > 0 -> "Finish a day's cards to start a new one."
+        else -> "Finish your cards each day and watch it grow."
+    }
 }
 
 /** The history in one sentence: "You've remembered 90% of 5,595 reviews." */

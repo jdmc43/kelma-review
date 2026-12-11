@@ -38,7 +38,7 @@ import kotlinx.datetime.isoDayNumber
 
 /** A streak calendar: one square per study day, columns are weeks, darker squares had more reviews. */
 @Composable
-internal fun StudyHeatmapCard(graphs: StudyGraphs, desktop: Boolean, colors: StatsColors) {
+internal fun StudyHeatmapCard(graphs: StudyGraphs, bestStreak: Int, desktop: Boolean, colors: StatsColors) {
     val shownDays = if (desktop) 53 * 7 else 26 * 7
     val days = remember(graphs.heatmap, shownDays) { graphs.heatmap.takeLast(shownDays) }
     // Rows are weekdays (Monday at the top), so the first column may start part-way down.
@@ -49,8 +49,8 @@ internal fun StudyHeatmapCard(graphs: StudyGraphs, desktop: Boolean, colors: Sta
     var selected by remember(days) { mutableStateOf<DailyStudyStats?>(null) }
     StatsCard("Your year", colors) {
         Text(
-            "${countOf(graphs.daysStudiedLastYear, "day")} studied in the last year · longest streak " +
-                countOf(graphs.longestStreakDays, "day"),
+            "${countOf(graphs.daysStudiedLastYear, "day")} studied in the last year · best streak " +
+                countOf(bestStreak, "day"),
             color = colors.secondary,
             fontSize = 12.sp,
         )

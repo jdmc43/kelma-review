@@ -474,6 +474,22 @@ open: stats
 Stats show reviews per day, your streak, true retention, upcoming reviews, answer buttons, study hours and interval
 spread, for all decks or one.
 
+## How does the streak work?
+<!--
+id: streak
+also: blue flame, flame, streak, days in a row, freeze, freezes, lose my streak, keep my streak, rest day
+-->
+Each deck has a streak: the blue flame, the same as Kelma Immersion's review streak. A day counts when you finish
+the deck's cards for that day, new and due. The flame stays dim until today counts.
+
+- A day with nothing to review doesn't count against you.
+- A missed day uses a freeze when you have one: one to start, one more for every 7 days that count, at most 2.
+- When Kelma changes your schedule (a new scheduler, new settings), the days it reshuffles never cost the streak.
+
+On desktop it's the **Streak** column; on phones, the flame beside the deck's name. Hover over it (on phones, touch
+and hold) for your best and the freezes you hold. **Stats** shows the streak for all decks or one. It works out on
+your device, so it needs no account and no connection.
+
 ## What can the assistant do?
 <!--
 id: assistant
