@@ -87,7 +87,10 @@ internal fun PluginManagerScreen(
                     syncing = busy,
                     activeItem = "Options",
                 )
-                DesktopOptionsTabs(OptionsPage.Plugins, OptionsPages(onOptions, onNoteTypes, onPlugins = {}, onCommands))
+                DesktopOptionsTabs(
+                    OptionsPage.Plugins,
+                    OptionsPages(onOptions, onNoteTypes, onPlugins = {}, onCommands),
+                )
                 // The same column and title line as Deck options, so switching tabs doesn't move the page.
                 Box(Modifier.fillMaxSize().padding(horizontal = 28.dp), contentAlignment = Alignment.TopCenter) {
                     PluginManagerBody(

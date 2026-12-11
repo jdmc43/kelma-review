@@ -193,7 +193,10 @@ private fun DeckOptionsEditor(
 
     // The deck and Save stay where they are while the options scroll under them; what Save says takes the line
     // under the deck's name, so nothing below moves when it appears.
-    Row(Modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, top = 18.dp, bottom = 14.dp), horizontalArrangement = Arrangement.Center) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, top = 18.dp, bottom = 14.dp),
+        horizontalArrangement = Arrangement.Center,
+    ) {
         Row(Modifier.widthIn(max = 940.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 DeckSelector(deckNames, selectedDeck, onSelectDeck)

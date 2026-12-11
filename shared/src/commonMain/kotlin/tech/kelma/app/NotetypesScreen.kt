@@ -57,7 +57,9 @@ internal class NotetypesScreenActions(
 @Composable
 internal fun NotetypesScreen(host: NotetypeEditorHost, target: NotetypeTarget, syncing: Boolean, navigation: NotetypesNavigation) {
     // Opened before the first frame, so the editor doesn't flash its empty state and then jump to the note type.
-    val model = remember { NotetypeEditorModel().also { model -> host.initial(target)?.let { model.open(it, target.tab) } } }
+    val model = remember {
+        NotetypeEditorModel().also { model -> host.initial(target)?.let { model.open(it, target.tab) } }
+    }
     val scope = rememberCoroutineScope()
     var creating by remember { mutableStateOf(false) }
     var reviewing by remember { mutableStateOf(false) }
