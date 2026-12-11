@@ -73,7 +73,7 @@ private fun FutureDueCard(futureDue: List<Int>, colors: StatsColors) = StatsCard
 @Composable
 private fun TrueRetentionCard(rows: List<RetentionRow>, colors: StatsColors) = StatsCard("True retention", colors) {
     Text(
-        "How often reviews of cards in review were passed (not Again). Mature cards had an interval of 21 days or more.",
+        "How often reviews of cards in review were passed (not Again). Stable cards had an interval of 21 days or more.",
         color = colors.secondary,
         fontSize = 12.sp,
     )
@@ -91,7 +91,7 @@ private fun TrueRetentionCard(rows: List<RetentionRow>, colors: StatsColors) = S
 private fun RetentionHeader(colors: StatsColors) {
     Row(Modifier.fillMaxWidth()) {
         Spacer(Modifier.weight(1.3f))
-        listOf("Young", "Mature", "Total").forEach {
+        listOf(CardStage.Memorizing.label, CardStage.Stable.label, "Total").forEach {
             Text(it, Modifier.weight(1f), color = colors.secondary, fontSize = 11.sp, textAlign = TextAlign.End)
         }
     }
@@ -126,7 +126,13 @@ private fun AnswerButtonsCard(rows: List<AnswerButtonRow>, colors: StatsColors) 
     rows.forEach { row ->
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth()) {
-                Text(row.label, Modifier.weight(1f), color = colors.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    cardStageLabel(row.label),
+                    Modifier.weight(1f),
+                    color = colors.primary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
                 Text(
                     row.correctRate?.let { "${(it * 100).toInt()}% correct · ${groupedCount(row.total)}" } ?: "No reviews",
                     color = colors.secondary,
