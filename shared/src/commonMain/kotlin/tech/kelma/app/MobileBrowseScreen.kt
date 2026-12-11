@@ -3,62 +3,51 @@ package tech.kelma.app
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-private val MobileBrowseStateFlags = listOf(
-    "All" to "",
-    "New" to "is:new",
-    "Learning" to "is:learning",
-    "Review" to "is:review",
-    "Suspended" to "is:suspended",
-    "Waiting" to "is:waiting",
-    "On this device" to "is:local",
-)
 
 @Composable
 internal fun MobileBrowseScreen(state: BrowseUiState, actions: BrowseActions, syncing: Boolean = false) {
@@ -135,81 +124,71 @@ internal fun MobileBrowseScreen(state: BrowseUiState, actions: BrowseActions, sy
 }
 
 @Composable
-private fun MobileBrowseHeader(
-    title: String,
-    onBack: () -> Unit,
-    actionLabel: String? = null,
-    onAction: () -> Unit = {},
-) {
-    MobileTopBar(title, onBack = onBack) {
-        actionLabel?.let { label ->
-            TextButton(onClick = onAction) {
-                Text(label, color = KelmaColors.GoldSoft, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-    }
-}
-
-@Composable
 private fun MobileBrowseSearch(state: BrowseUiState, actions: BrowseActions) {
-    OutlinedTextField(
-        value = state.query,
-        onValueChange = actions.onQueryChange,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).testTag("browse-search"),
-        placeholder = { Text("Search or created:YYYY-MM-DD") },
-        singleLine = true,
-        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = KelmaColors.TextMuted) },
-        trailingIcon = {
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).height(48.dp),
+        color = KelmaColors.Surface,
+        shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(1.dp, if (focused) KelmaColors.TextMuted else KelmaColors.SurfaceBorder),
+    ) {
+        Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Search, null, tint = KelmaColors.TextMuted, modifier = Modifier.size(20.dp))
+            Box(Modifier.weight(1f).padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
+                if (state.query.text.isEmpty()) {
+                    Text("Search cards", color = KelmaColors.TextMuted, fontSize = 16.sp, maxLines = 1)
+                }
+                BasicTextField(
+                    value = state.query,
+                    onValueChange = actions.onQueryChange,
+                    modifier = Modifier.fillMaxWidth().testTag("browse-search"),
+                    singleLine = true,
+                    textStyle = TextStyle(color = KelmaColors.TextPrimary, fontSize = 16.sp),
+                    cursorBrush = SolidColor(KelmaColors.GoldSoft),
+                    interactionSource = interactions,
+                )
+            }
             if (state.query.text.isNotEmpty()) {
                 IconButton(onClick = { actions.onQueryChange(TextFieldValue()) }) {
                     Icon(Icons.Rounded.Close, contentDescription = "Clear search", tint = KelmaColors.TextMuted)
                 }
             }
-        },
-        shape = RoundedCornerShape(14.dp),
-    )
+        }
+    }
 }
 
 @Composable
 private fun MobileBrowseChips(state: BrowseUiState, actions: BrowseActions) {
     var creationDateDialogOpen by remember { mutableStateOf(false) }
-    val selectedCreationDate = selectedBrowseCreationDate(state.query.text)
-    val creationDate = selectedCreationDate ?: formatDueDate(state.nowMillis)
-    val creationFilterActive = parseBrowseQuery(state.query.text).any { it is BrowseTerm.Created }
+    val query = state.query.text
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        MobileBrowseStateFlags.forEach { (label, term) ->
-            val active = if (term.isEmpty()) {
-                state.query.text.isBlank()
-            } else {
-                queryHasTerm(state.query.text, term)
-            }
-            FilterChip(label, active) {
-                if (term.isEmpty()) actions.onQueryChange(TextFieldValue()) else actions.onApplyTerm(term)
+        BrowseFilter.entries.forEach { filter ->
+            FilterChip(filter.shortLabel, filter.isActive(query), filter.state) {
+                actions.onApplyFilter(filter)
             }
         }
-        FilterChip("Created · $creationDate", creationFilterActive) {
+        FilterChip(browseAddedFilterLabel(query, state.nowMillis), selectedBrowseCreationDate(query) != null) {
             creationDateDialogOpen = true
         }
         state.tags.take(6).forEach { (tag, _) ->
             val term = browseQualifier("tag", tag)
-            FilterChip("#$tag", queryHasTerm(state.query.text, term)) {
-                actions.onApplyTerm(term)
-            }
+            FilterChip("#$tag", queryHasTerm(query, term)) { actions.onApplyTerm(term) }
         }
     }
     if (creationDateDialogOpen) {
         CreationDateFilterDialog(
-            initialDate = creationDate,
+            initialDate = selectedBrowseCreationDate(query) ?: formatDueDate(state.nowMillis),
             onDismiss = { creationDateDialogOpen = false },
             onConfirm = { date ->
                 creationDateDialogOpen = false
-                val updated = setQueryTerm(state.query.text, "created:$date")
+                val updated = setQueryTerm(query, "created:$date")
                 actions.onQueryChange(TextFieldValue(updated, TextRange(updated.length)))
             },
         )
@@ -217,20 +196,26 @@ private fun MobileBrowseChips(state: BrowseUiState, actions: BrowseActions) {
 }
 
 @Composable
-private fun FilterChip(label: String, active: Boolean, onClick: () -> Unit) {
+private fun FilterChip(label: String, active: Boolean, state: BrowseCardState? = null, onClick: () -> Unit) {
     Surface(
-        modifier = Modifier.clickable(onClick = onClick),
-        color = if (active) KelmaColors.Gold.copy(alpha = 0.18f) else KelmaColors.Surface,
-        shape = RoundedCornerShape(999.dp),
-        border = BorderStroke(1.dp, if (active) KelmaColors.Gold else KelmaColors.SurfaceBorder),
+        modifier = Modifier.height(34.dp).clickable(onClick = onClick),
+        color = if (active) KelmaColors.Gold.copy(alpha = 0.16f) else KelmaColors.Surface,
+        shape = RoundedCornerShape(17.dp),
+        border = BorderStroke(1.dp, if (active) KelmaColors.GoldSoft else KelmaColors.SurfaceBorder),
     ) {
-        Text(
-            label,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-            color = if (active) KelmaColors.GoldSoft else KelmaColors.TextSecondary,
-            fontSize = 12.sp,
-            maxLines = 1,
-        )
+        Row(Modifier.padding(horizontal = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+            state?.let {
+                BrowseStateDot(it, desktop = false)
+                Box(Modifier.size(7.dp))
+            }
+            Text(
+                label,
+                color = if (active) KelmaColors.TextPrimary else KelmaColors.TextSecondary,
+                fontSize = 13.sp,
+                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -241,25 +226,12 @@ private fun MobileBrowseList(state: BrowseUiState, actions: BrowseActions) {
     LaunchedEffect(state.query.text, state.sorting) { listState.scrollToItem(0) }
     Text(
         state.countLabel,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp),
         color = KelmaColors.TextMuted,
         fontSize = 12.sp,
     )
     if (state.rows.isEmpty()) {
-        // A quick first page shows no "Loading cards…" at all (it flashed on every opening).
-        val slowLoading = rememberLingeringBusy(state.loading)
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
-                when {
-                    slowLoading -> "Loading cards…"
-                    state.loading -> ""
-                    state.totalCount == 0 -> "No cards in the collection"
-                    else -> "No cards match this search"
-                },
-                color = KelmaColors.TextMuted,
-                fontSize = 14.sp,
-            )
-        }
+        BrowseEmptyState(state, actions, BrowseColors.Phone)
         return
     }
     LazyColumn(
@@ -267,44 +239,7 @@ private fun MobileBrowseList(state: BrowseUiState, actions: BrowseActions) {
         state = listState,
     ) {
         items(state.rows, key = { it.cardId }) { row ->
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
-                    .clickable { actions.onSelect(row.cardId) }
-                    .testTag("browse-row-${row.cardId}"),
-                color = KelmaColors.Surface,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, KelmaColors.SurfaceBorder),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            row.question.ifBlank { "—" },
-                            color = KelmaColors.TextPrimary,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            "${row.deck} · ${row.state.label} · ${row.dueMillis?.let(::formatDueDate) ?: "—"}",
-                            modifier = Modifier.padding(top = 3.dp),
-                            color = KelmaColors.TextMuted,
-                            fontSize = 12.sp,
-                        )
-                    }
-                    Icon(
-                        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = KelmaColors.TextMuted,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
+            MobileBrowseRow(row, state.nowMillis) { actions.onSelect(row.cardId) }
         }
         if (state.loadingMore) {
             item {
@@ -313,137 +248,58 @@ private fun MobileBrowseList(state: BrowseUiState, actions: BrowseActions) {
                     modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                     color = KelmaColors.TextMuted,
                     fontSize = 12.sp,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
     }
 }
 
+/** A card in the list: its state dot, question and answer, and when it comes back with its deck. */
 @Composable
-private fun MobileBrowseDetail(
-    row: BrowseCardRow,
-    state: BrowseUiState,
-    actions: BrowseActions,
-    editing: Boolean,
-    onStartEdit: () -> Unit,
-    onStopEdit: () -> Unit,
-    onDelete: () -> Unit,
-    onPrerequisites: () -> Unit,
-    onFormatting: (Long) -> Unit,
-) {
-    val detailScroll = rememberScrollState()
-    MobileBrowseHeader(
-        title = if (editing) "Edit note" else "Card",
-        onBack = { if (editing) onStopEdit() else actions.onSelect(null) },
-        actionLabel = if (editing) null else "Edit",
-        onAction = onStartEdit,
-    )
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .platformPointerScroll(detailScroll)
-            .verticalScroll(detailScroll)
-            .padding(horizontal = 12.dp, vertical = 12.dp)
-            .testTag("browse-detail"),
-    ) {
-        if (editing) {
-            state.selectedEdit?.let { target ->
-                BrowseInlineEditor(
-                    target = target,
-                    titleColor = KelmaColors.TextMuted,
-                    textSecondary = KelmaColors.TextSecondary,
-                    accent = KelmaColors.Gold,
-                    surfaceColor = KelmaColors.Surface,
-                    borderColor = KelmaColors.SurfaceBorder,
-                    shape = RoundedCornerShape(16.dp),
-                    contentPadding = 14.dp,
-                    onAttach = actions.onAttach,
-                    onSave = actions.onSaveEdit,
-                    onSaved = onStopEdit,
-                    onCancel = onStopEdit,
+private fun MobileBrowseRow(row: BrowseCardRow, nowMillis: Long, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).testTag("browse-row-${row.cardId}")) {
+        Row(
+            modifier = Modifier.padding(start = 18.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Box(Modifier.padding(top = 7.dp)) { BrowseStateDot(row.state, desktop = false, size = 8.dp) }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(
+                    browsePreview(row.question).ifBlank { "—" },
+                    color = KelmaColors.TextPrimary,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    browsePreview(row.answer).ifBlank { "\u00A0" },
+                    modifier = Modifier.padding(top = 2.dp),
+                    color = KelmaColors.TextSecondary,
+                    fontSize = 14.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-        } else {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = KelmaColors.Surface,
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, KelmaColors.SurfaceBorder),
-            ) {
-                Column(Modifier.padding(14.dp)) {
-                    state.selectedCard?.let { card ->
-                        BrowseCardPreview(
-                            card = card,
-                            labelColor = KelmaColors.TextMuted,
-                            dividerColor = KelmaColors.SurfaceBorder,
-                            frontStyle = TextStyle(
-                                fontSize = 16.sp,
-                                color = KelmaColors.TextPrimary,
-                                fontWeight = FontWeight.Medium,
-                            ),
-                            backStyle = TextStyle(fontSize = 15.sp, color = KelmaColors.TextSecondary),
-                        )
-                    }
-                }
+            Column(Modifier.padding(start = 12.dp).widthIn(max = 132.dp), horizontalAlignment = Alignment.End) {
+                Text(
+                    browseWhenLabel(row, nowMillis),
+                    color = if (browseIsDue(row.dueMillis, nowMillis)) KelmaColors.Good else KelmaColors.TextSecondary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                )
+                Text(
+                    deckLeafName(row.deck),
+                    modifier = Modifier.padding(top = 3.dp),
+                    color = KelmaColors.TextMuted,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            Spacer(Modifier.height(16.dp))
-            MobileDetailLine("Note type", row.notetype)
-            MobileDetailLine("Deck", row.deck)
-            MobileDetailLine("State", row.state.label)
-            LocalCardPrerequisites.current?.model?.waitingLabel(row.cardId)?.let { MobileDetailLine("Waiting for", it); KelmaTip(Tip.Waiting) }
-            MobileDetailLine("Due", row.dueMillis?.let(::formatDueDate) ?: "—")
-            MobileDetailLine("Created", row.createdAtMillis?.let(::formatDueDate) ?: "Unknown")
-            MobileDetailLine("Tags", row.tags.joinToString(", ").ifBlank { "—" })
-            Spacer(Modifier.height(18.dp))
-            Button(
-                onClick = { actions.onStudyDeck(row.deck) },
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = KelmaColors.Gold,
-                    contentColor = KelmaColors.Background,
-                ),
-                shape = RoundedCornerShape(14.dp),
-            ) {
-                Text("Study deck", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-            }
-            Row(modifier = Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MobileDetailAction("Prerequisites", Modifier.weight(1f), onClick = onPrerequisites)
-                state.selectedEdit?.notetypeId?.let { notetypeId ->
-                    MobileDetailAction("Formatting", Modifier.weight(1f), onClick = { onFormatting(notetypeId) })
-                }
-                if (row.isLocal) {
-                    MobileDetailAction("Delete", Modifier.weight(1f), destructive = true, onClick = onDelete)
-                }
-            }
-            Spacer(Modifier.height(12.dp))
         }
-    }
-}
-
-@Composable
-private fun MobileDetailLine(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Text(label, modifier = Modifier.width(90.dp), color = KelmaColors.TextMuted, fontSize = 13.sp)
-        Text(value, color = KelmaColors.TextPrimary, fontSize = 14.sp)
-    }
-}
-
-@Composable
-private fun MobileDetailAction(label: String, modifier: Modifier, destructive: Boolean = false, onClick: () -> Unit) {
-    Surface(
-        modifier = modifier.height(46.dp).clickable(onClick = onClick),
-        color = KelmaColors.Surface,
-        shape = RoundedCornerShape(13.dp),
-        border = BorderStroke(1.dp, KelmaColors.SurfaceBorder),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                label,
-                color = if (destructive) KelmaColors.Bad else KelmaColors.TextPrimary,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
+        HorizontalDivider(Modifier.padding(start = 38.dp), color = KelmaColors.Hairline)
     }
 }
