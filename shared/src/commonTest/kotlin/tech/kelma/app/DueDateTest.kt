@@ -35,7 +35,9 @@ class DueDateTest {
             isLocal = true,
         )
 
-        assertFalse(row.matches(parseBrowseQuery("is:due"), now))
-        assertTrue(row.matches(parseBrowseQuery("is:due"), future))
+        val due = parseBrowseSearch("is:due")
+        val state = BrowseSearchState(row.state, row.dueMillis, flag = 0, waiting = false)
+        assertFalse(due.matches(row.asSearchContent(), state, now))
+        assertTrue(due.matches(row.asSearchContent(), state, future))
     }
 }
