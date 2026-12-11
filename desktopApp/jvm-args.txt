@@ -20,6 +20,10 @@
 # AWT builds the macOS application menu ("About …", "Hide …", "Quit …") from
 # this property. Without it the menu shows the packageName, "KelmaReview".
 -Dapple.awt.application.name=Kelma Review
+# Both colour schemes are dark: give the macOS title bar, menus and native
+# file dialogs the dark appearance too, instead of a light title bar above a
+# dark window when the system is in light mode. Other platforms ignore it.
+-Dapple.awt.application.appearance=NSAppearanceNameDarkAqua
 
 # --- Heap ------------------------------------------------------------------
 # Measured live set after a full GC is roughly 100 MB. Left at its defaults the

@@ -22,24 +22,23 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -62,7 +61,7 @@ private val MobileBrowseStateFlags = listOf(
 )
 
 @Composable
-internal fun MobileBrowseScreen(state: BrowseUiState, actions: BrowseActions) {
+internal fun MobileBrowseScreen(state: BrowseUiState, actions: BrowseActions, syncing: Boolean = false) {
     var confirmDelete by remember { mutableStateOf<BrowseCardRow?>(null) }
     var prerequisitesCardId by remember { mutableStateOf<Long?>(null) }
     var formattingNotetypeId by remember { mutableStateOf<Long?>(null) }
@@ -78,13 +77,9 @@ internal fun MobileBrowseScreen(state: BrowseUiState, actions: BrowseActions) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 Column(Modifier.fillMaxSize()) {
                     if (selected == null) {
-                        MobileBrowseHeader(
-                            "Browse",
-                            onBack = actions.onBack,
-                            actionLabel = "Sync",
-                            onAction = actions.onSync,
-                            showBack = false,
-                        )
+                        MobileTopBar("Browse") {
+                            MobileSyncButton(syncing = syncing, onSync = actions.onSync)
+                        }
                         MobileDeckFilterPicker(
                             options = deckOptions,
                             selectedName = selectedBrowseDeck(state.query.text),
@@ -145,32 +140,14 @@ private fun MobileBrowseHeader(
     onBack: () -> Unit,
     actionLabel: String? = null,
     onAction: () -> Unit = {},
-    showBack: Boolean = true,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (showBack) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = KelmaColors.TextPrimary)
-            }
-        } else {
-            Spacer(Modifier.width(12.dp))
-        }
-        Text(title, color = KelmaColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-        Spacer(Modifier.weight(1f))
+    MobileTopBar(title, onBack = onBack) {
         actionLabel?.let { label ->
-            Text(
-                label,
-                modifier = Modifier.clickable(onClick = onAction).padding(horizontal = 12.dp, vertical = 9.dp),
-                color = KelmaColors.GoldSoft,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-            )
+            TextButton(onClick = onAction) {
+                Text(label, color = KelmaColors.GoldSoft, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
         }
     }
-    HorizontalDivider(color = KelmaColors.Hairline)
 }
 
 @Composable

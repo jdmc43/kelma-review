@@ -292,9 +292,10 @@ private fun DesktopMenuButton(text: String, options: List<Pair<String, () -> Uni
     var expanded by remember { mutableStateOf(false) }
     Box {
         Surface(
+            // As tall as the Deck field beside it (a Material text field), so the two read as one row.
             modifier = Modifier
                 .fillMaxWidth()
-                .height(46.dp)
+                .height(OutlinedTextFieldDefaults.MinHeight)
                 .then(
                     if (options.isEmpty()) {
                         Modifier

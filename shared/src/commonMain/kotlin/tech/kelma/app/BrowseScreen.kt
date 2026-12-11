@@ -197,7 +197,7 @@ fun BrowseScreen(
     if (isDesktopApp) {
         DesktopBrowseScreen(state, actions, syncing)
     } else {
-        MobileBrowseScreen(state, actions)
+        MobileBrowseScreen(state, actions, syncing)
     }
 }
 
