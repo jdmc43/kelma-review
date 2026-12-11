@@ -64,8 +64,9 @@ enum class Tip(val key: String, val title: String, val text: String) {
     ),
     DeckGear(
         "deck-gear",
-        "Each deck has a menu",
-        "The ⚙ on a deck opens its options, adds or browses its cards, and renames, exports or deletes it.",
+        "One menu for every deck",
+        "The ⚙ at the top left: choose a deck, then open its options, add or browse its cards, or rename, export " +
+            "or delete it.",
     ),
     BrowseSearch(
         "browse-search",

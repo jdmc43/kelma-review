@@ -206,7 +206,7 @@ private fun String.toBrowseIndexTerms(): List<Pair<String, String>> = parseBrows
         is BrowseTerm.Tag -> listOf("tag" to term.value.lowercase())
         is BrowseTerm.Notetype -> listOf("notetype" to term.value.lowercase())
         is BrowseTerm.Flag -> when (term.value) {
-            "new", "learning", "review", "suspended" -> listOf("state" to term.value)
+            "new", "learning", "review", "memorizing", "stable", "suspended" -> listOf("state" to term.value)
             "due", "local", "waiting" -> listOf(term.value to term.value)
             else -> emptyList()
         }

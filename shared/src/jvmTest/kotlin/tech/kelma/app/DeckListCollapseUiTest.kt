@@ -92,7 +92,7 @@ class DeckListCollapseUiTest {
 }
 
 @Composable
-private fun TestDesktopDeckList(
+internal fun TestDesktopDeckList(
     decks: List<DeckSummary>,
     onOpenDeck: (DeckSummary) -> Unit,
 ) {

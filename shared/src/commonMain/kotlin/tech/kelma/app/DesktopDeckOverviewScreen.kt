@@ -62,9 +62,9 @@ fun DesktopDeckOverviewScreen(
                         horizontalArrangement = Arrangement.spacedBy(72.dp),
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OverviewCount("New:", deck.newCount, KelmaDesktopColors.New)
-                            OverviewCount("Learning:", deck.learningCount, KelmaDesktopColors.Learn)
-                            OverviewCount("To Review:", deck.dueCount, KelmaDesktopColors.Due)
+                            OverviewCount("New:", deck.newCount, CardStage.Unreviewed.color)
+                            OverviewCount("In review:", deck.learningCount, CardStage.InReview.color)
+                            OverviewCount("Due:", deck.dueCount, KelmaDesktopColors.Due)
                         }
                         DesktopGoldButton("Study Now", width = 210.dp, onClick = onStudy)
                     }

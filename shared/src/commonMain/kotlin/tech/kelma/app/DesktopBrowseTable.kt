@@ -63,7 +63,7 @@ internal enum class BrowseColumn(val title: String, val sort: BrowseSort, val mi
     Question("Question", BrowseSort.Question, 170.dp, 3f),
     Answer("Answer", BrowseSort.Answer, 140.dp, 2.4f),
     Deck("Deck", BrowseSort.Deck, 120.dp, 1.3f),
-    State("State", BrowseSort.State, 108.dp, null),
+    State("Stage", BrowseSort.State, 108.dp, null),
     Due("Due", BrowseSort.Due, 124.dp, null),
     Added("Added", BrowseSort.Created, 96.dp, null),
     Tags("Tags", BrowseSort.Tags, 110.dp, 1.1f),

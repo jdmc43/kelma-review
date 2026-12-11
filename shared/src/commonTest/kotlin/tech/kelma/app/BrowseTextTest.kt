@@ -42,9 +42,9 @@ class BrowseTextTest {
     @Test
     fun aRowWithoutAStateColumnSaysItsStatus() {
         val row = BrowseCardRow(1, "n", "q", "a", "Deck", "Basic", emptyList(), BrowseCardState.New, null, false)
-        assertEquals("New", browseWhenLabel(row, now))
+        assertEquals("Unreviewed", browseWhenLabel(row, now))
         assertEquals("Suspended", browseWhenLabel(row.copy(state = BrowseCardState.Suspended, dueMillis = now), now))
-        assertEquals("Due now", browseWhenLabel(row.copy(state = BrowseCardState.Review, dueMillis = now), now))
+        assertEquals("Due now", browseWhenLabel(row.copy(state = BrowseCardState.Stable, dueMillis = now), now))
     }
 
     @Test

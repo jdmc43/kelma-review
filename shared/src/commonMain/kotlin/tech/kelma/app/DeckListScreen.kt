@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -32,7 +31,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.testTag
@@ -148,6 +146,7 @@ fun DeckListScreen(
             onOpenSync = onOpenSync,
             onOpenAccount = { showAccountControls = true },
             onHelp = onHelp,
+            deckManagement = deckManagement,
             emptyActions = EmptyDeckListActions(onImportFile, onCreate = onAdd, onStarterDeck = onTryStarterDeck),
         )
     }
@@ -224,6 +223,7 @@ private fun MobileDeckListScreen(
     onOpenSync: () -> Unit,
     onOpenAccount: () -> Unit,
     onHelp: () -> Unit,
+    deckManagement: DeckManagementActions,
     emptyActions: EmptyDeckListActions,
 ) {
     val deckListState = rememberLazyListState()
@@ -273,7 +273,7 @@ private fun MobileDeckListScreen(
                 }
             }
             storageFull?.let { item { KelmaStorageFullNotice(it, Modifier.padding(bottom = 16.dp)) } }
-            item { MobileDeckHeader() }
+            if (decks.isNotEmpty()) item { MobileDeckHeader(decks, deckManagement) }
             items(rows, key = { it.deck.id }) { row ->
                 MobileDeckRow(
                     deck = row.deck,
@@ -405,30 +405,39 @@ private fun MobileToolbar(
 }
 
 @Composable
-private fun MobileDeckHeader() {
+private fun MobileDeckHeader(decks: List<DeckSummary>, deckManagement: DeckManagementActions) {
     Column {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Spacer(Modifier.weight(1f))
-            MobileColumnLabel("New", KelmaColors.NewCard, MobileDeckCountWidth)
-            MobileColumnLabel("Learn", KelmaColors.Bad, MobileDeckCountWidth)
-            MobileColumnLabel("Due", KelmaColors.Good, MobileDeckCountWidth)
+            // The ⚙ sits over the rows' sync marks, and "Deck" over the deck names.
+            Box(Modifier.width(DeckSyncBadgeSlotWidth), contentAlignment = Alignment.Center) {
+                DeckGear(decks, deckManagement, desktop = false)
+            }
+            Text(
+                "DECK",
+                Modifier.weight(1f).padding(start = MobileDeckDisclosureWidth),
+                color = KelmaColors.TextMuted,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 0.6.sp,
+            )
+            MobileColumnLabel("Today", MobileDeckTodayWidth, TextAlign.Center)
         }
         HorizontalDivider(color = KelmaColors.Hairline)
     }
 }
 
 @Composable
-private fun MobileColumnLabel(text: String, color: Color, width: Dp) {
+private fun MobileColumnLabel(text: String, width: Dp, alignment: TextAlign) {
     Text(
         text = text.uppercase(),
         modifier = Modifier.width(width),
-        color = color,
+        color = KelmaColors.TextMuted,
         fontSize = 10.sp,
         fontWeight = FontWeight.ExtraBold,
         letterSpacing = 0.6.sp,
-        textAlign = TextAlign.Center,
+        textAlign = alignment,
     )
 }
