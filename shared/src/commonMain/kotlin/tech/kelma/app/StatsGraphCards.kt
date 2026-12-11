@@ -57,7 +57,7 @@ private fun FutureDueCard(futureDue: List<Int>, colors: StatsColors) = StatsCard
 @Composable
 private fun TrueRetentionCard(rows: List<RetentionRow>, colors: StatsColors) = StatsCard("True retention", colors) {
     Text(
-        "How often reviews of cards in review were passed (not Again). Mature cards had an interval of 21 days or more.",
+        "How often reviews of cards in review were passed (not Forgot). Mature cards had an interval of 21 days or more.",
         color = colors.secondary,
         fontSize = 12.sp,
     )
@@ -105,7 +105,7 @@ internal fun groupedCount(value: Int): String = value.toString().reversed().chun
 
 @Composable
 private fun AnswerButtonsCard(rows: List<AnswerButtonRow>, colors: StatsColors) = StatsCard("Answer buttons", colors) {
-    Text("Last year · Again, Hard, Good, Easy", color = colors.secondary, fontSize = 12.sp)
+    Text("Last year · ${Rating.entries.joinToString { it.label }}", color = colors.secondary, fontSize = 12.sp)
     val buttonColors = listOf(KelmaColors.Bad, KelmaColors.Hard, KelmaColors.Good, KelmaColors.Easy)
     rows.forEach { row ->
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

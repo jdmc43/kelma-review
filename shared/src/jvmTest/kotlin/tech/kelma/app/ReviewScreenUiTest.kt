@@ -118,11 +118,11 @@ class ReviewScreenUiTest {
 
         onNodeWithText("Show answer").assertIsDisplayed()
         onNodeWithTag("mobile-review-card").performClick()
-        onNodeWithText("Tap card: left = Again · right = Good").assertIsDisplayed()
-        onNodeWithText("Again").assertIsDisplayed()
-        onNodeWithText("Hard").assertIsDisplayed()
-        onNodeWithText("Easy").assertIsDisplayed()
-        onNodeWithText("Good").assertIsDisplayed()
+        onNodeWithText("Tap card: left = Forgot · right = Normal").assertIsDisplayed()
+        onNodeWithText("Forgot").assertIsDisplayed()
+        onNodeWithText("Slow").assertIsDisplayed()
+        onNodeWithText("Quick").assertIsDisplayed()
+        onNodeWithText("Normal").assertIsDisplayed()
 
         val cardNode = onNodeWithTag("mobile-review-card")
         val width = cardNode.fetchSemanticsNode().boundsInRoot.width
@@ -776,7 +776,7 @@ class ReviewScreenUiTest {
         onNodeWithText("front one").assertIsDisplayed()
         onNodeWithText("Show Answer").performClick()
         onNodeWithText("back one").assertIsDisplayed()
-        onNodeWithText("Good").performClick()
+        onNodeWithText("Normal").performClick()
         waitUntil(timeoutMillis = 5_000) { commitStarted.get() }
         onNodeWithText("Working…").assertIsDisplayed()
         onNodeWithText("front one").assertIsDisplayed()

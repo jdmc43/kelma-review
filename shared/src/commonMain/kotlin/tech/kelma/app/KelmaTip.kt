@@ -45,6 +45,11 @@ enum class Tip(val key: String, val title: String, val text: String) {
         "Type your answer",
         "Type it in the box, then Show answer (or Enter): the back marks what you got right, letter by letter.",
     ),
+    AnswerButtons(
+        "answer-buttons",
+        "Forgot, Slow, Normal, Quick",
+        "Slow still counts as remembered. Press Forgot only if you didn't recall it.",
+    ),
     Maths(
         "maths",
         "Maths on cards",

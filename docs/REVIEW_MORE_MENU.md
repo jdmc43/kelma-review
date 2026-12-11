@@ -49,7 +49,7 @@ intent principle for canonical `marked` state.
 - [x] **Audio +5s** — seeks the active clip without crossing its bounds
 - [x] **Record Own Voice** — permission-aware temporary microphone recording
 - [x] **Replay Own Voice** — replays the current review-session recording
-- [x] **Auto Advance** — toggles a session-local 3-second reveal and 5-second Good rating
+- [x] **Auto Advance** — toggles a session-local 3-second reveal and 5-second Normal (Good) rating
 
 ## Suggested implementation order
 

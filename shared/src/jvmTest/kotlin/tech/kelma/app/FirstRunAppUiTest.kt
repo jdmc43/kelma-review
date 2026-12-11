@@ -44,7 +44,7 @@ class FirstRunAppUiTest {
         onNodeWithText("Show Answer", useUnmergedTree = true).performClick()
         waitUntil("guided-review-rate", Wait) { exists(hasTestTag("guided-review-rate")) }
         saveScreen("desktop-04-guided-rate")
-        onNodeWithText("Good").performClick()
+        onNodeWithText("Normal").performClick()
         waitUntil("guided-review-due", Wait) { exists(hasTestTag("guided-review-due")) }
         saveScreen("desktop-05-guided-due")
         onNodeWithTag("guided-review-next").performClick()
@@ -104,8 +104,8 @@ class FirstRunAppUiTest {
     private fun ComposeUiTest.answerGood() {
         waitUntil("Show Answer", Wait) { exists(hasText("Show Answer")) }
         onNodeWithText("Show Answer", useUnmergedTree = true).performClick()
-        waitUntil("Good", Wait) { exists(hasText("Good")) }
-        onNodeWithText("Good").performClick()
+        waitUntil("Normal", Wait) { exists(hasText("Normal")) }
+        onNodeWithText("Normal").performClick()
         waitForIdle()
     }
 
