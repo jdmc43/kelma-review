@@ -49,7 +49,8 @@ import kotlinx.coroutines.withContext
 
 @Composable
 internal fun StatsScreen(
-    stats: StudyStats,
+    /** Null while the account's statistics are still loading: the screen waits rather than showing zeros. */
+    stats: StudyStats?,
     syncing: Boolean,
     onDecks: () -> Unit,
     onAdd: () -> Unit,
@@ -57,12 +58,12 @@ internal fun StatsScreen(
     onOptions: () -> Unit,
     onSync: () -> Unit,
     deckNames: List<String> = emptyList(),
-    loadDeckStats: suspend (String) -> StudyStats = { stats },
+    loadDeckStats: suspend (String) -> StudyStats = { stats ?: StudyStats() },
 ) {
     val pickerOptions = remember(deckNames) { deckPickerOptions(deckNames) }
     val pickerDeckNames = remember(pickerOptions) { pickerOptions.map(DeckPickerOption::name) }
     var selectedDeck by remember { mutableStateOf<String?>(null) }
-    var displayedStats by remember(stats) { mutableStateOf(stats) }
+    var displayedStats by remember(stats) { mutableStateOf<StudyStats?>(stats) }
     var loading by remember { mutableStateOf(false) }
     var loadError by remember { mutableStateOf<String?>(null) }
 
@@ -125,7 +126,7 @@ internal fun StatsScreen(
 
 @Composable
 private fun DesktopStatsScreen(
-    stats: StudyStats,
+    stats: StudyStats?,
     syncing: Boolean,
     deckOptions: List<DeckPickerOption>,
     selectedDeck: String?,
@@ -156,7 +157,7 @@ private fun DesktopStatsScreen(
 
 @Composable
 private fun MobileStatsScreen(
-    stats: StudyStats,
+    stats: StudyStats?,
     deckOptions: List<DeckPickerOption>,
     selectedDeck: String?,
     loading: Boolean,
@@ -200,7 +201,7 @@ private fun MobileStatsScreen(
 
 @Composable
 private fun StatsContent(
-    stats: StudyStats,
+    stats: StudyStats?,
     desktop: Boolean,
     modifier: Modifier = Modifier,
     deckOptions: List<DeckPickerOption>,
@@ -234,13 +235,15 @@ private fun StatsContent(
                 onSelectName = onSelectDeck,
             )
         }
-        if (loading) {
+        if (loading || stats == null) {
             LinearProgressIndicator(
                 modifier = Modifier.fillMaxWidth().testTag("stats-loading"),
                 color = if (desktop) KelmaDesktopColors.Accent else KelmaColors.Gold,
             )
         }
         loadError?.let { Text(it, color = KelmaColors.Bad, fontSize = 12.sp) }
+        // Nothing to show yet: no tiles of zeros or an empty heatmap that would then change into the real ones.
+        if (stats == null) return@Column
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatTile("Today", stats.reviewsToday.toString(), formatStudyDuration(stats.studiedMillisToday), surface, border, primary, secondary, Modifier.weight(1f))
             StatTile("Recall", stats.recallRate?.let { "${(it * 100).toInt()}%" } ?: "—", "${stats.totalReviews} reviews", surface, border, primary, secondary, Modifier.weight(1f))

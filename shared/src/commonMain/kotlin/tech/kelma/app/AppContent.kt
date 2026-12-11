@@ -119,6 +119,12 @@ internal fun AppContent(
             )
         }
     }
+    val browseFirstPages = rememberBrowseFirstPages(
+        account = store,
+        loader = browsePageLoader,
+        idle = restored && destination == CollectionDestination.Decks && selectedDeck == null,
+        nowMillis = nowMillis,
+    )
     val syncSummary by rememberKelmaSyncSummary(collection, displayCollection)
     val availableDeckNames = remember(ProjectionIdentity(displayCollection)) {
         deckPickerNames(
@@ -335,6 +341,7 @@ internal fun AppContent(
     CompositionLocalProvider(
         LocalOpenStats provides openStats,
         LocalBrowsePageLoader provides browsePageLoader,
+        LocalBrowseFirstPages provides browseFirstPages,
         LocalOpenAssistant provides openAssistant,
         LocalReviewAssistant provides reviewAssistant,
         LocalCardPrerequisites provides cardPrerequisitesHost,

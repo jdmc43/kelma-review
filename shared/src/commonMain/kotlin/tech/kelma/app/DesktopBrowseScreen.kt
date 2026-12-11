@@ -92,10 +92,13 @@ internal fun DesktopBrowseScreen(state: BrowseUiState, actions: BrowseActions, s
                     DesktopBrowseHeader(state, actions)
                     Surface(color = KelmaDesktopColors.Border, modifier = Modifier.fillMaxWidth().height(1.dp)) {}
                     if (state.rows.isEmpty()) {
+                        // A quick first page shows no "Loading cards…" at all (it flashed on every opening).
+                        val slowLoading = rememberLingeringBusy(state.loading)
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text(
                                 when {
-                                    state.loading -> "Loading cards…"
+                                    slowLoading -> "Loading cards…"
+                                    state.loading -> ""
                                     state.totalCount == 0 -> "No cards in the collection"
                                     else -> "No cards match this search"
                                 },
@@ -312,7 +315,7 @@ private fun DesktopBrowseSearch(state: BrowseUiState, actions: BrowseActions) {
             shape = RoundedCornerShape(10.dp),
         )
         Text(
-            "${state.rows.size} of ${state.totalCount} cards",
+            state.countLabel,
             modifier = Modifier.padding(start = 14.dp).width(110.dp),
             color = KelmaDesktopColors.TextMuted,
             fontSize = 12.sp,

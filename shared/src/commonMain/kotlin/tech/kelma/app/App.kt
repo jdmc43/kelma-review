@@ -245,6 +245,20 @@ fun App(externalPluginsEnabled: Boolean = true) {
             working = false
         }
     }
+    // Stats are ready before Stats opens: loaded in the background once the collection is open, and again a moment
+    // after its cards or reviews change outside the reviewer (an import, a sync, the end of a review).
+    LaunchedEffect(
+        store,
+        restored,
+        ProjectionIdentity(collection),
+        ProjectionIdentity(localContent),
+        ProjectionIdentity(localReviews),
+        selectedDeck?.id,
+    ) {
+        if (!restored || selectedDeck != null) return@LaunchedEffect
+        delay(StatsRefreshDelayMillis)
+        studyStats = withContext(Dispatchers.Default) { store.loadStudyStats(nowMillis) }
+    }
     LaunchedEffect(syncMessage, error) {
         if (syncMessage != null && error == null) {
             delay(5_000)
@@ -779,3 +793,5 @@ fun App(externalPluginsEnabled: Boolean = true) {
         )
     }
 }
+
+private const val StatsRefreshDelayMillis = 1_500L
