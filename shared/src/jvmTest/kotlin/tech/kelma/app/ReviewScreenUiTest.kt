@@ -741,6 +741,7 @@ class ReviewScreenUiTest {
         val commitGate = CompletableDeferred<Unit>()
         val commitStarted = AtomicBoolean(false)
         val undoCalled = AtomicBoolean(false)
+        val commits = AtomicInteger()
         var recordedRating: Rating? = null
 
         setContent {
@@ -760,6 +761,7 @@ class ReviewScreenUiTest {
                     onCardReviewed = { cardId, rating, _ ->
                         assertEquals(1L, cardId)
                         recordedRating = rating
+                        commits.incrementAndGet()
                         commitStarted.set(true)
                         commitGate.await()
                         committedSchedule(cardId)
@@ -778,7 +780,9 @@ class ReviewScreenUiTest {
         onNodeWithText("back one").assertIsDisplayed()
         onNodeWithText("Good").performClick()
         waitUntil(timeoutMillis = 5_000) { commitStarted.get() }
-        onNodeWithText("Working…").assertIsDisplayed()
+        // While the answer is saved the controls stay put (no "Working…" swap) and ignore a second answer.
+        onNodeWithText("Good").assertIsDisplayed()
+        onNodeWithText("Good").performClick()
         onNodeWithText("front one").assertIsDisplayed()
 
         commitGate.complete(Unit)
@@ -786,6 +790,7 @@ class ReviewScreenUiTest {
             runCatching { onNodeWithText("front two").assertIsDisplayed() }.isSuccess
         }
         assertEquals(Rating.Good, recordedRating)
+        assertEquals(1, commits.get())
 
         onNodeWithText("Undo").performClick()
         onNodeWithText("Undo last review?").assertIsDisplayed()
