@@ -263,16 +263,19 @@ private fun MobileBrowseList(state: BrowseUiState, actions: BrowseActions) {
     BrowsePagingEffect(listState, state.rows.size, state.hasMore, actions.onLoadMore)
     LaunchedEffect(state.query.text, state.sorting) { listState.scrollToItem(0) }
     Text(
-        "${state.rows.size} of ${state.totalCount} cards",
+        state.countLabel,
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
         color = KelmaColors.TextMuted,
         fontSize = 12.sp,
     )
     if (state.rows.isEmpty()) {
+        // A quick first page shows no "Loading cards…" at all (it flashed on every opening).
+        val slowLoading = rememberLingeringBusy(state.loading)
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
                 when {
-                    state.loading -> "Loading cards…"
+                    slowLoading -> "Loading cards…"
+                    state.loading -> ""
                     state.totalCount == 0 -> "No cards in the collection"
                     else -> "No cards match this search"
                 },
