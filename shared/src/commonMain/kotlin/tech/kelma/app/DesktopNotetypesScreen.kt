@@ -53,7 +53,19 @@ internal fun DesktopNotetypesScreen(
                 syncing = syncing,
                 activeItem = "Options",
             )
-            Row(Modifier.fillMaxSize().padding(start = 28.dp, end = 28.dp, bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            DesktopOptionsTabs(
+                OptionsPage.NoteTypes,
+                OptionsPages(
+                    onDecks = { actions.requestLeave(navigation.onOptions) },
+                    onNoteTypes = {},
+                    onPlugins = navigation.onPlugins?.let { open -> { actions.requestLeave(open) } },
+                    onCommands = navigation.onCommands,
+                ),
+            )
+            Row(
+                Modifier.fillMaxSize().padding(start = 28.dp, end = 28.dp, top = 18.dp, bottom = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
                 NotetypeList(model, host, actions, palette, Modifier.width(250.dp).fillMaxHeight())
                 if (model.draft == null) {
                     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
@@ -70,7 +82,6 @@ internal fun DesktopNotetypesScreen(
 @Composable
 private fun NotetypeList(model: NotetypeEditorModel, host: NotetypeEditorHost, actions: NotetypesScreenActions, palette: DesignerPalette, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        DesignerHeading("Note types", palette, Modifier.padding(top = 6.dp, bottom = 4.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             host.summaries.forEach { summary ->
                 val selected = model.draft?.id == summary.id
