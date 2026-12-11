@@ -428,6 +428,8 @@ private fun MobileDeckHeader(decks: List<DeckSummary>, deckManagement: DeckManag
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 0.6.sp,
             )
+            MobileColumnLabel("Done", MobileDeckStreakColumns.done, TextAlign.Center)
+            MobileColumnLabel("Streak", MobileDeckStreakColumns.streak, TextAlign.Center)
             MobileColumnLabel("Today", MobileDeckTodayWidth, TextAlign.Center)
         }
         HorizontalDivider(color = KelmaColors.Hairline)

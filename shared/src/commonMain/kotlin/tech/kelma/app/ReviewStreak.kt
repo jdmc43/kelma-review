@@ -26,15 +26,27 @@ data class ReviewStreak(
     val today: StreakDay = StreakDay.Rest,
     /** Today counts already. */
     val todayDone: Boolean = false,
-)
+    /** Today's cards as the day rule counts them: the cards the day holds, and how many are done. */
+    val todayCards: Int = 0,
+    val todayCardsDone: Int = 0,
+) {
+    /** How much of today is done, 0 to 1; null when today holds nothing to review. */
+    val todayShare: Float? get() = if (todayCards > 0) todayCardsDone.toFloat() / todayCards else null
+}
+
+/** A day's cards (new and due, as served) and how many of them are done, each kind up to what was served. */
+internal val ReviewDayRow?.dayCards: Pair<Long, Long>
+    get() {
+        val served = (this?.served ?: 0).coerceAtLeast(0)
+        val newServed = (this?.newServed ?: 0).coerceAtLeast(0)
+        val done = (this?.done ?: 0).coerceIn(0, served) + (this?.newDone ?: 0).coerceIn(0, newServed)
+        return (served + newServed) to done
+    }
 
 /** One study day of a deck (or decks), as Kelma Review serves it: ReviewDayRow from ReviewDayGroups.kt. */
 internal fun ReviewDayRow?.streakDay(day: Long, today: Long): StreakDay {
-    val served = (this?.served ?: 0).coerceAtLeast(0)
-    val newServed = (this?.newServed ?: 0).coerceAtLeast(0)
-    val total = served + newServed
+    val (total, done) = dayCards
     if (total <= 0) return StreakDay.Rest
-    val done = (this?.done ?: 0).coerceIn(0, served) + (this?.newDone ?: 0).coerceIn(0, newServed)
     return when {
         done >= total -> StreakDay.Met
         // Kelma's schedule change made the day short (the switch's new cards and steps can be more than a day).

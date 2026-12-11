@@ -20,13 +20,18 @@ import kotlin.test.Test
 class DeckStreakUiTest {
     private val decks = listOf("French", "Spanish", "German").map { DeckSummary(it, it, emptyList(), 1, 0, 2) }
     private val streaks = mapOf(
-        "French" to ReviewStreak(current = 12, best = 30, freezes = 2, today = StreakDay.Met, todayDone = true),
-        "Spanish" to ReviewStreak(current = 3, best = 3, freezes = 1, today = StreakDay.Short),
-        "German" to ReviewStreak(best = 9, today = StreakDay.Missed),
+        "French" to ReviewStreak(
+            current = 12, best = 30, freezes = 2, today = StreakDay.Met, todayDone = true,
+            todayCards = 8, todayCardsDone = 8,
+        ),
+        "Spanish" to ReviewStreak(
+            current = 3, best = 3, freezes = 1, today = StreakDay.Short, todayCards = 8, todayCardsDone = 5,
+        ),
+        "German" to ReviewStreak(best = 9, today = StreakDay.Missed, todayCards = 4),
     )
 
     @Test
-    fun eachDeckShowsItsBlueFlameOnDesktopAndPhones() = runComposeUiTest {
+    fun eachDeckShowsHowMuchOfTodayIsDoneAndItsBlueFlameOnDesktopAndPhones() = runComposeUiTest {
         var desktop by mutableStateOf(true)
         setContent {
             KelmaTheme {
@@ -55,12 +60,17 @@ class DeckStreakUiTest {
             }
         }
         repeat(2) {
-            if (desktop) onNodeWithText("Streak").assertExists()
+            if (desktop) listOf("Done", "Streak").forEach { onNodeWithText(it).assertExists() }
             onNodeWithTag("deck-streak-French", useUnmergedTree = true)
                 .assert(hasContentDescription("12-day streak, done today"))
             onNodeWithTag("deck-streak-Spanish", useUnmergedTree = true)
                 .assert(hasContentDescription("3-day streak, finish today's cards to keep it"))
             onNodeWithTag("deck-streak-German", useUnmergedTree = true).assertDoesNotExist()
+            // Done: the share while the day is under way, a closed ring once it counts, nothing before it starts.
+            onNodeWithTag("deck-done-Spanish", useUnmergedTree = true)
+                .assert(hasContentDescription("62% of today done"))
+            onNodeWithTag("deck-done-French", useUnmergedTree = true).assert(hasContentDescription("Today done"))
+            onNodeWithTag("deck-done-German", useUnmergedTree = true).assertDoesNotExist()
             desktop = false
             waitForIdle()
         }
