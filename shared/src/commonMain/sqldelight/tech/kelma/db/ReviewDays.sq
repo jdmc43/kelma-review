@@ -1,0 +1,17 @@
+-- Each deck's daily limits as they were on each study day, for the review days (ReviewDays.kt), as KelmaSync keeps
+-- deck_limit_history: a day keeps the limits it had, so raising a limit today doesn't make yesterday short. Kelma
+-- Review notes a deck's limits whenever they differ from the last ones noted; a day uses the last noted on or before
+-- it, else the first noted. See ReviewDaysPersistence.kt.
+CREATE TABLE deck_limit_days (
+    deck_name TEXT NOT NULL,
+    day INTEGER NOT NULL,
+    new_limit INTEGER NOT NULL,
+    review_limit INTEGER NOT NULL,
+    PRIMARY KEY (deck_name, day)
+);
+
+selectDeckLimitDays:
+SELECT deck_name, day, new_limit, review_limit FROM deck_limit_days ORDER BY deck_name, day;
+
+upsertDeckLimitDay:
+INSERT OR REPLACE INTO deck_limit_days(deck_name, day, new_limit, review_limit) VALUES (?, ?, ?, ?);

@@ -98,7 +98,8 @@ class StudyGraphsFixtureTest {
             assertEquals(summary.long("total_studied_millis"), stats.totalStudiedMillis, label)
             assertEquals(summary.int("recalled_reviews"), stats.recalledReviews, label)
             assertEquals(summary.int("forgotten_reviews"), stats.forgottenReviews, label)
-            assertEquals(summary.int("current_streak_days"), stats.currentStreakDays, label)
+            // current_streak_days is the web review's count of days in a row; Kelma Review's streak is the blue
+            // flame (ReviewStreak.kt, checked by ReviewStreakTest and ReviewDaysTest).
             val cardCounts = expected.getValue("cards").jsonObject
             assertEquals(
                 listOf("cards", "new_cards", "learning_cards", "review_cards", "due_cards", "mature_cards").map { cardCounts.int(it) },

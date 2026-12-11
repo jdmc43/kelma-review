@@ -77,6 +77,7 @@ fun DeckListScreen(
     studyPaceMillis: Long? = null,
     onHelp: () -> Unit = {},
     onTryStarterDeck: (() -> Unit)? = null,
+    deckStreaks: Map<String, ReviewStreak> = emptyMap(),
 ) {
     var showGetShared by remember { mutableStateOf(false) }
     val summary = deckListSummary(remainingStudyCards(decks), studiedToday, studiedMillisToday, studyPaceMillis)
@@ -119,6 +120,7 @@ fun DeckListScreen(
             onAccount = { showAccountControls = true },
             onHelp = onHelp,
             onTryStarterDeck = onTryStarterDeck,
+            deckStreaks = deckStreaks,
         )
     } else {
         MobileDeckListScreen(
@@ -147,6 +149,7 @@ fun DeckListScreen(
             onOpenAccount = { showAccountControls = true },
             onHelp = onHelp,
             deckManagement = deckManagement,
+            deckStreaks = deckStreaks,
             emptyActions = EmptyDeckListActions(onImportFile, onCreate = onAdd, onStarterDeck = onTryStarterDeck),
         )
     }
@@ -224,6 +227,7 @@ private fun MobileDeckListScreen(
     onOpenAccount: () -> Unit,
     onHelp: () -> Unit,
     deckManagement: DeckManagementActions,
+    deckStreaks: Map<String, ReviewStreak>,
     emptyActions: EmptyDeckListActions,
 ) {
     val deckListState = rememberLazyListState()
@@ -277,6 +281,7 @@ private fun MobileDeckListScreen(
             items(rows, key = { it.deck.id }) { row ->
                 MobileDeckRow(
                     deck = row.deck,
+                    streak = deckStreaks[row.deck.id],
                     depth = row.depth,
                     hasChildren = row.hasChildren,
                     isCollapsed = row.isCollapsed,

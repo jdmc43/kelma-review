@@ -1,7 +1,7 @@
 // Generated from docs/HELP.md by HelpTopicsFixtureTest; regenerate with KELMA_WRITE_HELP=1. Do not edit.
 package tech.kelma.app.help
 
-internal const val GeneratedHelpTopicsSha256 = "188698ecac9d7cb90cde73d3a14d325bd8e0d5ac7a70c812b79f9dd073a1aeeb"
+internal const val GeneratedHelpTopicsSha256 = "36bd0ff2abcb5c7e1f529f96ead44e4f7c105d7736d64f3827f9b322c4df765a"
 
 internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
@@ -326,6 +326,15 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
         also = listOf("statistics", "progress", "streak", "heatmap", "retention rate", "history", "graphs"),
         settings = emptyList(),
         opens = listOf("stats"),
+        assistant = emptyList(),
+    ),
+    HelpTopic(
+        id = "streak",
+        question = "How does the streak work?",
+        text = "Each deck has a streak: the blue flame, the same as Kelma Immersion's review streak. A day counts when you finish the deck's cards for that day, new and due. The flame stays dim until today counts.\n\n- A day with nothing to review doesn't count against you.\n- A missed day uses a freeze when you have one: one to start, one more for every 7 days that count, at most 2.\n- When Kelma changes your schedule (a new scheduler, new settings), the days it reshuffles never cost the streak.\n\nOn desktop it's the **Streak** column; on phones, the flame beside the deck's name. Hover over it (on phones, touch and hold) for your best and the freezes you hold. **Stats** shows the streak for all decks or one. It works out on your device, so it needs no account and no connection.",
+        also = listOf("blue flame", "flame", "streak", "days in a row", "freeze", "freezes", "lose my streak", "keep my streak", "rest day"),
+        settings = emptyList(),
+        opens = emptyList(),
         assistant = emptyList(),
     ),
     HelpTopic(

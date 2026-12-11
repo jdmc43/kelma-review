@@ -1046,22 +1046,27 @@ class PersistentCollectionStore(
         }
     }
 
+    /** The stats of [deckName] (else all decks), with its review streak; for all decks, each deck's streak too. */
     fun loadStudyStats(nowMillis: Long = currentEpochMillis(), deckName: String? = null): StudyStats {
         val local = loadLocalContent()
         // Only card projections are needed here; loadStudyStatsReviews reads the history separately,
         // so avoid parsing the entire revlog through the full collection load.
-        val cards = loadDownloadedCollection(queries, json, includeReviews = false)
-            .withLocalContent(local).cards.values
+        val collection = loadDownloadedCollection(queries, json, includeReviews = false).withLocalContent(local)
         val policy = studyDayPolicies.load()
         val reviews = loadLocalReviewSnapshot(queries, nowMillis, policy)
+        val history = readReviewDayHistory(database, json, collection, local, reviews, policy, nowMillis)
+        val deckNames = collection.deckNames.flatMapTo(mutableSetOf(), ::deckHierarchyNames)
         return calculateStudyStats(
             reviews = loadStudyStatsReviews(queries, policy, local.deckOverrides),
-            cards = cards,
+            cards = collection.cards.values,
             schedules = reviews.schedules,
             nowMillis = nowMillis,
             dueDateOverrides = reviews.dueDateOverrides,
             studyDayPolicy = policy,
             deckName = deckName,
+        ).copy(
+            streak = history.streak(deckName?.let(::listOf) ?: deckNames.filterNot { "::" in it }),
+            deckStreaks = if (deckName == null) deckNames.associateWith { history.streak(listOf(it)) } else emptyMap(),
         )
     }
 
