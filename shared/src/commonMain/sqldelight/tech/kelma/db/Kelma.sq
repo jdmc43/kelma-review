@@ -1847,8 +1847,6 @@ INSERT OR REPLACE INTO browse_card_tags(card_id, tag, normalized_tag) VALUES (?,
 clearBrowseQueryTerms:
 DELETE FROM browse_query_terms;
 
-insertBrowseQueryTerm:
-INSERT OR REPLACE INTO browse_query_terms(query_id, kind, value) VALUES (?, ?, ?);
 
 selectCollapsedDeckGroups:
 SELECT deck_id FROM collapsed_deck_groups ORDER BY deck_id COLLATE NOCASE;
@@ -1862,6 +1860,7 @@ DELETE FROM collapsed_deck_groups WHERE deck_id = ?;
 clearCollapsedDeckGroups:
 DELETE FROM collapsed_deck_groups;
 
+-- Every card in Browse's sort order, with its state and due time; Browse's search (BrowseSearch.kt) filters them.
 selectBrowseResultRows:
 WITH browse_rows AS (
     SELECT
@@ -1890,48 +1889,6 @@ SELECT
     END AS browse_state,
     i.effective_due AS due_millis
 FROM browse_rows i
-WHERE NOT EXISTS (
-    SELECT 1 FROM browse_query_terms t
-    WHERE t.query_id = :queryId AND (
-        (t.kind = 'text' AND instr(i.search_text, t.value) = 0)
-        OR (t.kind = 'deck'
-            AND i.deck_sort != t.value
-            AND substr(i.deck_sort, 1, length(t.value) + 2) != t.value || '::')
-        OR (t.kind = 'notetype' AND instr(i.notetype_sort, t.value) = 0)
-        OR (t.kind = 'tag' AND NOT EXISTS (
-            SELECT 1 FROM browse_card_tags bt
-            WHERE bt.card_id = i.card_id AND bt.normalized_tag = t.value
-        ))
-        OR (t.kind = 'local' AND i.is_local = 0)
-        OR (t.kind = 'created_unknown' AND i.created_at_ms IS NOT NULL)
-        OR (t.kind = 'created_min' AND (
-            i.created_at_ms IS NULL OR i.created_at_ms < CAST(t.value AS INTEGER)
-        ))
-        OR (t.kind = 'created_max' AND (
-            i.created_at_ms IS NULL OR i.created_at_ms >= CAST(t.value AS INTEGER)
-        ))
-        OR t.kind = 'created_invalid'
-        OR (t.kind = 'due' AND (
-            i.study_state = 'suspended'
-            OR (i.effective_due IS NOT NULL AND i.effective_due > :nowMillis)
-        ))
-        OR (t.kind = 'waiting' AND NOT EXISTS (
-            SELECT 1 FROM browse_query_terms w
-            WHERE w.query_id = :queryId AND w.kind = 'waiting_card' AND w.value = CAST(i.card_id AS TEXT)
-        ))
-        OR (t.kind = 'state' AND (
-            (t.value = 'new' AND (i.study_state = 'suspended' OR i.schedule_phase IS NOT NULL))
-            OR (t.value = 'learning' AND (
-                i.study_state = 'suspended' OR i.schedule_phase IS NULL
-                OR i.schedule_phase NOT IN ('Learning', 'Relearning')
-            ))
-            OR (t.value = 'review' AND (
-                i.study_state = 'suspended' OR i.schedule_phase IS NULL OR i.schedule_phase != 'Review'
-            ))
-            OR (t.value = 'suspended' AND i.study_state != 'suspended')
-        ))
-    )
-)
 ORDER BY
     CASE WHEN :sortField = 'Question' AND :ascending != 0 THEN i.question_sort END ASC,
     CASE WHEN :sortField = 'Question' AND :ascending = 0 THEN i.question_sort END DESC,

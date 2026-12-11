@@ -1,7 +1,7 @@
 // Generated from docs/HELP.md by HelpTopicsFixtureTest; regenerate with KELMA_WRITE_HELP=1. Do not edit.
 package tech.kelma.app.help
 
-internal const val GeneratedHelpTopicsSha256 = "fc6b790b307260596c144065ddd8349e65ce3301089c6e11bd7dc5d58befb00f"
+internal const val GeneratedHelpTopicsSha256 = "20c642eee4cc51429b61f5220b737e7f940e32297895b539e0c3bf6e5625a516"
 
 internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
@@ -205,8 +205,8 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "find-cards",
         question = "How do I find cards?",
-        text = "Open **Browse** and type a search: words match the card text, and you can add **deck:Name**, **tag:x**, **note:TypeName**, **is:new**, **is:learning**, **is:review**, **is:due**, **is:suspended**, **is:waiting**, or **created:2026-12-01** (a range: `created:2026-11-01..2026-11-30`). Put names with spaces in quotes: `deck:\"French verbs\"`.",
-        also = listOf("search", "browse", "filter", "query", "look up", "find note"),
+        text = "Open **Browse** and type a search. It reads Anki's search syntax:\n\n- Words must all appear: `dog cat`. Use `or` for either (`dog or cat`), `-` to leave out (`-cat`), and parentheses to group. `*` stands for any text and `_` for one letter.\n- **Word:dog** finds notes whose Word field is exactly \"dog\" (`Word:*dog*` contains it).\n- **deck:Name** (with its subdecks), **tag:x**, **tag:none**, **note:TypeName**, **card:2**, **flag:1**, **is:new**, **is:learn**, **is:review**, **is:due**, **is:suspended**, **is:waiting**, **added:7** (the last seven days), or **created:2026-12-01** (a range: `created:2026-11-01..2026-11-30`).\n- Put names with spaces in quotes: `deck:\"French verbs\"`.",
+        also = listOf("search", "browse", "filter", "query", "look up", "find note", "anki search", "or", "wildcard", "field"),
         settings = emptyList(),
         opens = listOf("browse"),
         assistant = emptyList(),

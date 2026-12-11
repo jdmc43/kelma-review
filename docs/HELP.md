@@ -304,13 +304,18 @@ Kelma Review draws the maths on every device, offline, the same way as Anki.
 ## How do I find cards?
 <!--
 id: find-cards
-also: search, browse, filter, query, look up, find note
+also: search, browse, filter, query, look up, find note, anki search, or, wildcard, field
 open: browse
 -->
-Open **Browse** and type a search: words match the card text, and you can add **deck:Name**, **tag:x**,
-**note:TypeName**, **is:new**, **is:learning**, **is:review**, **is:due**, **is:suspended**, **is:waiting**, or
-**created:2026-12-01** (a range: `created:2026-11-01..2026-11-30`). Put names with spaces in quotes:
-`deck:"French verbs"`.
+Open **Browse** and type a search. It reads Anki's search syntax:
+
+- Words must all appear: `dog cat`. Use `or` for either (`dog or cat`), `-` to leave out (`-cat`), and parentheses to
+  group. `*` stands for any text and `_` for one letter.
+- **Word:dog** finds notes whose Word field is exactly "dog" (`Word:*dog*` contains it).
+- **deck:Name** (with its subdecks), **tag:x**, **tag:none**, **note:TypeName**, **card:2**, **flag:1**,
+  **is:new**, **is:learn**, **is:review**, **is:due**, **is:suspended**, **is:waiting**, **added:7** (the last
+  seven days), or **created:2026-12-01** (a range: `created:2026-11-01..2026-11-30`).
+- Put names with spaces in quotes: `deck:"French verbs"`.
 
 ## How do I create, rename or move decks?
 <!--
