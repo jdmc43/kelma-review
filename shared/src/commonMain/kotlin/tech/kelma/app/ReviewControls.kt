@@ -102,30 +102,27 @@ internal fun ReviewHeader(
                 onCommand = onMenuCommand,
             )
         }
-        Row(
-            Modifier.coachTarget(TourStep.Due).testTag("review-today"),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            // Today's cards by stage, as on the deck list.
-            CardStage.entries.forEach { stage -> CountPill(deck.today[stage], stage.color) }
-        }
+        TodayCapsule(deck.today, Modifier.coachTarget(TourStep.Due).testTag("review-today"))
     }
 }
 
+/** Today's cards by stage, as on the deck list: one capsule of four numbers in the stage colours. */
 @Composable
-private fun CountPill(value: Int, stageColor: Color) {
-    val color = if (value == 0) KelmaColors.TextMuted else stageColor
-    Surface(
-        color = color.copy(alpha = 0.12f),
-        contentColor = color,
-        shape = RoundedCornerShape(999.dp),
-    ) {
-        Text(
-            text = value.toString(),
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.ExtraBold,
-        )
+private fun TodayCapsule(today: CardStageCounts, modifier: Modifier) {
+    Surface(modifier = modifier, color = KelmaColors.SurfaceHigh, shape = RoundedCornerShape(999.dp)) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CardStage.entries.forEach { stage ->
+                Text(
+                    text = today[stage].toString(),
+                    color = if (today[stage] == 0) KelmaColors.TextMuted else stage.color,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+            }
+        }
     }
 }
 
