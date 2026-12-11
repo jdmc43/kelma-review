@@ -1,7 +1,7 @@
 // Generated from docs/HELP.md by HelpTopicsFixtureTest; regenerate with KELMA_WRITE_HELP=1. Do not edit.
 package tech.kelma.app.help
 
-internal const val GeneratedHelpTopicsSha256 = "188698ecac9d7cb90cde73d3a14d325bd8e0d5ac7a70c812b79f9dd073a1aeeb"
+internal const val GeneratedHelpTopicsSha256 = "3af4108f3fce7058fe674e9a86d804a735e0ca0cee95d978161952c85b3aabf3"
 
 internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
@@ -25,7 +25,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "counts",
         question = "What do Today and All Cards next to each deck mean?",
-        text = "- **Today**: the cards left for today. A green ✓ means you're done.\n- **All Cards** (desktop): a bar of all the deck's cards by stage, in kelma.tech's subtitle colours.\n\nHover over Today (on phones, touch and hold) to see how many of today's cards are at each stage; over All Cards, the deck's. The stages:\n\n- **Unreviewed** (blue): not seen yet. Today's are the new cards, up to the deck's daily limit.\n- **In Review** (orange): still in their review steps, coming back within minutes or hours.\n- **Memorizing** (violet): learned, with under 21 days between reviews.\n- **Stable** (green): 21 days or more between reviews.\n\nMemorizing and stable cards come back on the day they're due: when you might soon forget them, which is the best moment to review.",
+        text = "- **Today**: the cards left for today. A green ✓ means you're done.\n- **All Cards** (desktop): a bar of all the deck's cards by stage, in kelma.tech's subtitle colours.\n\nHover over Today (on phones, touch and hold) to see how many of today's cards are at each stage; over All Cards, the deck's. While you review, the numbers at the top count today's cards down by stage. The stages:\n\n- **Unreviewed** (blue): not seen yet. Today's are the new cards, up to the deck's daily limit.\n- **In Review** (orange): still in their review steps, coming back within minutes or hours.\n- **Memorizing** (violet): learned, with under 21 days between reviews.\n- **Stable** (green): 21 days or more between reviews.\n\nMemorizing and stable cards come back on the day they're due: when you might soon forget them, which is the best moment to review.",
         also = listOf("due", "new cards", "learning", "counts", "numbers", "deck list", "ready to study", "how many", "today", "progress", "bar", "stages", "unreviewed", "in review", "memorizing", "stable", "check mark", "done"),
         settings = emptyList(),
         opens = emptyList(),

@@ -33,10 +33,7 @@ object KelmaColors {
     val TextMuted: Color get() = mobilePalette().textMuted
     val Good: Color get() = mobilePalette().good
     val Bad: Color get() = mobilePalette().bad
-    val NewCard: Color get() = mobilePalette().newCard
-    val Young: Color get() = mobilePalette().young
     val Hard: Color get() = mobilePalette().hard
-    val Easy: Color get() = mobilePalette().easy
 }
 
 object KelmaDesktopColors {
@@ -50,8 +47,6 @@ object KelmaDesktopColors {
     val TextMuted: Color get() = desktopPalette().textMuted
     val Accent: Color get() = desktopPalette().accent
     val Gold: Color get() = desktopPalette().gold
-    val New: Color get() = desktopPalette().new
-    val Learn: Color get() = desktopPalette().learn
     val Due: Color get() = desktopPalette().due
     val UtilityButton: Color get() = desktopPalette().utilityButton
 }

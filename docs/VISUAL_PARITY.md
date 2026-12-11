@@ -22,7 +22,7 @@ Kelma Review has two color schemes, chosen under Options › Appearance (applied
 | Text muted | `#7C7C7C` | Text muted | `#8A8A8A` |
 | KelmaSync accent | `#189747` | Primary action | `#E4E4E4` |
 | Primary action | `#E4E4E4` | Good / Bad | `#22C55E` / `#F87171` |
-| Reviewer New / Learning / Due | `#93C5FD` / `#F87171` / `#22C55E` | New card | `#93C5FD` |
+| Answers: Forgot / Slow / Normal / Quick (every theme) | `#F87171` / the stage colours of In Review, Memorizing, Stable | Same | Same |
 | Card stages: Unreviewed / In Review / Memorizing / Stable (every theme, kelma.tech's subtitle colours) | `#60A5FA` / `#FB923C` / `#A78BFA` / `#34D399` | Same | Same |
 
 ## Kelma Review on mobile
@@ -88,7 +88,7 @@ First run is a focused screen in both families: an eyebrow, a 28 sp (desktop) / 
 
 ## Shared semantics
 
-New, learning/again, good/due, hard, and easy retain their semantic blue/red/green/amber colors across platforms. Media, card content, keyboard behavior, and accessibility semantics remain shared even when their containers differ.
+Colour means a card's stage everywhere: Unreviewed blue, In Review orange, Memorizing violet, Stable green, on every platform and theme. The reviewer's counts show today's cards by stage in those colours. The answers are quiet tiles marked in a colour of their own, with the time until the card comes back on top and a bar along the bottom: Forgot red with a cross, then Slow, Normal and Quick in the colour of the stage a remembered card is on its way to (orange, violet, green), each with a face from flat to beaming. Media, card content, keyboard behavior, and accessibility semantics remain shared even when their containers differ.
 
 ## Stats
 
