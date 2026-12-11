@@ -17,20 +17,21 @@ internal class StoreCollectionAccess(
 ) : CollectionAccess {
     override suspend fun snapshot(): CollectionSnapshot = withContext(dispatcher) { currentSnapshot() }
 
-    override suspend fun search(query: String, offset: Int, limit: Int): CollectionSearchPage = withContext(dispatcher) {
-        val snapshot = currentSnapshot()
-        val waiting = if ("is:waiting" in query.lowercase()) {
-            CardPrerequisites(snapshot.collection, snapshot.cardLinks, snapshot.schedules, snapshot.deckOptions)
-                .waitingCardIds
-        } else {
-            emptySet()
+    override suspend fun search(query: String, offset: Int, limit: Int): CollectionSearchPage =
+        withContext(dispatcher) {
+            val snapshot = currentSnapshot()
+            val waiting = if ("is:waiting" in query.lowercase()) {
+                CardPrerequisites(snapshot.collection, snapshot.cardLinks, snapshot.schedules, snapshot.deckOptions)
+                    .waitingCardIds
+            } else {
+                emptySet()
+            }
+            val page = store.loadBrowsePage(
+                snapshot.collection,
+                BrowsePageRequest(query, BrowseSorting(), snapshot.nowMillis, offset, limit, waitingCardIds = waiting),
+            )
+            CollectionSearchPage(page.rows, page.totalCount)
         }
-        val page = store.loadBrowsePage(
-            snapshot.collection,
-            BrowsePageRequest(query, BrowseSorting(), snapshot.nowMillis, offset, limit, waitingCardIds = waiting),
-        )
-        CollectionSearchPage(page.rows, page.totalCount)
-    }
 
     override suspend fun reviews(): List<CollectionReview> = withContext(dispatcher) {
         val collection = currentSnapshot().collection
@@ -64,6 +65,8 @@ internal class StoreCollectionAccess(
 
     override suspend fun saveNotetype(notetype: SyncNotetype) = write { store.contentEditor.saveNotetype(notetype, now()) }
 
+    override suspend fun createDeck(name: String) = write { store.createLocalDeck(name, now()); Unit }
+
     override suspend fun renameDeck(from: String, to: String) = write { store.renameLocalDeck(from, to, now()); Unit }
 
     override suspend fun saveDeckOptions(deckName: String, options: DeckOptions) =
@@ -86,6 +89,11 @@ internal class StoreCollectionAccess(
 
     override suspend fun saveMedia(filename: String, contentType: String, bytes: ByteArray): SavedMedia = write {
         store.saveMediaAttachment(filename, contentType, bytes, now()).let { SavedMedia(it.filename, it.added) }
+    }
+
+    override suspend fun readMedia(filename: String): ByteArray? = withContext(dispatcher) {
+        currentSnapshot().collection.media[filename]?.bytes?.takeIf { it.isNotEmpty() }
+            ?: store.loadDownloadedMedia(filename)
     }
 
     override suspend fun withdrawMedia(filename: String) {

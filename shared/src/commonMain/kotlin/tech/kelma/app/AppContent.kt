@@ -46,6 +46,7 @@ internal fun AppContent(
     interchangeDocuments: CollectionDocumentIO,
     interchangeService: CollectionInterchangeService,
     pluginHost: PluginHost,
+    pluginUi: PluginUi,
     pluginCommands: PluginCommandRegistry,
     pluginRenderers: PluginRendererRegistry,
     externalPluginsEnabled: Boolean,
@@ -321,6 +322,7 @@ internal fun AppContent(
             startTour = { onboardingFlows?.startGuidedReview(StarterDeck.isIn(displayCollection)) },
         ),
     )
+    PluginUiHost(pluginUi) { place -> placeNavigator.open(place) }
     val assistantModel = rememberAssistantScreenModel(
         assistantController,
         defaultEmail = accountDeviceActions.username
@@ -443,6 +445,8 @@ internal fun AppContent(
                 syncing = working,
                 initialDeckName = preferredAddDeck,
                 initialNotetypeId = preferredAddNotetype,
+                prefill = state.pendingAddPrefill.value,
+                onPrefilled = { state.pendingAddPrefill.value = null },
                 onBack = openDecks,
                 onSync = if (isDesktopApp) openSync else requestSync,
                 onOpenSync = openSync,
