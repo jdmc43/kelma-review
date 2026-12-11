@@ -90,7 +90,7 @@ internal fun calculateStudyStats(
                 (dueDateOverrides[card.cardId] ?: schedule.dueAtMillis) <= nowMillis
             } ?: false
         },
-        matureCards = nowSchedules.count { it.phase == ReviewPhase.Review && it.scheduledDays >= 21 },
+        matureCards = nowSchedules.count { it.phase == ReviewPhase.Review && it.scheduledDays >= StableIntervalDays },
         daily = daily,
         graphs = calculateStudyGraphs(scopedReviews, activeCards, schedules, dueDateOverrides, today, studyDayPolicy),
     )

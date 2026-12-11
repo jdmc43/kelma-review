@@ -1867,6 +1867,7 @@ WITH browse_rows AS (
     SELECT
         i.*,
         s.phase AS schedule_phase,
+        s.scheduled_days AS schedule_days,
         COALESCE(
             CASE
                 WHEN d.client_modified_at_ms IS NOT NULL
@@ -1885,7 +1886,8 @@ SELECT
     CASE
         WHEN i.study_state = 'suspended' THEN 'Suspended'
         WHEN i.schedule_phase IN ('Learning', 'Relearning') THEN 'Learning'
-        WHEN i.schedule_phase = 'Review' THEN 'Review'
+        WHEN i.schedule_phase = 'Review' AND i.schedule_days >= 21 THEN 'Stable'
+        WHEN i.schedule_phase = 'Review' THEN 'Memorizing'
         ELSE 'New'
     END AS browse_state,
     i.effective_due AS due_millis
@@ -1928,6 +1930,14 @@ WHERE NOT EXISTS (
             OR (t.value = 'review' AND (
                 i.study_state = 'suspended' OR i.schedule_phase IS NULL OR i.schedule_phase != 'Review'
             ))
+            OR (t.value = 'memorizing' AND (
+                i.study_state = 'suspended' OR i.schedule_phase IS NULL OR i.schedule_phase != 'Review'
+                OR i.schedule_days >= 21
+            ))
+            OR (t.value = 'stable' AND (
+                i.study_state = 'suspended' OR i.schedule_phase IS NULL OR i.schedule_phase != 'Review'
+                OR i.schedule_days < 21
+            ))
             OR (t.value = 'suspended' AND i.study_state != 'suspended')
         ))
     )
@@ -1943,16 +1953,18 @@ ORDER BY
     CASE WHEN :sortField = 'Deck' AND :ascending = 0 THEN i.question_sort END DESC,
     CASE WHEN :sortField = 'State' AND :ascending != 0 THEN
         CASE
-            WHEN i.study_state = 'suspended' THEN 3
+            WHEN i.study_state = 'suspended' THEN 4
             WHEN i.schedule_phase IN ('Learning', 'Relearning') THEN 1
+            WHEN i.schedule_phase = 'Review' AND i.schedule_days >= 21 THEN 3
             WHEN i.schedule_phase = 'Review' THEN 2
             ELSE 0
         END
     END ASC,
     CASE WHEN :sortField = 'State' AND :ascending = 0 THEN
         CASE
-            WHEN i.study_state = 'suspended' THEN 3
+            WHEN i.study_state = 'suspended' THEN 4
             WHEN i.schedule_phase IN ('Learning', 'Relearning') THEN 1
+            WHEN i.schedule_phase = 'Review' AND i.schedule_days >= 21 THEN 3
             WHEN i.schedule_phase = 'Review' THEN 2
             ELSE 0
         END

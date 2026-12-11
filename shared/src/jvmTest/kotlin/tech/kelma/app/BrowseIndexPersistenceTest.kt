@@ -178,6 +178,18 @@ class BrowseIndexPersistenceTest {
                 lapses = 0,
                 lastReviewAtMillis = now,
             ),
+            // 21+ days between reviews: stable.
+            -4L to LocalCardSchedule(
+                cardId = -4,
+                phase = ReviewPhase.Review,
+                dueAtMillis = now + 30 * MillisPerDay,
+                stability = 40.0,
+                difficulty = 5.0,
+                scheduledDays = 30,
+                repetitions = 6,
+                lapses = 0,
+                lastReviewAtMillis = now,
+            ),
         )
         schedules.values.forEach { upsertLocalSchedule(database.kelmaQueries, it) }
 
@@ -205,7 +217,9 @@ class BrowseIndexPersistenceTest {
         )
 
         assertEquals(listOf("Gamma", "Zulu"), markedFrench.rows.map(BrowseCardRow::question))
-        assertEquals(listOf(1L), review.rows.map(BrowseCardRow::cardId))
+        assertEquals(setOf(1L, -4L), review.rows.map(BrowseCardRow::cardId).toSet(), "memorizing and stable")
+        assertEquals(BrowseCardState.Memorizing, review.rows.single { it.cardId == 1L }.state)
+        assertEquals(BrowseCardState.Stable, review.rows.single { it.cardId == -4L }.state)
         assertEquals(listOf(3L), suspended.rows.map(BrowseCardRow::cardId))
         assertEquals(listOf(-4L), local.rows.map(BrowseCardRow::cardId))
 
@@ -219,6 +233,8 @@ class BrowseIndexPersistenceTest {
             "is:new",
             "is:learning",
             "is:review",
+            "is:memorizing",
+            "is:stable",
             "is:suspended",
             "is:due",
             "is:local",

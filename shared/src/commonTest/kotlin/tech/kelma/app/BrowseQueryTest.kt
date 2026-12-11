@@ -67,7 +67,12 @@ class BrowseQueryTest {
     fun stateFlagsMatchCardState() {
         assertTrue(matches("is:new", row(state = BrowseCardState.New)))
         assertTrue(matches("is:learning", row(state = BrowseCardState.Learning)))
-        assertTrue(matches("is:review", row(state = BrowseCardState.Review)))
+        assertTrue(matches("is:review", row(state = BrowseCardState.Memorizing)))
+        assertTrue(matches("is:review", row(state = BrowseCardState.Stable)))
+        assertTrue(matches("is:memorizing", row(state = BrowseCardState.Memorizing)))
+        assertFalse(matches("is:memorizing", row(state = BrowseCardState.Stable)))
+        assertTrue(matches("is:stable", row(state = BrowseCardState.Stable)))
+        assertFalse(matches("is:stable", row(state = BrowseCardState.Learning)))
         assertTrue(matches("is:suspended", row(state = BrowseCardState.Suspended)))
         assertFalse(matches("is:review", row(state = BrowseCardState.New)))
     }
@@ -75,8 +80,8 @@ class BrowseQueryTest {
     @Test
     fun dueFlagUsesTheCurrentTime() {
         assertTrue(matches("is:due", row(state = BrowseCardState.New)))
-        assertTrue(matches("is:due", row(state = BrowseCardState.Review, dueMillis = now - 1)))
-        assertFalse(matches("is:due", row(state = BrowseCardState.Review, dueMillis = now + 60_000)))
+        assertTrue(matches("is:due", row(state = BrowseCardState.Memorizing, dueMillis = now - 1)))
+        assertFalse(matches("is:due", row(state = BrowseCardState.Memorizing, dueMillis = now + 60_000)))
         assertFalse(matches("is:due", row(state = BrowseCardState.Suspended)))
     }
 

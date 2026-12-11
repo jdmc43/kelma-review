@@ -22,7 +22,8 @@ Kelma Review has two color schemes, chosen under Options › Appearance (applied
 | Text muted | `#7C7C7C` | Text muted | `#8A8A8A` |
 | KelmaSync accent | `#189747` | Primary action | `#E4E4E4` |
 | Primary action | `#E4E4E4` | Good / Bad | `#22C55E` / `#F87171` |
-| New / Learning / Due | `#93C5FD` / `#F87171` / `#22C55E` | New card | `#93C5FD` |
+| Reviewer New / Learning / Due | `#93C5FD` / `#F87171` / `#22C55E` | New card | `#93C5FD` |
+| Card stages: Unreviewed / In Review / Memorizing / Stable (every theme, kelma.tech's subtitle colours) | `#60A5FA` / `#FB923C` / `#A78BFA` / `#34D399` | Same | Same |
 
 ## Kelma Review on mobile
 
@@ -50,12 +51,12 @@ Mobile uses a native five-item bottom navigation bar for Decks, Browse, Add, Opt
 
 The JVM desktop application follows the supplied Kelma Review desktop references rather than scaling up mobile UI:
 
-- A near-black olive canvas with a centered, bordered Decks/Add/Browse/Options/Stats/Sync pill. Top-level items are text-only; settings icons remain on deck rows. Sync opens a detailed persistent activity tab with a visible Sync now button; the deck screen's bottom utility row also exposes a sync icon, Sync action, and Ctrl/Cmd+S hint, and the shortcut runs sync without navigating.
-- A narrow rounded deck panel with checkbox marks, bright count columns, hover rows, and a gear affordance. It reads like Anki's deck list: regular-weight 15 sp deck names and counts, 32 dp rows, title-case Deck/New/Learn/Due headers, and narrow (58 dp) count columns so full deck names fit.
+- A near-black olive canvas with a centered, bordered Decks/Add/Browse/Options/Stats/Sync pill. Top-level items are text-only; one settings gear starts the deck list's header. Sync opens a detailed persistent activity tab with a visible Sync now button; the deck screen's bottom utility row also exposes a sync icon, Sync action, and Ctrl/Cmd+S hint, and the shortcut runs sync without navigating.
+- A narrow rounded deck panel with checkbox marks, hover rows, and one gear at the start of its header (over the marks). Rows read like Anki's deck list (regular-weight 15 sp deck names, 32 dp rows), with two columns after the name: All Cards, a thin bar of the deck's cards by stage in kelma.tech's subtitle colours, and Today, one count (or a ✓ once done). Phones show only Today.
 - KelmaSync card/media totals centered above the deck panel.
 - A distinct deck-overview screen with counts, a gold Study Now action, and bottom utility controls.
 - The deck list's Create Deck utility opens a focused naming dialog; it does not duplicate the toolbar's Add action.
-- Every desktop deck row keeps a visible gear. Its rounded olive menu always displays Rename, Options, Export, Delete, Add cards, and Browse cards. All six actions are enabled; destructive actions use styled confirmation dialogs.
+- The deck list's one gear opens a rounded olive menu (a sheet on phones): choose a deck, then Add cards, Browse cards, Options, Export, Rename or Delete. All six actions are enabled; destructive actions use styled confirmation dialogs.
 - Options uses a wide two-column desktop workspace of rounded olive setting cards. Every functional setting has a muted 12 sp line under it saying when and why to change it and Kelma's recommended value (`OptionGuides`); dropdowns mark the recommended choice. Phones show the same lines under each setting (13 sp, or as the field's supporting text). Daily limits, learning, FSRS, timer/audio, undo confirmation, maximum interval, and all five display-order selectors are functional and use normal contrast; intentionally unavailable KelmaDesktop fields remain visibly grey and non-interactive.
 - A flat reviewer canvas with centered card content, circular gold audio control, and no mobile card shell.
 - A `{{type:}}` card's answer box (at most 520 dp wide) sits centered between the card and the bottom bar and holds the keyboard while the question is shown; the answer comparison then appears in the card in Anki's green/red/grey, with dark-scheme variants on dark cards.
