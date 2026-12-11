@@ -156,15 +156,15 @@ internal fun CardsMixCard(stats: StudyStats, colors: StatsColors, desktop: Boole
     val young = (stats.reviewCards - stats.matureCards).coerceAtLeast(0)
     val suspended = (stats.cards - stats.newCards - stats.learningCards - stats.reviewCards).coerceAtLeast(0)
     val parts = listOf(
-        Triple("New", stats.newCards, if (desktop) KelmaDesktopColors.New else KelmaColors.NewCard),
-        Triple("Learning", stats.learningCards, if (desktop) KelmaDesktopColors.Learn else KelmaColors.Bad),
-        Triple("Young", young, colors.accent.copy(alpha = 0.55f)),
-        Triple("Mature", stats.matureCards, colors.accent),
+        Triple(CardStage.Unreviewed.label, stats.newCards, CardStage.Unreviewed.color),
+        Triple(CardStage.InReview.label, stats.learningCards, CardStage.InReview.color),
+        Triple(CardStage.Memorizing.label, young, CardStage.Memorizing.color),
+        Triple(CardStage.Stable.label, stats.matureCards, CardStage.Stable.color),
         Triple("Suspended", suspended, colors.border),
     )
     StatsCard("Your cards", colors, modifier) {
         Text(
-            "${countOf(stats.cards, "card")} · ${groupedCount(stats.matureCards)} mature (21+ days)",
+            "${countOf(stats.cards, "card")} · ${groupedCount(stats.matureCards)} stable (21+ days between reviews)",
             color = colors.secondary,
             fontSize = 12.sp,
         )
