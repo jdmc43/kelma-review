@@ -56,7 +56,7 @@ class DesktopRichCardRendererAcceptanceTest {
                 "document.getElementById('arabic-probe').textContent.codePointAt(0) === 0xFEC3",
             ),
         )
-        assertTrue(awaitScript(panel.get(), "getComputedStyle(document.body).display === 'grid'"))
+        assertTrue(awaitScript(panel.get(), "getComputedStyle(document.body).display === 'block'"))
         assertTrue(
             awaitScript(
                 panel.get(),
