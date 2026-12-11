@@ -47,9 +47,10 @@ internal fun StudyHeatmapCard(graphs: StudyGraphs, desktop: Boolean, colors: Sta
     val weeks = if (days.isEmpty()) shownDays / 7 else (lead + days.size + 6) / 7
     val levels = remember(days) { heatmapLevels(days.map(DailyStudyStats::reviews)) }
     var selected by remember(days) { mutableStateOf<DailyStudyStats?>(null) }
-    StatsCard("Review heatmap", colors) {
+    StatsCard("Your year", colors) {
         Text(
-            "${graphs.daysStudiedLastYear} days studied in the last year · longest streak ${graphs.longestStreakDays} days",
+            "${countOf(graphs.daysStudiedLastYear, "day")} studied in the last year · longest streak " +
+                countOf(graphs.longestStreakDays, "day"),
             color = colors.secondary,
             fontSize = 12.sp,
         )
@@ -88,8 +89,11 @@ internal fun StudyHeatmapCard(graphs: StudyGraphs, desktop: Boolean, colors: Sta
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                selected?.let { "${formatStudyDate(it.epochDay)} · ${it.reviews} reviews · ${formatStudyDuration(it.studiedMillis)}" }
-                    ?: "Tap a day to see its reviews",
+                selected?.let {
+                    "${formatStudyDate(it.epochDay)} · ${countOf(it.reviews, "review")} · " +
+                        formatStudyDuration(it.studiedMillis)
+                }
+                    ?: "Choose a day to see its reviews",
                 Modifier.weight(1f),
                 color = colors.secondary,
                 fontSize = 12.sp,
@@ -145,9 +149,14 @@ internal data class StatsColors(
 )
 
 @Composable
-internal fun StatsCard(title: String, colors: StatsColors, content: @Composable () -> Unit) {
+internal fun StatsCard(
+    title: String,
+    colors: StatsColors,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     Surface(
-        Modifier.fillMaxWidth(),
+        modifier.fillMaxWidth(),
         color = colors.surface,
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, colors.border),

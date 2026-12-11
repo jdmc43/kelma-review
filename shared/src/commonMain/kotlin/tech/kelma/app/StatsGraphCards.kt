@@ -32,14 +32,30 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Every graph section, in the order shown under the heatmap. */
+/**
+ * Every graph section, in the order shown under the heatmap; on a wide screen in two columns (each card keeps its
+ * own height, so the columns read top to bottom).
+ */
 @Composable
-internal fun StudyGraphCards(graphs: StudyGraphs, colors: StatsColors) {
-    FutureDueCard(graphs.futureDue, colors)
-    TrueRetentionCard(graphs.retention, colors)
-    AnswerButtonsCard(graphs.answerButtons, colors)
-    HoursCard(graphs.hours, colors)
-    IntervalsCard(graphs.intervals, colors)
+internal fun StudyGraphCards(graphs: StudyGraphs, colors: StatsColors, columns: Int = 1) {
+    val cards: List<@Composable () -> Unit> = listOf(
+        { FutureDueCard(graphs.futureDue, colors) },
+        { TrueRetentionCard(graphs.retention, colors) },
+        { AnswerButtonsCard(graphs.answerButtons, colors) },
+        { HoursCard(graphs.hours, colors) },
+        { IntervalsCard(graphs.intervals, colors) },
+    )
+    if (columns <= 1) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { cards.forEach { it() } }
+        return
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        (0 until columns).forEach { column ->
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                cards.filterIndexed { index, _ -> index % columns == column }.forEach { it() }
+            }
+        }
+    }
 }
 
 @Composable
