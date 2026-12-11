@@ -24,6 +24,7 @@ private fun disabledPluginRuntimeFactory(
     capabilities: Set<PluginCapability>,
     files: Map<String, ByteArray>,
     entrypoint: String,
+    services: PluginRuntimeServices,
 ): PluginRuntime = error("Plugins are unavailable in this build")
 
 @Composable
@@ -79,12 +80,15 @@ fun App(externalPluginsEnabled: Boolean = true) {
     }
     val pluginEvents = remember { PluginEventRegistry() }
     val pluginRenderers = remember { PluginRendererRegistry() }
+    val pluginUi = remember { PluginUi() }
     val pluginHost = remember(store, pluginCommands, pluginEvents, pluginRenderers, pluginsEnabled) {
         store.createPluginHost(
             pluginCommands,
             pluginEvents,
             pluginRenderers,
             runtimeFactory = if (pluginsEnabled) ::createPlatformPluginRuntime else ::disabledPluginRuntimeFactory,
+            collection = collectionAccess,
+            ui = pluginUi,
         )
     }
     val scope = rememberCoroutineScope()
@@ -739,6 +743,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
             interchangeDocuments = interchangePlatform.documents,
             interchangeService = interchangeService,
             pluginHost = pluginHost,
+            pluginUi = pluginUi,
             pluginCommands = pluginCommands,
             pluginRenderers = pluginRenderers,
             externalPluginsEnabled = pluginsEnabled,

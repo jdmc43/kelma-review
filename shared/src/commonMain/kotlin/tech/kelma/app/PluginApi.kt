@@ -17,7 +17,26 @@ enum class PluginCapability {
     Secrets,
     Workers,
     Ui,
+    /** Open Kelma's screens and ask the learner questions. */
+    Screens,
+    /** See the accounts on this device and switch between them. */
+    Accounts,
 }
+
+/** What the capability lets a plugin do, as the learner reads it before installing (and kelmareview.net shows). */
+val PluginCapability.description: String
+    get() = when (this) {
+        PluginCapability.Commands -> "Add commands to the command palette (Cmd/Ctrl+K)"
+        PluginCapability.Events -> "Notice when you start the app and answer a card"
+        PluginCapability.Ui -> "Change how cards look"
+        PluginCapability.NotesRead -> "Read your notes, cards, decks, note types and media"
+        PluginCapability.NotesWrite -> "Add, change and delete notes, cards and decks"
+        PluginCapability.Screens -> "Open Kelma's screens and ask you questions"
+        PluginCapability.Accounts -> "See which Kelma accounts are on this device and switch between them"
+        PluginCapability.Network -> "Use the network, or accept connections from other apps on this computer"
+        PluginCapability.Files, PluginCapability.Secrets, PluginCapability.Workers ->
+            "Nothing yet: ${name} is reserved for a later plugin API"
+    }
 
 /** A dependency on another installed plugin and its minimum semantic version. */
 @Serializable

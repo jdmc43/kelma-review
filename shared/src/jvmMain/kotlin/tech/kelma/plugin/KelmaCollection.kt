@@ -1,0 +1,186 @@
+package tech.kelma.plugin
+
+/**
+ * The learner's collection as Kelma Review shows it: reading needs the capability `NotesRead`, changing it
+ * `NotesWrite`.
+ *
+ * Every change goes through the app's own paths, exactly as if the learner made it: it syncs, shows at once, and
+ * follows the app's rules (a note needs its first field; a deck name must be valid). Results are snapshots, never
+ * live objects. Calls block until done: make them from your own threads, never Kelma's UI thread. A failure is a
+ * [KelmaPluginException].
+ *
+ * Kelma identifies a note by its guid and a deck by its name; cards and note types have numeric ids.
+ */
+interface KelmaCollection {
+    /** The guids of the notes a Browse search finds, in Browse's order. */
+    fun searchNotes(query: String): List<String>
+
+    /** The ids of the cards a Browse search finds, in Browse's order. */
+    fun searchCards(query: String): List<Long>
+
+    /** These notes, in the order asked; a guid that doesn't exist is left out. */
+    fun notes(guids: List<String>): List<KelmaNote>
+
+    /** These cards, in the order asked; an id that doesn't exist is left out. */
+    fun cards(ids: List<Long>): List<KelmaCardInfo>
+
+    /** Every deck, in name order. */
+    fun decks(): List<KelmaDeck>
+
+    /** Every note type, in name order. */
+    fun noteTypes(): List<KelmaNoteType>
+
+    /** The names of the collection's media files. */
+    fun mediaNames(): List<String>
+
+    /** A media file's bytes, or null when the collection has no such file (or it hasn't downloaded yet). */
+    fun readMedia(name: String): ByteArray?
+
+    /** Adds notes, as the Add screen does, and their cards. All are checked before any is added. */
+    fun addNotes(notes: List<KelmaNewNote>): List<KelmaAddedNote>
+
+    /** Changes a note: the fields named in [fields] (others keep theirs) and, unless null, its tags. */
+    fun updateNote(guid: String, fields: Map<String, String>, tags: List<String>?)
+
+    /** Deletes notes and their cards. */
+    fun deleteNotes(guids: List<String>)
+
+    /** Adds tags to notes (a note keeps a tag it already has). */
+    fun addTags(guids: List<String>, tags: List<String>)
+
+    /** Removes tags from notes, ignoring case as Browse does. */
+    fun removeTags(guids: List<String>, tags: List<String>)
+
+    /** Moves cards to a deck, which is made when it doesn't exist. */
+    fun moveCards(ids: List<Long>, deck: String)
+
+    /** Suspends or unsuspends cards. */
+    fun setSuspended(ids: List<Long>, suspended: Boolean)
+
+    /** Makes a deck (and its parents, for a name with `::`). */
+    fun createDeck(name: String)
+
+    /** Makes a note type, as the Note types screen does, and returns it as saved. */
+    fun createNoteType(noteType: KelmaNewNoteType): KelmaNoteType
+
+    /**
+     * Adds a media file and returns the name it is saved under: [name], or a new one when the collection already
+     * has a different file called [name].
+     */
+    fun storeMedia(name: String, bytes: ByteArray): String
+}
+
+/** A note: its fields by name (in the note type's order) and tags. */
+data class KelmaNote(
+    val guid: String,
+    val noteTypeId: Long,
+    val fields: Map<String, String>,
+    val tags: List<String>,
+    /** When the note last changed (ms since 1970). */
+    val modifiedAtMillis: Long,
+    val cardIds: List<Long>,
+)
+
+/** A card and where it stands. A new card has no due time, interval or memory yet. */
+data class KelmaCardInfo(
+    val id: Long,
+    val noteGuid: String,
+    val deck: String,
+    /** The card's template, by index in its note type. */
+    val template: Int,
+    /** `new`, `learning`, `review` or `relearning`. */
+    val phase: String,
+    val suspended: Boolean,
+    val buried: Boolean,
+    /** 0 for none, else the flag's number (1 red, 2 orange, 3 green, 4 blue, 5 pink, 6 turquoise, 7 purple). */
+    val flag: Int,
+    /** When it is due (ms since 1970), or null for a new card. */
+    val dueAtMillis: Long?,
+    /** Days between its last review and its due day; 0 for a new or learning card. */
+    val intervalDays: Int,
+    /** FSRS memory: stability in days and difficulty (1–10), or null for a new card. */
+    val stability: Double?,
+    val difficulty: Double?,
+    val reviews: Int,
+    val lapses: Int,
+    val modifiedAtMillis: Long,
+)
+
+/** A deck, by its full name (`Parent::Child`). */
+data class KelmaDeck(val name: String)
+
+/** A note type: its fields in order, its card templates, and their styling. */
+data class KelmaNoteType(
+    val id: Long,
+    val name: String,
+    val cloze: Boolean,
+    val fields: List<String>,
+    val templates: List<KelmaTemplate>,
+    val css: String,
+)
+
+/** A card template: its front and back HTML, with `{{Field}}` references. */
+data class KelmaTemplate(val name: String, val front: String, val back: String)
+
+/** A note to add: its deck, note type and fields by name (unknown names are refused), and tags. */
+data class KelmaNewNote @JvmOverloads constructor(
+    val deck: String,
+    val noteTypeId: Long,
+    val fields: Map<String, String>,
+    val tags: List<String> = emptyList(),
+)
+
+/** An added note and the cards it made. */
+data class KelmaAddedNote(val guid: String, val cardIds: List<Long>)
+
+/** A note type to make: its name, fields, templates and styling; [cloze] for cloze deletions. */
+data class KelmaNewNoteType @JvmOverloads constructor(
+    val name: String,
+    val fields: List<String>,
+    val templates: List<KelmaTemplate>,
+    val css: String = "",
+    val cloze: Boolean = false,
+)
+
+/**
+ * Kelma's screens (capability `Screens`). Each takes the learner there as the app's own buttons do, and returns at
+ * once.
+ */
+interface KelmaScreens {
+    /** Browse, showing what [query] finds. */
+    fun browse(query: String)
+
+    /** The Add screen, filled in with [note]; the learner checks it and adds it. */
+    fun add(note: KelmaNewNote)
+}
+
+/**
+ * The plugin's own small store, kept with Kelma Review and deleted when the plugin is uninstalled. Values are
+ * JSON-compatible: null, Boolean, Number, String, and List and Map<String, *> of these.
+ */
+interface KelmaSettings {
+    fun get(key: String): Any?
+
+    fun put(key: String, value: Any?)
+
+    fun remove(key: String)
+
+    fun keys(): Set<String>
+}
+
+/** A call into Kelma that failed: [kind] says how, the message says why in words for the learner. */
+class KelmaPluginException(val kind: Kind, message: String) : RuntimeException(message) {
+    enum class Kind {
+        /** A note, card, deck, note type or file that doesn't exist. */
+        NotFound,
+
+        /** The request breaks a rule, such as a note without its first field. */
+        Invalid,
+
+        /** The plugin's manifest doesn't declare the capability the call needs. */
+        NotAllowed,
+
+        /** Kelma can't do it now: no collection is open, or the call came on Kelma's UI thread. */
+        Unavailable,
+    }
+}

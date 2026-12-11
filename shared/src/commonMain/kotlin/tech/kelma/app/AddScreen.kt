@@ -35,6 +35,9 @@ fun AddScreen(
     onAttach: suspend (PickedMediaFile) -> String = { it.filename },
     /** Set when KelmaSync's storage is full: attached media then waits on this device. */
     storageFull: KelmaStorageFull? = null,
+    /** A note to fill the open screen with (a plugin's), applied once; [onPrefilled] then clears it. */
+    prefill: AddPrefill? = null,
+    onPrefilled: () -> Unit = {},
     onSave: suspend (NewNoteDraft) -> Result<Int>,
 ) {
     var notetypeId by remember { mutableStateOf(initialNotetypeId) }
@@ -58,6 +61,16 @@ fun AddScreen(
     var focusedField by remember { mutableStateOf(0) }
     var tags by remember { mutableStateOf(emptyList<String>()) }
     var tagInput by remember { mutableStateOf("") }
+    LaunchedEffect(prefill) {
+        val note = prefill ?: return@LaunchedEffect
+        val target = notetypes.firstOrNull { it.id == note.notetypeId } ?: notetype
+        notetypeId = target.id
+        note.deck?.let { requested -> deckNames.firstOrNull { it.equals(requested, ignoreCase = true) } }
+            ?.let { deckName = it }
+        fields = target.fieldNames.map { AddFieldState(it, TextFieldValue(note.fields[it].orEmpty())) }
+        tags = note.tags
+        onPrefilled()
+    }
     var saving by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var messageIsError by remember { mutableStateOf(false) }

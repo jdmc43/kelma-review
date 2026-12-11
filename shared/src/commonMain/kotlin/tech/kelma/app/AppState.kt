@@ -29,6 +29,9 @@ internal class AppState {
     val notetypeTarget = mutableStateOf(NotetypeTarget(null))
     /** The note type Add had open when it went to the Note types screen. */
     val preferredAddNotetype = mutableStateOf<Long?>(null)
+
+    /** A note a plugin asked the Add screen to show, until the screen has applied it. */
+    val pendingAddPrefill = mutableStateOf<AddPrefill?>(null)
     val initialBrowseQuery = mutableStateOf("")
     val showSignIn = mutableStateOf(false)
     val working = mutableStateOf(false)

@@ -49,6 +49,8 @@ internal interface CollectionAccess {
 
     suspend fun saveNotetype(notetype: SyncNotetype)
 
+    suspend fun createDeck(name: String)
+
     suspend fun renameDeck(from: String, to: String)
 
     suspend fun saveDeckOptions(deckName: String, options: DeckOptions)
@@ -66,6 +68,9 @@ internal interface CollectionAccess {
 
     /** Saves a media file under its name, or a new one when the name holds other bytes. */
     suspend fun saveMedia(filename: String, contentType: String, bytes: ByteArray): SavedMedia
+
+    /** A media file's bytes: added here, or downloaded with the collection; null when it isn't on this device. */
+    suspend fun readMedia(filename: String): ByteArray?
 
     /** Withdraws a saved file before it uploads, unless a note still references it. */
     suspend fun withdrawMedia(filename: String)

@@ -83,7 +83,10 @@ class AssistantMediaTest {
         assertTrue(fixture.store.loadLocalContent().media.isEmpty(), "and withdraws the picture it added")
     }
 
-    private suspend fun appliedPicture(fixture: AssistantFixture, collection: CollectionAccess = fixture.collection): Pair<String, AssistantChange> {
+    private suspend fun appliedPicture(
+        fixture: AssistantFixture,
+        collection: CollectionAccess = fixture.collection,
+    ): Pair<String, AssistantChange> {
         val outcome = AssistantToolExecutor(fixture.collection, { FakeMedia() }) { "p1" }.run(AssistantToolNames.GenerateImage, pictureCall())
         val change = assertIs<AssistantChange.AddMedia>(outcome.proposal?.change)
         return change.media.filename to (collection.apply(change) ?: error("no inverse"))

@@ -140,12 +140,14 @@ internal fun PluginManagerScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("${manifest.id} · ${manifest.version}")
-                    Text("Requested capabilities:")
-                    Text(
-                        manifest.capabilities.sortedBy(PluginCapability::name)
-                            .joinToString().ifBlank { "None" },
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    if (manifest.capabilities.isEmpty()) {
+                        Text("It asks for nothing beyond running.")
+                    } else {
+                        Text("It can:")
+                        manifest.capabilities.sortedBy(PluginCapability::ordinal).forEach { capability ->
+                            Text("• ${capability.description}", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                     if (manifest.dependencies.isNotEmpty()) {
                         Text("Dependencies: ${manifest.dependencies.joinToString { it.id }}")
                     }

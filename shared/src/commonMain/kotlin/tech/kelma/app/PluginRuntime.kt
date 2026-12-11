@@ -34,6 +34,7 @@ internal typealias PluginRuntimeFactory = (
     capabilities: Set<PluginCapability>,
     files: Map<String, ByteArray>,
     entrypoint: String,
+    services: PluginRuntimeServices,
 ) -> PluginRuntime
 
 internal expect fun createPlatformPluginRuntime(
@@ -41,6 +42,7 @@ internal expect fun createPlatformPluginRuntime(
     capabilities: Set<PluginCapability>,
     files: Map<String, ByteArray>,
     entrypoint: String,
+    services: PluginRuntimeServices,
 ): PluginRuntime
 
 internal fun PluginValue.toBoundaryJson(): JsonElement = when (this) {

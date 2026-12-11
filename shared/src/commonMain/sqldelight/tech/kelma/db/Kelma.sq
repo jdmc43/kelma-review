@@ -1756,6 +1756,12 @@ VALUES (:pluginId, :settingKey, :valueJson, :modifiedAt);
 clearPluginSettings:
 DELETE FROM plugin_settings WHERE plugin_id = ?;
 
+deletePluginSetting:
+DELETE FROM plugin_settings WHERE plugin_id = :pluginId AND setting_key = :settingKey;
+
+selectPluginSettingKeys:
+SELECT setting_key FROM plugin_settings WHERE plugin_id = :pluginId ORDER BY setting_key;
+
 selectPluginFiles:
 SELECT file_path, content FROM plugin_files WHERE plugin_id = :pluginId ORDER BY file_path;
 
