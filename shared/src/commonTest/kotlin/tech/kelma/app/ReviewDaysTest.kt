@@ -114,6 +114,27 @@ class ReviewDaysTest {
     }
 
     @Test
+    fun everyDeckInATreeHoldsItsLimitsForEverythingUnderIt() {
+        // Spanish › Verbs › Irregular: Verbs serves 2 new cards a day, its own and Irregular's together.
+        val decks = mapOf("Spanish" to 1, "Spanish::Verbs" to 3, "Spanish::Verbs::Irregular" to 5)
+        var id = 0
+        val cards = decks.flatMap { (deck, count) ->
+            (1..count).map { n ->
+                val startedToday = if (n == 1) arrayOf(answer(0, 1, kind = 0)) else emptyArray()
+                card(++id, deck, *startedToday, createdK = 2)
+            }
+        }
+        val limits = { deck: String, _: Long ->
+            if (deck == "Spanish::Verbs") DailyLimits(2, 200) else DailyLimits(20, 200)
+        }
+        val today = reviewDays(cards, this.today, dayOf).rows(listOf("Spanish"), limits).last()
+        assertEquals(listOf(3L, 3), listOf(today.newServed, today.newDone), "1 from Spanish, 2 from under Verbs")
+        assertEquals(StreakDay.Met, today.streakDay(this.today, this.today))
+        val verbs = reviewDays(cards, this.today, dayOf).rows(listOf("Spanish::Verbs"), limits).last()
+        assertEquals(listOf(2L, 2), listOf(verbs.newServed, verbs.newDone))
+    }
+
+    @Test
     fun aCardsLatestStateIsHowKelmaReviewHasItNow() {
         val cards = listOf(
             card(1, "P", answer(6, 6)).copy(current = ReviewDayCurrent.Due(today + 3)),
