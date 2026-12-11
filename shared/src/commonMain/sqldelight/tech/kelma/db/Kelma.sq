@@ -1539,6 +1539,9 @@ INSERT OR IGNORE INTO scheduler_profile_state(singleton_id) VALUES (1);
 activateLocalSchedulerProfile:
 UPDATE scheduler_profile_state SET active_local_version = ? WHERE singleton_id = 1;
 
+hasAnyReview:
+SELECT EXISTS (SELECT 1 FROM local_review_events) OR EXISTS (SELECT 1 FROM sync_reviews);
+
 selectActiveLocalSchedulerProfile:
 SELECT p.local_version, p.settings_json, p.created_at_ms
 FROM scheduler_profile_state s

@@ -127,6 +127,12 @@ data class SchedulerProfileSettings(
     ).validated()
 
     companion object {
+        /** A new collection's profile: FSRS-7 with its default parameters (the FSRS-6 set kept beside them). */
+        val NewCollection = SchedulerProfileSettings(
+            algorithm = SchedulerAlgorithm.Fsrs7,
+            fsrs7 = Fsrs7ProfileSettings(),
+        )
+
         fun fromDeckOptions(
             options: DeckOptions,
             parameterSource: SchedulerProfileSource = SchedulerProfileSource.Manual,

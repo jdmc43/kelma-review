@@ -121,7 +121,7 @@ internal fun switchedAlgorithmCandidate(profile: JsonObject, useRwkv: Boolean, i
         val current = profile["algorithm"]?.jsonPrimitive?.content.orEmpty()
         val fallback = profile["fallback_algorithm"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
             ?: current.takeIf { it == "fsrs-6" || it == "fsrs-7" }
-            ?: "fsrs-6"
+            ?: "fsrs-7"
         if (useRwkv) {
             put("algorithm", JsonPrimitive("rwkv"))
             put("fallback_algorithm", JsonPrimitive(fallback))
