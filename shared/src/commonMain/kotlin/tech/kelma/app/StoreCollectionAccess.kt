@@ -1,38 +1,23 @@
-package tech.kelma.app.assistant
+package tech.kelma.app
 
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import tech.kelma.app.BrowsePageRequest
-import tech.kelma.app.BrowseSorting
-import tech.kelma.app.CardLink
-import tech.kelma.app.CardPrerequisites
-import tech.kelma.app.CardStudyState
-import tech.kelma.app.CreatedNote
-import tech.kelma.app.DeckOptions
-import tech.kelma.app.LocalContentSnapshot
-import tech.kelma.app.LocalReviewSnapshot
-import tech.kelma.app.NewNoteDraft
-import tech.kelma.app.NoteFieldsUpdate
-import tech.kelma.app.PersistentCollectionStore
-import tech.kelma.app.Rating
-import tech.kelma.app.SyncCard
-import tech.kelma.app.SyncNotetype
-import tech.kelma.app.currentEpochMillis
 
 /**
- * [AssistantCollection] over the app's store. [snapshot] reads the in-memory app state (cheap);
+ * [CollectionAccess] over the app's store. [snapshot] reads the in-memory app state (cheap);
  * every write runs on [dispatcher] and then hands fresh local state to [onChanged] so screens refresh.
  */
-internal class StoreAssistantCollection(
+internal class StoreCollectionAccess(
     private val store: PersistentCollectionStore,
     private val dispatcher: CoroutineDispatcher,
-    private val currentSnapshot: () -> AssistantSnapshot,
+    private val currentSnapshot: () -> CollectionSnapshot,
     private val onChanged: (LocalContentSnapshot, LocalReviewSnapshot) -> Unit,
     private val now: () -> Long = ::currentEpochMillis,
-) : AssistantCollection {
-    override suspend fun snapshot(): AssistantSnapshot = withContext(dispatcher) { currentSnapshot() }
+) : CollectionAccess {
+    override suspend fun snapshot(): CollectionSnapshot = withContext(dispatcher) { currentSnapshot() }
 
-    override suspend fun search(query: String, offset: Int, limit: Int): AssistantSearchPage = withContext(dispatcher) {
+    override suspend fun search(query: String, offset: Int, limit: Int): CollectionSearchPage = withContext(dispatcher) {
         val snapshot = currentSnapshot()
         val waiting = if ("is:waiting" in query.lowercase()) {
             CardPrerequisites(snapshot.collection, snapshot.cardLinks, snapshot.schedules, snapshot.deckOptions)
@@ -44,14 +29,14 @@ internal class StoreAssistantCollection(
             snapshot.collection,
             BrowsePageRequest(query, BrowseSorting(), snapshot.nowMillis, offset, limit, waitingCardIds = waiting),
         )
-        AssistantSearchPage(page.rows, page.totalCount)
+        CollectionSearchPage(page.rows, page.totalCount)
     }
 
-    override suspend fun reviews(): List<AssistantReview> = withContext(dispatcher) {
+    override suspend fun reviews(): List<CollectionReview> = withContext(dispatcher) {
         val collection = currentSnapshot().collection
         val retracted = collection.reviewRetractions.keys
         val confirmed = collection.reviews.values.filter { it.reviewId !in retracted }.map { review ->
-            AssistantReview(
+            CollectionReview(
                 review.noteGuid,
                 review.cardOrd,
                 review.reviewId,
@@ -60,7 +45,7 @@ internal class StoreAssistantCollection(
         }
         val confirmedIds = collection.reviews.keys
         val pending = store.loadLocalReviewExports().filter { it.reviewId !in confirmedIds }.map { review ->
-            AssistantReview(review.noteGuid, review.cardOrdinal, review.reviewId, review.rating)
+            CollectionReview(review.noteGuid, review.cardOrdinal, review.reviewId, review.rating)
         }
         confirmed + pending
     }
@@ -99,8 +84,8 @@ internal class StoreAssistantCollection(
         if (linked) after - before else before - after
     }
 
-    override suspend fun saveMedia(media: StagedMedia): SavedMedia = write {
-        store.saveMediaAttachment(media.filename, media.contentType, media.bytes, now()).let { SavedMedia(it.filename, it.added) }
+    override suspend fun saveMedia(filename: String, contentType: String, bytes: ByteArray): SavedMedia = write {
+        store.saveMediaAttachment(filename, contentType, bytes, now()).let { SavedMedia(it.filename, it.added) }
     }
 
     override suspend fun withdrawMedia(filename: String) {
@@ -116,4 +101,39 @@ internal class StoreAssistantCollection(
         onChanged(content, reviews)
         return result
     }
+}
+
+/**
+ * The app's one [CollectionAccess], shared by the assistant and plugins: it reads the in-memory app state, and each
+ * write publishes fresh local state so every screen (and the next sync) sees it.
+ */
+internal fun storeCollectionAccess(store: PersistentCollectionStore, state: AppState): CollectionAccess =
+    StoreCollectionAccess(
+        store = store,
+        dispatcher = Dispatchers.Default,
+        currentSnapshot = { collectionSnapshot(state) },
+        onChanged = { content, reviews ->
+            state.localContent.value = content
+            state.localReviews.value = reviews
+        },
+    )
+
+/** The collection as the learner sees it (downloaded plus local changes), with local scheduling state. */
+internal fun collectionSnapshot(state: AppState): CollectionSnapshot {
+    val local = state.localContent.value
+    val reviews = state.localReviews.value
+    val collection = state.collection.value.withLocalContent(local)
+    val defaults = state.schedulerProfile.value.local.settings.asDeckOptions()
+    val deckNames = collection.deckNames + collection.cards.values.map(SyncCard::deckName)
+    return CollectionSnapshot(
+        collection = collection,
+        schedules = reviews.schedules,
+        dueDateOverrides = reviews.dueDateOverrides,
+        buriedCardIds = reviews.buriedCardIds,
+        cardFlags = local.cardFlags,
+        deckOptions = deckNames.associateWith { collection.effectiveDeckOptions(it, local.deckOptions, defaults) },
+        defaultDeckOptions = defaults,
+        nowMillis = currentEpochMillis(),
+        cardLinks = local.cardLinks,
+    )
 }

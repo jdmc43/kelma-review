@@ -1,5 +1,6 @@
 package tech.kelma.app.assistant
 
+import tech.kelma.app.CollectionReview
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
@@ -19,7 +20,7 @@ private const val HardestCards = 15
  * Leech analysis from immutable review history plus local FSRS state: again-rate in a window, the cards
  * with the most lapses, their recent answers, and siblings sharing an answer (a common interference cause).
  */
-internal suspend fun AssistantResolver.reviewStats(arguments: JsonObject, reviews: List<AssistantReview>): JsonObject {
+internal suspend fun AssistantResolver.reviewStats(arguments: JsonObject, reviews: List<CollectionReview>): JsonObject {
     val days = arguments.optInt("days", 1..3_650) ?: 30
     val threshold = arguments.optInt("leech_threshold", 1..100) ?: 8
     val noteIds = arguments.stringList("note_ids", 200)
@@ -32,7 +33,7 @@ internal suspend fun AssistantResolver.reviewStats(arguments: JsonObject, review
     val keys = cards.associateBy { cardStudyKey(it.noteGuid, it.ord) }
     val byCard = reviews.filter { cardStudyKey(it.noteGuid, it.cardOrd) in keys }
         .groupBy { cardStudyKey(it.noteGuid, it.cardOrd) }
-        .mapValues { (_, list) -> list.sortedBy(AssistantReview::reviewedAtMillis) }
+        .mapValues { (_, list) -> list.sortedBy(CollectionReview::reviewedAtMillis) }
     val since = snapshot.nowMillis - days * MillisPerDay
     val recent = byCard.values.flatten().filter { it.reviewedAtMillis >= since }
     val lapsesOf = { card: SyncCard -> snapshot.schedules[card.cardId]?.lapses ?: 0 }

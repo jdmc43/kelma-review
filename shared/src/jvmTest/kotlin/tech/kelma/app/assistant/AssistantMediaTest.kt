@@ -1,5 +1,7 @@
 package tech.kelma.app.assistant
 
+import tech.kelma.app.NoteContent
+import tech.kelma.app.CollectionAccess
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.put
 import tech.kelma.app.NewNoteDraft
@@ -81,7 +83,7 @@ class AssistantMediaTest {
         assertTrue(fixture.store.loadLocalContent().media.isEmpty(), "and withdraws the picture it added")
     }
 
-    private suspend fun appliedPicture(fixture: AssistantFixture, collection: AssistantCollection = fixture.collection): Pair<String, AssistantChange> {
+    private suspend fun appliedPicture(fixture: AssistantFixture, collection: CollectionAccess = fixture.collection): Pair<String, AssistantChange> {
         val outcome = AssistantToolExecutor(fixture.collection, { FakeMedia() }) { "p1" }.run(AssistantToolNames.GenerateImage, pictureCall())
         val change = assertIs<AssistantChange.AddMedia>(outcome.proposal?.change)
         return change.media.filename to (collection.apply(change) ?: error("no inverse"))
@@ -140,7 +142,7 @@ class AssistantMediaTest {
     @Test
     fun aFailedApplyLeavesNoFileBehind() = runBlocking {
         val fixture = AssistantFixture()
-        val failing = object : AssistantCollection by fixture.collection {
+        val failing = object : CollectionAccess by fixture.collection {
             override suspend fun updateNotes(updates: List<NoteContent>) = throw IllegalStateException("The note was deleted")
         }
 

@@ -71,6 +71,9 @@ fun App(externalPluginsEnabled: Boolean = true) {
             mediaCache = mediaCache,
         )
     }
+    val appState = remember { AppState() }
+    // One way in to the collection, shared by the assistant and plugins.
+    val collectionAccess = remember(store) { storeCollectionAccess(store, appState) }
     val pluginCommands = remember(pluginsEnabled) {
         PluginCommandRegistry().apply { registerKelmaCommands(pluginsEnabled) }
     }
@@ -86,7 +89,6 @@ fun App(externalPluginsEnabled: Boolean = true) {
     }
     val scope = rememberCoroutineScope()
     val appFocusRequester = remember { FocusRequester() }
-    val appState = remember { AppState() }
     var token by appState.token
     var collection by appState.collection
     var localContent by appState.localContent
@@ -718,7 +720,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
         }
     }
 
-    val assistantController = rememberAssistantController(store, appState, accountRegistry, credentialVault)
+    val assistantController = rememberAssistantController(store, collectionAccess, accountRegistry, credentialVault)
     val onboarding = rememberOnboarding(store, appState, accountRegistry, syncClient)
     CompositionLocalProvider(LocalOnboarding provides onboarding) {
         AppContent(
