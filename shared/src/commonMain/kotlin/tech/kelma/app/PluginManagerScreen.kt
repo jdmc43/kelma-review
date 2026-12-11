@@ -3,6 +3,7 @@ package tech.kelma.app
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -69,6 +71,9 @@ internal fun PluginManagerScreen(
     onAssignRenderer: (PluginRendererScope, String, String) -> Unit,
     onRemoveRenderer: (PluginRendererScope, String) -> Unit,
     onLoadLogs: suspend (String) -> List<PluginLogEntry>,
+    /** Options' other tabs on desktop: Note types and the command palette. */
+    onNoteTypes: (() -> Unit)? = null,
+    onCommands: (() -> Unit)? = null,
 ) {
     if (isDesktopApp) {
         Surface(Modifier.fillMaxSize(), color = KelmaDesktopColors.Background) {
@@ -82,12 +87,16 @@ internal fun PluginManagerScreen(
                     syncing = busy,
                     activeItem = "Options",
                 )
-                PluginManagerBody(
-                    Modifier.padding(horizontal = 28.dp, vertical = 18.dp),
-                    state, busy, message, rendererAssignments, rendererIds, deckNames, noteTypes,
-                    onInstall, onReload, onSafeMode, onEnabled, onUninstall, onRunCommand,
-                    onAssignRenderer, onRemoveRenderer, onLoadLogs,
-                )
+                DesktopOptionsTabs(OptionsPage.Plugins, OptionsPages(onOptions, onNoteTypes, onPlugins = {}, onCommands))
+                // The same column and title line as Deck options, so switching tabs doesn't move the page.
+                Box(Modifier.fillMaxSize().padding(horizontal = 28.dp), contentAlignment = Alignment.TopCenter) {
+                    PluginManagerBody(
+                        Modifier.widthIn(max = 940.dp).padding(top = 18.dp, bottom = 18.dp),
+                        state, busy, message, rendererAssignments, rendererIds, deckNames, noteTypes,
+                        onInstall, onReload, onSafeMode, onEnabled, onUninstall, onRunCommand,
+                        onAssignRenderer, onRemoveRenderer, onLoadLogs,
+                    )
+                }
             }
         }
     } else {
@@ -175,7 +184,7 @@ private fun PluginManagerBody(
                 Text(
                     "Plugins",
                     color = textPrimary,
-                    fontSize = if (isDesktopApp) 30.sp else 26.sp,
+                    fontSize = if (isDesktopApp) 24.sp else 26.sp,
                     fontWeight = FontWeight.Bold,
                 )
                 Text("Desktop plugins (.jar)", color = textSecondary)

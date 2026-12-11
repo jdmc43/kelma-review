@@ -440,6 +440,8 @@ internal fun AppContent(
                     onBrowse = openBrowse,
                     onOptions = openOptions,
                     onSync = openSync,
+                    onPlugins = openPlugins.takeIf { externalPluginsEnabled },
+                    onCommands = { showCommandPalette = true },
                 ),
             )
             destination == CollectionDestination.Add -> AddScreen(
@@ -563,6 +565,8 @@ internal fun AppContent(
                 onAdd = openAdd,
                 onBrowse = openBrowse,
                 onOptions = openOptions,
+                onNoteTypes = { openNotetypes(NotetypeTarget(null)) },
+                onCommands = { showCommandPalette = true },
                 onSync = openSync,
                 onInstall = {
                     if (!pluginWorking) {
