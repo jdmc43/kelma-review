@@ -1,10 +1,14 @@
 package tech.kelma.app
 
+/**
+ * The four answers. Their names are Anki's (stored ratings 1–4, plugin events, scheduler code); the buttons say
+ * [label]: what happened, so "Slow" reads as remembered.
+ */
 enum class Rating(val label: String, val shortcut: String) {
-    Again("Again", "1"),
-    Hard("Hard", "2"),
-    Good("Good", "3"),
-    Easy("Easy", "4"),
+    Again("Forgot", "1"),
+    Hard("Slow", "2"),
+    Good("Normal", "3"),
+    Easy("Quick", "4"),
 }
 
 enum class ReviewShortcut {

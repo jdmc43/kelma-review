@@ -256,9 +256,9 @@ class ReviewAssistantPanelUiTest {
         onNodeWithTag("review-assistant-close").performClick()
         waitForIdle()
         onNodeWithTag("mobile-review-card").assertExists()
-        onNodeWithText("Again").assertExists() // still on the answer side
+        onNodeWithText("Forgot").assertExists() // still on the answer side
         world.now += 1_000
-        onNodeWithText("Good").performClick()
+        onNodeWithText("Normal").performClick()
         waitUntil(timeoutMillis = 5_000) { world.durations.size == 1 }
         assertEquals(listOf(5_000L), world.durations.toList())
     }

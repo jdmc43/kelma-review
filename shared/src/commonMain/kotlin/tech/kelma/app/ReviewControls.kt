@@ -312,7 +312,7 @@ internal fun MobileReviewControls(
             Text("Working…", color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else if (showingAnswer) {
             Text(
-                "Tap card: left = Again · right = Good",
+                "Tap card: left = ${Rating.Again.label} · right = ${Rating.Good.label}",
                 modifier = Modifier.padding(bottom = 8.dp),
                 color = KelmaColors.TextMuted,
                 fontSize = 12.sp,
