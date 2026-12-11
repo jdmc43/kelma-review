@@ -414,15 +414,16 @@ assistant: set_deck_options
 It's how likely you want to be to remember a card when it comes back. A higher target means more frequent reviews;
 a lower one, fewer reviews and more forgetting. Change it in **Options** for the deck.
 
-## What is FSRS, and should I switch to FSRS-7?
+## What is FSRS, and which version does Kelma use?
 <!--
 id: fsrs
 also: scheduler, algorithm, fsrs-6, fsrs-7, parameters, optimize, optimizer, maximum interval
 settings: scheduler, schedulerParameters, maximumInterval
 open: options scheduler
 -->
-FSRS is the memory model that plans when each card comes back. FSRS-6 is the default. FSRS-7 can predict a little
-better once you have many past reviews; switching re-plans your cards, and Kelma Review shows a preview first.
+FSRS is the memory model that plans when each card comes back. Kelma uses FSRS-7, which plans each card from all
+its reviews, same-day ones included; new and forgotten cards go through your learning steps first. An account still
+on the older FSRS-6 can switch in Options: switching re-plans your cards, and Kelma Review shows a preview first.
 
 With a few hundred reviews, **Optimize** fits the parameters to your memory; you see the result and choose to try it
 on this device only, use it for your account (all apps), or discard it. Find all of this in the scheduler section of **Options**.

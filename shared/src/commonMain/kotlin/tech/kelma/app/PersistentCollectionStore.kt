@@ -62,6 +62,7 @@ class PersistentCollectionStore(
             queries.clearBrowseQueryTerms()
             queries.backfillLocalReviewPortableIdentities()
             scheduleProjection.rebuild()
+            schedulerProfiles.startUnreviewedCollectionOnFsrs7(nowMillis)
         }
         return StoredAppState(
             auth = loadAuth(),

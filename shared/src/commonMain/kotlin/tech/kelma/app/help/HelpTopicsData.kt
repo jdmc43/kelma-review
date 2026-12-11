@@ -1,7 +1,7 @@
 // Generated from docs/HELP.md by HelpTopicsFixtureTest; regenerate with KELMA_WRITE_HELP=1. Do not edit.
 package tech.kelma.app.help
 
-internal const val GeneratedHelpTopicsSha256 = "fc6b790b307260596c144065ddd8349e65ce3301089c6e11bd7dc5d58befb00f"
+internal const val GeneratedHelpTopicsSha256 = "0acc696ec5c095b4dbfb2da160c41b8830358b34cc91303252068b527708ced5"
 
 internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
@@ -294,8 +294,8 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     ),
     HelpTopic(
         id = "fsrs",
-        question = "What is FSRS, and should I switch to FSRS-7?",
-        text = "FSRS is the memory model that plans when each card comes back. FSRS-6 is the default. FSRS-7 can predict a little better once you have many past reviews; switching re-plans your cards, and Kelma Review shows a preview first.\n\nWith a few hundred reviews, **Optimize** fits the parameters to your memory; you see the result and choose to try it on this device only, use it for your account (all apps), or discard it. Find all of this in the scheduler section of **Options**.",
+        question = "What is FSRS, and which version does Kelma use?",
+        text = "FSRS is the memory model that plans when each card comes back. Kelma uses FSRS-7, which plans each card from all its reviews, same-day ones included; new and forgotten cards go through your learning steps first. An account still on the older FSRS-6 can switch in Options: switching re-plans your cards, and Kelma Review shows a preview first.\n\nWith a few hundred reviews, **Optimize** fits the parameters to your memory; you see the result and choose to try it on this device only, use it for your account (all apps), or discard it. Find all of this in the scheduler section of **Options**.",
         also = listOf("scheduler", "algorithm", "fsrs-6", "fsrs-7", "parameters", "optimize", "optimizer", "maximum interval"),
         settings = listOf("scheduler", "schedulerParameters", "maximumInterval"),
         opens = listOf("options scheduler"),
