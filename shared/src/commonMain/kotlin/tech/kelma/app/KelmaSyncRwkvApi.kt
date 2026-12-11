@@ -78,7 +78,7 @@ internal class KelmaSyncRwkvApi(
         val current = httpClient.get("$baseUrl/v2/scheduler-profile") {
             bearerAuth(token)
             // Read the account's real profile, not the FSRS view sync clients get.
-            header(SchedulerAlgorithmsHeader, "fsrs-6,fsrs-7,rwkv")
+            header(SchedulerAlgorithmsHeader, "$SupportedSchedulerAlgorithms,rwkv")
         }
         ensure(current, "Scheduler profile download failed")
         val profile = current.body<JsonObject>()["profile"]?.jsonObject

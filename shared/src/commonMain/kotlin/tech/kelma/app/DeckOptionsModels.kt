@@ -128,6 +128,11 @@ data class DeckOptions(
      * account profile. Never stored with deck options.
      */
     @Transient val fsrs7SwitchedAtMillis: Long? = null,
+    /**
+     * When the account turned "Spread out due dates" on (policy v4; null when off): schedule replays set it from the
+     * account profile. Never stored with deck options.
+     */
+    @Transient val fuzzSinceMillis: Long? = null,
 ) {
     val effectiveSchedulerAlgorithm: SchedulerAlgorithm
         get() = schedulerAlgorithm ?: when {

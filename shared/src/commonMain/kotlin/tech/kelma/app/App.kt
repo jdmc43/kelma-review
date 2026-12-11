@@ -531,11 +531,15 @@ fun App(externalPluginsEnabled: Boolean = true) {
     val applySchedulerSwitch: suspend (DeckOptions, Boolean, Int) -> String? = { options, publish, spreadDays ->
         try {
             val updated = withContext(Dispatchers.Default) {
+                val settings = SchedulerProfileSettings.fromDeckOptions(
+                    options,
+                    fsrs7 = optimizedFsrs7 ?: schedulerProfile.local.settings.fsrs7,
+                )
+                // Deck options don't carry "Spread out due dates": an FSRS-7 profile keeps the account's setting.
+                val spreading = settings.algorithm == SchedulerAlgorithm.Fsrs7 &&
+                    schedulerProfile.local.settings.enableFuzzing
                 val profile = store.applyAccountSchedulerProfile(
-                    SchedulerProfileSettings.fromDeckOptions(
-                        options,
-                        fsrs7 = optimizedFsrs7 ?: schedulerProfile.local.settings.fsrs7,
-                    ),
+                    settings.copy(enableFuzzing = spreading),
                     publishToCloud = publish,
                     spreadDays = spreadDays,
                 )
@@ -561,6 +565,22 @@ fun App(externalPluginsEnabled: Boolean = true) {
             settings.parameters
         },
         apply = applySchedulerSwitch,
+        setSpreading = { on ->
+            try {
+                val local = schedulerProfile.local.settings
+                val updated = withContext(Dispatchers.Default) {
+                    store.applyAccountSchedulerProfile(
+                        local.copy(enableFuzzing = on),
+                        publishToCloud = token != null,
+                    ) to store.loadLocalReviews(nowMillis)
+                }
+                schedulerProfile = updated.first
+                localReviews = updated.second
+                if (on) "Due dates are spread from your next answers on" else "Due dates are no longer spread"
+            } catch (exception: Exception) {
+                exception.message ?: "Could not change the setting"
+            }
+        },
     )
     val applyCloudSchedulerProfile: suspend () -> String? = {
         try {

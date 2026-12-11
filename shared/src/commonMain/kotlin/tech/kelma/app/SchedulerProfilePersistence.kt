@@ -70,6 +70,13 @@ internal class SchedulerProfilePersistence(
                 previous.algorithm == SchedulerAlgorithm.Fsrs7 -> previous.fsrs7SwitchedAtMillis ?: nowMillis
                 else -> nowMillis
             },
+            // A run of "Spread out due dates" keeps its start in the same way (policy v4).
+            fuzzingSinceMillis = when {
+                settings.algorithm != SchedulerAlgorithm.Fsrs7 || !settings.enableFuzzing -> null
+                settings.fuzzingSinceMillis != null -> settings.fuzzingSinceMillis
+                previous.enableFuzzing -> previous.fuzzingSinceMillis ?: nowMillis
+                else -> nowMillis
+            },
         )
         database.transaction {
             queries.insertLocalSchedulerProfile(json.encodeToString(validated), nowMillis)
@@ -164,7 +171,11 @@ internal class SchedulerProfilePersistence(
             // The account profile chooses the algorithm for every Kelma app: when
             // another device or kelma.tech switched it, follow (unless this
             // device has its own profile change in flight).
-            if (loadOutbox() == null && cloudSettings.algorithm != load().local.settings.algorithm) {
+            val current = load().local.settings
+            if (loadOutbox() == null && (
+                    cloudSettings.algorithm != current.algorithm || cloudSettings.enableFuzzing != current.enableFuzzing
+                    )
+            ) {
                 applyLocal(cloudSettings, publishToCloud = false, nowMillis = nowMillis)
             }
         }
