@@ -73,7 +73,8 @@ internal fun DesktopOptionsTabs(current: OptionsPage, pages: OptionsPages) {
             pages.onPlugins?.let { OptionsTab(OptionsPage.Plugins, current, it) }
         }
         pages.onCommands?.let { open ->
-            QuietButton("Commands", "⌘K", Modifier.align(Alignment.CenterEnd).testTag("desktop-command-palette"), open)
+            val modifier = Modifier.align(Alignment.CenterEnd).testTag("desktop-command-palette")
+            QuietButton("Commands", "⌘K", modifier, open)
         }
     }
 }
@@ -136,6 +137,6 @@ private fun QuietButton(label: String, shortcut: String, modifier: Modifier, onC
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, color = KelmaDesktopColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-        Text(shortcut, modifier = Modifier.padding(start = 8.dp), color = KelmaDesktopColors.TextMuted, fontSize = 12.sp)
+        Text(shortcut, Modifier.padding(start = 8.dp), color = KelmaDesktopColors.TextMuted, fontSize = 12.sp)
     }
 }
