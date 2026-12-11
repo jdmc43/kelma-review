@@ -49,8 +49,9 @@ internal fun StudyHeatmapCard(graphs: StudyGraphs, bestStreak: Int, desktop: Boo
     var selected by remember(days) { mutableStateOf<DailyStudyStats?>(null) }
     StatsCard("Your year", colors) {
         Text(
-            "${countOf(graphs.daysStudiedLastYear, "day")} studied in the last year · best streak " +
-                countOf(bestStreak, "day"),
+            // The best streak once there is one: "best streak 0 days" says nothing.
+            "${countOf(graphs.daysStudiedLastYear, "day")} studied in the last year" +
+                if (bestStreak > 0) " · best streak ${countOf(bestStreak, "day")}" else "",
             color = colors.secondary,
             fontSize = 12.sp,
         )
