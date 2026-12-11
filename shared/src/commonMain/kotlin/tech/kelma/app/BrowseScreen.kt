@@ -58,12 +58,12 @@ internal data class BrowseUiState(
     val loadingMore: Boolean = false,
     val hasMore: Boolean = false,
 ) {
-    /** "12 of 340 cards"; blank (keeping its line) until the first page has come, instead of "0 of 0 cards". */
-    val countLabel: String get() = if (loading && rows.isEmpty()) "" else "${rows.size} of $totalCount cards"
+    /** "340 cards" that match; blank (keeping its line) until the first page has come, instead of "0 cards". */
+    val countLabel: String get() = if (loading && rows.isEmpty()) "" else browseCardCount(totalCount)
 }
 
 /** Callbacks the card browser invokes; shared by desktop and mobile. */
-internal class BrowseActions(
+internal data class BrowseActions(
     val onQueryChange: (TextFieldValue) -> Unit,
     val onApplyTerm: (String) -> Unit,
     val onSelectDeck: (String?) -> Unit,
@@ -248,7 +248,7 @@ fun BrowseCardPreview(
     DisposableEffect(audioPlayer) { onDispose { audioPlayer.close() } }
     LaunchedEffect(card.id) { audioPlayer.stop() }
     Column {
-        Text("FRONT", color = labelColor, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+        Text("Front", color = labelColor, fontSize = 11.sp, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(6.dp))
         RichOrFallbackCardFace(
             html = card.frontHtml,
@@ -262,7 +262,7 @@ fun BrowseCardPreview(
             onPlayAudio = audioPlayer::play,
         )
         HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = dividerColor)
-        Text("BACK", color = labelColor, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+        Text("Back", color = labelColor, fontSize = 11.sp, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(6.dp))
         RichOrFallbackCardFace(
             html = card.backHtml,
