@@ -13,13 +13,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -28,13 +30,16 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
@@ -44,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -58,6 +64,8 @@ internal fun StatsScreen(
     onSync: () -> Unit,
     deckNames: List<String> = emptyList(),
     loadDeckStats: suspend (String) -> StudyStats = { stats ?: StudyStats() },
+    /** Saves the progress card as a picture (PNG) under the given name; returns an error, or null. */
+    onSaveImage: (suspend (String, ByteArray) -> String?)? = null,
 ) {
     val pickerOptions = remember(deckNames) { deckPickerOptions(deckNames) }
     val pickerDeckNames = remember(pickerOptions) { pickerOptions.map(DeckPickerOption::name) }
@@ -90,297 +98,207 @@ internal fun StatsScreen(
         }
     }
 
-    val selectDeck: (String?) -> Unit = { selectedDeck = it }
+    val view = StatsView(
+        stats = displayedStats,
+        deckOptions = pickerOptions,
+        selectedDeck = selectedDeck,
+        loading = loading,
+        loadError = loadError,
+        onSelectDeck = { selectedDeck = it },
+        onSaveImage = onSaveImage,
+    )
     if (isDesktopApp) {
-        DesktopStatsScreen(
-            stats = displayedStats,
-            syncing = syncing,
-            deckOptions = pickerOptions,
-            selectedDeck = selectedDeck,
-            loading = loading,
-            loadError = loadError,
-            onSelectDeck = selectDeck,
-            onDecks = onDecks,
-            onAdd = onAdd,
-            onBrowse = onBrowse,
-            onOptions = onOptions,
-            onSync = onSync,
-        )
+        Surface(Modifier.fillMaxSize(), color = KelmaDesktopColors.Background) {
+            Column(Modifier.safeContentPadding()) {
+                DesktopTopToolbar(onDecks, onSync, onAdd, onBrowse, onOptions, syncing, "Stats")
+                StatsContent(view, desktop = true)
+            }
+        }
     } else {
-        MobileStatsScreen(
-            stats = displayedStats,
-            deckOptions = pickerOptions,
-            selectedDeck = selectedDeck,
-            loading = loading,
-            loadError = loadError,
-            onSelectDeck = selectDeck,
-            onDecks = onDecks,
-            onBrowse = onBrowse,
-            onAdd = onAdd,
-            onOptions = onOptions,
-            onSync = onSync,
-        )
+        Scaffold(
+            containerColor = KelmaColors.Background,
+            topBar = { MobileTopBar("Stats") },
+            bottomBar = { MobileBottomNavigation(null, onDecks, onBrowse, onAdd, onOptions, onSync) },
+        ) { padding -> StatsContent(view, desktop = false, Modifier.padding(padding)) }
     }
 }
 
+/** What the stats screen shows and what it can do, for both layouts. */
+private class StatsView(
+    val stats: StudyStats?,
+    val deckOptions: List<DeckPickerOption>,
+    val selectedDeck: String?,
+    val loading: Boolean,
+    val loadError: String?,
+    val onSelectDeck: (String?) -> Unit,
+    val onSaveImage: (suspend (String, ByteArray) -> String?)?,
+)
+
 @Composable
-private fun DesktopStatsScreen(
-    stats: StudyStats?,
-    syncing: Boolean,
-    deckOptions: List<DeckPickerOption>,
-    selectedDeck: String?,
-    loading: Boolean,
-    loadError: String?,
-    onSelectDeck: (String?) -> Unit,
-    onDecks: () -> Unit,
-    onAdd: () -> Unit,
-    onBrowse: () -> Unit,
-    onOptions: () -> Unit,
-    onSync: () -> Unit,
-) {
-    Surface(Modifier.fillMaxSize(), color = KelmaDesktopColors.Background) {
-        Column(Modifier.safeContentPadding()) {
-            DesktopTopToolbar(onDecks, onSync, onAdd, onBrowse, onOptions, syncing, "Stats")
-            StatsContent(
-                stats = stats,
-                desktop = true,
-                deckOptions = deckOptions,
-                selectedDeck = selectedDeck,
-                loading = loading,
-                loadError = loadError,
-                onSelectDeck = onSelectDeck,
-            )
+private fun StatsContent(view: StatsView, desktop: Boolean, modifier: Modifier = Modifier) {
+    val colors = StatsColors(
+        primary = if (desktop) KelmaDesktopColors.TextPrimary else KelmaColors.TextPrimary,
+        secondary = if (desktop) KelmaDesktopColors.TextSecondary else KelmaColors.TextSecondary,
+        surface = if (desktop) KelmaDesktopColors.Surface else KelmaColors.Surface,
+        border = if (desktop) KelmaDesktopColors.Border else KelmaColors.SurfaceBorder,
+        accent = if (desktop) KelmaDesktopColors.Accent else KelmaColors.Good,
+    )
+    val stats = view.stats
+    val capture = rememberPictureCapture()
+    val scope = rememberCoroutineScope()
+    var shareMessage by remember { mutableStateOf<String?>(null) }
+    val date = stats?.daily?.lastOrNull()?.epochDay?.let(::formatStudyDate).orEmpty()
+    val share: (() -> Unit)? = view.onSaveImage?.takeIf { stats != null }?.let { save ->
+        {
+            scope.launch {
+                shareMessage = try {
+                    val name = "Kelma progress ${date.replace(",", "")}.png"
+                    save(name, capture.png()) ?: "Saved “$name”. Share it anywhere."
+                } catch (exception: CancellationException) {
+                    throw exception
+                } catch (exception: Exception) {
+                    exception.message ?: "Could not save the picture"
+                }
+            }
+        }
+    }
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier
+                .widthIn(max = 1000.dp)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = if (desktop) 40.dp else 16.dp, vertical = if (desktop) 24.dp else 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            StatsHeader(view, desktop, colors, share, shareMessage)
+            if (view.loading || stats == null) {
+                LinearProgressIndicator(Modifier.fillMaxWidth().testTag("stats-loading"), color = colors.accent)
+            }
+            view.loadError?.let { Text(it, color = KelmaColors.Bad, fontSize = 12.sp) }
+            // Nothing to show yet: no tiles of zeros or an empty heatmap that would then change into the real ones.
+            if (stats == null) return@Column
+            StatsHeroCard(stats, view.selectedDeck ?: "All decks", date, colors, desktop, capture.modifier)
+            StudyHeatmapCard(stats.graphs, desktop, colors)
+            if (desktop) {
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    MonthCard(stats.daily, colors, Modifier.weight(1f))
+                    CardsMixCard(stats, colors, desktop = true, Modifier.weight(1f))
+                }
+            } else {
+                MonthCard(stats.daily, colors, Modifier)
+                CardsMixCard(stats, colors, desktop = false, Modifier)
+            }
+            StudyGraphCards(stats.graphs, colors, columns = if (desktop) 2 else 1)
         }
     }
 }
 
+/** The page's title, the deck it shows, today in one line, and the way to share the progress card. */
 @Composable
-private fun MobileStatsScreen(
-    stats: StudyStats?,
-    deckOptions: List<DeckPickerOption>,
-    selectedDeck: String?,
-    loading: Boolean,
-    loadError: String?,
-    onSelectDeck: (String?) -> Unit,
-    onDecks: () -> Unit,
-    onBrowse: () -> Unit,
-    onAdd: () -> Unit,
-    onOptions: () -> Unit,
-    onSync: () -> Unit,
-) {
-    Scaffold(
-        containerColor = KelmaColors.Background,
-        topBar = { MobileTopBar("Stats") },
-        bottomBar = {
-            MobileBottomNavigation(null, onDecks, onBrowse, onAdd, onOptions, onSync)
-        },
-    ) { padding ->
-        StatsContent(
-            stats = stats,
-            desktop = false,
-            modifier = Modifier.padding(padding),
-            deckOptions = deckOptions,
-            selectedDeck = selectedDeck,
-            loading = loading,
-            loadError = loadError,
-            onSelectDeck = onSelectDeck,
-        )
-    }
-}
-
-@Composable
-private fun StatsContent(
-    stats: StudyStats?,
+private fun StatsHeader(
+    view: StatsView,
     desktop: Boolean,
-    modifier: Modifier = Modifier,
-    deckOptions: List<DeckPickerOption>,
-    selectedDeck: String?,
-    loading: Boolean,
-    loadError: String?,
-    onSelectDeck: (String?) -> Unit,
+    colors: StatsColors,
+    share: (() -> Unit)?,
+    message: String?,
 ) {
-    val primary = if (desktop) KelmaDesktopColors.TextPrimary else KelmaColors.TextPrimary
-    val secondary = if (desktop) KelmaDesktopColors.TextSecondary else KelmaColors.TextSecondary
-    val surface = if (desktop) KelmaDesktopColors.Surface else KelmaColors.Surface
-    val border = if (desktop) KelmaDesktopColors.Border else KelmaColors.SurfaceBorder
-    Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(horizontal = if (desktop) 48.dp else 20.dp, vertical = 20.dp)
-            .widthIn(max = 980.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text("Study history", color = primary, fontSize = if (desktop) 24.sp else 30.sp, fontWeight = FontWeight.Bold)
-        if (desktop) {
-            DesktopStatsDeckPicker(
-                deckNames = deckOptions.map(DeckPickerOption::name),
-                selectedDeck = selectedDeck,
-                onSelectDeck = onSelectDeck,
-            )
-        } else {
-            MobileDeckFilterPicker(
-                options = deckOptions,
-                selectedName = selectedDeck,
-                testTagPrefix = "stats",
-                onSelectName = onSelectDeck,
-            )
-        }
-        if (loading || stats == null) {
-            LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth().testTag("stats-loading"),
-                color = if (desktop) KelmaDesktopColors.Accent else KelmaColors.Gold,
-            )
-        }
-        loadError?.let { Text(it, color = KelmaColors.Bad, fontSize = 12.sp) }
-        // Nothing to show yet: no tiles of zeros or an empty heatmap that would then change into the real ones.
-        if (stats == null) return@Column
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatTile("Today", stats.reviewsToday.toString(), formatStudyDuration(stats.studiedMillisToday), surface, border, primary, secondary, Modifier.weight(1f))
-            StatTile("Recall", stats.recallRate?.let { "${(it * 100).toInt()}%" } ?: "—", "${stats.totalReviews} reviews", surface, border, primary, secondary, Modifier.weight(1f))
-            StatTile("Streak", "${stats.currentStreakDays}d", formatStudyDuration(stats.totalStudiedMillis), surface, border, primary, secondary, Modifier.weight(1f))
-        }
-        val graphColors = StatsColors(
-            primary = primary,
-            secondary = secondary,
-            surface = surface,
-            border = border,
-            accent = if (desktop) KelmaDesktopColors.Accent else KelmaColors.Good,
-        )
-        StudyHeatmapCard(stats.graphs, desktop, graphColors)
-        Surface(
-            Modifier.fillMaxWidth(), color = surface, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, border),
-        ) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Last 30 days", color = primary, fontWeight = FontWeight.Bold)
-                DailyReviewChart(stats.daily, if (desktop) KelmaDesktopColors.Accent else KelmaColors.Good)
-                Text("${stats.daily.sumOf(DailyStudyStats::reviews)} reviews", color = secondary, fontSize = 12.sp)
+    Row(verticalAlignment = Alignment.Top) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (desktop) {
+                Text("Your progress", color = colors.primary, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                StatsDeckPicker(view, colors)
+            } else {
+                MobileDeckFilterPicker(view.deckOptions, view.selectedDeck, "stats", view.onSelectDeck)
             }
+            view.stats?.let { Text(statsTodayLine(it), color = colors.secondary, fontSize = 14.sp) }
+            message?.let { Text(it, color = colors.accent, fontSize = 13.sp) }
         }
-        Surface(
-            Modifier.fillMaxWidth(), color = surface, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, border),
-        ) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Cards", color = primary, fontWeight = FontWeight.Bold)
-                StatsLine("Total", stats.cards, primary, secondary)
-                StatsLine("New", stats.newCards, primary, secondary)
-                StatsLine("Learning", stats.learningCards, primary, secondary)
-                StatsLine("Review", stats.reviewCards, primary, secondary)
-                StatsLine("Due now", stats.dueCards, primary, secondary)
-                StatsLine("Mature (21+ days)", stats.matureCards, primary, secondary)
-            }
-        }
-        StudyGraphCards(stats.graphs, graphColors)
+        share?.let { ShareButton(it, colors, Modifier.padding(start = 12.dp, top = if (desktop) 6.dp else 22.dp)) }
     }
 }
 
 @Composable
-private fun DesktopStatsDeckPicker(
-    deckNames: List<String>,
-    selectedDeck: String?,
-    onSelectDeck: (String?) -> Unit,
-) {
+private fun ShareButton(onClick: () -> Unit, colors: StatsColors, modifier: Modifier) {
+    Surface(
+        modifier = modifier
+            .height(38.dp)
+            .clip(RoundedCornerShape(19.dp))
+            .clickable(onClick = onClick)
+            .testTag("stats-share"),
+        color = colors.surface,
+        shape = RoundedCornerShape(19.dp),
+        border = BorderStroke(1.dp, colors.border),
+    ) {
+        Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.IosShare, null, tint = colors.primary, modifier = Modifier.size(17.dp))
+            Text(
+                "Share",
+                Modifier.padding(start = 7.dp),
+                color = colors.primary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+}
+
+/** "All decks ▾" under the title: the decks to narrow the stats to, sub-decks indented. */
+@Composable
+private fun StatsDeckPicker(view: StatsView, colors: StatsColors) {
     var expanded by remember { mutableStateOf(false) }
-    val surface = KelmaDesktopColors.Surface
-    val border = KelmaDesktopColors.Border
-    val primary = KelmaDesktopColors.TextPrimary
-    val secondary = KelmaDesktopColors.TextSecondary
-    Column(
-        modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        Text("VIEW", color = secondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
-        Box {
-            Surface(
-                modifier = Modifier.fillMaxWidth().clickable { expanded = true }.testTag("stats-deck-picker"),
-                color = surface,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, border),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        selectedDeck ?: "All decks",
-                        modifier = Modifier.weight(1f),
-                        color = primary,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Icon(Icons.Rounded.ArrowDropDown, contentDescription = "Choose statistics deck", tint = secondary)
-                }
-            }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+    Box {
+        Row(
+            Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable { expanded = true }
+                .padding(vertical = 2.dp)
+                .testTag("stats-deck-picker"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                view.selectedDeck ?: "All decks",
+                color = colors.primary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Icon(Icons.Rounded.ExpandMore, contentDescription = "Choose statistics deck", tint = colors.secondary)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(text = { Text("All decks") }, onClick = { expanded = false; view.onSelectDeck(null) })
+            view.deckOptions.map(DeckPickerOption::name).forEach { name ->
                 DropdownMenuItem(
-                    text = { Text("All decks") },
-                    onClick = {
-                        expanded = false
-                        onSelectDeck(null)
+                    text = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Spacer(Modifier.width((deckHierarchyNames(name).lastIndex * 12).dp))
+                            Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     },
+                    modifier = Modifier.testTag("stats-deck-$name"),
+                    onClick = { expanded = false; view.onSelectDeck(name) },
                 )
-                deckNames.forEach { name ->
-                    DropdownMenuItem(
-                        text = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Spacer(Modifier.width((deckHierarchyNames(name).lastIndex * 12).dp))
-                                Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        },
-                        modifier = Modifier.testTag("stats-deck-$name"),
-                        onClick = {
-                            expanded = false
-                            onSelectDeck(name)
-                        },
-                    )
-                }
             }
         }
     }
 }
 
 @Composable
-private fun StatTile(
-    label: String,
-    value: String,
-    detail: String,
-    surface: Color,
-    border: Color,
-    primary: Color,
-    secondary: Color,
-    modifier: Modifier,
-) {
-    Surface(modifier, color = surface, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, border)) {
-        Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(label, color = secondary, fontSize = 11.sp)
-            Text(value, color = primary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text(detail, color = secondary, fontSize = 10.sp)
-        }
-    }
-}
-
-@Composable
-private fun DailyReviewChart(days: List<DailyStudyStats>, color: Color) {
+internal fun DailyReviewChart(days: List<DailyStudyStats>, color: Color) {
     val maximum = days.maxOfOrNull(DailyStudyStats::reviews)?.coerceAtLeast(1) ?: 1
     Canvas(Modifier.fillMaxWidth().height(120.dp).testTag("stats-daily-chart")) {
         val slot = size.width / days.size.coerceAtLeast(1)
         days.forEachIndexed { index, day ->
+            if (day.reviews <= 0) return@forEachIndexed
             val height = size.height * day.reviews / maximum
             drawLine(
                 color = color,
-                start = androidx.compose.ui.geometry.Offset(slot * (index + 0.5f), size.height),
-                end = androidx.compose.ui.geometry.Offset(slot * (index + 0.5f), size.height - height),
+                start = Offset(slot * (index + 0.5f), size.height),
+                end = Offset(slot * (index + 0.5f), size.height - height),
                 strokeWidth = (slot * 0.62f).coerceAtLeast(2f),
                 cap = StrokeCap.Round,
             )
         }
-    }
-}
-
-@Composable
-private fun StatsLine(label: String, value: Int, primary: Color, secondary: Color) {
-    Row(Modifier.fillMaxWidth()) {
-        Text(label, Modifier.weight(1f), color = secondary, fontSize = 13.sp)
-        Text(value.toString(), color = primary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
@@ -55,8 +56,10 @@ class StatsScreenUiTest {
             }
         }
 
-        onNodeWithText("Study history").assertIsDisplayed()
-        onNodeWithText("12").assertIsDisplayed()
+        onNodeWithText("Your progress").assertIsDisplayed()
+        onNodeWithText("5-day streak").assertIsDisplayed()
+        onNodeWithText("You've remembered 90% of 120 reviews.").assertIsDisplayed()
+        onNodeWithText("Today: 12 reviews in 10m · 7 still due").assertIsDisplayed()
         onNodeWithText("90%").assertIsDisplayed()
         // Below the heatmap: scroll to them.
         onNodeWithText("Due now").performScrollTo().assertIsDisplayed()
@@ -67,7 +70,7 @@ class StatsScreenUiTest {
         onNodeWithTag("stats-deck-Languages::French").performClick()
         waitUntil(timeoutMillis = 5_000) { requestedDeck.get() == "Languages::French" }
         onNodeWithTag("stats-deck-picker").assertTextContains("Languages::French")
-        onNodeWithText("4 reviews").assertIsDisplayed()
+        onNodeWithText("Today: 3 reviews in 0m · all caught up").assertIsDisplayed() // the deck's own
 
         onNodeWithText("Stats").performClick()
         assertTrue(opened.get())
@@ -104,8 +107,8 @@ class StatsScreenUiTest {
             }
         }
 
-        onNodeWithText("Review heatmap").assertIsDisplayed()
-        onNodeWithText("Tap a day to see its reviews").assertIsDisplayed()
+        onNodeWithText("Your year").assertIsDisplayed()
+        onNodeWithText("Choose a day to see its reviews").assertIsDisplayed()
         val heatmap = onNodeWithTag("stats-heatmap")
         val days = graphs.heatmap.takeLast(53 * 7)
         val lead = heatmapLead(days.first().epochDay)
@@ -115,7 +118,7 @@ class StatsScreenUiTest {
             val cell = width.toFloat() / weeks
             click(Offset((position / 7 + 0.5f) * cell, (position % 7 + 0.5f) * cell))
         }
-        onNodeWithText("Nov 29, 2026 · 1 reviews · 0m").assertIsDisplayed()
+        onNodeWithText("Nov 29, 2026 · 1 review · 0m").assertIsDisplayed()
         listOf("Future due", "True retention", "Answer buttons", "Reviews by hour", "Card intervals").forEach {
             onNodeWithText(it).assertExists()
         }
@@ -139,7 +142,42 @@ class StatsScreenUiTest {
             }
         }
         onNodeWithTag("stats-loading").assertExists()
-        onNodeWithText("Today").assertDoesNotExist()
+        onNodeWithTag("stats-hero").assertDoesNotExist()
         onNodeWithTag("stats-heatmap").assertDoesNotExist()
+    }
+
+    @Test
+    fun theProgressCardIsSavedAsAPicture() = runComposeUiTest {
+        val saved = AtomicReference<Pair<String, ByteArray>?>(null)
+        setContent {
+            KelmaTheme {
+                StatsScreen(
+                    stats = StudyStats(
+                        totalReviews = 5_595,
+                        recalledReviews = 90,
+                        forgottenReviews = 10,
+                        currentStreakDays = 22,
+                        daily = List(30) { DailyStudyStats(20_786L - 29 + it, it % 5, 60_000) },
+                    ),
+                    syncing = false,
+                    onDecks = {},
+                    onAdd = {},
+                    onBrowse = {},
+                    onOptions = {},
+                    onSync = {},
+                    onSaveImage = { name, png -> saved.set(name to png); null },
+                )
+            }
+        }
+        onNodeWithText("22-day streak").assertIsDisplayed()
+        onNodeWithTag("stats-share").performClick()
+        waitUntil(timeoutMillis = 5_000) { saved.get() != null }
+        val (name, png) = checkNotNull(saved.get())
+        assertEquals("Kelma progress Nov 29 2026.png", name)
+        // A real PNG of the card: the signature, then an image as wide as the card on screen.
+        assertEquals(listOf(0x89, 0x50, 0x4E, 0x47), png.take(4).map { it.toInt() and 0xFF })
+        val width = png.copyOfRange(16, 20).fold(0) { acc, byte -> acc shl 8 or (byte.toInt() and 0xFF) }
+        assertTrue(width > 300, "width $width")
+        onNodeWithText("Saved “Kelma progress Nov 29 2026.png”. Share it anywhere.").assertIsDisplayed()
     }
 }
