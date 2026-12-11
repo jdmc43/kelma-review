@@ -122,7 +122,7 @@ class ReviewScreenUiTest {
         onNodeWithText("Again").assertIsDisplayed()
         onNodeWithText("Hard").assertIsDisplayed()
         onNodeWithText("Easy").assertIsDisplayed()
-        onNodeWithText("Good").assertIsDisplayed()
+        onNodeWithText(Rating.Good.label).assertIsDisplayed()
 
         val cardNode = onNodeWithTag("mobile-review-card")
         val width = cardNode.fetchSemanticsNode().boundsInRoot.width
@@ -778,11 +778,11 @@ class ReviewScreenUiTest {
         onNodeWithText("front one").assertIsDisplayed()
         onNodeWithText("Show Answer").performClick()
         onNodeWithText("back one").assertIsDisplayed()
-        onNodeWithText("Good").performClick()
+        onNodeWithText(Rating.Good.label).performClick()
         waitUntil(timeoutMillis = 5_000) { commitStarted.get() }
         // While the answer is saved the controls stay put (no "Working…" swap) and ignore a second answer.
-        onNodeWithText("Good").assertIsDisplayed()
-        onNodeWithText("Good").performClick()
+        onNodeWithText(Rating.Good.label).assertIsDisplayed()
+        onNodeWithText(Rating.Good.label).performClick()
         onNodeWithText("front one").assertIsDisplayed()
 
         commitGate.complete(Unit)

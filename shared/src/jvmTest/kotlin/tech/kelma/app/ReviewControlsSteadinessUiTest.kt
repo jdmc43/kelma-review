@@ -39,19 +39,19 @@ class ReviewControlsSteadinessUiTest {
         }
 
         onNodeWithText("Show answer").assertExists()
-        onNodeWithText("Good").assertDoesNotExist()
+        onNodeWithText(Rating.Good.label).assertDoesNotExist()
         val question = onNodeWithTag("controls").getBoundsInRoot()
 
         showingAnswer = true
         waitForIdle()
-        onNodeWithText("Good").assertExists()
+        onNodeWithText(Rating.Good.label).assertExists()
         onNodeWithText("Show answer").assertDoesNotExist()
         assertEquals(question, onNodeWithTag("controls").getBoundsInRoot())
 
         // Saving an answer keeps the same controls in place (no "Working…" swap).
         saving = true
         waitForIdle()
-        onNodeWithText("Good").assertExists()
+        onNodeWithText(Rating.Good.label).assertExists()
         assertEquals(question, onNodeWithTag("controls").getBoundsInRoot())
     }
 
@@ -79,7 +79,7 @@ class ReviewControlsSteadinessUiTest {
         saving = true
         waitForIdle()
         onNodeWithText("Undo").assertExists()
-        onNodeWithText("Good").assertExists()
+        onNodeWithText(Rating.Good.label).assertExists()
         onNodeWithText("Working…").assertDoesNotExist()
     }
 }
