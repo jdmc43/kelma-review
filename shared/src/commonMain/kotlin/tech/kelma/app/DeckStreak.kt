@@ -1,11 +1,13 @@
 package tech.kelma.app
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AcUnit
@@ -21,12 +23,17 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -39,7 +46,7 @@ private val FreezeCyan = Color(0xFF22D3EE)
 private val Figures = TextStyle(fontFeatureSettings = "tnum")
 
 /** The flame burns once today counts (or there is nothing to do today); it waits, dim, until then. */
-private val ReviewStreak.lit: Boolean get() = todayDone || today == StreakDay.Rest
+internal val ReviewStreak.lit: Boolean get() = todayDone || today == StreakDay.Rest
 
 /** What today needs, in a few words. */
 internal fun ReviewStreak.todayWords(): String = when {
@@ -50,6 +57,57 @@ internal fun ReviewStreak.todayWords(): String = when {
 
 /** For screen readers: "12-day streak, done today". */
 internal fun ReviewStreak.spoken(): String = "$current-day streak, ${todayWords().lowercase()}"
+
+/** "62%" of today done. */
+internal fun ReviewStreak.todayPercent(): String? = todayShare?.let { "${(it * 100).toInt()}%" }
+
+/** The deck list's Done and Streak columns; their marks keep fixed places, so they line up row to row. */
+internal class DeckStreakColumns(val done: Dp, val streak: Dp)
+
+internal val DesktopDeckStreakColumns = DeckStreakColumns(done = 64.dp, streak = 64.dp)
+internal val MobileDeckStreakColumns = DeckStreakColumns(done = 56.dp, streak = 58.dp)
+
+/**
+ * How much of today a deck has done: a ring that fills, and the share while the day is under way. Nothing before
+ * the day starts (Today's count says it) and a closed ring once it counts (Today shows the check).
+ */
+@Composable
+internal fun DeckDayDone(streak: ReviewStreak?, desktop: Boolean, deckId: String) {
+    val share = streak?.todayShare ?: return
+    if (share <= 0f) return
+    val description = if (streak.todayDone) "Today done" else "${streak.todayPercent()} of today done"
+    Row(
+        modifier = Modifier.testTag("deck-done-$deckId").clearAndSetSemantics { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DayRing(
+            share = share,
+            size = if (desktop) 14.dp else 15.dp,
+            track = if (desktop) KelmaDesktopColors.Border else KelmaColors.SurfaceBorder,
+        )
+        Text(
+            if (streak.todayDone) "" else streak.todayPercent().orEmpty(),
+            modifier = Modifier.padding(start = 5.dp).width(if (desktop) 32.dp else 30.dp),
+            color = if (desktop) KelmaDesktopColors.TextSecondary else KelmaColors.TextSecondary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            style = Figures,
+        )
+    }
+}
+
+/** A ring that fills clockwise from the top with [share] (0 to 1) of the day. */
+@Composable
+private fun DayRing(share: Float, size: Dp, track: Color) {
+    Canvas(Modifier.size(size)) {
+        val stroke = 2.dp.toPx()
+        val inset = Offset(stroke / 2, stroke / 2)
+        val arc = Size(this.size.width - stroke, this.size.height - stroke)
+        drawArc(track, 0f, 360f, false, inset, arc, style = Stroke(stroke))
+        val sweep = 360f * share.coerceIn(0f, 1f)
+        drawArc(StreakBlue, -90f, sweep, false, inset, arc, style = Stroke(stroke, cap = StrokeCap.Round))
+    }
+}
 
 /**
  * A deck's streak (the blue flame): its days, lit once today counts. Nothing shows without a streak. Hovering it
@@ -69,16 +127,18 @@ internal fun DeckStreakMark(streak: ReviewStreak?, desktop: Boolean, deckId: Str
                 .testTag("deck-streak-$deckId")
                 .clearAndSetSemantics { contentDescription = streak.spoken() },
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Icon(
                 Icons.Rounded.LocalFireDepartment,
                 contentDescription = null,
-                modifier = Modifier.size(if (desktop) 16.dp else 15.dp),
+                modifier = Modifier.size(15.dp),
                 tint = if (streak.lit) StreakBlue else StreakBlue.copy(alpha = 0.4f),
             )
             Text(
                 streak.current.toString(),
+                // Room for three figures, so 100+ days stay on one line.
+                modifier = Modifier.padding(start = 3.dp).width(if (desktop) 32.dp else 30.dp),
+                maxLines = 1,
                 color = when {
                     !streak.lit -> if (desktop) KelmaDesktopColors.TextMuted else KelmaColors.TextMuted
                     desktop -> KelmaDesktopColors.TextPrimary

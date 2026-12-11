@@ -53,7 +53,9 @@ import androidx.compose.ui.unit.sp
 private val DesktopDeckRowHeight = 32.dp
 private val DesktopRowInset = 8.dp
 private val DesktopDeckProgressGap = 18.dp
-private val DesktopDeckStreakWidth = 56.dp
+
+// Wide enough for the deck's name beside All Cards, Done, Streak and Today.
+private val DeckListPanelWidth = 640.dp
 // From the sync marks to a top-level deck's name: the subdeck arrow, then 4 dp.
 private val DesktopNameInset = 28.dp
 
@@ -122,14 +124,18 @@ fun DesktopDeckListScreen(
                             message = syncMessage,
                             isError = syncMessageIsError,
                         )
-                        storageFull?.let { KelmaStorageFullNotice(it, Modifier.width(560.dp).padding(bottom = 4.dp)) }
-                        if (decks.isNotEmpty()) KelmaTip(Tip.DeckGear, Modifier.width(560.dp).padding(bottom = 8.dp))
+                        storageFull?.let {
+                            KelmaStorageFullNotice(it, Modifier.width(DeckListPanelWidth).padding(bottom = 4.dp))
+                        }
+                        if (decks.isNotEmpty()) {
+                            KelmaTip(Tip.DeckGear, Modifier.width(DeckListPanelWidth).padding(bottom = 8.dp))
+                        }
                         Spacer(Modifier.height(2.dp))
                         // Its natural height, but no more than the room left: a tip or a notice above shortens
                         // the list instead of pushing the study summary and the buttons out of the window.
                         Surface(
                             modifier = Modifier
-                                .width(560.dp)
+                                .width(DeckListPanelWidth)
                                 .heightIn(max = panelHeight)
                                 .weight(1f, fill = false),
                             color = KelmaDesktopColors.Surface,
@@ -285,7 +291,8 @@ private fun DesktopTableHeader(decks: List<DeckSummary>, deckManagement: DeckMan
         TableLabel("Deck", Modifier.weight(1f).padding(start = DesktopNameInset), TextAlign.Start)
         TableLabel("All Cards", Modifier.width(DesktopDeckCardsWidth), TextAlign.Start)
         Spacer(Modifier.width(DesktopDeckProgressGap))
-        TableLabel("Streak", Modifier.width(DesktopDeckStreakWidth), TextAlign.Center)
+        TableLabel("Done", Modifier.width(DesktopDeckStreakColumns.done), TextAlign.Center)
+        TableLabel("Streak", Modifier.width(DesktopDeckStreakColumns.streak), TextAlign.Center)
         TableLabel("Today", Modifier.width(DesktopDeckTodayWidth), TextAlign.Center)
     }
 }
@@ -360,7 +367,10 @@ private fun DesktopDeckRow(
         )
         DeckCardsBar(deck, DesktopDeckRowHeight)
         Spacer(Modifier.width(DesktopDeckProgressGap))
-        Box(Modifier.width(DesktopDeckStreakWidth), contentAlignment = Alignment.Center) {
+        Box(Modifier.width(DesktopDeckStreakColumns.done), contentAlignment = Alignment.Center) {
+            DeckDayDone(streak, desktop = true, deckId = deck.id)
+        }
+        Box(Modifier.width(DesktopDeckStreakColumns.streak), contentAlignment = Alignment.Center) {
             DeckStreakMark(streak, desktop = true, deckId = deck.id)
         }
         DeckTodayCount(deck, desktop = true, DesktopDeckTodayWidth, DesktopDeckRowHeight)

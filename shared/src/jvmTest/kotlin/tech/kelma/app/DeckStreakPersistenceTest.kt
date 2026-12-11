@@ -47,7 +47,7 @@ class DeckStreakPersistenceTest {
 
         val before = store.loadStudyStats(now)
         // French: three days finished; today's new card is still to do.
-        val french = ReviewStreak(3, 3, freezes = 1, nextFreezeIn = 4, today = StreakDay.Missed)
+        val french = ReviewStreak(3, 3, freezes = 1, nextFreezeIn = 4, today = StreakDay.Missed, todayCards = 1)
         assertEquals(french, before.deckStreaks["French"])
         // Spanish: yesterday; its card is in its learning steps, so today has it again.
         assertEquals(1, before.deckStreaks.getValue("Spanish").current)

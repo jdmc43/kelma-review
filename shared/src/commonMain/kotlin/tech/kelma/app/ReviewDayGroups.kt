@@ -72,5 +72,7 @@ private fun DeckReviewDays.reviewedBy(slot: Int): Boolean =
 internal fun ReviewDays.streak(roots: Collection<String>, limitsOn: (String, Long) -> DailyLimits): ReviewStreak {
     val byDay = rows(roots, limitsOn).associateBy(ReviewDayRow::day)
     val firstDay = byDay.values.filter { (it.reviews > 0 || it.done > 0) && it.day <= today }.minOfOrNull { it.day }
+    val (cards, done) = byDay[today].dayCards
     return runReviewStreak(today, firstDay) { day -> byDay[day].streakDay(day, today) }
+        .copy(todayCards = cards.toInt(), todayCardsDone = done.toInt())
 }

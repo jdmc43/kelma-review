@@ -65,7 +65,7 @@ internal fun MobileDeckRow(
                 }
                 Text(
                     text = deck.name.substringAfterLast("::"),
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f),
                     color = KelmaColors.TextPrimary,
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
@@ -73,11 +73,12 @@ internal fun MobileDeckRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                // The streak follows the name: phones keep their rows to the name and Today.
-                if (streak != null && streak.current > 0) {
-                    Spacer(Modifier.width(8.dp))
-                    DeckStreakMark(streak, desktop = false, deckId = deck.id)
-                }
+            }
+            Box(Modifier.width(MobileDeckStreakColumns.done), contentAlignment = Alignment.Center) {
+                DeckDayDone(streak, desktop = false, deckId = deck.id)
+            }
+            Box(Modifier.width(MobileDeckStreakColumns.streak), contentAlignment = Alignment.Center) {
+                DeckStreakMark(streak, desktop = false, deckId = deck.id)
             }
             DeckTodayCount(deck, desktop = false, MobileDeckTodayWidth, MobileDeckRowHeight)
         }
