@@ -19,6 +19,7 @@ internal fun statsTodayLine(stats: StudyStats): String {
         stats.reviewsToday > 0 -> "Today: ${countOf(stats.reviewsToday, "review")} in " +
             "${formatStudyDuration(stats.studiedMillisToday)} · all caught up"
         due > 0 -> "Nothing reviewed yet today · ${countOf(due, "card")} ${if (due == 1) "is" else "are"} waiting"
+        stats.newCards > 0 && stats.totalReviews == 0 -> "${countOf(stats.newCards, "new card")} to learn · start today"
         else -> "Nothing due today · you're all caught up"
     }
 }

@@ -19,6 +19,7 @@ class StatsTextTest {
             statsTodayLine(StudyStats(dueCards = 1_240)),
         )
         assertEquals("Nothing due today · you're all caught up", statsTodayLine(StudyStats()))
+        assertEquals("11 new cards to learn · start today", statsTodayLine(StudyStats(newCards = 11)))
     }
 
     @Test
