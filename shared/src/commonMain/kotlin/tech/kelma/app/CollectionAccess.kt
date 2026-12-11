@@ -1,19 +1,7 @@
-package tech.kelma.app.assistant
+package tech.kelma.app
 
-import tech.kelma.app.BrowseCardRow
-import tech.kelma.app.CardLink
-import tech.kelma.app.CardStudyState
-import tech.kelma.app.CreatedNote
-import tech.kelma.app.DeckOptions
-import tech.kelma.app.LocalCardSchedule
-import tech.kelma.app.NewNoteDraft
-import tech.kelma.app.Rating
-import tech.kelma.app.SyncCard
-import tech.kelma.app.SyncNotetype
-import tech.kelma.app.SyncedCollection
-
-/** What the tools read: the collection as the learner sees it, plus local scheduling state. */
-internal data class AssistantSnapshot(
+/** What the assistant and plugins read: the collection as the learner sees it, plus local scheduling state. */
+internal data class CollectionSnapshot(
     val collection: SyncedCollection,
     val schedules: Map<Long, LocalCardSchedule> = emptyMap(),
     val dueDateOverrides: Map<Long, Long> = emptyMap(),
@@ -29,10 +17,10 @@ internal data class AssistantSnapshot(
         deckOptions.entries.firstOrNull { it.key.equals(deckName, ignoreCase = true) }?.value ?: defaultDeckOptions
 }
 
-internal data class AssistantSearchPage(val rows: List<BrowseCardRow>, val totalCards: Int)
+internal data class CollectionSearchPage(val rows: List<BrowseCardRow>, val totalCards: Int)
 
 /** One answer from the immutable review history (confirmed or still waiting to sync). */
-internal data class AssistantReview(
+internal data class CollectionReview(
     val noteGuid: String,
     val cardOrd: Int,
     val reviewedAtMillis: Long,
@@ -40,16 +28,16 @@ internal data class AssistantReview(
 )
 
 /**
- * The only way the assistant touches the collection. Reads are snapshots; every write is one of the
+ * The only way the assistant and plugins touch the collection. Reads are snapshots; every write is one of the
  * app's existing transactional, outboxed operations, so applied changes sync like manual edits.
  */
-internal interface AssistantCollection {
-    suspend fun snapshot(): AssistantSnapshot
+internal interface CollectionAccess {
+    suspend fun snapshot(): CollectionSnapshot
 
     /** Cards matching a Kelma search query, in a stable order. */
-    suspend fun search(query: String, offset: Int, limit: Int): AssistantSearchPage
+    suspend fun search(query: String, offset: Int, limit: Int): CollectionSearchPage
 
-    suspend fun reviews(): List<AssistantReview>
+    suspend fun reviews(): List<CollectionReview>
 
     suspend fun addNotes(drafts: List<NewNoteDraft>): List<CreatedNote>
 
@@ -77,7 +65,7 @@ internal interface AssistantCollection {
     suspend fun setCardLinks(links: Collection<CardLink>, linked: Boolean): Set<CardLink>
 
     /** Saves a media file under its name, or a new one when the name holds other bytes. */
-    suspend fun saveMedia(media: StagedMedia): SavedMedia
+    suspend fun saveMedia(filename: String, contentType: String, bytes: ByteArray): SavedMedia
 
     /** Withdraws a saved file before it uploads, unless a note still references it. */
     suspend fun withdrawMedia(filename: String)

@@ -1,5 +1,6 @@
 package tech.kelma.app.assistant
 
+import tech.kelma.app.CollectionAccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,7 +20,7 @@ import tech.kelma.app.randomUuidString
  */
 internal class AssistantSession(
     private val client: () -> AssistantModelClient,
-    private val collection: AssistantCollection,
+    private val collection: CollectionAccess,
     private val maxRounds: Int = 10,
     media: () -> AssistantMediaClient = { NoAssistantMedia },
     private val now: () -> Long = ::currentEpochMillis,
