@@ -202,14 +202,13 @@ internal fun DesktopReviewFooter(
             modifier = Modifier.fillMaxWidth().weight(1f).alpha(if (dimmed) DimmedControlsAlpha else 1f),
             contentAlignment = Alignment.Center,
         ) {
-            if (canUndo) {
-                DesktopUtilityButton(
-                    label = "Undo",
-                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp).coachTarget(TourStep.Undo),
-                    width = 84.dp,
-                    onClick = onUndo,
-                )
-            }
+            DesktopUtilityButton(
+                label = "Undo",
+                modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp).coachTarget(TourStep.Undo),
+                width = 84.dp,
+                enabled = canUndo,
+                onClick = onUndo,
+            )
             // The answer controls stay centred between the side buttons, so they shrink rather than overlap
             // when the assistant panel narrows the card.
             Box(

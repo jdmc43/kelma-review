@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,20 +17,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -168,28 +163,11 @@ private fun MobileSyncScreen(
     Scaffold(
         containerColor = KelmaColors.Background,
         topBar = {
-            Surface(modifier = Modifier.statusBarsPadding(), color = KelmaColors.Background) {
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("Sync", Modifier.weight(1f), color = KelmaColors.TextPrimary,
-                        fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-                    TextButton(onClick = onClear, enabled = entries.isNotEmpty() && !syncing) {
-                        Text("Clear", color = KelmaColors.TextSecondary)
-                    }
-                    IconButton(onClick = onSync, enabled = !syncing) {
-                        if (syncing) {
-                            CircularProgressIndicator(
-                                Modifier.size(22.dp),
-                                color = KelmaColors.Gold,
-                                strokeWidth = 2.dp,
-                            )
-                        } else {
-                            Icon(Icons.Rounded.Sync, contentDescription = "Sync now", tint = KelmaColors.GoldSoft)
-                        }
-                    }
+            MobileTopBar("Sync") {
+                TextButton(onClick = onClear, enabled = entries.isNotEmpty() && !syncing) {
+                    Text("Clear", color = KelmaColors.TextSecondary)
                 }
+                MobileSyncButton(syncing = syncing, onSync = onSync)
             }
         },
         bottomBar = {

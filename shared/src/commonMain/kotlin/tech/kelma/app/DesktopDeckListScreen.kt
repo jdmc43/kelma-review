@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.size
@@ -120,63 +121,76 @@ fun DesktopDeckListScreen(
                     modifier = Modifier.fillMaxWidth().fillMaxHeight(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    DesktopSyncSummary(
-                        signedIn = signedIn,
-                        summary = syncSummary,
-                        localCards = localCardCount,
-                        message = syncMessage,
-                        isError = syncMessageIsError,
-                    )
-                    storageFull?.let { KelmaStorageFullNotice(it, Modifier.width(560.dp).padding(bottom = 4.dp)) }
-                    if (decks.isNotEmpty()) KelmaTip(Tip.DeckGear, Modifier.width(560.dp).padding(bottom = 8.dp))
-                    Spacer(Modifier.height(2.dp))
-                    Surface(
-                        modifier = Modifier
-                            .width(560.dp)
-                            .height(panelHeight),
-                        color = KelmaDesktopColors.Surface,
-                        shape = RoundedCornerShape(18.dp),
-                        border = BorderStroke(1.dp, KelmaDesktopColors.Border),
-                    ) {
-                        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)) {
-                            DesktopTableHeader()
-                            HorizontalDivider(color = KelmaDesktopColors.Border)
-                            if (decks.isEmpty()) {
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    if (loading) {
-                                        Text("Loading decks…", color = KelmaDesktopColors.TextMuted, fontSize = 14.sp)
-                                    } else {
-                                        EmptyDeckList(
-                                            EmptyDeckListActions(onImportFile, onCreate = { showCreateDeck = true }, onTryStarterDeck),
-                                        )
+                    // The deck list's part of the screen; the study summary and the buttons stay at the bottom.
+                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        DesktopSyncSummary(
+                            signedIn = signedIn,
+                            summary = syncSummary,
+                            localCards = localCardCount,
+                            message = syncMessage,
+                            isError = syncMessageIsError,
+                        )
+                        storageFull?.let { KelmaStorageFullNotice(it, Modifier.width(560.dp).padding(bottom = 4.dp)) }
+                        if (decks.isNotEmpty()) KelmaTip(Tip.DeckGear, Modifier.width(560.dp).padding(bottom = 8.dp))
+                        Spacer(Modifier.height(2.dp))
+                        // Its natural height, but no more than the room left: a tip or a notice above shortens
+                        // the list instead of pushing the study summary and the buttons out of the window.
+                        Surface(
+                            modifier = Modifier
+                                .width(560.dp)
+                                .heightIn(max = panelHeight)
+                                .weight(1f, fill = false),
+                            color = KelmaDesktopColors.Surface,
+                            shape = RoundedCornerShape(18.dp),
+                            border = BorderStroke(1.dp, KelmaDesktopColors.Border),
+                        ) {
+                            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)) {
+                                DesktopTableHeader()
+                                HorizontalDivider(color = KelmaDesktopColors.Border)
+                                if (decks.isEmpty()) {
+                                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        if (loading) {
+                                            Text(
+                                                "Loading decks…",
+                                                color = KelmaDesktopColors.TextMuted,
+                                                fontSize = 14.sp,
+                                            )
+                                        } else {
+                                            EmptyDeckList(
+                                                EmptyDeckListActions(
+                                                    onImportFile,
+                                                    onCreate = { showCreateDeck = true },
+                                                    onTryStarterDeck,
+                                                ),
+                                            )
+                                        }
                                     }
-                                }
-                            } else {
-                                LazyColumn(modifier = Modifier.weight(1f)) {
-                                    items(rows, key = { it.deck.id }) { row ->
-                                        val deck = row.deck
-                                        DesktopDeckRow(
-                                            deck = deck,
-                                            depth = row.depth,
-                                            hasChildren = row.hasChildren,
-                                            isCollapsed = row.isCollapsed,
-                                            onToggleCollapsed = {
-                                                onDeckCollapsedChange(deck.id, !row.isCollapsed)
-                                            },
-                                            onOpenDeck = onOpenDeck,
-                                            onAddCards = { deckManagement.onAddCards(deck.name) },
-                                            onBrowseCards = { deckManagement.onBrowseCards(deck.name) },
-                                            onOptions = { deckManagement.onOptions(deck.name) },
-                                            onExport = { deckManagement.onExport(deck.name) },
-                                            onRename = { renameDeck = deck },
-                                            onDelete = { deleteDeck = deck },
-                                        )
+                                } else {
+                                    LazyColumn(modifier = Modifier.weight(1f)) {
+                                        items(rows, key = { it.deck.id }) { row ->
+                                            val deck = row.deck
+                                            DesktopDeckRow(
+                                                deck = deck,
+                                                depth = row.depth,
+                                                hasChildren = row.hasChildren,
+                                                isCollapsed = row.isCollapsed,
+                                                onToggleCollapsed = {
+                                                    onDeckCollapsedChange(deck.id, !row.isCollapsed)
+                                                },
+                                                onOpenDeck = onOpenDeck,
+                                                onAddCards = { deckManagement.onAddCards(deck.name) },
+                                                onBrowseCards = { deckManagement.onBrowseCards(deck.name) },
+                                                onOptions = { deckManagement.onOptions(deck.name) },
+                                                onExport = { deckManagement.onExport(deck.name) },
+                                                onRename = { renameDeck = deck },
+                                                onDelete = { deleteDeck = deck },
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                    Spacer(Modifier.weight(1f))
                     Text(
                         text = summary.takeIf { decks.isNotEmpty() }.orEmpty(),
                         modifier = Modifier.padding(bottom = 20.dp).testTag("deck-list-studied-today"),
@@ -187,7 +201,7 @@ fun DesktopDeckListScreen(
                         modifier = Modifier.padding(bottom = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        if (canUndo) DesktopUtilityButton("Undo", onClick = onUndo)
+                        DesktopUtilityButton("Undo", enabled = canUndo, onClick = onUndo)
                         DesktopSyncUtilityButton(
                             syncing = syncing,
                             onClick = if (signedIn) onSyncNow else onSignIn,

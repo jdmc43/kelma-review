@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -29,11 +28,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -171,17 +170,7 @@ private fun MobileStatsScreen(
 ) {
     Scaffold(
         containerColor = KelmaColors.Background,
-        topBar = {
-            Surface(Modifier.statusBarsPadding(), color = KelmaColors.Background) {
-                Text(
-                    "Stats",
-                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
-                    color = KelmaColors.TextPrimary,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                )
-            }
-        },
+        topBar = { MobileTopBar("Stats") },
         bottomBar = {
             MobileBottomNavigation(null, onDecks, onBrowse, onAdd, onOptions, onSync)
         },
@@ -220,7 +209,7 @@ private fun StatsContent(
             .widthIn(max = 980.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Study history", color = primary, fontSize = if (desktop) 28.sp else 30.sp, fontWeight = FontWeight.Bold)
+        Text("Study history", color = primary, fontSize = if (desktop) 24.sp else 30.sp, fontWeight = FontWeight.Bold)
         if (desktop) {
             DesktopStatsDeckPicker(
                 deckNames = deckOptions.map(DeckPickerOption::name),
