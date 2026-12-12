@@ -37,7 +37,7 @@ submission artifacts.
 
 ### Kelma Review privacy policy
 
-- [x] Publish a dedicated public policy at `https://kelma.tech/review/privacy`.
+- [x] Publish a dedicated public policy at `https://kelmareview.net/privacy`.
 - [x] Make the policy accessible without signing in, geofencing, or installing the app.
 - [x] Identify Kelma Tech LLC and provide a working privacy contact address.
 - [x] Describe email/username and authentication processing.
@@ -65,7 +65,7 @@ submission artifacts.
 - [x] Add a separate confirmed Remove from this device action that clears local account data, media, plugins, registry entries, and secure credentials without deleting cloud data.
 - [x] Automatically remove local account databases and caches after confirmed in-app cloud deletion.
 - [x] Keep Sign out, Remove from this device, Review cloud data, and Delete Kelma account semantically distinct.
-- [x] Publish a direct web deletion page at `https://kelma.tech/review/account-deletion`.
+- [x] Publish a direct web deletion page at `https://kelmareview.net/delete-account`.
 - [x] Explain what is deleted, what may be retained, why it is retained, and for how long.
 - [ ] Test deletion against Postgres, R2/filesystem storage, Immersion authentication, and every saved client token.
 
