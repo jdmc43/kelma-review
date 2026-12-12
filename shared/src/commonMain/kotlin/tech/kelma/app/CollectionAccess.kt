@@ -12,6 +12,8 @@ internal data class CollectionSnapshot(
     val nowMillis: Long,
     /** Card prerequisites in force (ReviewFrontier.kt). */
     val cardLinks: Set<CardLink> = emptySet(),
+    /** When each note last changed on this device, until the change syncs. */
+    val noteChangedAtMillis: Map<String, Long> = emptyMap(),
 ) {
     fun optionsFor(deckName: String): DeckOptions =
         deckOptions.entries.firstOrNull { it.key.equals(deckName, ignoreCase = true) }?.value ?: defaultDeckOptions

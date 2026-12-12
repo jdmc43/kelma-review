@@ -143,5 +143,6 @@ internal fun collectionSnapshot(state: AppState): CollectionSnapshot {
         defaultDeckOptions = defaults,
         nowMillis = currentEpochMillis(),
         cardLinks = local.cardLinks,
+        noteChangedAtMillis = local.noteChangedAtMillis,
     )
 }

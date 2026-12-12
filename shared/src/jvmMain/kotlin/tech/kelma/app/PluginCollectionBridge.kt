@@ -62,9 +62,12 @@ internal class PluginCollectionBridge(
     override fun searchCards(query: String): List<Long> = read { it.allRows(query).map(BrowseCardRow::cardId) }
 
     override fun notes(guids: List<String>): List<KelmaNote> = read { access ->
-        val collection = access.snapshot().collection
+        val snapshot = access.snapshot()
+        val collection = snapshot.collection
         val cardsByNote = collection.cards.values.groupBy(SyncCard::noteGuid)
-        guids.mapNotNull { guid -> collection.notes[guid]?.toKelma(collection, cardsByNote[guid].orEmpty()) }
+        guids.mapNotNull { guid ->
+            collection.notes[guid]?.toKelma(collection, cardsByNote[guid].orEmpty(), snapshot.noteChangedAtMillis[guid])
+        }
     }
 
     override fun cards(ids: List<Long>): List<KelmaCardInfo> = read { access ->
@@ -196,7 +199,8 @@ private const val SearchPageSize = 500 // the most Browse serves at once
 private fun SyncedCollection.fieldNames(note: SyncNote): List<String> =
     notetypes[note.notetypeId]?.definition?.fieldNames(note.fields.size) ?: List(note.fields.size) { "Field ${it + 1}" }
 
-private fun SyncNote.toKelma(collection: SyncedCollection, cards: List<SyncCard>): KelmaNote {
+/** A note as plugins see it; it last changed when KelmaSync says, or later on this device ([changedHere]). */
+private fun SyncNote.toKelma(collection: SyncedCollection, cards: List<SyncCard>, changedHere: Long?): KelmaNote {
     val names = collection.fieldNames(this)
     val byName = LinkedHashMap<String, String>()
     names.forEachIndexed { index, name -> byName[name] = fields.getOrElse(index) { "" } }
@@ -205,7 +209,7 @@ private fun SyncNote.toKelma(collection: SyncedCollection, cards: List<SyncCard>
         noteTypeId = notetypeId,
         fields = byName,
         tags = tags,
-        modifiedAtMillis = timestampMillis(clientModifiedAt.ifBlank { modifiedAt }),
+        modifiedAtMillis = maxOf(timestampMillis(clientModifiedAt.ifBlank { modifiedAt }), changedHere ?: 0L),
         cardIds = cards.sortedBy(SyncCard::ord).map(SyncCard::cardId),
     )
 }
@@ -227,7 +231,11 @@ private fun SyncCard.toKelma(snapshot: CollectionSnapshot): KelmaCardInfo {
         difficulty = schedule?.difficulty,
         reviews = schedule?.repetitions ?: 0,
         lapses = schedule?.lapses ?: 0,
-        modifiedAtMillis = timestampMillis(clientModifiedAt.ifBlank { modifiedAt }),
+        // A card changes when it is edited, made on this device, or answered.
+        modifiedAtMillis = maxOf(
+            timestampMillis(clientModifiedAt.ifBlank { modifiedAt }.ifBlank { createdAt.orEmpty() }),
+            schedule?.lastReviewAtMillis ?: 0L,
+        ),
     )
 }
 

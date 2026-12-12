@@ -70,6 +70,8 @@ class PluginCollectionApiTest {
         assertTrue(KelmaDeck("Spanish") in collection.decks(), "its deck was made")
         assertTrue(fixture.changes > 0, "the screens were told")
 
+        assertEquals(AssistantFixture.Now, collection.notes(listOf(added.guid)).single().modifiedAtMillis, "made now")
+        assertTrue(collection.cards(added.cardIds).all { it.modifiedAtMillis > 0 }, "a new card has a time too")
         collection.updateNote(added.guid, mapOf("Meaning" to "the dog"), tags = null)
         var note = collection.notes(listOf(added.guid)).single()
         assertEquals(listOf("perro", "the dog", ""), note.fields.values.toList(), "only the field named changes")
@@ -92,6 +94,13 @@ class PluginCollectionApiTest {
 
         collection.deleteNotes(listOf(added.guid, "no-such-note"))
         assertEquals(emptyList(), collection.notes(listOf(added.guid)))
+    }
+
+    @Test
+    fun aDownloadedNoteChangedHereShowsWhenItChanged() {
+        assertEquals(0L, collection.notes(listOf("note-hund")).single().modifiedAtMillis, "the fixture gives none")
+        collection.updateNote("note-hund", mapOf("Meaning" to "hound"), tags = null)
+        assertEquals(AssistantFixture.Now, collection.notes(listOf("note-hund")).single().modifiedAtMillis)
     }
 
     @Test
