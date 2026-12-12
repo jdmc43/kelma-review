@@ -4,20 +4,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -26,17 +23,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.testTag
@@ -83,6 +77,7 @@ fun DeckListScreen(
     studyPaceMillis: Long? = null,
     onHelp: () -> Unit = {},
     onTryStarterDeck: (() -> Unit)? = null,
+    deckStreaks: Map<String, ReviewStreak> = emptyMap(),
 ) {
     var showGetShared by remember { mutableStateOf(false) }
     val summary = deckListSummary(remainingStudyCards(decks), studiedToday, studiedMillisToday, studyPaceMillis)
@@ -125,6 +120,7 @@ fun DeckListScreen(
             onAccount = { showAccountControls = true },
             onHelp = onHelp,
             onTryStarterDeck = onTryStarterDeck,
+            deckStreaks = deckStreaks,
         )
     } else {
         MobileDeckListScreen(
@@ -152,6 +148,8 @@ fun DeckListScreen(
             onOpenSync = onOpenSync,
             onOpenAccount = { showAccountControls = true },
             onHelp = onHelp,
+            deckManagement = deckManagement,
+            deckStreaks = deckStreaks,
             emptyActions = EmptyDeckListActions(onImportFile, onCreate = onAdd, onStarterDeck = onTryStarterDeck),
         )
     }
@@ -228,6 +226,8 @@ private fun MobileDeckListScreen(
     onOpenSync: () -> Unit,
     onOpenAccount: () -> Unit,
     onHelp: () -> Unit,
+    deckManagement: DeckManagementActions,
+    deckStreaks: Map<String, ReviewStreak>,
     emptyActions: EmptyDeckListActions,
 ) {
     val deckListState = rememberLazyListState()
@@ -266,8 +266,6 @@ private fun MobileDeckListScreen(
             state = deckListState,
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 96.dp),
         ) {
-            item { MobileDeckTitle() }
-            item { Spacer(Modifier.height(8.dp)) }
             syncMessage?.let { message ->
                 item {
                     Text(
@@ -279,10 +277,11 @@ private fun MobileDeckListScreen(
                 }
             }
             storageFull?.let { item { KelmaStorageFullNotice(it, Modifier.padding(bottom = 16.dp)) } }
-            item { MobileDeckHeader() }
+            if (decks.isNotEmpty()) item { MobileDeckHeader(decks, deckManagement) }
             items(rows, key = { it.deck.id }) { row ->
                 MobileDeckRow(
                     deck = row.deck,
+                    streak = deckStreaks[row.deck.id],
                     depth = row.depth,
                     hasChildren = row.hasChildren,
                     isCollapsed = row.isCollapsed,
@@ -341,131 +340,111 @@ private fun MobileToolbar(
     var accountMenu by remember { mutableStateOf(false) }
     val onStats = LocalOpenStats.current
     val onAssistant = LocalOpenAssistant.current
-    Surface(modifier = Modifier.statusBarsPadding(), color = KelmaColors.Background) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "Kelma Review",
-                color = KelmaColors.TextPrimary,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-0.4).sp,
+    MobileTopBar("Decks") {
+        // Always there (greyed when there is nothing to undo), so the other actions never shift.
+        val undoEnabled = canUndo && !syncing
+        IconButton(onClick = onUndo, enabled = undoEnabled) {
+            Icon(
+                Icons.AutoMirrored.Rounded.Undo,
+                contentDescription = "Undo last review",
+                tint = if (undoEnabled) KelmaColors.GoldSoft else KelmaColors.TextMuted,
             )
-            Spacer(Modifier.weight(1f))
-            if (canUndo) {
-                TextButton(onClick = onUndo, enabled = !syncing) {
-                    Text("Undo", color = KelmaColors.TextSecondary)
-                }
+        }
+        onAssistant?.let {
+            IconButton(onClick = it) {
+                Icon(Icons.Rounded.AutoAwesome, contentDescription = "Assistant", tint = KelmaColors.GoldSoft)
             }
-            onAssistant?.let {
-                IconButton(onClick = it) {
-                    Icon(Icons.Rounded.AutoAwesome, contentDescription = "Assistant", tint = KelmaColors.GoldSoft)
-                }
+        }
+        MobileSyncButton(syncing = syncing, onSync = if (signedIn) onSync else onSignIn)
+        Box {
+            IconButton(onClick = { accountMenu = true }) {
+                Icon(Icons.Rounded.MoreVert, contentDescription = "Account", tint = KelmaColors.TextSecondary)
             }
-            IconButton(onClick = if (signedIn) onSync else onSignIn, enabled = !syncing) {
-                if (syncing) {
-                    CircularProgressIndicator(
-                        Modifier.width(22.dp).height(22.dp),
-                        color = KelmaColors.Gold,
-                        strokeWidth = 2.dp,
-                    )
-                } else {
-                    Icon(Icons.Rounded.Sync, contentDescription = "Sync now", tint = KelmaColors.GoldSoft)
-                }
-            }
-            Box {
-                IconButton(onClick = { accountMenu = true }) {
-                    Icon(Icons.Rounded.MoreVert, contentDescription = "Account", tint = KelmaColors.TextSecondary)
-                }
-                DropdownMenu(expanded = accountMenu, onDismissRequest = { accountMenu = false }) {
-                    DropdownMenuItem(
-                        text = { Text("Stats") },
-                        onClick = {
-                            accountMenu = false
-                            onStats()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Import File") },
-                        onClick = {
-                            accountMenu = false
-                            onImportFile()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Export Collection") },
-                        onClick = {
-                            accountMenu = false
-                            onExportCollection()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Get Shared") },
-                        onClick = {
-                            accountMenu = false
-                            onGetShared()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Help") },
-                        modifier = Modifier.testTag("deck-list-help"),
-                        onClick = {
-                            accountMenu = false
-                            onHelp()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Account & privacy") },
-                        onClick = {
-                            accountMenu = false
-                            onOpenAccount()
-                        },
-                    )
-                }
+            DropdownMenu(expanded = accountMenu, onDismissRequest = { accountMenu = false }) {
+                DropdownMenuItem(
+                    text = { Text("Stats") },
+                    onClick = {
+                        accountMenu = false
+                        onStats()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("Import File") },
+                    onClick = {
+                        accountMenu = false
+                        onImportFile()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("Export Collection") },
+                    onClick = {
+                        accountMenu = false
+                        onExportCollection()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("Get Shared") },
+                    onClick = {
+                        accountMenu = false
+                        onGetShared()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("Help") },
+                    modifier = Modifier.testTag("deck-list-help"),
+                    onClick = {
+                        accountMenu = false
+                        onHelp()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("Account & privacy") },
+                    onClick = {
+                        accountMenu = false
+                        onOpenAccount()
+                    },
+                )
             }
         }
     }
 }
 
 @Composable
-private fun MobileDeckTitle() {
-    Text(
-        text = "Decks",
-        color = KelmaColors.TextPrimary,
-        fontSize = 34.sp,
-        lineHeight = 40.sp,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = (-0.8).sp,
-    )
-}
-
-@Composable
-private fun MobileDeckHeader() {
+private fun MobileDeckHeader(decks: List<DeckSummary>, deckManagement: DeckManagementActions) {
     Column {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Spacer(Modifier.weight(1f))
-            MobileColumnLabel("New", KelmaColors.NewCard, MobileDeckCountWidth)
-            MobileColumnLabel("Learn", KelmaColors.Bad, MobileDeckCountWidth)
-            MobileColumnLabel("Due", KelmaColors.Good, MobileDeckCountWidth)
+            // The ⚙ sits over the rows' sync marks, and "Deck" over the deck names.
+            Box(Modifier.width(DeckSyncBadgeSlotWidth), contentAlignment = Alignment.Center) {
+                DeckGear(decks, deckManagement, desktop = false)
+            }
+            Text(
+                "DECK",
+                Modifier.weight(1f).padding(start = MobileDeckDisclosureWidth),
+                color = KelmaColors.TextMuted,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 0.6.sp,
+            )
+            MobileColumnLabel("Done", MobileDeckStreakColumns.done, TextAlign.Center)
+            MobileColumnLabel("Streak", MobileDeckStreakColumns.streak, TextAlign.Center)
+            MobileColumnLabel("Today", MobileDeckTodayWidth, TextAlign.Center)
         }
         HorizontalDivider(color = KelmaColors.Hairline)
     }
 }
 
 @Composable
-private fun MobileColumnLabel(text: String, color: Color, width: Dp) {
+private fun MobileColumnLabel(text: String, width: Dp, alignment: TextAlign) {
     Text(
         text = text.uppercase(),
         modifier = Modifier.width(width),
-        color = color,
+        color = KelmaColors.TextMuted,
         fontSize = 10.sp,
         fontWeight = FontWeight.ExtraBold,
         letterSpacing = 0.6.sp,
-        textAlign = TextAlign.Center,
+        textAlign = alignment,
     )
 }

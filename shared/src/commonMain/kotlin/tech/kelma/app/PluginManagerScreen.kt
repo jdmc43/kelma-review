@@ -3,6 +3,7 @@ package tech.kelma.app
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,18 +11,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -29,12 +28,12 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -72,6 +71,9 @@ internal fun PluginManagerScreen(
     onAssignRenderer: (PluginRendererScope, String, String) -> Unit,
     onRemoveRenderer: (PluginRendererScope, String) -> Unit,
     onLoadLogs: suspend (String) -> List<PluginLogEntry>,
+    /** Options' other tabs on desktop: Note types and the command palette. */
+    onNoteTypes: (() -> Unit)? = null,
+    onCommands: (() -> Unit)? = null,
 ) {
     if (isDesktopApp) {
         Surface(Modifier.fillMaxSize(), color = KelmaDesktopColors.Background) {
@@ -85,35 +87,25 @@ internal fun PluginManagerScreen(
                     syncing = busy,
                     activeItem = "Options",
                 )
-                PluginManagerBody(
-                    Modifier.padding(horizontal = 28.dp, vertical = 18.dp),
-                    state, busy, message, rendererAssignments, rendererIds, deckNames, noteTypes,
-                    onInstall, onReload, onSafeMode, onEnabled, onUninstall, onRunCommand,
-                    onAssignRenderer, onRemoveRenderer, onLoadLogs,
+                DesktopOptionsTabs(
+                    OptionsPage.Plugins,
+                    OptionsPages(onOptions, onNoteTypes, onPlugins = {}, onCommands),
                 )
+                // The same column and title line as Deck options, so switching tabs doesn't move the page.
+                Box(Modifier.fillMaxSize().padding(horizontal = 28.dp), contentAlignment = Alignment.TopCenter) {
+                    PluginManagerBody(
+                        Modifier.widthIn(max = 940.dp).padding(top = 18.dp, bottom = 18.dp),
+                        state, busy, message, rendererAssignments, rendererIds, deckNames, noteTypes,
+                        onInstall, onReload, onSafeMode, onEnabled, onUninstall, onRunCommand,
+                        onAssignRenderer, onRemoveRenderer, onLoadLogs,
+                    )
+                }
             }
         }
     } else {
         Scaffold(
             containerColor = KelmaColors.Background,
-            topBar = {
-                Surface(modifier = Modifier.statusBarsPadding(), color = KelmaColors.Background) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconButton(onClick = onOptions) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back to options", tint = KelmaColors.GoldSoft)
-                        }
-                        Text(
-                            "Plugins",
-                            color = KelmaColors.TextPrimary,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                        )
-                    }
-                }
-            },
+            topBar = { MobileTopBar("Plugins", onBack = onOptions, backDescription = "Back to options") },
             bottomBar = {
                 MobileBottomNavigation(
                     selected = MobileCollectionTab.Options,
@@ -140,12 +132,14 @@ internal fun PluginManagerScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("${manifest.id} · ${manifest.version}")
-                    Text("Requested capabilities:")
-                    Text(
-                        manifest.capabilities.sortedBy(PluginCapability::name)
-                            .joinToString().ifBlank { "None" },
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    if (manifest.capabilities.isEmpty()) {
+                        Text("It asks for nothing beyond running.")
+                    } else {
+                        Text("It can:")
+                        manifest.capabilities.sortedBy(PluginCapability::ordinal).forEach { capability ->
+                            Text("• ${capability.description}", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                     if (manifest.dependencies.isNotEmpty()) {
                         Text("Dependencies: ${manifest.dependencies.joinToString { it.id }}")
                     }
@@ -195,7 +189,7 @@ private fun PluginManagerBody(
                 Text(
                     "Plugins",
                     color = textPrimary,
-                    fontSize = if (isDesktopApp) 30.sp else 26.sp,
+                    fontSize = if (isDesktopApp) 24.sp else 26.sp,
                     fontWeight = FontWeight.Bold,
                 )
                 Text("Desktop plugins (.jar)", color = textSecondary)

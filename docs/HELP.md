@@ -24,42 +24,48 @@ also: start, review, learn, begin, session, open deck, show answer
 -->
 Open a deck, look at the question, try to recall the answer, then reveal it and say how well you knew it.
 
-- **Desktop:** click the deck, then **Study Now**. Press **Space** to show the answer and **1**–**4** for Again,
-  Hard, Good and Easy.
-- **Phones:** tap the deck, tap **Show answer**, then tap Again, Hard, Good or Easy.
+- **Desktop:** click the deck, then **Study Now**. Press **Space** to show the answer and **1**–**4** for Forgot,
+  Slow, Normal and Quick.
+- **Phones:** tap the deck, tap **Show answer**, then tap Forgot, Slow, Normal or Quick.
 
 A session ends when today's cards are done. Only new cards up to the daily limit and the cards that are due come
 up, so studying a little every day works best.
 
-## What do Again, Hard, Good and Easy do?
+## What do Forgot, Slow, Normal and Quick do?
 <!--
 id: answer-buttons
-also: rating, grade, buttons, intervals, 1 2 3 4, next review
+also: rating, grade, buttons, intervals, 1 2 3 4, next review, again, hard, good, easy
 -->
 Each button tells the scheduler how well you remembered, and the card comes back accordingly. The time above each
 button is when you would see the card next.
 
-- **Again**: you forgot. The card comes back soon, today.
-- **Hard**: you remembered with real effort. A shorter wait than Good.
-- **Good**: you remembered. The usual choice.
-- **Easy**: it was effortless. A longer wait.
+- **Forgot**: you didn't recall it. The card comes back soon, today.
+- **Slow**: you remembered, with real effort. It still counts as remembered; a shorter wait than Normal.
+- **Normal**: you remembered. The usual choice.
+- **Quick**: it came at once. A longer wait.
 
-Be honest rather than generous: the scheduler learns from your answers, and pressing Good for forgotten cards makes
-them come back too late.
+They are Anki's Again, Hard, Good and Easy, with the same keys **1**–**4** and colours. Be honest rather than
+generous: the scheduler learns from your answers, and pressing Normal for forgotten cards makes them come back too
+late. Press Forgot only if you didn't recall it.
 
-## What do New, Learn and Due mean?
+## What do Today and All Cards next to each deck mean?
 <!--
 id: counts
-also: due, new cards, learning, counts, numbers, deck list, ready to study, how many
+also: due, new cards, learning, counts, numbers, deck list, ready to study, how many, today, progress, bar, stages, unreviewed, in review, memorizing, stable, check mark, done
 -->
-The three numbers next to each deck are what today holds:
+- **Today**: the cards left for today. A green ✓ means you're done.
+- **All Cards** (desktop): a bar of all the deck's cards by stage, in kelma.tech's subtitle colours.
 
-- **New**: cards you haven't seen yet, up to the deck's daily limit.
-- **Learn**: cards you are still learning today (or forgot), coming back within minutes or hours.
-- **Due**: cards you learned before whose review date has come.
+Hover over Today (on phones, touch and hold) to see how many of today's cards are at each stage; over All Cards,
+the deck's. While you review, the numbers at the top count today's cards down by stage. The stages:
 
-A card is *due* when the scheduler expects you might soon forget it, which is the best moment to review it. Cards
-that aren't due yet stay out of today's session.
+- **Unreviewed** (blue): not seen yet. Today's are the new cards, up to the deck's daily limit.
+- **In Review** (orange): still in their review steps, coming back within minutes or hours.
+- **Memorizing** (violet): learned, with under 21 days between reviews.
+- **Stable** (green): 21 days or more between reviews.
+
+Memorizing and stable cards come back on the day they're due: when you might soon forget them, which is the best
+moment to review.
 
 ## How do I undo an answer?
 <!--
@@ -111,7 +117,7 @@ settings: learningSteps, relearningSteps
 open: options learning-steps
 assistant: set_deck_options
 -->
-A new card comes back after each **learning step** (for example 1 minute, then 10 minutes) until you answer Good on
+A new card comes back after each **learning step** (for example 1 minute, then 10 minutes) until you answer Normal on
 the last one; then the scheduler plans days ahead. A forgotten card goes through the **relearning steps**. Change
 them in **Options** for the deck; keep every step under a day.
 
@@ -208,7 +214,7 @@ By default a new study day starts at 04:00, so late-night reviews count for the 
 id: shortcuts
 also: keyboard, keys, hotkeys, shortcut
 -->
-- **Desktop:** in a review: **Space** shows the answer, **1**–**4** answer Again to Easy, **E** edits the note,
+- **Desktop:** in a review: **Space** shows the answer, **1**–**4** answer Forgot to Quick, **E** edits the note,
   **I** opens Card Info, **R** replays audio, **-** buries the card, **Shift+2** suspends it, **Ctrl/Cmd+1–7** flag it
   and **Ctrl/Cmd+J** opens the assistant. Anywhere: **Ctrl/Cmd+K** opens the command palette and **Ctrl/Cmd+S** syncs.
 - **Phones:** Kelma Review uses taps instead of shortcuts; the review's **⋮** menu has every card action.
@@ -304,13 +310,25 @@ Kelma Review draws the maths on every device, offline, the same way as Anki.
 ## How do I find cards?
 <!--
 id: find-cards
-also: search, browse, filter, query, look up, find note
+also: search, browse, filter, query, look up, find note, anki search, or, wildcard, field
 open: browse
 -->
-Open **Browse** and type a search: words match the card text, and you can add **deck:Name**, **tag:x**,
-**note:TypeName**, **is:new**, **is:learning**, **is:review**, **is:due**, **is:suspended**, **is:waiting**, or
-**created:2026-12-01** (a range: `created:2026-11-01..2026-11-30`). Put names with spaces in quotes:
-`deck:"French verbs"`.
+Open **Browse** and type a search. It reads Anki's search syntax:
+
+- Words must all appear: `dog cat`. Use `or` for either, `-` to leave out and parentheses to group; `*` stands for
+  any text and `_` for one letter.
+- **Word:dog** finds notes whose Word field is "dog" (`Word:*dog*` contains it).
+- **deck:Name**, **tag:x**, **note:TypeName**, **card:2**, **flag:1**, **is:due**, **is:suspended**, **is:waiting**,
+  **added:7** (the last seven days) or **created:2026-12-01**. Quote names with spaces: `deck:"French verbs"`.
+
+The filters beside the list (on phones, the chips under the search) add these for you.
+
+Each card has a stage: **Unreviewed** (`is:new`, blue), **In Review** (`is:learn`, orange), **Memorizing**
+(`is:memorizing`, violet: under 21 days between reviews) and **Stable** (`is:stable`, green). `is:review` finds both
+of the last two.
+
+On desktop, **↑** and **↓** move through the cards, **Esc** closes the card and then clears the search, and
+**Ctrl/Cmd+F** goes back to the search.
 
 ## How do I create, rename or move decks?
 <!--
@@ -318,9 +336,10 @@ id: decks
 also: new deck, rename deck, delete deck, subdeck, move cards, change deck, organise
 assistant: rename_deck, move_cards
 -->
-- **Desktop:** **Create Deck** under the deck list; the gear next to a deck renames, deletes or exports it. Name a
-  deck "Parent::Child" to make a subdeck.
-- **Phones:** type a new deck name in **Add**. Renaming and deleting decks is on desktop.
+- **Desktop:** **Create Deck** under the deck list. Name a deck "Parent::Child" to make a subdeck.
+- **Phones:** type a new deck name in **Add**.
+
+To rename, delete or export a deck, tap the ⚙ at the top left of the deck list and choose the deck.
 
 To move cards to another deck, or rename a deck from any device, ask the assistant; you review the change first.
 
@@ -346,8 +365,9 @@ Prefer to keep using Anki? The Kelma add-on for Anki syncs an Anki profile with 
 id: export
 also: backup, save, export deck, apkg, json, other app
 -->
-- **Desktop:** **Export** under the deck list (a deck: its gear › **Export**).
+- **Desktop:** **Export** under the deck list.
 - **Phones:** the deck list's **⋮** menu › **Export Collection**.
+- **One deck:** the ⚙ at the top left of the deck list › the deck › **Export**.
 
 Choose **Kelma JSON** for a complete copy (past reviews, presets and note types), an Anki package (**.apkg** or
 **.colpkg**) to open in Anki, or plain text.
@@ -414,15 +434,16 @@ assistant: set_deck_options
 It's how likely you want to be to remember a card when it comes back. A higher target means more frequent reviews;
 a lower one, fewer reviews and more forgetting. Change it in **Options** for the deck.
 
-## What is FSRS, and should I switch to FSRS-7?
+## What is FSRS, and which version does Kelma use?
 <!--
 id: fsrs
 also: scheduler, algorithm, fsrs-6, fsrs-7, parameters, optimize, optimizer, maximum interval
 settings: scheduler, schedulerParameters, maximumInterval
 open: options scheduler
 -->
-FSRS is the memory model that plans when each card comes back. FSRS-6 is the default. FSRS-7 can predict a little
-better once you have many past reviews; switching re-plans your cards, and Kelma Review shows a preview first.
+FSRS is the memory model that plans when each card comes back. Kelma uses FSRS-7, which plans each card from all
+its reviews, same-day ones included; new and forgotten cards go through your learning steps first. An account still
+on the older FSRS-6 can switch in Options: switching re-plans your cards, and Kelma Review shows a preview first.
 
 With a few hundred reviews, **Optimize** fits the parameters to your memory; you see the result and choose to try it
 on this device only, use it for your account (all apps), or discard it. Find all of this in the scheduler section of **Options**.
@@ -458,6 +479,23 @@ open: stats
 
 Stats show reviews per day, your streak, true retention, upcoming reviews, answer buttons, study hours and interval
 spread, for all decks or one.
+
+## How does the streak work?
+<!--
+id: streak
+also: blue flame, flame, streak, days in a row, freeze, freezes, lose my streak, keep my streak, rest day, done, percent, ring, progress today
+-->
+Each deck has a streak: the blue flame, the same as Kelma Immersion's review streak. A day counts when you finish
+the deck's cards for that day, new and due. The flame stays dim until today counts.
+
+- A day with nothing to review doesn't count against you.
+- A missed day uses a freeze when you have one: one to start, one more for every 7 days that count, at most 2.
+- When Kelma changes your schedule (a new scheduler, new settings), the days it reshuffles never cost the streak.
+
+On the deck list, **Streak** shows the flame and its days, and **Done** fills a blue ring as you study, with how much
+of the day is done; the ring closes when the day counts. Hover over the flame (on phones, touch and hold) for your best
+and the freezes you hold. **Stats** shows the streak for all decks or one. It works out on your device, so it needs no
+account and no connection.
 
 ## What can the assistant do?
 <!--

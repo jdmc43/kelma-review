@@ -77,10 +77,10 @@ internal val TourStep.title: String
 internal fun TourStep.text(desktop: Boolean): String = when (this) {
     TourStep.Reveal -> "Think of the answer first. Then " +
         (if (desktop) "press Space or click Show Answer" else "tap Show answer") + " to check yourself."
-    TourStep.Rate -> "Again if you forgot: it comes back in a few minutes. Hard, Good or Easy if you remembered; " +
-        "each button shows when the card comes back."
-    TourStep.Due -> "What's left today: new cards (blue), cards you're learning (red) and reviews that are due " +
-        "(green). A card is due when its day comes, just before you'd forget it."
+    TourStep.Rate -> "Forgot if you didn't recall it: it comes back in a few minutes. Slow, Normal or Quick if you " +
+        "remembered; each button shows when the card comes back."
+    TourStep.Due -> "What's left today, by stage: unreviewed (blue), in review (orange), memorizing (violet) and " +
+        "stable (green). A card is due when its day comes, just before you'd forget it."
     TourStep.Undo -> "Undo takes back your last answer, so you can rate that card again."
     TourStep.Assistant -> "It can explain this card, fix it in place, or add a picture or speech. Nothing " +
         "changes until you Apply."
@@ -165,14 +165,17 @@ private fun CoachButton(label: String, tag: String, muted: Boolean = false, onCl
 
 /**
  * What the reviewer says about the card on screen: the guided review's coach mark while it runs, otherwise the
- * first-time tip for a typed answer or for maths.
+ * first-time tip for a typed answer, for the answer buttons (on the first answer shown after the tour, which
+ * explains them itself) or for maths.
  */
 @Composable
 internal fun ReviewGuidance(card: ReviewCard, showingAnswer: Boolean, desktop: Boolean, modifier: Modifier = Modifier) {
     val mark = LocalGuidedReview.current
+    val touring = LocalOnboarding.current?.state?.tourOn == true
     when {
         mark != null -> GuidedReviewCoach(mark, modifier, desktop)
         card.typeAnswer != null && !showingAnswer -> KelmaTip(Tip.TypedAnswer, modifier)
+        showingAnswer && !touring -> KelmaTip(Tip.AnswerButtons, modifier)
         CardMath.contains(card.frontHtml ?: card.front) -> KelmaTip(Tip.Maths, modifier)
     }
 }

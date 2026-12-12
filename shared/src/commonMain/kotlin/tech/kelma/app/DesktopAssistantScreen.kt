@@ -1,5 +1,8 @@
 package tech.kelma.app
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -86,6 +89,7 @@ internal fun DesktopAssistantScreen(
     DesktopAssistantPaneDialog(model, state, settings, connection, palette)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DesktopAssistantHeader(
     model: AssistantScreenModel,
@@ -93,22 +97,36 @@ private fun DesktopAssistantHeader(
     palette: AssistantPalette,
     onBackToReview: (() -> Unit)?,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Text("Assistant", color = palette.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.width(14.dp))
-        AssistantModelBar(model, connection, palette)
-        Spacer(Modifier.weight(1f))
-        onBackToReview?.let { TextButton(onClick = it) { Text("Back to review", color = palette.accent) } }
-        TextButton(onClick = { model.pane = AssistantPane.Help }, modifier = Modifier.testTag("assistant-help")) {
-            Text("How do I…?", color = palette.secondary)
+    // A narrow chat column moves the actions to a second line instead of squeezing them until a label breaks
+    // letter by letter ("New chat" stood as N-e-w c-h-a-t).
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 10.dp)) {
+            Text("Assistant", color = palette.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(14.dp))
+            AssistantModelBar(model, connection, palette)
         }
-        TextButton(onClick = { model.pane = AssistantPane.History }, modifier = Modifier.testTag("assistant-history")) {
-            Text("Chats", color = palette.secondary)
+        onBackToReview?.let { HeaderAction("Back to review", palette.accent, onClick = it) }
+        HeaderAction("How do I…?", palette.secondary, Modifier.testTag("assistant-help")) {
+            model.pane = AssistantPane.Help
         }
-        TextButton(onClick = model::newChat) { Text("New chat", color = palette.secondary) }
-        TextButton(onClick = { model.pane = AssistantPane.Settings }, modifier = Modifier.testTag("assistant-settings")) {
-            Text("Settings", color = palette.secondary)
+        HeaderAction("Chats", palette.secondary, Modifier.testTag("assistant-history")) {
+            model.pane = AssistantPane.History
         }
+        HeaderAction("New chat", palette.secondary, onClick = model::newChat)
+        HeaderAction("Settings", palette.secondary, Modifier.testTag("assistant-settings")) {
+            model.pane = AssistantPane.Settings
+        }
+    }
+}
+
+@Composable
+private fun HeaderAction(label: String, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = modifier) {
+        Text(label, color = color, maxLines = 1, softWrap = false)
     }
 }
 

@@ -57,7 +57,7 @@ control it explains gets a gold ring that draws outside it, so nothing moves. St
 reviewer shows what it explains:
 
 1. **Reveal** on a question; done when the answer is revealed.
-2. **Rate** on the answer: Again / Hard / Good / Easy and the interval on each button; done on rating.
+2. **Rate** on the answer: Forgot / Slow / Normal / Quick and the interval on each button; done on rating.
 3. **What's due** on the next question: the three counts and what "due" means; Next.
 4. **Undo** once there is an answer to undo; Next (or using Undo).
 5. **Try asking the assistant** after five answers or when the deck is done; Ask the assistant opens the panel

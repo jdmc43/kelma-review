@@ -143,7 +143,7 @@ class RwkvModelTest {
         val api = api { request ->
             seen += "${request.method.value} ${request.url.encodedPath}"
             if (request.method == HttpMethod.Get) {
-                assertEquals("fsrs-6,fsrs-7,rwkv", request.headers["X-Kelma-Scheduler-Algorithms"])
+                assertEquals("fsrs-6,fsrs-7,fsrs-7-fuzz,rwkv", request.headers["X-Kelma-Scheduler-Algorithms"])
                 respond(
                     """{"profile":{"version":3,"algorithm":"fsrs-6","desired_retention":0.9}}""",
                     headers = headersOf(HttpHeaders.ContentType, "application/json"),

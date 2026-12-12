@@ -94,6 +94,17 @@ internal class PluginPersistence(
             PluginLogEntry(id, idPlugin, occurredAt, level, message)
         }.executeAsList()
 
+    /** A plugin's own setting, as JSON (plugin_settings; deleted with the plugin). */
+    fun setting(pluginId: String, key: String): String? =
+        queries.selectPluginSetting(pluginId, key).executeAsOneOrNull()
+
+    fun setSetting(pluginId: String, key: String, valueJson: String, nowMillis: Long) =
+        queries.upsertPluginSetting(pluginId, key, valueJson, nowMillis)
+
+    fun removeSetting(pluginId: String, key: String) = queries.deletePluginSetting(pluginId, key)
+
+    fun settingKeys(pluginId: String): List<String> = queries.selectPluginSettingKeys(pluginId).executeAsList()
+
     fun safeMode(): Boolean = queries.selectPluginSafeMode().executeAsOneOrNull() == 1L
 
     fun setSafeMode(enabled: Boolean) {

@@ -1377,6 +1377,10 @@ FROM local_note_sync_outbox
 WHERE state = 'pending'
 ORDER BY modified_at_ms, note_guid;
 
+-- When each note last changed on this device, until the change syncs.
+selectLocalNoteChangeTimes:
+SELECT note_guid, modified_at_ms FROM local_note_sync_outbox;
+
 selectAllLocalNoteSyncGuids:
 SELECT note_guid FROM local_note_sync_outbox;
 
@@ -1533,11 +1537,17 @@ VALUES (?, ?);
 selectLatestLocalSchedulerProfileVersion:
 SELECT max(local_version) FROM local_scheduler_profile_versions;
 
+selectLocalSchedulerProfileVersions:
+SELECT settings_json, created_at_ms FROM local_scheduler_profile_versions ORDER BY local_version;
+
 ensureSchedulerProfileState:
 INSERT OR IGNORE INTO scheduler_profile_state(singleton_id) VALUES (1);
 
 activateLocalSchedulerProfile:
 UPDATE scheduler_profile_state SET active_local_version = ? WHERE singleton_id = 1;
+
+hasAnyReview:
+SELECT EXISTS (SELECT 1 FROM local_review_events) OR EXISTS (SELECT 1 FROM sync_reviews);
 
 selectActiveLocalSchedulerProfile:
 SELECT p.local_version, p.settings_json, p.created_at_ms
@@ -1756,6 +1766,12 @@ VALUES (:pluginId, :settingKey, :valueJson, :modifiedAt);
 clearPluginSettings:
 DELETE FROM plugin_settings WHERE plugin_id = ?;
 
+deletePluginSetting:
+DELETE FROM plugin_settings WHERE plugin_id = :pluginId AND setting_key = :settingKey;
+
+selectPluginSettingKeys:
+SELECT setting_key FROM plugin_settings WHERE plugin_id = :pluginId ORDER BY setting_key;
+
 selectPluginFiles:
 SELECT file_path, content FROM plugin_files WHERE plugin_id = :pluginId ORDER BY file_path;
 
@@ -1847,8 +1863,6 @@ INSERT OR REPLACE INTO browse_card_tags(card_id, tag, normalized_tag) VALUES (?,
 clearBrowseQueryTerms:
 DELETE FROM browse_query_terms;
 
-insertBrowseQueryTerm:
-INSERT OR REPLACE INTO browse_query_terms(query_id, kind, value) VALUES (?, ?, ?);
 
 selectCollapsedDeckGroups:
 SELECT deck_id FROM collapsed_deck_groups ORDER BY deck_id COLLATE NOCASE;
@@ -1862,11 +1876,13 @@ DELETE FROM collapsed_deck_groups WHERE deck_id = ?;
 clearCollapsedDeckGroups:
 DELETE FROM collapsed_deck_groups;
 
+-- Every card in Browse's sort order, with its state and due time; Browse's search (BrowseSearch.kt) filters them.
 selectBrowseResultRows:
 WITH browse_rows AS (
     SELECT
         i.*,
         s.phase AS schedule_phase,
+        s.scheduled_days AS schedule_days,
         COALESCE(
             CASE
                 WHEN d.client_modified_at_ms IS NOT NULL
@@ -1885,53 +1901,12 @@ SELECT
     CASE
         WHEN i.study_state = 'suspended' THEN 'Suspended'
         WHEN i.schedule_phase IN ('Learning', 'Relearning') THEN 'Learning'
-        WHEN i.schedule_phase = 'Review' THEN 'Review'
+        WHEN i.schedule_phase = 'Review' AND i.schedule_days >= 21 THEN 'Stable'
+        WHEN i.schedule_phase = 'Review' THEN 'Memorizing'
         ELSE 'New'
     END AS browse_state,
     i.effective_due AS due_millis
 FROM browse_rows i
-WHERE NOT EXISTS (
-    SELECT 1 FROM browse_query_terms t
-    WHERE t.query_id = :queryId AND (
-        (t.kind = 'text' AND instr(i.search_text, t.value) = 0)
-        OR (t.kind = 'deck'
-            AND i.deck_sort != t.value
-            AND substr(i.deck_sort, 1, length(t.value) + 2) != t.value || '::')
-        OR (t.kind = 'notetype' AND instr(i.notetype_sort, t.value) = 0)
-        OR (t.kind = 'tag' AND NOT EXISTS (
-            SELECT 1 FROM browse_card_tags bt
-            WHERE bt.card_id = i.card_id AND bt.normalized_tag = t.value
-        ))
-        OR (t.kind = 'local' AND i.is_local = 0)
-        OR (t.kind = 'created_unknown' AND i.created_at_ms IS NOT NULL)
-        OR (t.kind = 'created_min' AND (
-            i.created_at_ms IS NULL OR i.created_at_ms < CAST(t.value AS INTEGER)
-        ))
-        OR (t.kind = 'created_max' AND (
-            i.created_at_ms IS NULL OR i.created_at_ms >= CAST(t.value AS INTEGER)
-        ))
-        OR t.kind = 'created_invalid'
-        OR (t.kind = 'due' AND (
-            i.study_state = 'suspended'
-            OR (i.effective_due IS NOT NULL AND i.effective_due > :nowMillis)
-        ))
-        OR (t.kind = 'waiting' AND NOT EXISTS (
-            SELECT 1 FROM browse_query_terms w
-            WHERE w.query_id = :queryId AND w.kind = 'waiting_card' AND w.value = CAST(i.card_id AS TEXT)
-        ))
-        OR (t.kind = 'state' AND (
-            (t.value = 'new' AND (i.study_state = 'suspended' OR i.schedule_phase IS NOT NULL))
-            OR (t.value = 'learning' AND (
-                i.study_state = 'suspended' OR i.schedule_phase IS NULL
-                OR i.schedule_phase NOT IN ('Learning', 'Relearning')
-            ))
-            OR (t.value = 'review' AND (
-                i.study_state = 'suspended' OR i.schedule_phase IS NULL OR i.schedule_phase != 'Review'
-            ))
-            OR (t.value = 'suspended' AND i.study_state != 'suspended')
-        ))
-    )
-)
 ORDER BY
     CASE WHEN :sortField = 'Question' AND :ascending != 0 THEN i.question_sort END ASC,
     CASE WHEN :sortField = 'Question' AND :ascending = 0 THEN i.question_sort END DESC,
@@ -1943,16 +1918,18 @@ ORDER BY
     CASE WHEN :sortField = 'Deck' AND :ascending = 0 THEN i.question_sort END DESC,
     CASE WHEN :sortField = 'State' AND :ascending != 0 THEN
         CASE
-            WHEN i.study_state = 'suspended' THEN 3
+            WHEN i.study_state = 'suspended' THEN 4
             WHEN i.schedule_phase IN ('Learning', 'Relearning') THEN 1
+            WHEN i.schedule_phase = 'Review' AND i.schedule_days >= 21 THEN 3
             WHEN i.schedule_phase = 'Review' THEN 2
             ELSE 0
         END
     END ASC,
     CASE WHEN :sortField = 'State' AND :ascending = 0 THEN
         CASE
-            WHEN i.study_state = 'suspended' THEN 3
+            WHEN i.study_state = 'suspended' THEN 4
             WHEN i.schedule_phase IN ('Learning', 'Relearning') THEN 1
+            WHEN i.schedule_phase = 'Review' AND i.schedule_days >= 21 THEN 3
             WHEN i.schedule_phase = 'Review' THEN 2
             ELSE 0
         END

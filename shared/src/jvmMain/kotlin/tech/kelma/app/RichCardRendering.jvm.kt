@@ -6,6 +6,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.SwingPanel
 import androidx.compose.ui.graphics.Color as ComposeColor
 import java.awt.Color as AwtColor
+import java.awt.Graphics
+import java.awt.image.BufferedImage
 import java.util.Base64
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -112,7 +114,7 @@ private class DesktopBrowserCardPanel : JLayeredPane() {
         isFocusable = false
         focusTraversalKeysEnabled = false
     }
-    private val loadingPanel = JPanel().apply {
+    private val loadingPanel = CardStillPanel().apply {
         isOpaque = true
         background = surface.awt
         isFocusable = false
@@ -123,6 +125,13 @@ private class DesktopBrowserCardPanel : JLayeredPane() {
     @Volatile private var browserHasCard = false
     @Volatile private var activeLoadGeneration = 0
     private var bridge: DesktopCardBridge? = null
+    private val frames = DesktopCardFrames(
+        isCurrent = { capturedGeneration -> generation.get() == capturedGeneration && browserHasCard },
+        view = { browserView },
+        fill = { surface.fx },
+        scale = { pixelScale },
+    )
+    @Volatile private var pixelScale = 1.0
 
     init {
         isOpaque = true
@@ -202,13 +211,15 @@ private class DesktopBrowserCardPanel : JLayeredPane() {
     }
 
     fun prepareForMount() {
-        generation.incrementAndGet()
+        val mountGeneration = generation.incrementAndGet()
         if (browserHasCard) {
-            // SwingPanel may remount the retained browser between cards. Keep
-            // the last complete frame visible until update() installs the next
-            // card instead of covering the browser with an indefinite blank
-            // loading panel.
-            loadingPanel.isVisible = false
+            // SwingPanel remounts the retained browser after a menu or dialog, and the browser paints blank for a
+            // frame when it comes back. Cover it with the card's latest picture until it has drawn again, instead
+            // of an indefinite blank loading panel.
+            val still = DesktopCardFrames.latestPicture
+            loadingPanel.still = still
+            loadingPanel.isVisible = still != null
+            if (still != null) hideStillAfterBrowserDraws(mountGeneration)
         } else {
             showLoadingCard()
         }
@@ -230,6 +241,7 @@ private class DesktopBrowserCardPanel : JLayeredPane() {
             return
         }
         requestedHtml = html
+        DesktopCardFrames.clear()
         val requestedGeneration = if (sameDocument) {
             generation.get()
         } else {
@@ -243,6 +255,7 @@ private class DesktopBrowserCardPanel : JLayeredPane() {
     }
 
     override fun doLayout() {
+        pixelScale = graphicsConfiguration?.defaultTransform?.scaleX ?: 1.0
         fxPanel.setBounds(0, 0, width, height)
         loadingPanel.setBounds(0, 0, width, height)
     }
@@ -271,8 +284,25 @@ private class DesktopBrowserCardPanel : JLayeredPane() {
     }
 
     private fun showLoadingCard() {
+        loadingPanel.still = null
         loadingPanel.isVisible = true
         loadingPanel.repaint()
+    }
+
+    private fun hideStillAfterBrowserDraws(mountGeneration: Int) {
+        Platform.runLater {
+            SwingUtilities.invokeLater {
+                Timer(BrowserRevealDelayMillis) {
+                    if (generation.get() == mountGeneration && loadingPanel.still != null) {
+                        loadingPanel.isVisible = false
+                        loadingPanel.still = null
+                    }
+                }.apply {
+                    isRepeats = false
+                    start()
+                }
+            }
+        }
     }
 
     private fun scheduleBrowserReveal(completedGeneration: Int) {
@@ -281,6 +311,7 @@ private class DesktopBrowserCardPanel : JLayeredPane() {
                 if (generation.get() == completedGeneration) {
                     loadingPanel.isVisible = false
                     repaint()
+                    frames.capture(completedGeneration)
                 }
             }.apply {
                 isRepeats = false
@@ -290,9 +321,24 @@ private class DesktopBrowserCardPanel : JLayeredPane() {
     }
 
     private fun installBridge(engine: WebEngine) {
-        val host = DesktopCardBridge(callbacks)
+        val host = DesktopCardBridge(callbacks) { frames.capture(generation.get()) }
         bridge = host
         (engine.executeScript("window") as? JSObject)?.setMember("kelmaHost", host)
+        engine.executeScript(ScrollReportScript)
+    }
+}
+
+/** The card's background, or its latest picture while the browser view remounts. */
+private class CardStillPanel : JPanel() {
+    var still: BufferedImage? = null
+        set(value) {
+            field = value
+            repaint()
+        }
+
+    override fun paintComponent(graphics: Graphics) {
+        super.paintComponent(graphics)
+        still?.let { graphics.drawImage(it, 0, 0, width, it.height * width / it.width.coerceAtLeast(1), null) }
     }
 }
 
@@ -303,7 +349,13 @@ internal data class CardCallbacks(
 
 internal class DesktopCardBridge(
     private val callbacks: AtomicReference<CardCallbacks>,
+    private val onScrolled: () -> Unit = {},
 ) {
+    @Suppress("unused")
+    fun scrolled() {
+        SwingUtilities.invokeLater(onScrolled)
+    }
+
     @Suppress("unused")
     fun playAudio(filename: String) {
         SwingUtilities.invokeLater { callbacks.get().onPlayAudio(filename) }
@@ -344,4 +396,11 @@ private const val DesktopShellHtmlTemplate = """<!doctype html>
 <script>document.addEventListener('click',function(e){var b=e.target.closest('[data-kelma-audio]');if(b){e.preventDefault();e.stopPropagation();var n=b.getAttribute('data-kelma-audio');if(window.kelmaHost)window.kelmaHost.playAudio(n);return;}var a=e.target.closest('a');if(a){e.preventDefault();return;}if(e.target.closest('button,input,textarea,select,[contenteditable=true]'))return;var x=Math.max(0,Math.min(1,e.clientX/Math.max(1,window.innerWidth)));if(window.kelmaHost)window.kelmaHost.cardTap(x);});</script>
 </body></html>"""
 private const val BrowserRevealDelayMillis = 50
+
+// Reports the end of a scroll (after a short pause), so the frozen frame shows the card where the learner left it.
+// Installed with the bridge, which can happen more than once per document: it adds its listener only once.
+private const val ScrollReportScript =
+    "(function(){if(window.__kelmaScrollReport)return;window.__kelmaScrollReport=1;var t=0;" +
+        "window.addEventListener('scroll',function(){clearTimeout(t);" +
+        "t=setTimeout(function(){if(window.kelmaHost)window.kelmaHost.scrolled();},120);},{passive:true});})();"
 private const val DisableBrowserRendererProperty = "tech.kelma.disable-native-card-renderer"

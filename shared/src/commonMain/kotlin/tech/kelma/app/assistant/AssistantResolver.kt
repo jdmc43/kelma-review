@@ -1,5 +1,7 @@
 package tech.kelma.app.assistant
 
+import tech.kelma.app.CollectionSnapshot
+import tech.kelma.app.CollectionAccess
 import kotlinx.serialization.json.JsonObject
 import tech.kelma.app.CardStudyState
 import tech.kelma.app.ReviewPhase
@@ -17,8 +19,8 @@ private const val SearchPageSize = 500
 
 /** Resolves names and ids from tool arguments against one snapshot, with errors the model can act on. */
 internal class AssistantResolver(
-    val snapshot: AssistantSnapshot,
-    private val collection: AssistantCollection,
+    val snapshot: CollectionSnapshot,
+    private val collection: CollectionAccess,
 ) {
     /** Card prerequisites of the snapshot, for reads (what a card needs, unlocks and waits for). */
     val cardPrerequisites by lazy { prerequisites() }

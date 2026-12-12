@@ -1,5 +1,9 @@
 package tech.kelma.app
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -61,7 +65,7 @@ class CreateDeckDialogUiTest {
         onNodeWithText("Ctrl/Cmd+S").assertIsDisplayed()
         onNodeWithText("Export").assertIsDisplayed().performClick()
         assertEquals(true, collectionExported.get())
-        onNodeWithContentDescription("Deck options for Local").performClick()
+        chooseDeck("Local")
         onNodeWithTag("deck-menu-rename").assertIsDisplayed().assertIsEnabled()
         onNodeWithTag("deck-menu-options").assertIsDisplayed().assertIsEnabled()
         onNodeWithTag("deck-menu-export").assertIsDisplayed().assertIsEnabled()
@@ -71,29 +75,29 @@ class CreateDeckDialogUiTest {
 
         onNodeWithTag("deck-menu-options").performClick()
         assertEquals("Local", optioned.get())
-        onNodeWithContentDescription("Deck options for Local").performClick()
+        chooseDeck("Local")
         onNodeWithTag("deck-menu-export").performClick()
         assertEquals("Local", exported.get())
-        onNodeWithContentDescription("Deck options for Local").performClick()
+        chooseDeck("Local")
         onNodeWithText("Add cards").performClick()
         assertEquals("Local", addedTo.get())
-        onNodeWithContentDescription("Deck options for Local").performClick()
+        chooseDeck("Local")
         onNodeWithText("Browse cards").performClick()
         assertEquals("Local", browsed.get())
-        onNodeWithContentDescription("Deck options for Local").performClick()
+        chooseDeck("Local")
         onNodeWithText("Rename").performClick()
         onNodeWithTag("rename-deck-name").performTextReplacement("Study")
         onNodeWithText("Rename").performClick()
         waitUntil { renamed.get() != null }
         assertEquals("Local" to "Study", renamed.get())
 
-        onNodeWithContentDescription("Deck options for Local").performClick()
+        chooseDeck("Local")
         onNodeWithText("Delete").performClick()
         onNodeWithTag("delete-deck-confirm").performClick()
         waitUntil { deleted.get() != null }
         assertEquals("Local", deleted.get())
 
-        onNodeWithContentDescription("Deck options for Downloaded").performClick()
+        chooseDeck("Downloaded")
         onNodeWithText("Add cards").assertIsDisplayed()
         onNodeWithText("Browse cards").assertIsDisplayed()
         onNodeWithTag("deck-menu-rename").assertIsDisplayed().assertIsEnabled()
@@ -144,4 +148,63 @@ class CreateDeckDialogUiTest {
         assertEquals("Languages::Verbs", created.get())
         onNodeWithText("Create deck").assertDoesNotExist()
     }
+
+    @Test
+    fun oneGearAboveTheListManagesEveryDeckAndRowsHaveNone() = runComposeUiTest {
+        val optioned = AtomicReference<String?>(null)
+        var decks by mutableStateOf(
+            listOf("French", "French::Verbs").map { DeckSummary(it, it, emptyList(), 0, 0, 0) },
+        )
+        setContent {
+            KelmaTheme {
+                DesktopDeckListScreen(
+                    decks = decks,
+                    signedIn = false,
+                    syncing = false,
+                    syncMessage = null,
+                    syncMessageIsError = false,
+                    summary = "",
+                    localCardCount = 0,
+                    canUndo = false,
+                    onUndo = {},
+                    onAdd = {},
+                    onCreateDeck = { null },
+                    deckManagement = DeckManagementActions(
+                        onAddCards = {},
+                        onBrowseCards = {},
+                        onOptions = { optioned.set(it) },
+                        onExport = {},
+                        onRename = { _, _ -> null },
+                        onDelete = { null },
+                    ),
+                    onOpenDeck = {},
+                    onSignIn = {},
+                    onSync = {},
+                )
+            }
+        }
+
+        onNodeWithContentDescription("Deck options for French").assertDoesNotExist()
+        onNodeWithTag("deck-gear").performClick()
+        onNodeWithText("Choose a deck").assertIsDisplayed()
+        onNodeWithTag("deck-gear-choose-French::Verbs").performClick()
+        onNodeWithText("French › Verbs").assertIsDisplayed()
+        onNodeWithTag("deck-gear-back").performClick()
+        onNodeWithTag("deck-gear-choose-French").performClick()
+        onNodeWithTag("deck-menu-options").performClick()
+        assertEquals("French", optioned.get())
+
+        decks = decks.take(1)
+        waitForIdle()
+        onNodeWithTag("deck-gear").performClick()
+        onNodeWithText("Choose a deck").assertDoesNotExist()
+        onNodeWithTag("deck-menu-options").assertIsDisplayed()
+    }
+}
+
+/** Opens the deck list's ⚙ and chooses [deckName]. */
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.chooseDeck(deckName: String) {
+    onNodeWithTag("deck-gear").performClick()
+    onNodeWithTag("deck-gear-choose-$deckName").performClick()
 }

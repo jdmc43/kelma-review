@@ -9,17 +9,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -29,13 +25,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -153,28 +149,18 @@ private fun MobileOptionsTopBar(
     onNoteTypes: (() -> Unit)?,
     onPlugins: (() -> Unit)?,
 ) {
-    Surface(modifier = Modifier.statusBarsPadding(), color = KelmaColors.Background) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("Options", Modifier.weight(1f), color = KelmaColors.TextPrimary,
-                fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-            onNoteTypes?.let { openNoteTypes ->
-                TextButton(onClick = openNoteTypes, modifier = Modifier.testTag("mobile-note-types")) {
-                    Text("Note types", color = KelmaColors.GoldSoft, fontWeight = FontWeight.SemiBold)
-                }
-            }
-            onPlugins?.let { openPlugins ->
-                IconButton(onClick = openPlugins) {
-                    Icon(Icons.Rounded.Extension, contentDescription = "Plugins", tint = KelmaColors.GoldSoft)
-                }
-            }
-            IconButton(onClick = onSync, enabled = !syncing) {
-                if (syncing) CircularProgressIndicator(Modifier.size(22.dp), color = KelmaColors.Gold, strokeWidth = 2.dp)
-                else Icon(Icons.Rounded.Sync, contentDescription = "Sync now", tint = KelmaColors.GoldSoft)
+    MobileTopBar("Options") {
+        onNoteTypes?.let { openNoteTypes ->
+            TextButton(onClick = openNoteTypes, modifier = Modifier.testTag("mobile-note-types")) {
+                Text("Note types", color = KelmaColors.GoldSoft, fontWeight = FontWeight.SemiBold)
             }
         }
+        onPlugins?.let { openPlugins ->
+            IconButton(onClick = openPlugins) {
+                Icon(Icons.Rounded.Extension, contentDescription = "Plugins", tint = KelmaColors.GoldSoft)
+            }
+        }
+        MobileSyncButton(syncing = syncing, onSync = onSync)
     }
 }
 
@@ -374,17 +360,22 @@ private fun MobileDeckOptionsEditor(
                 },
                 onPreview = { schedulerSwitch.preview(currentOptions()) },
                 onApply = { publish, spreadDays -> schedulerSwitch.apply(currentOptions(), publish, spreadDays) },
+                spreading = schedulerProfile.local.settings.enableFuzzing,
+                onSetSpreading = schedulerSwitch.setSpreading,
             )
-            SchedulerOptimizerControls(
-                state = schedulerOptimizer,
-                signedIn = signedIn,
-                enabled = draft.schedulerAlgorithm == SchedulerAlgorithm.Fsrs6 && !syncing,
-                compact = false,
-                onStart = onStartOptimization,
-                onCancel = onCancelOptimization,
-                onApply = onApplyOptimizerCandidate,
-                onDiscard = onDiscardOptimizerCandidate,
-            )
+            // FSRS-6's own optimizer, only for an account still on FSRS-6 (FSRS-7 optimizes above).
+            if (draft.schedulerAlgorithm == SchedulerAlgorithm.Fsrs6) {
+                SchedulerOptimizerControls(
+                    state = schedulerOptimizer,
+                    signedIn = signedIn,
+                    enabled = !syncing,
+                    compact = false,
+                    onStart = onStartOptimization,
+                    onCancel = onCancelOptimization,
+                    onApply = onApplyOptimizerCandidate,
+                    onDiscard = onDiscardOptimizerCandidate,
+                )
+            }
             MobileAccountSchedulerProfileControls(
                 state = schedulerProfile,
                 signedIn = signedIn,

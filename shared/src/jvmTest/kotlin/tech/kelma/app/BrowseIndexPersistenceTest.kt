@@ -178,6 +178,18 @@ class BrowseIndexPersistenceTest {
                 lapses = 0,
                 lastReviewAtMillis = now,
             ),
+            // 21+ days between reviews: stable.
+            -4L to LocalCardSchedule(
+                cardId = -4,
+                phase = ReviewPhase.Review,
+                dueAtMillis = now + 30 * MillisPerDay,
+                stability = 40.0,
+                difficulty = 5.0,
+                scheduledDays = 30,
+                repetitions = 6,
+                lapses = 0,
+                lastReviewAtMillis = now,
+            ),
         )
         schedules.values.forEach { upsertLocalSchedule(database.kelmaQueries, it) }
 
@@ -205,7 +217,9 @@ class BrowseIndexPersistenceTest {
         )
 
         assertEquals(listOf("Gamma", "Zulu"), markedFrench.rows.map(BrowseCardRow::question))
-        assertEquals(listOf(1L), review.rows.map(BrowseCardRow::cardId))
+        assertEquals(setOf(1L, -4L), review.rows.map(BrowseCardRow::cardId).toSet(), "memorizing and stable")
+        assertEquals(BrowseCardState.Memorizing, review.rows.single { it.cardId == 1L }.state)
+        assertEquals(BrowseCardState.Stable, review.rows.single { it.cardId == -4L }.state)
         assertEquals(listOf(3L), suspended.rows.map(BrowseCardRow::cardId))
         assertEquals(listOf(-4L), local.rows.map(BrowseCardRow::cardId))
 
@@ -219,6 +233,8 @@ class BrowseIndexPersistenceTest {
             "is:new",
             "is:learning",
             "is:review",
+            "is:memorizing",
+            "is:stable",
             "is:suspended",
             "is:due",
             "is:local",
@@ -227,13 +243,29 @@ class BrowseIndexPersistenceTest {
             "created:2024-01-01..2024-01-02",
             "created:unknown",
             "created:2024-02-30",
+            // Anki's syntax: alternatives, exclusions, groups, wildcards, fields and the other qualifiers.
+            "french or spanish",
+            "-tag:marked",
+            "(deck:French or tag:marked) -is:suspended",
+            "front:*a*",
+            "deck:Fren*",
+            "tag:none",
+            "card:1",
+            "note:basic",
+            "flag:0",
+            "cid:1,3",
+            "rated:1",
         )
+        val contents = collection.searchContents()
         queries.forEach { query ->
             BrowseSort.entries.forEach { field ->
                 listOf(true, false).forEach { ascending ->
                     val sorting = BrowseSorting(field, ascending)
                     val expected = allRows
-                        .filter { it.matches(parseBrowseQuery(query), now) }
+                        .searchedBy(parseBrowseSearch(query), now, { contents[it.cardId] }) {
+                            val flag = collection.cards[it.cardId]?.flag?.flag ?: 0
+                            BrowseSearchState(it.state, it.dueMillis, flag, waiting = false)
+                        }
                         .sortedForBrowse(sorting)
                         .map(BrowseCardRow::cardId)
                     val actual = store.loadBrowsePage(
