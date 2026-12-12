@@ -90,6 +90,7 @@ follows the app's rules.
   - `notes(guids)` gives fields by name and tags; `cards(ids)` gives deck, template, phase, suspended, buried,
     flag, due time, interval, FSRS stability and difficulty, reviews and lapses.
   - Also `decks()`, `noteTypes()` (fields, templates, CSS, cloze), `mediaNames()` and `readMedia(name)`.
+  - `exportPackage(deck or null, withScheduling, withMedia)` gives an Anki package as Export writes it.
   - `render(cardId)` gives the question and answer as the reviewer shows them (the answer without the question
     above it), with the note type's CSS. `nextReviews(cardId)` gives what each answer would do now, as the answer
     buttons show it.
@@ -105,6 +106,8 @@ follows the app's rules.
     `deleteNotes`, `addTags` and `removeTags` (ignoring case), `moveCards`, `setSuspended`.
   - `createDeck`, `deleteDeck`; `createNoteType`, made as the Note types screen makes one; `storeMedia`, which
     returns the name the file was saved under.
+  - `importFile(filename, bytes)` imports as Import does (Anki packages, Kelma's JSON, text); `deleteMedia(name)`
+    deletes a file this device added that hasn't synced and no note uses (KelmaSync keeps synced media).
   - `editNoteType(id, edits)` changes a note type with its editor's operations: rename it, set its CSS or a card
     template, and add, rename, move or delete fields. Notes' contents move with their fields; a renamed field is
     renamed in the templates. The edits save together, or not at all when one breaks the editor's rules.
@@ -126,6 +129,9 @@ follows the app's rules.
     the learner chose so) work its own controls. Each returns false when the reviewer can't do it now.
   - The screens tell plugins what they show through `PluginUi` (`PluginScreens.kt`): Browse, the reviewer and
     `PluginUiHost` each publish their part while they show, and carry out requests with their own actions.
+- **Accounts (`Accounts`):** `accounts.list()` and `active()` as the account menu lists them; `switchTo(account)`
+  opens another, which stops the plugin (each account has its own collection and plugins); `sync()` syncs as Sync
+  does and returns once it's done.
 - **Questions (`Screens`):** `ask(title, message, choices)` shows a dialog naming the plugin. It returns the choice
   (one to four), or null when dismissed or unanswered after five minutes.
 - **Settings:** `settings` is the plugin's own store of JSON-compatible values, deleted when it is uninstalled.
@@ -145,9 +151,9 @@ The install dialog lists what each capability lets the plugin do:
 | `Events` | Notice when you start the app and answer a card |
 | `Ui` | Change how cards look |
 | `NotesRead` | Read your notes, cards, decks, note types and media |
-| `NotesWrite` | Add, change and delete notes, cards and decks |
-| `Screens` | Open Kelma's screens and ask you questions |
-| `Accounts` | See which Kelma accounts are on this device and switch between them |
+| `NotesWrite` | Add, change and delete notes, cards, decks and note types, and import files |
+| `Screens` | Open Kelma's screens, work the reviewer and ask you questions |
+| `Accounts` | See which Kelma accounts are on this device, switch between them and sync |
 | `Network` | Use the network, or accept connections from other apps on this computer |
 
 `Files`, `Secrets` and `Workers` are reserved for later API additions. Kelma has no sandbox: a capability is an

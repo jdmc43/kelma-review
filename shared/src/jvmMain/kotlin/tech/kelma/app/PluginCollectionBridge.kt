@@ -11,6 +11,7 @@ import tech.kelma.plugin.KelmaCollection
 import tech.kelma.plugin.KelmaDeck
 import tech.kelma.plugin.KelmaDeckCounts
 import tech.kelma.plugin.KelmaDeckOptions
+import tech.kelma.plugin.KelmaImported
 import tech.kelma.plugin.KelmaNewNote
 import tech.kelma.plugin.KelmaNewNoteType
 import tech.kelma.plugin.KelmaNextReview
@@ -130,6 +131,20 @@ internal class PluginCollectionBridge(
     override fun mediaNames(): List<String> = read { it.snapshot().collection.media.keys.sorted() }
 
     override fun readMedia(name: String): ByteArray? = read { it.readMedia(name) }
+
+    override fun exportPackage(deck: String?, withScheduling: Boolean, withMedia: Boolean): ByteArray = read { access ->
+        val name = deck?.let { wanted ->
+            access.snapshot().deckNames().firstOrNull { it.equals(wanted, ignoreCase = true) }
+                ?: throw KelmaPluginException(Kind.NotFound, "There's no deck called $wanted")
+        }
+        val options = CollectionExportOptions(
+            CollectionExportFormat.AnkiDeckPackage,
+            name,
+            includeScheduling = withScheduling,
+            includeMedia = withMedia,
+        )
+        access.export(options).bytes
+    }
 
     override fun render(cardId: Long): KelmaRenderedCard? = read { access ->
         val collection = access.snapshot().collection
@@ -327,6 +342,21 @@ internal class PluginCollectionBridge(
 
     override fun storeMedia(name: String, bytes: ByteArray): String = write { access ->
         access.saveMedia(name, mimeTypeForFilename(name), bytes).filename
+    }
+
+    override fun deleteMedia(name: String) = write { access ->
+        val collection = access.snapshot().collection
+        if (name !in collection.media || access.withdrawMedia(name)) return@write
+        val used = collection.notes.values.any { note -> note.fields.any { name in it } }
+        throw KelmaPluginException(
+            Kind.Invalid,
+            if (used) "A note still uses $name" else "$name has synced, and KelmaSync keeps media once it has",
+        )
+    }
+
+    override fun importFile(filename: String, bytes: ByteArray): KelmaImported = write { access ->
+        val report = access.import(InterchangeDocument(filename, bytes))
+        KelmaImported(report.addedNotes, report.addedCards, report.addedReviews, report.addedMedia, report.warnings)
     }
 }
 

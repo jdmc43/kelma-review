@@ -40,6 +40,9 @@ interface KelmaPluginContext {
     /** Kelma's screens (capability `Screens`). */
     val screens: KelmaScreens
 
+    /** The accounts on this device, and syncing (capability `Accounts`). */
+    val accounts: KelmaAccounts
+
     /** The plugin's own small store (no capability needed). */
     val settings: KelmaSettings
 

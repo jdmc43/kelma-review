@@ -16,6 +16,7 @@ import tech.kelma.plugin.KelmaCommandHandler
 import tech.kelma.plugin.KelmaEventHandler
 import tech.kelma.plugin.KelmaPlugin
 import tech.kelma.plugin.KelmaPluginContext
+import tech.kelma.plugin.KelmaAccounts
 import tech.kelma.plugin.KelmaScreens
 import tech.kelma.plugin.KelmaSettings
 import java.io.File
@@ -84,6 +85,8 @@ internal class JarPluginRuntime private constructor(
         override val collection: KelmaCollection = PluginCollectionBridge(services.collection, capabilities)
 
         override val screens: KelmaScreens = PluginScreensBridge(services.ui, services.collection, capabilities)
+
+        override val accounts: KelmaAccounts = PluginAccountsBridge(services.ui, capabilities)
 
         override val settings: KelmaSettings = PluginSettingsBridge(services.settings)
 

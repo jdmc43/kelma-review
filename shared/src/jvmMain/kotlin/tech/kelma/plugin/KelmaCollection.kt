@@ -54,6 +54,9 @@ interface KelmaCollection {
     /** A media file's bytes, or null when the collection has no such file (or it hasn't downloaded yet). */
     fun readMedia(name: String): ByteArray?
 
+    /** The deck [deck] (null: every deck) as an Anki package (`.apkg`), as Export writes it. */
+    fun exportPackage(deck: String?, withScheduling: Boolean, withMedia: Boolean): ByteArray
+
     /** A card's question and answer as the reviewer shows them, with its note type's CSS; null when it is gone. */
     fun render(cardId: Long): KelmaRenderedCard?
 
@@ -142,6 +145,15 @@ interface KelmaCollection {
      * has a different file called [name].
      */
     fun storeMedia(name: String, bytes: ByteArray): String
+
+    /**
+     * Deletes a media file this device added that hasn't synced yet and no note uses; nothing happens when the
+     * collection has no such file. KelmaSync keeps media once it has synced, so deleting that is refused.
+     */
+    fun deleteMedia(name: String)
+
+    /** Imports a file as Import does: an Anki package (`.apkg`, `.colpkg`), Kelma's JSON, or text (by [filename]). */
+    fun importFile(filename: String, bytes: ByteArray): KelmaImported
 }
 
 /** A note: its fields by name (in the note type's order) and tags. */
@@ -227,6 +239,9 @@ data class KelmaNewNote @JvmOverloads constructor(
     val fields: Map<String, String>,
     val tags: List<String> = emptyList(),
 )
+
+/** What an import added. */
+data class KelmaImported(val notes: Int, val cards: Int, val reviews: Int, val media: Int, val warnings: List<String>)
 
 /** An added note and the cards it made. */
 data class KelmaAddedNote(val guid: String, val cardIds: List<Long>)

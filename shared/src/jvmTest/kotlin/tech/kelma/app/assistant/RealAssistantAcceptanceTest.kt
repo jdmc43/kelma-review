@@ -75,6 +75,7 @@ class RealAssistantAcceptanceTest {
         val vault = InMemoryCredentialVault().apply { write(kelmaAssistantVaultKey(endpoint, LiveEmail), token) }
         val collection = StoreCollectionAccess(
             store = store,
+            interchange = null,
             dispatcher = Dispatchers.Default,
             currentSnapshot = { tech.kelma.app.collectionSnapshot(state) },
             onChanged = { content, reviews ->
