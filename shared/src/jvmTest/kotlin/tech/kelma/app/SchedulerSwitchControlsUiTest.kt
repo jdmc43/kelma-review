@@ -70,6 +70,7 @@ class SchedulerSwitchControlsUiTest {
     fun anFsrs7AccountIsOfferedNoOtherSchedulerAndAnFsrs6AccountOnlyTheSwitch() = runComposeUiTest {
         var account by mutableStateOf("fsrs-7")
         var selected by mutableStateOf(SchedulerAlgorithm.Fsrs7)
+        var spreadingSet: Boolean? = null
         setContent {
             KelmaTheme {
                 Box(Modifier.width(460.dp).background(KelmaColors.Background).padding(16.dp)) {
@@ -83,6 +84,8 @@ class SchedulerSwitchControlsUiTest {
                         onOptimizeFsrs7 = { null },
                         onPreview = { SchedulerSwitchPreview() },
                         onApply = { _, _ -> null },
+                        spreading = false,
+                        onSetSpreading = { on -> spreadingSet = on; null },
                     )
                 }
             }
@@ -98,8 +101,14 @@ class SchedulerSwitchControlsUiTest {
         waitForIdle()
         onNodeWithTag("scheduler-switch-preview").assertDoesNotExist()
 
+        // "Spread out due dates" is the FSRS-7 account's switch; it reports the change.
+        onNodeWithTag("scheduler-spread-due-dates").assertIsDisplayed()
+        onNodeWithTag("scheduler-spread-due-dates").performClick()
+        waitUntil(timeoutMillis = 5_000) { spreadingSet == true }
+
         account = "fsrs-6"
         waitForIdle()
+        onNodeWithTag("scheduler-spread-due-dates").assertDoesNotExist()
         onNodeWithText("Account: FSRS-6 (older)").assertIsDisplayed()
         onNodeWithTag("scheduler-algorithm-fsrs7").performClick()
         onNodeWithTag("scheduler-switch-preview").assertIsDisplayed()

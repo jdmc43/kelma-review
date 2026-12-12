@@ -877,8 +877,10 @@ class PersistentCollectionStore(
         // Switching to or from a server-only model (RWKV) changes which cards take KelmaSync's dates, and a new
         // FSRS-7 switch time re-dates old answers (policy v2). A followed algorithm change has rebuilt already.
         val serverDatesChanged = (state.cloud?.usesServerDates == true) != (before.cloud?.usesServerDates == true)
-        val switchChanged = state.local.version == before.local.version &&
-            state.fsrs7SwitchedAtMillis != before.fsrs7SwitchedAtMillis
+        val switchChanged = state.local.version == before.local.version && (
+            state.fsrs7SwitchedAtMillis != before.fsrs7SwitchedAtMillis ||
+                state.fuzzingSinceMillis != before.fuzzingSinceMillis
+            )
         if (serverDatesChanged || switchChanged) {
             database.transaction { scheduleProjection.rebuild() }
         }

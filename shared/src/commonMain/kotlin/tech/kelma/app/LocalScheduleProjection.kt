@@ -149,7 +149,11 @@ internal class LocalScheduleProjection(
         val settings = queries.selectActiveLocalSchedulerProfile { _, settingsJson, _ ->
             json.decodeFromString<SchedulerProfileSettings>(settingsJson).validated()
         }.executeAsOneOrNull() ?: return DeckOptions()
-        return settings.asDeckOptions().copy(fsrs7SwitchedAtMillis = fsrs7SwitchedAtMillis(settings, cloudProfile()))
+        val cloud = cloudProfile()
+        return settings.asDeckOptions().copy(
+            fsrs7SwitchedAtMillis = fsrs7SwitchedAtMillis(settings, cloud),
+            fuzzSinceMillis = fuzzingSinceMillis(settings, cloud),
+        )
     }
 
     /** Each card's replayable reviews: confirmed and pending, after resets, without retractions. */
@@ -231,6 +235,9 @@ internal class LocalScheduleProjection(
         val next = candidate.copy(
             fsrs7SwitchedAtMillis = (current.fsrs7SwitchedAtMillis ?: nowMillis)
                 .takeIf { candidate.effectiveSchedulerAlgorithm == SchedulerAlgorithm.Fsrs7 },
+            fuzzSinceMillis = current.fuzzSinceMillis.takeIf {
+                candidate.effectiveSchedulerAlgorithm == SchedulerAlgorithm.Fsrs7
+            },
         )
         val eventsByCard = collectEvents(collection, targetIdentities = null)
         val studyDayPolicy = loadStudyDayPolicy(queries, json)
@@ -261,9 +268,12 @@ internal class LocalScheduleProjection(
     private fun upsert(schedule: LocalCardSchedule) = upsertLocalSchedule(queries, schedule)
 }
 
-/** Deck options replay with the account's FSRS-7 switch time: the switch is the account's, not a deck's. */
+/**
+ * Deck options replay with the account's FSRS-7 switch time and spread of due dates: both are the account's, not a
+ * deck's.
+ */
 private fun DeckOptions.withSwitchOf(account: DeckOptions): DeckOptions =
-    copy(fsrs7SwitchedAtMillis = account.fsrs7SwitchedAtMillis)
+    copy(fsrs7SwitchedAtMillis = account.fsrs7SwitchedAtMillis, fuzzSinceMillis = account.fuzzSinceMillis)
 
 private data class ProjectionReview(
     val reviewId: Long,
