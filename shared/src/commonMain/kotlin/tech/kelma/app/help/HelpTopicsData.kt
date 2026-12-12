@@ -1,13 +1,13 @@
 // Generated from docs/HELP.md by HelpTopicsFixtureTest; regenerate with KELMA_WRITE_HELP=1. Do not edit.
 package tech.kelma.app.help
 
-internal const val GeneratedHelpTopicsSha256 = "20c642eee4cc51429b61f5220b737e7f940e32297895b539e0c3bf6e5625a516"
+internal const val GeneratedHelpTopicsSha256 = "6723e315ea95f744a8b675d4a8996f8dd2d0c48340197cfb4b669f759b0ef9d0"
 
 internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "study",
         question = "How do I study a deck?",
-        text = "Open a deck, look at the question, try to recall the answer, then reveal it and say how well you knew it.\n\n- **Desktop:** click the deck, then **Study Now**. Press **Space** to show the answer and **1**–**4** for Again, Hard, Good and Easy.\n- **Phones:** tap the deck, tap **Show answer**, then tap Again, Hard, Good or Easy.\n\nA session ends when today's cards are done. Only new cards up to the daily limit and the cards that are due come up, so studying a little every day works best.",
+        text = "Open a deck, look at the question, try to recall the answer, then reveal it and say how well you knew it.\n\n- **Desktop:** click the deck, then **Study Now**. Press **Space** to show the answer and **1**–**4** for Forgot, Slow, Normal and Quick.\n- **Phones:** tap the deck, tap **Show answer**, then tap Forgot, Slow, Normal or Quick.\n\nA session ends when today's cards are done. Only new cards up to the daily limit and the cards that are due come up, so studying a little every day works best.",
         also = listOf("start", "review", "learn", "begin", "session", "open deck", "show answer"),
         settings = emptyList(),
         opens = emptyList(),
@@ -15,18 +15,18 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     ),
     HelpTopic(
         id = "answer-buttons",
-        question = "What do Again, Hard, Good and Easy do?",
-        text = "Each button tells the scheduler how well you remembered, and the card comes back accordingly. The time above each button is when you would see the card next.\n\n- **Again**: you forgot. The card comes back soon, today.\n- **Hard**: you remembered with real effort. A shorter wait than Good.\n- **Good**: you remembered. The usual choice.\n- **Easy**: it was effortless. A longer wait.\n\nBe honest rather than generous: the scheduler learns from your answers, and pressing Good for forgotten cards makes them come back too late.",
-        also = listOf("rating", "grade", "buttons", "intervals", "1 2 3 4", "next review"),
+        question = "What do Forgot, Slow, Normal and Quick do?",
+        text = "Each button tells the scheduler how well you remembered, and the card comes back accordingly. The time above each button is when you would see the card next.\n\n- **Forgot**: you didn't recall it. The card comes back soon, today.\n- **Slow**: you remembered, with real effort. It still counts as remembered; a shorter wait than Normal.\n- **Normal**: you remembered. The usual choice.\n- **Quick**: it came at once. A longer wait.\n\nThey are Anki's Again, Hard, Good and Easy, with the same keys **1**–**4** and colours. Be honest rather than generous: the scheduler learns from your answers, and pressing Normal for forgotten cards makes them come back too late. Press Forgot only if you didn't recall it.",
+        also = listOf("rating", "grade", "buttons", "intervals", "1 2 3 4", "next review", "again", "hard", "good", "easy"),
         settings = emptyList(),
         opens = emptyList(),
         assistant = emptyList(),
     ),
     HelpTopic(
         id = "counts",
-        question = "What do New, Learn and Due mean?",
-        text = "The three numbers next to each deck are what today holds:\n\n- **New**: cards you haven't seen yet, up to the deck's daily limit.\n- **Learn**: cards you are still learning today (or forgot), coming back within minutes or hours.\n- **Due**: cards you learned before whose review date has come.\n\nA card is *due* when the scheduler expects you might soon forget it, which is the best moment to review it. Cards that aren't due yet stay out of today's session.",
-        also = listOf("due", "new cards", "learning", "counts", "numbers", "deck list", "ready to study", "how many"),
+        question = "What do Today and All Cards next to each deck mean?",
+        text = "- **Today**: the cards left for today. A green ✓ means you're done.\n- **All Cards** (desktop): a bar of all the deck's cards by stage, in kelma.tech's subtitle colours.\n\nHover over Today (on phones, touch and hold) to see how many of today's cards are at each stage; over All Cards, the deck's. While you review, the numbers at the top count today's cards down by stage. The stages:\n\n- **Unreviewed** (blue): not seen yet. Today's are the new cards, up to the deck's daily limit.\n- **In Review** (orange): still in their review steps, coming back within minutes or hours.\n- **Memorizing** (violet): learned, with under 21 days between reviews.\n- **Stable** (green): 21 days or more between reviews.\n\nMemorizing and stable cards come back on the day they're due: when you might soon forget them, which is the best moment to review.",
+        also = listOf("due", "new cards", "learning", "counts", "numbers", "deck list", "ready to study", "how many", "today", "progress", "bar", "stages", "unreviewed", "in review", "memorizing", "stable", "check mark", "done"),
         settings = emptyList(),
         opens = emptyList(),
         assistant = emptyList(),
@@ -61,7 +61,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "learning-steps",
         question = "How do new cards come back on their first day?",
-        text = "A new card comes back after each **learning step** (for example 1 minute, then 10 minutes) until you answer Good on the last one; then the scheduler plans days ahead. A forgotten card goes through the **relearning steps**. Change them in **Options** for the deck; keep every step under a day.",
+        text = "A new card comes back after each **learning step** (for example 1 minute, then 10 minutes) until you answer Normal on the last one; then the scheduler plans days ahead. A forgotten card goes through the **relearning steps**. Change them in **Options** for the deck; keep every step under a day.",
         also = listOf("learning steps", "relearning", "minutes", "1m 10m", "same day", "steps"),
         settings = listOf("learningSteps", "relearningSteps"),
         opens = listOf("options learning-steps"),
@@ -133,7 +133,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "shortcuts",
         question = "What are the keyboard shortcuts?",
-        text = "- **Desktop:** in a review: **Space** shows the answer, **1**–**4** answer Again to Easy, **E** edits the note, **I** opens Card Info, **R** replays audio, **-** buries the card, **Shift+2** suspends it, **Ctrl/Cmd+1–7** flag it and **Ctrl/Cmd+J** opens the assistant. Anywhere: **Ctrl/Cmd+K** opens the command palette and **Ctrl/Cmd+S** syncs.\n- **Phones:** Kelma Review uses taps instead of shortcuts; the review's **⋮** menu has every card action.",
+        text = "- **Desktop:** in a review: **Space** shows the answer, **1**–**4** answer Forgot to Quick, **E** edits the note, **I** opens Card Info, **R** replays audio, **-** buries the card, **Shift+2** suspends it, **Ctrl/Cmd+1–7** flag it and **Ctrl/Cmd+J** opens the assistant. Anywhere: **Ctrl/Cmd+K** opens the command palette and **Ctrl/Cmd+S** syncs.\n- **Phones:** Kelma Review uses taps instead of shortcuts; the review's **⋮** menu has every card action.",
         also = listOf("keyboard", "keys", "hotkeys", "shortcut"),
         settings = emptyList(),
         opens = emptyList(),
@@ -205,7 +205,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "find-cards",
         question = "How do I find cards?",
-        text = "Open **Browse** and type a search. It reads Anki's search syntax:\n\n- Words must all appear: `dog cat`. Use `or` for either (`dog or cat`), `-` to leave out (`-cat`), and parentheses to group. `*` stands for any text and `_` for one letter.\n- **Word:dog** finds notes whose Word field is exactly \"dog\" (`Word:*dog*` contains it).\n- **deck:Name** (with its subdecks), **tag:x**, **tag:none**, **note:TypeName**, **card:2**, **flag:1**, **is:new**, **is:learn**, **is:review**, **is:due**, **is:suspended**, **is:waiting**, **added:7** (the last seven days), or **created:2026-12-01** (a range: `created:2026-11-01..2026-11-30`).\n- Put names with spaces in quotes: `deck:\"French verbs\"`.",
+        text = "Open **Browse** and type a search. It reads Anki's search syntax:\n\n- Words must all appear: `dog cat`. Use `or` for either, `-` to leave out and parentheses to group; `*` stands for any text and `_` for one letter.\n- **Word:dog** finds notes whose Word field is \"dog\" (`Word:*dog*` contains it).\n- **deck:Name**, **tag:x**, **note:TypeName**, **card:2**, **flag:1**, **is:due**, **is:suspended**, **is:waiting**, **added:7** (the last seven days) or **created:2026-12-01**. Quote names with spaces: `deck:\"French verbs\"`.\n\nThe filters beside the list (on phones, the chips under the search) add these for you.\n\nEach card has a stage: **Unreviewed** (`is:new`, blue), **In Review** (`is:learn`, orange), **Memorizing** (`is:memorizing`, violet: under 21 days between reviews) and **Stable** (`is:stable`, green). `is:review` finds both of the last two.\n\nOn desktop, **↑** and **↓** move through the cards, **Esc** closes the card and then clears the search, and **Ctrl/Cmd+F** goes back to the search.",
         also = listOf("search", "browse", "filter", "query", "look up", "find note", "anki search", "or", "wildcard", "field"),
         settings = emptyList(),
         opens = listOf("browse"),
@@ -214,7 +214,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "decks",
         question = "How do I create, rename or move decks?",
-        text = "- **Desktop:** **Create Deck** under the deck list; the gear next to a deck renames, deletes or exports it. Name a deck \"Parent::Child\" to make a subdeck.\n- **Phones:** type a new deck name in **Add**. Renaming and deleting decks is on desktop.\n\nTo move cards to another deck, or rename a deck from any device, ask the assistant; you review the change first.",
+        text = "- **Desktop:** **Create Deck** under the deck list. Name a deck \"Parent::Child\" to make a subdeck.\n- **Phones:** type a new deck name in **Add**.\n\nTo rename, delete or export a deck, tap the ⚙ at the top left of the deck list and choose the deck.\n\nTo move cards to another deck, or rename a deck from any device, ask the assistant; you review the change first.",
         also = listOf("new deck", "rename deck", "delete deck", "subdeck", "move cards", "change deck", "organise"),
         settings = emptyList(),
         opens = emptyList(),
@@ -232,7 +232,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "export",
         question = "How do I export or back up my cards?",
-        text = "- **Desktop:** **Export** under the deck list (a deck: its gear › **Export**).\n- **Phones:** the deck list's **⋮** menu › **Export Collection**.\n\nChoose **Kelma JSON** for a complete copy (past reviews, presets and note types), an Anki package (**.apkg** or **.colpkg**) to open in Anki, or plain text.",
+        text = "- **Desktop:** **Export** under the deck list.\n- **Phones:** the deck list's **⋮** menu › **Export Collection**.\n- **One deck:** the ⚙ at the top left of the deck list › the deck › **Export**.\n\nChoose **Kelma JSON** for a complete copy (past reviews, presets and note types), an Anki package (**.apkg** or **.colpkg**) to open in Anki, or plain text.",
         also = listOf("backup", "save", "export deck", "apkg", "json", "other app"),
         settings = emptyList(),
         opens = emptyList(),
@@ -294,8 +294,8 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     ),
     HelpTopic(
         id = "fsrs",
-        question = "What is FSRS, and should I switch to FSRS-7?",
-        text = "FSRS is the memory model that plans when each card comes back. FSRS-6 is the default. FSRS-7 can predict a little better once you have many past reviews; switching re-plans your cards, and Kelma Review shows a preview first.\n\nWith a few hundred reviews, **Optimize** fits the parameters to your memory; you see the result and choose to try it on this device only, use it for your account (all apps), or discard it. Find all of this in the scheduler section of **Options**.",
+        question = "What is FSRS, and which version does Kelma use?",
+        text = "FSRS is the memory model that plans when each card comes back. Kelma uses FSRS-7, which plans each card from all its reviews, same-day ones included; new and forgotten cards go through your learning steps first. An account still on the older FSRS-6 can switch in Options: switching re-plans your cards, and Kelma Review shows a preview first.\n\nWith a few hundred reviews, **Optimize** fits the parameters to your memory; you see the result and choose to try it on this device only, use it for your account (all apps), or discard it. Find all of this in the scheduler section of **Options**.",
         also = listOf("scheduler", "algorithm", "fsrs-6", "fsrs-7", "parameters", "optimize", "optimizer", "maximum interval"),
         settings = listOf("scheduler", "schedulerParameters", "maximumInterval"),
         opens = listOf("options scheduler"),
@@ -326,6 +326,15 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
         also = listOf("statistics", "progress", "streak", "heatmap", "retention rate", "history", "graphs"),
         settings = emptyList(),
         opens = listOf("stats"),
+        assistant = emptyList(),
+    ),
+    HelpTopic(
+        id = "streak",
+        question = "How does the streak work?",
+        text = "Each deck has a streak: the blue flame, the same as Kelma Immersion's review streak. A day counts when you finish the deck's cards for that day, new and due. The flame stays dim until today counts.\n\n- A day with nothing to review doesn't count against you.\n- A missed day uses a freeze when you have one: one to start, one more for every 7 days that count, at most 2.\n- When Kelma changes your schedule (a new scheduler, new settings), the days it reshuffles never cost the streak.\n\nOn the deck list, **Streak** shows the flame and its days, and **Done** fills a blue ring as you study, with how much of the day is done; the ring closes when the day counts. Hover over the flame (on phones, touch and hold) for your best and the freezes you hold. **Stats** shows the streak for all decks or one. It works out on your device, so it needs no account and no connection.",
+        also = listOf("blue flame", "flame", "streak", "days in a row", "freeze", "freezes", "lose my streak", "keep my streak", "rest day", "done", "percent", "ring", "progress today"),
+        settings = emptyList(),
+        opens = emptyList(),
         assistant = emptyList(),
     ),
     HelpTopic(
