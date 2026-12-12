@@ -550,6 +550,9 @@ internal fun AppContent(
                 onSync = openSync,
                 deckNames = availableDeckNames,
                 loadDeckStats = { deckName -> store.loadStudyStats(nowMillis, deckName) },
+                onSaveImage = { name, png ->
+                    if (interchangeDocuments.save(name, "image/png", png)) null else "Not saved."
+                },
             )
             !pluginNavigationAvailable(externalPluginsEnabled, destination) -> openOptions()
             destination == CollectionDestination.Plugins -> PluginManagerScreen(
