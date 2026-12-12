@@ -12,7 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-private const val BrowsePageSize = 50
+internal const val BrowsePageSize = 50
 
 internal data class BrowseProjectionView(
     val rows: List<BrowseCardRow> = emptyList(),
@@ -46,13 +46,16 @@ internal fun rememberBrowseProjection(
     }
     val loader = sharedLoader ?: fallbackLoader
     val sourceKey = ProjectionIdentity(collection)
+    // A search shown before starts from the page it showed then; the load below brings it up to date in place.
+    val firstPages = LocalBrowseFirstPages.current
+    val remembered = firstPages?.get(query, sorting)
     var rows by remember(sourceKey) {
-        mutableStateOf<List<BrowseCardRow>>(emptyList(), referentialEqualityPolicy())
+        mutableStateOf(remembered?.rows.orEmpty(), referentialEqualityPolicy())
     }
-    var totalCount by remember(sourceKey) { mutableStateOf(0) }
-    var decks by remember(sourceKey) { mutableStateOf<List<Pair<String, Int>>>(emptyList()) }
-    var tags by remember(sourceKey) { mutableStateOf<List<Pair<String, Int>>>(emptyList()) }
-    var loading by remember(sourceKey) { mutableStateOf(true) }
+    var totalCount by remember(sourceKey) { mutableStateOf(remembered?.totalCount ?: 0) }
+    var decks by remember(sourceKey) { mutableStateOf(remembered?.decks.orEmpty()) }
+    var tags by remember(sourceKey) { mutableStateOf(remembered?.tags.orEmpty()) }
+    var loading by remember(sourceKey) { mutableStateOf(remembered == null) }
     var loadingMore by remember(sourceKey) { mutableStateOf(false) }
     var nextOffset by remember(sourceKey) { mutableStateOf<Int?>(null) }
     var loadedQuery by remember(sourceKey) { mutableStateOf<String?>(null) }
@@ -96,6 +99,7 @@ internal fun rememberBrowseProjection(
         tags = page.tags
         loadedQuery = query
         loading = false
+        firstPages?.put(query, sorting, page)
     }
 
     LaunchedEffect(

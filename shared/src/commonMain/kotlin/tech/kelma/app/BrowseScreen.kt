@@ -57,7 +57,10 @@ internal data class BrowseUiState(
     val loading: Boolean = false,
     val loadingMore: Boolean = false,
     val hasMore: Boolean = false,
-)
+) {
+    /** "12 of 340 cards"; blank (keeping its line) until the first page has come, instead of "0 of 0 cards". */
+    val countLabel: String get() = if (loading && rows.isEmpty()) "" else "${rows.size} of $totalCount cards"
+}
 
 /** Callbacks the card browser invokes; shared by desktop and mobile. */
 internal class BrowseActions(
