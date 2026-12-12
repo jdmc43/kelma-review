@@ -22,7 +22,7 @@ internal data class AccountSchedulerSummary(
 internal val AccountSettingsGuide = OptionGuide(
     "accountSettings",
     "Try a change on this device first; your other apps keep your account's settings until you use it for " +
-        "your account. A different scheduler (FSRS-6 or FSRS-7) lasts only until the next sync.",
+        "your account. A different scheduler on this device lasts only until the next sync.",
 )
 
 internal fun SchedulerProfileState.summary(signedIn: Boolean): AccountSchedulerSummary {

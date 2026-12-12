@@ -88,8 +88,8 @@ enum class Tip(val key: String, val title: String, val text: String) {
     FsrsSwitch(
         "fsrs-switch",
         "Changing the scheduler",
-        "FSRS-6 and FSRS-7 plan the same reviews differently. Preview shows how many cards would be due before " +
-            "you apply anything; your review history is kept and you can switch back.",
+        "Switching to FSRS-7 re-plans your cards. Preview shows how many cards would be due before you apply " +
+            "anything, and your review history is kept.",
     ),
 }
 

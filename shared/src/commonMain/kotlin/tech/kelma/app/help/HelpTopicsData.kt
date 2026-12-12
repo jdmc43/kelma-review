@@ -1,13 +1,13 @@
 // Generated from docs/HELP.md by HelpTopicsFixtureTest; regenerate with KELMA_WRITE_HELP=1. Do not edit.
 package tech.kelma.app.help
 
-internal const val GeneratedHelpTopicsSha256 = "0ea50e8fba3e8343e5120d120fdc73671ebfae3dd9863cc8bae7e64476690053"
+internal const val GeneratedHelpTopicsSha256 = "0acc696ec5c095b4dbfb2da160c41b8830358b34cc91303252068b527708ced5"
 
 internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "study",
         question = "How do I study a deck?",
-        text = "Open a deck, look at the question, try to recall the answer, then reveal it and say how well you knew it.\n\n- **Desktop:** click the deck, then **Study Now**. Press **Space** to show the answer and **1**–**4** for Forgot, Slow, Normal and Quick.\n- **Phones:** tap the deck, tap **Show answer**, then tap Forgot, Slow, Normal or Quick.\n\nA session ends when today's cards are done. Only new cards up to the daily limit and the cards that are due come up, so studying a little every day works best.",
+        text = "Open a deck, look at the question, try to recall the answer, then reveal it and say how well you knew it.\n\n- **Desktop:** click the deck, then **Study Now**. Press **Space** to show the answer and **1**–**4** for Again, Hard, Good and Easy.\n- **Phones:** tap the deck, tap **Show answer**, then tap Again, Hard, Good or Easy.\n\nA session ends when today's cards are done. Only new cards up to the daily limit and the cards that are due come up, so studying a little every day works best.",
         also = listOf("start", "review", "learn", "begin", "session", "open deck", "show answer"),
         settings = emptyList(),
         opens = emptyList(),
@@ -15,9 +15,9 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     ),
     HelpTopic(
         id = "answer-buttons",
-        question = "What do Forgot, Slow, Normal and Quick do?",
-        text = "Each button tells the scheduler how well you remembered, and the card comes back accordingly. The time above each button is when you would see the card next.\n\n- **Forgot**: you didn't recall it. The card comes back soon, today.\n- **Slow**: you remembered, with real effort. It still counts as remembered; a shorter wait than Normal.\n- **Normal**: you remembered. The usual choice.\n- **Quick**: it came at once. A longer wait.\n\nThey are Anki's Again, Hard, Good and Easy, with the same keys **1**–**4** and colours. Be honest rather than generous: the scheduler learns from your answers, and pressing Normal for forgotten cards makes them come back too late. Press Forgot only if you didn't recall it.",
-        also = listOf("rating", "grade", "buttons", "intervals", "1 2 3 4", "next review", "again", "hard", "good", "easy"),
+        question = "What do Again, Hard, Good and Easy do?",
+        text = "Each button tells the scheduler how well you remembered, and the card comes back accordingly. The time above each button is when you would see the card next.\n\n- **Again**: you forgot. The card comes back soon, today.\n- **Hard**: you remembered with real effort. A shorter wait than Good.\n- **Good**: you remembered. The usual choice.\n- **Easy**: it was effortless. A longer wait.\n\nBe honest rather than generous: the scheduler learns from your answers, and pressing Good for forgotten cards makes them come back too late.",
+        also = listOf("rating", "grade", "buttons", "intervals", "1 2 3 4", "next review"),
         settings = emptyList(),
         opens = emptyList(),
         assistant = emptyList(),
@@ -61,7 +61,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "learning-steps",
         question = "How do new cards come back on their first day?",
-        text = "A new card comes back after each **learning step** (for example 1 minute, then 10 minutes) until you answer Normal on the last one; then the scheduler plans days ahead. A forgotten card goes through the **relearning steps**. Change them in **Options** for the deck; keep every step under a day.",
+        text = "A new card comes back after each **learning step** (for example 1 minute, then 10 minutes) until you answer Good on the last one; then the scheduler plans days ahead. A forgotten card goes through the **relearning steps**. Change them in **Options** for the deck; keep every step under a day.",
         also = listOf("learning steps", "relearning", "minutes", "1m 10m", "same day", "steps"),
         settings = listOf("learningSteps", "relearningSteps"),
         opens = listOf("options learning-steps"),
@@ -133,7 +133,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "shortcuts",
         question = "What are the keyboard shortcuts?",
-        text = "- **Desktop:** in a review: **Space** shows the answer, **1**–**4** answer Forgot to Quick, **E** edits the note, **I** opens Card Info, **R** replays audio, **-** buries the card, **Shift+2** suspends it, **Ctrl/Cmd+1–7** flag it and **Ctrl/Cmd+J** opens the assistant. Anywhere: **Ctrl/Cmd+K** opens the command palette and **Ctrl/Cmd+S** syncs.\n- **Phones:** Kelma Review uses taps instead of shortcuts; the review's **⋮** menu has every card action.",
+        text = "- **Desktop:** in a review: **Space** shows the answer, **1**–**4** answer Again to Easy, **E** edits the note, **I** opens Card Info, **R** replays audio, **-** buries the card, **Shift+2** suspends it, **Ctrl/Cmd+1–7** flag it and **Ctrl/Cmd+J** opens the assistant. Anywhere: **Ctrl/Cmd+K** opens the command palette and **Ctrl/Cmd+S** syncs.\n- **Phones:** Kelma Review uses taps instead of shortcuts; the review's **⋮** menu has every card action.",
         also = listOf("keyboard", "keys", "hotkeys", "shortcut"),
         settings = emptyList(),
         opens = emptyList(),
@@ -294,8 +294,8 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     ),
     HelpTopic(
         id = "fsrs",
-        question = "What is FSRS, and should I switch to FSRS-7?",
-        text = "FSRS is the memory model that plans when each card comes back. FSRS-6 is the default. FSRS-7 can predict a little better once you have many past reviews; switching re-plans your cards, and Kelma Review shows a preview first.\n\nWith a few hundred reviews, **Optimize** fits the parameters to your memory; you see the result and choose to try it on this device only, use it for your account (all apps), or discard it. Find all of this in the scheduler section of **Options**.",
+        question = "What is FSRS, and which version does Kelma use?",
+        text = "FSRS is the memory model that plans when each card comes back. Kelma uses FSRS-7, which plans each card from all its reviews, same-day ones included; new and forgotten cards go through your learning steps first. An account still on the older FSRS-6 can switch in Options: switching re-plans your cards, and Kelma Review shows a preview first.\n\nWith a few hundred reviews, **Optimize** fits the parameters to your memory; you see the result and choose to try it on this device only, use it for your account (all apps), or discard it. Find all of this in the scheduler section of **Options**.",
         also = listOf("scheduler", "algorithm", "fsrs-6", "fsrs-7", "parameters", "optimize", "optimizer", "maximum interval"),
         settings = listOf("scheduler", "schedulerParameters", "maximumInterval"),
         opens = listOf("options scheduler"),

@@ -80,9 +80,9 @@ object OptionGuides {
     )
     val Scheduler = OptionGuide(
         "scheduler",
-        "FSRS-6 is the proven default. FSRS-7 can predict a little better with a long review history; " +
-            "switching re-plans your cards.",
-        SchedulerAlgorithm.Fsrs6.label,
+        "FSRS-7 is Kelma's scheduler: it plans each card from all its reviews, same-day ones included. Keep its " +
+            "default parameters until you have a few hundred reviews, then optimize it.",
+        SchedulerAlgorithm.Fsrs7.label,
     )
     val MaximumInterval = OptionGuide(
         "maximumInterval",

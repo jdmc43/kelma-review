@@ -43,6 +43,18 @@ internal class SchedulerProfilePersistence(
 
     fun activeOptions(): DeckOptions = load().local.settings.asDeckOptions()
 
+    /**
+     * Starts a collection with no scheduler profile, no account profile and no review (a new install) on FSRS-7,
+     * Kelma's scheduler. A collection with history keeps the FSRS-6 default, and an account's own profile replaces
+     * either when it syncs (see [observeCloud]).
+     */
+    fun startUnreviewedCollectionOnFsrs7(nowMillis: Long) {
+        val hasLocalProfile = queries.selectActiveLocalSchedulerProfile { version, _, _ -> version }
+            .executeAsOneOrNull() != null
+        if (hasLocalProfile || loadCloudProfile() != null || queries.hasAnyReview().executeAsOne()) return
+        applyLocal(SchedulerProfileSettings.NewCollection, publishToCloud = false, nowMillis = nowMillis)
+    }
+
     fun applyLocal(
         settings: SchedulerProfileSettings,
         publishToCloud: Boolean,
