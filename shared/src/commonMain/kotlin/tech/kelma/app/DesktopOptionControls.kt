@@ -1,6 +1,18 @@
 package tech.kelma.app
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -85,30 +97,54 @@ internal fun <T> EnumOption(
     }
 }
 
+/** The deck's name as the page title, and the way to change deck: it opens the list of decks. */
 @Composable
 internal fun DeckSelector(deckNames: List<String>, selected: String, onSelect: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
     Box {
-        Surface(
-            modifier = Modifier.width(260.dp).clickable { expanded = true }.testTag("options-deck-selector"),
-            color = KelmaDesktopColors.Surface,
-            shape = RoundedCornerShape(10.dp),
-            border = BorderStroke(1.dp, KelmaDesktopColors.Border),
+        Row(
+            Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(if (hovered || expanded) KelmaDesktopColors.SurfaceHigh else Color.Transparent)
+                .hoverable(interactions)
+                .pointerHoverIcon(PointerIcon.Hand)
+                .clickable(interactionSource = interactions, indication = null) { expanded = true }
+                .padding(start = 8.dp, end = 4.dp, top = 2.dp, bottom = 2.dp)
+                .testTag("options-deck-selector"),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(selected, modifier = Modifier.weight(1f), color = KelmaDesktopColors.TextPrimary, fontSize = 13.sp)
-                Icon(Icons.Rounded.ArrowDropDown, contentDescription = "Choose deck", tint = KelmaDesktopColors.TextSecondary)
-            }
+            Text(
+                selected,
+                color = KelmaDesktopColors.TextPrimary,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Icon(
+                Icons.Rounded.ExpandMore,
+                contentDescription = "Choose deck",
+                tint = KelmaDesktopColors.TextSecondary,
+                modifier = Modifier.padding(start = 4.dp).size(24.dp),
+            )
         }
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.width(260.dp),
+            modifier = Modifier.widthIn(min = 260.dp),
             containerColor = KelmaDesktopColors.Surface,
         ) {
             deckNames.forEach { name ->
                 DropdownMenuItem(
-                    text = { Text(name, color = KelmaDesktopColors.TextPrimary) },
+                    text = {
+                        Text(
+                            name,
+                            color = KelmaDesktopColors.TextPrimary,
+                            fontWeight = if (name == selected) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                    },
                     onClick = { onSelect(name); expanded = false },
                 )
             }
