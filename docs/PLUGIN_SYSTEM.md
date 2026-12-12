@@ -95,11 +95,23 @@ follows the app's rules.
     buttons show it.
   - `reviews(cardIds)` and `reviewsSince(millis)` give the answers in a card's history: when, which answer, how
     long it took, and the intervals once KelmaSync knows them.
+  - `reviewedToday()` and `reviewedByDay()` count answers by the learner's study day.
+  - `deckCounts(decks)` gives today's new, learning and review counts as the deck list shows them, and each deck's
+    own number of cards. `queue(deck)` gives today's cards in the order the reviewer shows them.
+  - `deckOptions(deck)` gives the options a deck is studied with; `presets()` gives each preset with its options
+    and decks. `decks()` names each deck's preset.
 - **Changing (`NotesWrite`):**
   - `addNotes` (all checked before any is added; missing decks are made), `updateNote` (only the fields named),
     `deleteNotes`, `addTags` and `removeTags` (ignoring case), `moveCards`, `setSuspended`.
   - `createDeck`, `deleteDeck`; `createNoteType`, made as the Note types screen makes one; `storeMedia`, which
     returns the name the file was saved under.
+  - `editNoteType(id, edits)` changes a note type with its editor's operations: rename it, set its CSS or a card
+    template, and add, rename, move or delete fields. Notes' contents move with their fields; a renamed field is
+    renamed in the templates. The edits save together, or not at all when one breaks the editor's rules.
+  - `saveDeckOptions(deck, options)` saves as the Options screen does: into the deck's preset, or its own options.
+    `createPreset`, `clonePreset` (with every option, including those plugins don't see), `updatePreset`,
+    `renamePreset`, `deletePreset` (its decks keep its options) and `assignPreset(deck, id or null)`. Options
+    plugins don't see, such as FSRS parameters and card order, stay as they are.
   - `answer(cardId, answer, takenMillis)` records an answer as the reviewer does; `reset` (Reset Card),
     `setDueDate(ids, daysFromToday)` (Set Due Date, counted from today's study day), `setFlag` and `setBuried`.
 - **Screens (`Screens`):** `screens.browse(query)`; `screens.add(note)`, which fills in the Add screen for the

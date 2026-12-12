@@ -249,19 +249,29 @@ class PersistentCollectionStore(
         return loadLocalContent()
     }
 
+    /** A new preset, which [deckName] (when given) uses. */
     fun createDeckOptionsPreset(
-        deckName: String,
+        deckName: String?,
         name: String,
         options: DeckOptions,
         nowMillis: Long = currentEpochMillis(),
-    ): LocalContentSnapshot = deckPresets.create(normalizeDeckName(deckName), name, options, nowMillis)
+    ): LocalContentSnapshot = deckPresets.create(deckName?.let(::normalizeDeckName), name, options, nowMillis)
 
     fun cloneDeckOptionsPreset(
-        deckName: String,
+        deckName: String?,
         sourcePresetId: String,
         name: String,
         nowMillis: Long = currentEpochMillis(),
-    ): LocalContentSnapshot = deckPresets.clone(normalizeDeckName(deckName), sourcePresetId, name, nowMillis)
+    ): LocalContentSnapshot = deckPresets.clone(deckName?.let(::normalizeDeckName), sourcePresetId, name, nowMillis)
+
+    fun updateDeckOptionsPreset(
+        presetId: String,
+        options: DeckOptions,
+        nowMillis: Long = currentEpochMillis(),
+    ): LocalContentSnapshot {
+        deckPresets.update(presetId, options.validated(), nowMillis)
+        return loadLocalContent()
+    }
 
     fun assignDeckOptionsPreset(
         deckName: String,
