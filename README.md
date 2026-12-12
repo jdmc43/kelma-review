@@ -17,16 +17,16 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/jdmc43/kelma-review/releases/download/v1.0.32/KelmaReview-1.0.32.dmg"><img src="docs/images/badges/macos.png" height="48" alt="Download for macOS"></a>
+  <a href="https://github.com/jdmc43/kelma-review/releases/download/v1.0.33/KelmaReview-1.0.33.dmg"><img src="docs/images/badges/macos.png" height="48" alt="Download for macOS"></a>
   &nbsp;
-  <a href="https://github.com/jdmc43/kelma-review/releases/download/v1.0.32/KelmaReview-1.0.32.msi"><img src="docs/images/badges/windows.png" height="48" alt="Download for Windows"></a>
+  <a href="https://github.com/jdmc43/kelma-review/releases/download/v1.0.33/KelmaReview-1.0.33.msi"><img src="docs/images/badges/windows.png" height="48" alt="Download for Windows"></a>
   &nbsp;
-  <a href="https://github.com/jdmc43/kelma-review/releases/download/v1.0.32/kelmareview_1.0.32_amd64.deb"><img src="docs/images/badges/linux.png" height="48" alt="Download for Linux"></a>
+  <a href="https://github.com/jdmc43/kelma-review/releases/download/v1.0.33/kelmareview_1.0.33_amd64.deb"><img src="docs/images/badges/linux.png" height="48" alt="Download for Linux"></a>
 </p>
 
 <p align="center">
   <sub>
-    Desktop 1.0.32: macOS for Apple silicon (signed and notarized), Windows MSI, Linux DEB, RPM and portable (x86-64)
+    Desktop 1.0.33: macOS for Apple silicon (signed and notarized), Windows MSI, Linux DEB, RPM and portable (x86-64)
     <br>
     <a href="#download">All downloads</a>
     ·
@@ -63,12 +63,12 @@ proprietary projects alike.
 | Platform | Get it | Notes |
 |---|---|---|
 | iPhone and iPad | [App Store](https://apps.apple.com/app/kelma-review/id6800817799) | Updates automatically. |
-| Android | [Google Play](https://play.google.com/store/apps/details?id=tech.kelma.app) · [APK](https://github.com/jdmc43/kelma-review/releases/download/v1.0.32/KelmaReview-1.0.32-Android.apk) | The APK is for direct install on ARM64 devices. |
-| macOS | [DMG](https://github.com/jdmc43/kelma-review/releases/download/v1.0.32/KelmaReview-1.0.32.dmg) | Apple silicon. Signed with Kelma Tech LLC's Developer ID and notarized by Apple. |
-| Windows | [MSI](https://github.com/jdmc43/kelma-review/releases/download/v1.0.32/KelmaReview-1.0.32.msi) | x64 installer with a Start menu entry and a desktop shortcut. Not yet code-signed, so Windows SmartScreen may ask you to confirm. |
-| Linux | [DEB](https://github.com/jdmc43/kelma-review/releases/download/v1.0.32/kelmareview_1.0.32_amd64.deb) · [RPM](https://github.com/jdmc43/kelma-review/releases/download/v1.0.32/kelmareview-1.0.32-1.x86_64.rpm) · [Portable](https://github.com/jdmc43/kelma-review/releases/download/v1.0.32/KelmaReview-1.0.32-Linux-x64.tar.gz) | x86-64. DEB for Debian and Ubuntu, RPM for Fedora and Red Hat, or the portable tar.gz: extract it anywhere and run `KelmaReview/bin/KelmaReview`. |
+| Android | [Google Play](https://play.google.com/store/apps/details?id=tech.kelma.app) · [APK](https://github.com/jdmc43/kelma-review/releases/download/v1.0.33/KelmaReview-1.0.33-Android.apk) | The APK is for direct install on ARM64 devices. |
+| macOS | [DMG](https://github.com/jdmc43/kelma-review/releases/download/v1.0.33/KelmaReview-1.0.33.dmg) | Apple silicon. Signed with Kelma Tech LLC's Developer ID and notarized by Apple. |
+| Windows | [MSI](https://github.com/jdmc43/kelma-review/releases/download/v1.0.33/KelmaReview-1.0.33.msi) | x64 installer with a Start menu entry and a desktop shortcut. Not yet code-signed, so Windows SmartScreen may ask you to confirm. |
+| Linux | [DEB](https://github.com/jdmc43/kelma-review/releases/download/v1.0.33/kelmareview_1.0.33_amd64.deb) · [RPM](https://github.com/jdmc43/kelma-review/releases/download/v1.0.33/kelmareview-1.0.33-1.x86_64.rpm) · [Portable](https://github.com/jdmc43/kelma-review/releases/download/v1.0.33/KelmaReview-1.0.33-Linux-x64.tar.gz) | x86-64. DEB for Debian and Ubuntu, RPM for Fedora and Red Hat, or the portable tar.gz: extract it anywhere and run `KelmaReview/bin/KelmaReview`. |
 
-The desktop packages and the APK are Kelma Review 1.0.32. The desktop app checks kelma.tech for newer versions and installs them when you choose Update now (also in the account dialog's About section). Verify them with [`SHA256SUMS.txt`](https://github.com/jdmc43/kelma-review/releases/download/v1.0.32/SHA256SUMS.txt). Each release also includes an unsigned IPA for sideloading with AltStore. Older versions and release notes are on the [releases page](https://github.com/jdmc43/kelma-review/releases).
+The desktop packages and the APK are Kelma Review 1.0.33. The desktop app checks kelma.tech for newer versions and installs them when you choose Update now (also in the account dialog's About section). Verify them with [`SHA256SUMS.txt`](https://github.com/jdmc43/kelma-review/releases/download/v1.0.33/SHA256SUMS.txt). Each release also includes an unsigned IPA for sideloading with AltStore. Older versions and release notes are on the [releases page](https://github.com/jdmc43/kelma-review/releases).
 
 ## What's inside
 
@@ -166,7 +166,8 @@ kelma.tech, Kelma Immersion and the Anki add-on. Or point the app at your own Ke
 
 Stats with a heatmap, streaks, true retention and upcoming reviews; Browse with Anki-style search; an editor with
 formatting and attachments; card flags, marks, burying and due dates; and, on desktop, a ⌘/Ctrl+K command palette and
-[plugins](docs/PLUGIN_SYSTEM.md).
+[plugins](docs/PLUGIN_SYSTEM.md). With the [KelmaConnect](https://github.com/jdmc43/kelma-connect) plugin, tools made
+for Anki-Connect, such as asbplayer and Yomitan, add cards to Kelma Review.
 
 <p align="center">
   <img src="docs/images/readme/phones.webp" width="100%" alt="Four phone screens: the deck list and a Spanish card on an iPhone, and the deck list and another Spanish card on an Android phone">
