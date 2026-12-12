@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -86,24 +87,10 @@ internal fun DesktopOptionsScreen(
                 syncing = syncing,
                 activeItem = "Options",
             )
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-            ) {
-                if (showAdvanced) {
-                    Button(onClick = onNoteTypes, modifier = Modifier.testTag("desktop-note-types")) {
-                        Text("Note types")
-                    }
-                }
-                Button(onClick = onCommands, modifier = Modifier.testTag("desktop-command-palette")) {
-                    Text("Commands")
-                }
-                onPlugins?.let { openPlugins ->
-                    Button(onClick = openPlugins, modifier = Modifier.testTag("desktop-plugin-manager")) {
-                        Text("Plugins")
-                    }
-                }
-            }
+            DesktopOptionsTabs(
+                OptionsPage.Decks,
+                OptionsPages(onDecks = {}, onNoteTypes = onNoteTypes.takeIf { showAdvanced }, onPlugins, onCommands),
+            )
             if (selectedDeck.isBlank()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("Create a deck before configuring options", color = KelmaDesktopColors.TextSecondary)
@@ -204,37 +191,42 @@ private fun DeckOptionsEditor(
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    // The deck and Save stay where they are while the options scroll under them; what Save says takes the line
+    // under the deck's name, so nothing below moves when it appears.
+    Row(
+        Modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, top = 18.dp, bottom = 14.dp),
+        horizontalArrangement = Arrangement.Center,
     ) {
-        Row(
-            modifier = Modifier.width(940.dp).padding(bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Row(Modifier.widthIn(max = 940.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("OPTIONS", color = KelmaDesktopColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Text(selectedDeck, color = KelmaDesktopColors.TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                DeckSelector(deckNames, selectedDeck, onSelectDeck)
+                Text(
+                    message ?: "Changes apply when you save.",
+                    modifier = Modifier.padding(start = 8.dp, top = 2.dp),
+                    color = when {
+                        message == null -> KelmaDesktopColors.TextMuted
+                        messageIsError -> KelmaColors.Bad
+                        else -> KelmaDesktopColors.Accent
+                    },
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                )
             }
-            DeckSelector(deckNames, selectedDeck, onSelectDeck)
             Button(
                 onClick = ::save,
                 enabled = !saving && !syncing,
-                modifier = Modifier.padding(start = 12.dp).testTag("options-save"),
+                modifier = Modifier.width(104.dp).testTag("options-save"),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = KelmaDesktopColors.Gold,
                     contentColor = KelmaDesktopColors.Background,
                 ),
-            ) { Text(if (saving) "Saving…" else "Save", fontWeight = FontWeight.Bold) }
+            ) { Text(if (saving) "Saving…" else "Save", fontWeight = FontWeight.Bold, maxLines = 1) }
         }
-        message?.let {
-            Text(
-                it,
-                modifier = Modifier.width(940.dp).padding(bottom = 10.dp),
-                color = if (messageIsError) KelmaColors.Bad else KelmaDesktopColors.Accent,
-                fontSize = 13.sp,
-            )
-        }
+    }
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         onShowAdvancedChange?.let { AdvancedOptionsSwitch(showAdvanced, it, Modifier.width(940.dp).padding(bottom = 14.dp)) }
         if (!showAdvanced) {
             DesktopBasicOptions(draft, Modifier.width(940.dp).padding(bottom = 28.dp))
