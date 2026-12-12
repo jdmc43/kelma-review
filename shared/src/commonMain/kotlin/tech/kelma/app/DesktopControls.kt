@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -38,20 +39,23 @@ fun DesktopUtilityButton(
     modifier: Modifier = Modifier,
     width: Dp? = null,
     showMenuArrow: Boolean = false,
+    /** Greyed and inert, but in place: an action that is sometimes unavailable never shifts its neighbours. */
+    enabled: Boolean = true,
     onClick: () -> Unit = {},
 ) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val color by animateColorAsState(
-        if (hovered) KelmaDesktopColors.TextMuted else KelmaDesktopColors.UtilityButton,
+        if (hovered && enabled) KelmaDesktopColors.TextMuted else KelmaDesktopColors.UtilityButton,
     )
     Surface(
         modifier = modifier
             .then(if (width == null) Modifier else Modifier.width(width))
             .height(28.dp)
-            .hoverable(interactions)
-            .pointerHoverIcon(PointerIcon.Hand)
-            .clickable(interactionSource = interactions, indication = null, onClick = onClick),
+            .alpha(if (enabled) 1f else DisabledUtilityAlpha)
+            .hoverable(interactions, enabled = enabled)
+            .then(if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
+            .clickable(interactionSource = interactions, indication = null, enabled = enabled, onClick = onClick),
         color = color,
         shape = RoundedCornerShape(15.dp),
         border = BorderStroke(1.dp, KelmaDesktopColors.Border),
@@ -146,3 +150,5 @@ fun DesktopIconButton(
         }
     }
 }
+
+private const val DisabledUtilityAlpha = 0.4f

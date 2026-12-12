@@ -2,6 +2,8 @@ package tech.kelma.app.assistant
 
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
+import tech.kelma.app.AppPlace
+import tech.kelma.app.OptionsSectionId
 
 /** Tool names shared by the spec, the executor, and the server's allow-list. */
 internal object AssistantToolNames {
@@ -11,6 +13,7 @@ internal object AssistantToolNames {
     const val GetNoteType = "get_note_type"
     const val ReviewStats = "get_review_stats"
     const val DeckOptions = "get_deck_options"
+    const val HelpTopic = "get_help_topic"
     const val CreateNotes = "create_notes"
     const val EditNotes = "edit_notes"
     const val TagNotes = "tag_notes"
@@ -21,6 +24,7 @@ internal object AssistantToolNames {
     const val SetDeckOptions = "set_deck_options"
     const val ChangeCards = "change_cards"
     const val LinkCards = "link_cards"
+    const val OpenInApp = "open_in_app"
     const val GenerateImage = "generate_image"
     const val GenerateSpeech = "generate_speech"
 }
@@ -91,6 +95,16 @@ internal val AssistantReadTools: List<JsonObject> = listOf(
         "Read a deck's study options: daily limits, learning steps, desired retention, maximum interval, burying.",
         required = listOf("deck"),
     ) { stringProperty("deck", "Deck name.") },
+    assistantTool(
+        AssistantToolNames.HelpTopic,
+        "Kelma Review's own help: short, accurate topics on how the app works on the learner's device (where " +
+            "things are, the steps, what a setting does and its recommended value), with the places that show it " +
+            "and the tools that can do it. Call it before answering any question about using Kelma Review. Returns " +
+            "the best matching topics and the titles of all others.",
+    ) {
+        stringProperty("question", "The learner's question in a few English words, e.g. \"import from Anki\".")
+        stringProperty("topic", "A topic id from an earlier result, instead of a question.")
+    },
 )
 
 internal val AssistantChangeTools: List<JsonObject> = listOf(
@@ -247,6 +261,22 @@ internal val AssistantChangeTools: List<JsonObject> = listOf(
         stringProperty("action", "link or unlink.", listOf("link", "unlink"))
         stringArrayProperty("prerequisites", "Card ids to answer correctly first.", 100)
         stringArrayProperty("dependents", "Card ids that wait for them.", 100)
+    },
+    assistantTool(
+        AssistantToolNames.OpenInApp,
+        "Propose taking the learner to a place in Kelma Review: an Options section (for a deck), Browse with a " +
+            "search, Add, Note types, Stats, the sync log, the import file picker or the guided review (a short " +
+            "tour of the reviewer on the starter deck). They see a button and go there only if they press it. For " +
+            "things only the learner can do there (importing, the guided review, trying a setting themselves); when " +
+            "a change tool can do the task, propose the change instead. This is the only way to point to a screen: " +
+            "never write links to the app.",
+        required = listOf("place"),
+    ) {
+        stringProperty("place", "Where to go.", AppPlace.names)
+        stringProperty("section", "Options section to show (place options).", OptionsSectionId.ids)
+        stringProperty("deck", "Deck name: whose options to show (options) or where new cards go (add).")
+        stringProperty("query", "Browse search (place browse). $QueryHelp")
+        stringProperty("note_type", "Note type name or id to open (place note_types).")
     },
 )
 

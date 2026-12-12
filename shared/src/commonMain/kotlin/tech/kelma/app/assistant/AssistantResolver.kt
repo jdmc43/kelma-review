@@ -1,5 +1,7 @@
 package tech.kelma.app.assistant
 
+import tech.kelma.app.CollectionSnapshot
+import tech.kelma.app.CollectionAccess
 import kotlinx.serialization.json.JsonObject
 import tech.kelma.app.CardStudyState
 import tech.kelma.app.ReviewPhase
@@ -17,8 +19,8 @@ private const val SearchPageSize = 500
 
 /** Resolves names and ids from tool arguments against one snapshot, with errors the model can act on. */
 internal class AssistantResolver(
-    val snapshot: AssistantSnapshot,
-    private val collection: AssistantCollection,
+    val snapshot: CollectionSnapshot,
+    private val collection: CollectionAccess,
 ) {
     /** Card prerequisites of the snapshot, for reads (what a card needs, unlocks and waits for). */
     val cardPrerequisites by lazy { prerequisites() }
@@ -88,6 +90,9 @@ internal class AssistantResolver(
         if (filtered.size > MaxSelectedCards) toolError("The selection has ${filtered.size} cards; at most $MaxSelectedCards")
         return filtered.distinctBy(SyncCard::cardId)
     }
+
+    /** How many cards a query matches. */
+    suspend fun countCards(query: String): Int = collection.search(query, 0, 1).totalCards
 
     /** Every card a query matches, in search order, refusing unbounded scans. */
     suspend fun queryCards(query: String): List<SyncCard> {

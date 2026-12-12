@@ -173,7 +173,7 @@ formatting and attachments; card flags, marks, burying and due dates; and, on de
 </p>
 
 The phone apps are built from the same code with touch-first layouts; tapping the left or right side of the card
-answers Again or Good.
+answers Forgot or Normal.
 
 ## Quick start
 

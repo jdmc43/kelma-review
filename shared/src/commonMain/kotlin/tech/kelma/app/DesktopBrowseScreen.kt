@@ -1,6 +1,7 @@
 package tech.kelma.app
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -18,17 +19,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FormatColorText
+import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,26 +40,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-private val DesktopBrowseStateFlags = listOf(
-    "All cards" to "",
-    "New" to "is:new",
-    "Learning" to "is:learning",
-    "Review" to "is:review",
-    "Suspended" to "is:suspended",
-    "Waiting for prerequisites" to "is:waiting",
-    "Added on this device" to "is:local",
-)
 
 @Composable
 internal fun DesktopBrowseScreen(state: BrowseUiState, actions: BrowseActions, syncing: Boolean) {
@@ -71,8 +60,10 @@ internal fun DesktopBrowseScreen(state: BrowseUiState, actions: BrowseActions, s
     BrowsePagingEffect(browseListState, state.rows.size, state.hasMore, actions.onLoadMore)
     LaunchedEffect(state.query.text, state.sorting) { browseListState.scrollToItem(0) }
     LaunchedEffect(state.selected?.cardId) { editingId = null }
+    val keys = rememberBrowseKeys(state, actions, browseListState) { editingId != null }
+    LaunchedEffect(Unit) { keys.focus.requestFocus() }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = KelmaDesktopColors.Background) {
+    Surface(modifier = Modifier.fillMaxSize().then(keys.modifier), color = KelmaDesktopColors.Background) {
         Column(modifier = Modifier.safeContentPadding()) {
             DesktopTopToolbar(
                 onDecks = actions.onDecks,
@@ -85,49 +76,10 @@ internal fun DesktopBrowseScreen(state: BrowseUiState, actions: BrowseActions, s
             )
             Row(modifier = Modifier.fillMaxSize()) {
                 DesktopBrowseSidebar(state, actions)
-                Surface(color = KelmaDesktopColors.Border, modifier = Modifier.width(1.dp).fillMaxHeight()) {}
-                Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    DesktopBrowseSearch(state, actions)
-                    KelmaTip(Tip.BrowseSearch, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
-                    DesktopBrowseHeader(state, actions)
-                    Surface(color = KelmaDesktopColors.Border, modifier = Modifier.fillMaxWidth().height(1.dp)) {}
-                    if (state.rows.isEmpty()) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(
-                                when {
-                                    state.loading -> "Loading cards…"
-                                    state.totalCount == 0 -> "No cards in the collection"
-                                    else -> "No cards match this search"
-                                },
-                                color = KelmaDesktopColors.TextMuted,
-                                fontSize = 14.sp,
-                            )
-                        }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize().testTag("browse-list"),
-                            state = browseListState,
-                        ) {
-                            items(state.rows, key = { it.cardId }) { row ->
-                                DesktopBrowseRow(row, row.cardId == state.selected?.cardId) {
-                                    actions.onSelect(row.cardId)
-                                }
-                            }
-                            if (state.loadingMore) {
-                                item {
-                                    Box(
-                                        modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text("Loading more…", color = KelmaDesktopColors.TextMuted, fontSize = 12.sp)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                VerticalHairline()
+                DesktopBrowseResults(state, keys.actions, browseListState, keys.search, Modifier.weight(1f))
                 state.selected?.let { selected ->
-                    Surface(color = KelmaDesktopColors.Border, modifier = Modifier.width(1.dp).fillMaxHeight()) {}
+                    VerticalHairline()
                     DesktopBrowseDetail(
                         row = selected,
                         state = state,
@@ -160,257 +112,11 @@ internal fun DesktopBrowseScreen(state: BrowseUiState, actions: BrowseActions, s
 }
 
 @Composable
-private fun DesktopBrowseSidebar(state: BrowseUiState, actions: BrowseActions) {
-    var creationDateDialogOpen by remember { mutableStateOf(false) }
-    val selectedCreationDate = selectedBrowseCreationDate(state.query.text)
-    val creationDate = selectedCreationDate ?: formatDueDate(state.nowMillis)
-    val creationFilterActive = parseBrowseQuery(state.query.text).any { it is BrowseTerm.Created }
-    Column(
-        modifier = Modifier
-            .width(210.dp)
-            .fillMaxHeight()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 14.dp),
-    ) {
-        SidebarSection("SEARCH") {
-            DesktopBrowseStateFlags.forEach { (label, term) ->
-                val active = if (term.isEmpty()) {
-                    state.query.text.isBlank()
-                } else {
-                    queryHasTerm(state.query.text, term)
-                }
-                SidebarItem(label, count = null, active = active) {
-                    if (term.isEmpty()) {
-                        actions.onQueryChange(TextFieldValue())
-                    } else {
-                        actions.onApplyTerm(term)
-                    }
-                }
-            }
-            SidebarItem(
-                label = "Created · $creationDate",
-                count = null,
-                active = creationFilterActive,
-                onClick = { creationDateDialogOpen = true },
-            )
-        }
-        SidebarSection("DECKS") {
-            state.decks.forEach { (deck, count) ->
-                val term = browseQualifier("deck", deck)
-                SidebarItem(deck, count, active = queryHasTerm(state.query.text, term)) {
-                    actions.onApplyTerm(term)
-                }
-            }
-        }
-        if (state.tags.isNotEmpty()) {
-            SidebarSection("TAGS") {
-                state.tags.forEach { (tag, count) ->
-                    val term = browseQualifier("tag", tag)
-                    SidebarItem(tag, count, active = queryHasTerm(state.query.text, term)) {
-                        actions.onApplyTerm(term)
-                    }
-                }
-            }
-        }
-    }
-    if (creationDateDialogOpen) {
-        CreationDateFilterDialog(
-            initialDate = creationDate,
-            onDismiss = { creationDateDialogOpen = false },
-            onConfirm = { date ->
-                creationDateDialogOpen = false
-                val updated = setQueryTerm(state.query.text, "created:$date")
-                actions.onQueryChange(TextFieldValue(updated, TextRange(updated.length)))
-            },
-        )
-    }
+private fun VerticalHairline() {
+    Box(Modifier.width(1.dp).fillMaxHeight().background(KelmaDesktopColors.Border))
 }
 
-@Composable
-private fun SidebarSection(title: String, content: @Composable () -> Unit) {
-    Text(
-        title,
-        modifier = Modifier.padding(start = 8.dp, top = 14.dp, bottom = 6.dp),
-        color = KelmaDesktopColors.TextMuted,
-        fontSize = 10.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.2.sp,
-    )
-    content()
-}
-
-@Composable
-private fun SidebarItem(label: String, count: Int?, active: Boolean, onClick: () -> Unit) {
-    val interactions = remember { MutableInteractionSource() }
-    val hovered by interactions.collectIsHoveredAsState()
-    val background = when {
-        active -> KelmaDesktopColors.Gold.copy(alpha = 0.14f)
-        hovered -> KelmaDesktopColors.SurfaceHigh
-        else -> Color.Transparent
-    }
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 1.dp)
-            .pointerHoverIcon(PointerIcon.Hand)
-            .hoverable(interactions)
-            .clickable(interactionSource = interactions, indication = null, onClick = onClick),
-        color = background,
-        shape = RoundedCornerShape(8.dp),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                label,
-                modifier = Modifier.weight(1f),
-                color = if (active) KelmaDesktopColors.Gold else KelmaDesktopColors.TextSecondary,
-                fontSize = 13.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            count?.let {
-                Text("$it", color = KelmaDesktopColors.TextMuted, fontSize = 11.sp)
-            }
-        }
-    }
-}
-
-@Composable
-private fun DesktopBrowseSearch(state: BrowseUiState, actions: BrowseActions) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        OutlinedTextField(
-            value = state.query,
-            onValueChange = actions.onQueryChange,
-            modifier = Modifier.weight(1f).testTag("browse-search"),
-            placeholder = {
-                Text(
-                    "Search — try  deck:spanish  created:2026-08-01..2026-08-31",
-                    color = KelmaDesktopColors.TextMuted,
-                )
-            },
-            singleLine = true,
-            leadingIcon = {
-                Icon(Icons.Rounded.Search, contentDescription = null, tint = KelmaDesktopColors.TextMuted)
-            },
-            trailingIcon = {
-                if (state.query.text.isNotEmpty()) {
-                    Icon(
-                        Icons.Rounded.Close,
-                        contentDescription = "Clear search",
-                        tint = KelmaDesktopColors.TextMuted,
-                        modifier = Modifier
-                            .pointerHoverIcon(PointerIcon.Hand)
-                            .clickable { actions.onQueryChange(TextFieldValue()) },
-                    )
-                }
-            },
-            shape = RoundedCornerShape(10.dp),
-        )
-        Text(
-            "${state.rows.size} of ${state.totalCount} cards",
-            modifier = Modifier.padding(start = 14.dp).width(110.dp),
-            color = KelmaDesktopColors.TextMuted,
-            fontSize = 12.sp,
-        )
-    }
-}
-
-@Composable
-private fun DesktopBrowseHeader(state: BrowseUiState, actions: BrowseActions) {
-    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-        SortHeader("Question", BrowseSort.Question, state, actions, Modifier.weight(2.6f))
-        SortHeader("Answer", BrowseSort.Answer, state, actions, Modifier.weight(2.2f))
-        SortHeader("Deck", BrowseSort.Deck, state, actions, Modifier.weight(1.2f))
-        SortHeader("State", BrowseSort.State, state, actions, Modifier.weight(0.9f))
-        SortHeader("Due", BrowseSort.Due, state, actions, Modifier.weight(0.9f))
-        SortHeader("Created", BrowseSort.Created, state, actions, Modifier.weight(0.9f))
-        SortHeader("Tags", BrowseSort.Tags, state, actions, Modifier.weight(1.2f))
-    }
-}
-
-@Composable
-private fun SortHeader(
-    label: String,
-    field: BrowseSort,
-    state: BrowseUiState,
-    actions: BrowseActions,
-    modifier: Modifier,
-) {
-    val active = state.sorting.field == field
-    Row(
-        modifier = modifier.pointerHoverIcon(PointerIcon.Hand).clickable { actions.onSort(field) },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            label + if (active) (if (state.sorting.ascending) " ▲" else " ▼") else "",
-            color = if (active) KelmaDesktopColors.Gold else KelmaDesktopColors.TextMuted,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-        )
-    }
-}
-
-@Composable
-private fun DesktopBrowseRow(row: BrowseCardRow, selected: Boolean, onClick: () -> Unit) {
-    val interactions = remember { MutableInteractionSource() }
-    val hovered by interactions.collectIsHoveredAsState()
-    val background = when {
-        selected -> KelmaDesktopColors.Gold.copy(alpha = 0.12f)
-        hovered -> KelmaDesktopColors.SurfaceHigh
-        else -> Color.Transparent
-    }
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .hoverable(interactions)
-            .pointerHoverIcon(PointerIcon.Hand)
-            .clickable(interactionSource = interactions, indication = null, onClick = onClick)
-            .testTag("browse-row-${row.cardId}"),
-        color = background,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BrowseCell(row.question, Modifier.weight(2.6f))
-            BrowseCell(row.answer, Modifier.weight(2.2f))
-            BrowseCell(row.deck, Modifier.weight(1.2f))
-            StateChip(row.state, Modifier.weight(0.9f))
-            BrowseCell(row.dueMillis?.let(::formatDueDate) ?: "—", Modifier.weight(0.9f))
-            BrowseCell(row.createdAtMillis?.let(::formatDueDate) ?: "Unknown", Modifier.weight(0.9f))
-            BrowseCell(row.tags.joinToString(", "), Modifier.weight(1.2f))
-        }
-    }
-}
-
-@Composable
-private fun BrowseCell(text: String, modifier: Modifier) {
-    Text(
-        text.ifBlank { "—" },
-        modifier = modifier.padding(end = 10.dp),
-        color = KelmaDesktopColors.TextSecondary,
-        fontSize = 13.sp,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
-}
-
-@Composable
-internal fun StateChip(state: BrowseCardState, modifier: Modifier = Modifier) {
-    val color = when (state) {
-        BrowseCardState.New -> KelmaDesktopColors.New
-        BrowseCardState.Learning -> KelmaDesktopColors.Learn
-        BrowseCardState.Review -> KelmaDesktopColors.Due
-        BrowseCardState.Suspended -> KelmaDesktopColors.TextMuted
-    }
-    Text(state.label, modifier = modifier, color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-}
-
+/** The selected card: how it looks, when it comes back, and what can be done with it. */
 @Composable
 private fun DesktopBrowseDetail(
     row: BrowseCardRow,
@@ -425,10 +131,10 @@ private fun DesktopBrowseDetail(
 ) {
     Column(
         modifier = Modifier
-            .width(420.dp)
+            .width(380.dp)
             .fillMaxHeight()
             .verticalScroll(rememberScrollState())
-            .padding(18.dp)
+            .padding(horizontal = 20.dp, vertical = 16.dp)
             .testTag("browse-detail"),
     ) {
         if (editing) {
@@ -448,92 +154,121 @@ private fun DesktopBrowseDetail(
                     onCancel = onStopEdit,
                 )
             }
-        } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "CARD",
-                    color = KelmaDesktopColors.TextMuted,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.2.sp,
-                )
-                Spacer(Modifier.weight(1f))
-                state.selectedEdit?.notetypeId?.let { notetypeId ->
-                    DetailAction("Formatting…", onClick = { onFormatting(notetypeId) })
-                    Spacer(Modifier.width(8.dp))
-                }
-                DetailAction("Prerequisites…", onClick = onPrerequisites)
-                Spacer(Modifier.width(8.dp))
-                DetailAction("Edit", onClick = onStartEdit)
-            }
-            Surface(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                color = KelmaDesktopColors.Surface,
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, KelmaDesktopColors.Border),
-            ) {
-                Column(Modifier.padding(14.dp)) {
-                    state.selectedCard?.let { card ->
-                        BrowseCardPreview(
-                            card = card,
-                            labelColor = KelmaDesktopColors.TextMuted,
-                            dividerColor = KelmaDesktopColors.Border,
-                            frontStyle = TextStyle(
-                                fontSize = 15.sp,
-                                color = KelmaDesktopColors.TextPrimary,
-                                fontWeight = FontWeight.Medium,
-                            ),
-                            backStyle = TextStyle(fontSize = 14.sp, color = KelmaDesktopColors.TextSecondary),
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            DetailLine("Note type", row.notetype)
-            DetailLine("Deck", row.deck)
-            DetailLine("State", row.state.label)
-            LocalCardPrerequisites.current?.model?.waitingLabel(row.cardId)?.let { DetailLine("Waiting for", it); KelmaTip(Tip.Waiting) }
-            DetailLine("Due", row.dueMillis?.let(::formatDueDate) ?: "—")
-            DetailLine("Created", row.createdAtMillis?.let(::formatDueDate) ?: "Unknown")
-            DetailLine("Tags", row.tags.joinToString(", ").ifBlank { "—" })
-            DetailLine("Card id", row.cardId.toString())
-            Spacer(Modifier.height(18.dp))
-            DesktopGoldButton(
-                label = "Study deck",
-                width = 200.dp,
-                height = 40.dp,
-                onClick = { actions.onStudyDeck(row.deck) },
+            return@Column
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                deckTrail(row.deck),
+                modifier = Modifier.weight(1f).padding(end = 12.dp),
+                color = KelmaDesktopColors.TextMuted,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            if (row.isLocal) {
-                Row(modifier = Modifier.padding(top = 10.dp)) {
-                    DetailAction("Delete", destructive = true, onClick = onDelete)
+            DetailButton("Edit", Icons.Rounded.Edit, onClick = onStartEdit)
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            color = KelmaDesktopColors.Surface,
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, KelmaDesktopColors.Border),
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                state.selectedCard?.let { card ->
+                    BrowseCardPreview(
+                        card = card,
+                        labelColor = KelmaDesktopColors.TextMuted,
+                        dividerColor = KelmaDesktopColors.Border,
+                        frontStyle = TextStyle(
+                            fontSize = 15.sp,
+                            color = KelmaDesktopColors.TextPrimary,
+                            fontWeight = FontWeight.Medium,
+                        ),
+                        backStyle = TextStyle(fontSize = 14.sp, color = KelmaDesktopColors.TextSecondary),
+                    )
                 }
             }
         }
+        Column(Modifier.padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            DetailFact("Stage") {
+                BrowseStateDot(row.state, desktop = true)
+                FactText(row.state.label, Modifier.padding(start = 8.dp))
+            }
+            LocalCardPrerequisites.current?.model?.waitingLabel(row.cardId)?.let { waiting ->
+                DetailFact("Waiting for") { FactText(waiting) }
+                KelmaTip(Tip.Waiting)
+            }
+            row.dueMillis?.let { due ->
+                DetailFact("Due") { FactText(browseDueLabel(due, state.nowMillis), detail = browseFullDate(due)) }
+            }
+            row.createdAtMillis?.let { added ->
+                DetailFact("Added") { FactText(browseDayLabel(added, state.nowMillis), detail = browseFullDate(added)) }
+            }
+            DetailFact("Note type") { FactText(row.notetype) }
+            DetailFact("Tags") { FactText(row.tags.joinToString(" · ") { "#$it" }.ifBlank { "None" }) }
+        }
+        Spacer(Modifier.height(22.dp))
+        DesktopGoldButton(label = "Study this deck", width = 340.dp, height = 42.dp) { actions.onStudyDeck(row.deck) }
+        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            DetailButton("Prerequisites", Icons.Rounded.AccountTree, onClick = onPrerequisites)
+            state.selectedEdit?.notetypeId?.let { notetypeId ->
+                DetailButton("Formatting", Icons.Rounded.FormatColorText, onClick = { onFormatting(notetypeId) })
+            }
+            if (row.isLocal) DetailButton("Delete", Icons.Rounded.Delete, destructive = true, onClick = onDelete)
+        }
+        Text(
+            "Card ID ${row.cardId}",
+            modifier = Modifier.padding(top = 20.dp),
+            color = KelmaDesktopColors.TextMuted.copy(alpha = 0.8f),
+            fontSize = 11.sp,
+        )
     }
 }
 
 @Composable
-private fun DetailLine(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-        Text(label, modifier = Modifier.width(82.dp), color = KelmaDesktopColors.TextMuted, fontSize = 12.sp)
-        Text(value, color = KelmaDesktopColors.TextPrimary, fontSize = 13.sp)
+private fun DetailFact(label: String, value: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, modifier = Modifier.width(92.dp), color = KelmaDesktopColors.TextMuted, fontSize = 12.sp)
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) { value() }
     }
 }
 
 @Composable
-private fun DetailAction(label: String, destructive: Boolean = false, onClick: () -> Unit) {
+private fun FactText(text: String, modifier: Modifier = Modifier, detail: String? = null) {
+    Text(text, modifier = modifier, color = KelmaDesktopColors.TextPrimary, fontSize = 13.sp)
+    detail?.let {
+        Text(
+            "  ·  $it",
+            color = KelmaDesktopColors.TextMuted,
+            fontSize = 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun DetailButton(label: String, icon: ImageVector, destructive: Boolean = false, onClick: () -> Unit) {
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val content = if (destructive) KelmaColors.Bad else KelmaDesktopColors.TextSecondary
     Surface(
-        modifier = Modifier.height(36.dp).pointerHoverIcon(PointerIcon.Hand).clickable(onClick = onClick),
-        color = Color.Transparent,
-        shape = RoundedCornerShape(9.dp),
+        modifier = Modifier
+            .height(32.dp)
+            .hoverable(interactions)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .clickable(interactionSource = interactions, indication = null, onClick = onClick),
+        color = if (hovered) KelmaDesktopColors.SurfaceHigh else Color.Transparent,
+        shape = RoundedCornerShape(8.dp),
         border = BorderStroke(1.dp, KelmaDesktopColors.Border),
     ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
+        Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(14.dp))
             Text(
                 label,
-                color = if (destructive) KelmaColors.Bad else KelmaDesktopColors.TextSecondary,
-                fontSize = 13.sp,
+                modifier = Modifier.padding(start = 6.dp),
+                color = content,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
             )
         }

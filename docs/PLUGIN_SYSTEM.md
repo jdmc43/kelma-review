@@ -51,6 +51,10 @@ interface KelmaPluginContext {
     fun subscribe(event: String, handler: KelmaEventHandler)                     // Events
     fun registerRenderer(id: String, renderer: KelmaCardRenderer)                // Ui
     fun log(level: String, message: String)  // debug, info, warn, error
+    val collection: KelmaCollection          // NotesRead to read, NotesWrite to change
+    val screens: KelmaScreens                // Screens
+    val settings: KelmaSettings              // no capability
+    fun ask(title: String, message: String, choices: List<String>): String?     // Screens
 }
 
 fun interface KelmaCommandHandler { fun invoke(arguments: Map<String, Any?>): Any? }
@@ -74,6 +78,86 @@ Kotlin plugins both work; see `examples/hello-plugin`.
   Learners assign them by deck or note type in Plugin Manager; the nearest assigned deck or parent
   deck wins. Kelma validates 2 MiB HTML and 512 KiB CSS limits, caches results for the active queue,
   and falls back to the unmodified card on failure. WebViews, media, CSP, and navigation stay Kelma's.
+
+## The collection, screens, questions and settings
+
+`context.collection` is the learner's collection as Kelma Review shows it. It is the same way in that the
+assistant uses (`CollectionAccess`), so every change goes through the app's own paths: it syncs, shows at once, and
+follows the app's rules.
+
+- **Reading (`NotesRead`):**
+  - `searchNotes(query)` and `searchCards(query)` take Browse's search and return what Browse finds, in its order.
+  - `notes(guids)` gives fields by name and tags; `cards(ids)` gives deck, template, phase, suspended, buried,
+    flag, due time, interval, FSRS stability and difficulty, reviews and lapses.
+  - Also `decks()`, `noteTypes()` (fields, templates, CSS, cloze), `mediaNames()` and `readMedia(name)`.
+  - `exportPackage(deck or null, withScheduling, withMedia)` gives an Anki package as Export writes it.
+  - `render(cardId)` gives the question and answer as the reviewer shows them (the answer without the question
+    above it), with the note type's CSS. `nextReviews(cardId)` gives what each answer would do now, as the answer
+    buttons show it.
+  - `reviews(cardIds)` and `reviewsSince(millis)` give the answers in a card's history: when, which answer, how
+    long it took, and the intervals once KelmaSync knows them.
+  - `reviewedToday()` and `reviewedByDay()` count answers by the learner's study day.
+  - `deckCounts(decks)` gives today's new, learning and review counts as the deck list shows them, and each deck's
+    own number of cards. `queue(deck)` gives today's cards in the order the reviewer shows them.
+  - `deckOptions(deck)` gives the options a deck is studied with; `presets()` gives each preset with its options
+    and decks. `decks()` names each deck's preset.
+- **Changing (`NotesWrite`):**
+  - `addNotes` (all checked before any is added; missing decks are made), `updateNote` (only the fields named),
+    `deleteNotes`, `addTags` and `removeTags` (ignoring case), `moveCards`, `setSuspended`.
+  - `createDeck`, `deleteDeck`; `createNoteType`, made as the Note types screen makes one; `storeMedia`, which
+    returns the name the file was saved under.
+  - `importFile(filename, bytes)` imports as Import does (Anki packages, Kelma's JSON, text); `deleteMedia(name)`
+    deletes a file this device added that hasn't synced and no note uses (KelmaSync keeps synced media).
+  - `editNoteType(id, edits)` changes a note type with its editor's operations: rename it, set its CSS or a card
+    template, and add, rename, move or delete fields. Notes' contents move with their fields; a renamed field is
+    renamed in the templates. The edits save together, or not at all when one breaks the editor's rules.
+  - `saveDeckOptions(deck, options)` saves as the Options screen does: into the deck's preset, or its own options.
+    `createPreset`, `clonePreset` (with every option, including those plugins don't see), `updatePreset`,
+    `renamePreset`, `deletePreset` (its decks keep its options) and `assignPreset(deck, id or null)`. Options
+    plugins don't see, such as FSRS parameters and card order, stay as they are.
+  - `answer(cardId, answer, takenMillis)` records an answer as the reviewer does; `reset` (Reset Card),
+    `setDueDate(ids, daysFromToday)` (Set Due Date, counted from today's study day), `setFlag` and `setBuried`.
+- **Screens (`Screens`):** each call does what the app's own buttons and keys do, and returns at once.
+  - `browse(query)`; `add(note)`, which fills in the Add screen for the learner to check and add; `deckList()`,
+    `deckOverview(deck)`, `study(deck)`; `editNote(guid)` (Browse, with the note's first card selected);
+    `importFile(path or null)` (the import dialog for that file, or the file chooser); `quit()`.
+  - `current()` names the screen showing, as plugin commands do. While Browse shows, `browseSelection()` and
+    `selectInBrowse(cardId)`; while the Add screen shows, `fillAdd(note, append)` replaces (or adds to) the fields
+    and tags given and keeps the rest.
+  - While the reviewer shows, `reviewer()` gives its deck, card and side, and `showQuestion()`, `showAnswer()`,
+    `answer(1–4)` (once the answer shows), `restartTimer()`, `replayAudio()` and `undo()` (which asks first when
+    the learner chose so) work its own controls. Each returns false when the reviewer can't do it now.
+  - The screens tell plugins what they show through `PluginUi` (`PluginScreens.kt`): Browse, the reviewer and
+    `PluginUiHost` each publish their part while they show, and carry out requests with their own actions.
+- **Accounts (`Accounts`):** `accounts.list()` and `active()` as the account menu lists them; `switchTo(account)`
+  opens another, which stops the plugin (each account has its own collection and plugins); `sync()` syncs as Sync
+  does and returns once it's done.
+- **Questions (`Screens`):** `ask(title, message, choices)` shows a dialog naming the plugin. It returns the choice
+  (one to four), or null when dismissed or unanswered after five minutes.
+- **Settings:** `settings` is the plugin's own store of JSON-compatible values, deleted when it is uninstalled.
+
+Kelma identifies a note by its guid and a deck by its name; cards and note types have numeric ids. Results are
+snapshots. Calls block until done: make them from the plugin's own threads, or from a command or event handler
+(Kelma runs those off its UI thread). A call on Kelma's UI thread fails. Failures are `KelmaPluginException` with a
+`kind`: `NotFound`, `Invalid`, `NotAllowed` (the manifest lacks the capability) or `Unavailable`.
+
+## Capabilities
+
+The install dialog lists what each capability lets the plugin do:
+
+| Capability | The learner reads |
+|---|---|
+| `Commands` | Add commands to the command palette (Cmd/Ctrl+K) |
+| `Events` | Notice when you start the app and answer a card |
+| `Ui` | Change how cards look |
+| `NotesRead` | Read your notes, cards, decks, note types and media |
+| `NotesWrite` | Add, change and delete notes, cards, decks and note types, and import files |
+| `Screens` | Open Kelma's screens, work the reviewer and ask you questions |
+| `Accounts` | See which Kelma accounts are on this device, switch between them and sync |
+| `Network` | Use the network, or accept connections from other apps on this computer |
+
+`Files`, `Secrets` and `Workers` are reserved for later API additions. Kelma has no sandbox: a capability is an
+honest label, and a guard against mistakes.
 
 ## Runtime
 

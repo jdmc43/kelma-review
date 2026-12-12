@@ -57,21 +57,28 @@ internal fun AdvancedOptionsSwitch(show: Boolean, onChange: (Boolean) -> Unit, m
     }
 }
 
+/** The parts of Options the basic options show. */
+internal val BasicOptionsSections = setOf(OptionsSectionId.DailyLimits, OptionsSectionId.Retention, OptionsSectionId.Appearance)
+
+/** The learner's choice, or, for one visit, the advanced options when the learner was sent to a part only they show. */
+internal fun showsAdvancedOptions(chosen: Boolean, target: OptionsSectionId?): Boolean =
+    chosen || (target != null && target !in BasicOptionsSections)
+
 /** Desktop basic options: daily limits and how much to remember on the left, appearance and audio on the right. */
 @Composable
 internal fun DesktopBasicOptions(draft: DeckOptionsDraft, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            OptionsSection("Daily limits") {
+            OptionsSection("Daily limits", listOf(OptionsSectionId.DailyLimits)) {
                 NumberOption("New cards/day", draft.newLimit, { draft.newLimit = it }, "options-new-limit", OptionGuides.NewCardsPerDay)
                 NumberOption("Maximum reviews/day", draft.reviewLimit, { draft.reviewLimit = it }, guide = OptionGuides.MaximumReviewsPerDay)
             }
-            OptionsSection("Remembering") {
+            OptionsSection("Remembering", listOf(OptionsSectionId.Retention)) {
                 NumberOption("Desired retention (%)", draft.retention, { draft.retention = it }, "options-retention", OptionGuides.DesiredRetention)
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            OptionsSection("Appearance") {
+            OptionsSection("Appearance", listOf(OptionsSectionId.Appearance)) {
                 ColorSchemeOption(desktop = true)
                 ReviewRoundTimerOption(desktop = true)
                 ReviewFinishedCountOption(desktop = true)
@@ -87,14 +94,14 @@ internal fun DesktopBasicOptions(draft: DeckOptionsDraft, modifier: Modifier = M
 @Composable
 internal fun MobileBasicOptions(draft: DeckOptionsDraft) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        MobileOptionSection("Daily limits") {
+        MobileOptionSection("Daily limits", shows = listOf(OptionsSectionId.DailyLimits)) {
             MobileOptionField("New cards per day", draft.newLimit, { draft.newLimit = it }, "mobile-options-new-limit", guide = OptionGuides.NewCardsPerDay)
             MobileOptionField("Maximum reviews per day", draft.reviewLimit, { draft.reviewLimit = it }, guide = OptionGuides.MaximumReviewsPerDay)
         }
-        MobileOptionSection("Remembering") {
+        MobileOptionSection("Remembering", shows = listOf(OptionsSectionId.Retention)) {
             MobileOptionField("Desired retention (%)", draft.retention, { draft.retention = it }, "mobile-options-retention", guide = OptionGuides.DesiredRetention)
         }
-        MobileOptionSection("Appearance") {
+        MobileOptionSection("Appearance", shows = listOf(OptionsSectionId.Appearance)) {
             ColorSchemeOption(desktop = false)
             ReviewRoundTimerOption(desktop = false)
             ReviewFinishedCountOption(desktop = false)

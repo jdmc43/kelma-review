@@ -62,7 +62,8 @@ class OptionGuidesTest {
         assertEquals(defaults.interdayLearningMixOrder.label, OptionGuides.InterdayLearningMix.recommended)
         assertEquals(defaults.reviewSortOrder.label, OptionGuides.ReviewSortOrder.recommended)
         assertEquals("${(defaults.desiredRetention * 100).toInt()}%", OptionGuides.DesiredRetention.recommended)
-        assertEquals(defaults.effectiveSchedulerAlgorithm.label, OptionGuides.Scheduler.recommended)
+        // A new collection's (and a new account's) scheduler; deck options without one still read as FSRS-6.
+        assertEquals(SchedulerProfileSettings.NewCollection.algorithm.label, OptionGuides.Scheduler.recommended)
         assertEquals("${defaults.maximumIntervalDays} days", OptionGuides.MaximumInterval.recommended)
         assertEquals(onOff(defaults.buryNewSiblings), OptionGuides.BuryNewSiblings.recommended)
         assertEquals(onOff(defaults.buryReviewSiblings), OptionGuides.BuryReviewSiblings.recommended)
@@ -84,6 +85,6 @@ class OptionGuidesTest {
     }
 
     private companion object {
-        const val FixtureSha256 = "110860d09579aa6166afee35cc57815a2ec2b4133d80f8e243d5ced28b13e62b"
+        const val FixtureSha256 = "cf71b708668d4ece05b3509f8584899e27db28dab6a1b00a9bd6e0cac9977460"
     }
 }

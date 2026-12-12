@@ -118,11 +118,11 @@ class ReviewScreenUiTest {
 
         onNodeWithText("Show answer").assertIsDisplayed()
         onNodeWithTag("mobile-review-card").performClick()
-        onNodeWithText("Tap card: left = Again · right = Good").assertIsDisplayed()
-        onNodeWithText("Again").assertIsDisplayed()
-        onNodeWithText("Hard").assertIsDisplayed()
-        onNodeWithText("Easy").assertIsDisplayed()
-        onNodeWithText("Good").assertIsDisplayed()
+        onNodeWithText("Tap card: left = Forgot · right = Normal").assertIsDisplayed()
+        onNodeWithText("Forgot").assertIsDisplayed()
+        onNodeWithText("Slow").assertIsDisplayed()
+        onNodeWithText("Quick").assertIsDisplayed()
+        onNodeWithText(Rating.Good.label).assertIsDisplayed()
 
         val cardNode = onNodeWithTag("mobile-review-card")
         val width = cardNode.fetchSemanticsNode().boundsInRoot.width
@@ -741,6 +741,7 @@ class ReviewScreenUiTest {
         val commitGate = CompletableDeferred<Unit>()
         val commitStarted = AtomicBoolean(false)
         val undoCalled = AtomicBoolean(false)
+        val commits = AtomicInteger()
         var recordedRating: Rating? = null
 
         setContent {
@@ -760,6 +761,7 @@ class ReviewScreenUiTest {
                     onCardReviewed = { cardId, rating, _ ->
                         assertEquals(1L, cardId)
                         recordedRating = rating
+                        commits.incrementAndGet()
                         commitStarted.set(true)
                         commitGate.await()
                         committedSchedule(cardId)
@@ -776,9 +778,11 @@ class ReviewScreenUiTest {
         onNodeWithText("front one").assertIsDisplayed()
         onNodeWithText("Show Answer").performClick()
         onNodeWithText("back one").assertIsDisplayed()
-        onNodeWithText("Good").performClick()
+        onNodeWithText(Rating.Good.label).performClick()
         waitUntil(timeoutMillis = 5_000) { commitStarted.get() }
-        onNodeWithText("Working…").assertIsDisplayed()
+        // While the answer is saved the controls stay put (no "Working…" swap) and ignore a second answer.
+        onNodeWithText(Rating.Good.label).assertIsDisplayed()
+        onNodeWithText(Rating.Good.label).performClick()
         onNodeWithText("front one").assertIsDisplayed()
 
         commitGate.complete(Unit)
@@ -786,6 +790,7 @@ class ReviewScreenUiTest {
             runCatching { onNodeWithText("front two").assertIsDisplayed() }.isSuccess
         }
         assertEquals(Rating.Good, recordedRating)
+        assertEquals(1, commits.get())
 
         onNodeWithText("Undo").performClick()
         onNodeWithText("Undo last review?").assertIsDisplayed()

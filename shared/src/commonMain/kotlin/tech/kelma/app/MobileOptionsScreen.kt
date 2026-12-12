@@ -9,17 +9,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -29,12 +25,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -54,6 +51,8 @@ internal fun MobileOptionsScreen(
     deckPresets: DeckPresetState = DeckPresetState(),
     signedIn: Boolean = false,
     initialDeckName: String?,
+    /** The part to show first (outlined), when the learner was sent here for it. */
+    initialSection: OptionsSectionId? = null,
     onDecks: () -> Unit,
     onBrowse: () -> Unit,
     onAdd: () -> Unit,
@@ -106,6 +105,7 @@ internal fun MobileOptionsScreen(
             }
         } else {
             key(selectedDeck, optionsByDeck[selectedDeck], studyDayPolicy) {
+                CompositionLocalProvider(LocalOptionsTarget provides initialSection) {
                 MobileDeckOptionsEditor(
                     modifier = Modifier.padding(padding),
                     deckNames = deckNames,
@@ -136,6 +136,7 @@ internal fun MobileOptionsScreen(
                     showAdvanced = showAdvanced,
                     onShowAdvancedChange = onShowAdvancedChange,
                 )
+                }
             }
         }
     }
@@ -148,28 +149,18 @@ private fun MobileOptionsTopBar(
     onNoteTypes: (() -> Unit)?,
     onPlugins: (() -> Unit)?,
 ) {
-    Surface(modifier = Modifier.statusBarsPadding(), color = KelmaColors.Background) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("Options", Modifier.weight(1f), color = KelmaColors.TextPrimary,
-                fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-            onNoteTypes?.let { openNoteTypes ->
-                TextButton(onClick = openNoteTypes, modifier = Modifier.testTag("mobile-note-types")) {
-                    Text("Note types", color = KelmaColors.GoldSoft, fontWeight = FontWeight.SemiBold)
-                }
-            }
-            onPlugins?.let { openPlugins ->
-                IconButton(onClick = openPlugins) {
-                    Icon(Icons.Rounded.Extension, contentDescription = "Plugins", tint = KelmaColors.GoldSoft)
-                }
-            }
-            IconButton(onClick = onSync, enabled = !syncing) {
-                if (syncing) CircularProgressIndicator(Modifier.size(22.dp), color = KelmaColors.Gold, strokeWidth = 2.dp)
-                else Icon(Icons.Rounded.Sync, contentDescription = "Sync now", tint = KelmaColors.GoldSoft)
+    MobileTopBar("Options") {
+        onNoteTypes?.let { openNoteTypes ->
+            TextButton(onClick = openNoteTypes, modifier = Modifier.testTag("mobile-note-types")) {
+                Text("Note types", color = KelmaColors.GoldSoft, fontWeight = FontWeight.SemiBold)
             }
         }
+        onPlugins?.let { openPlugins ->
+            IconButton(onClick = openPlugins) {
+                Icon(Icons.Rounded.Extension, contentDescription = "Plugins", tint = KelmaColors.GoldSoft)
+            }
+        }
+        MobileSyncButton(syncing = syncing, onSync = onSync)
     }
 }
 
@@ -255,12 +246,12 @@ private fun MobileDeckOptionsEditor(
             MobileSaveButton(saving, syncing, ::save)
             return@Column
         }
-        MobileOptionSection("Appearance") {
+        MobileOptionSection("Appearance", shows = listOf(OptionsSectionId.Appearance)) {
             ColorSchemeOption(desktop = false)
             ReviewRoundTimerOption(desktop = false)
             ReviewFinishedCountOption(desktop = false)
         }
-        MobileOptionSection("Account study day") {
+        MobileOptionSection("Account study day", shows = listOf(OptionsSectionId.StudyDay)) {
             MobileOptionWhy(OptionGuides.StudyDay)
             MobileStudyDayPolicyControls(
                 policy = studyDayPolicy,
@@ -269,15 +260,15 @@ private fun MobileDeckOptionsEditor(
                 onSave = onSaveStudyDayPolicy,
             )
         }
-        MobileOptionSection("Daily limits") {
+        MobileOptionSection("Daily limits", shows = listOf(OptionsSectionId.DailyLimits)) {
             MobileOptionField("New cards per day", draft.newLimit, { draft.newLimit = it }, "mobile-options-new-limit", guide = OptionGuides.NewCardsPerDay)
             MobileOptionField("Maximum reviews per day", draft.reviewLimit, { draft.reviewLimit = it }, guide = OptionGuides.MaximumReviewsPerDay)
         }
-        MobileOptionSection("Learning") {
+        MobileOptionSection("Learning", shows = listOf(OptionsSectionId.LearningSteps)) {
             MobileOptionField("Learning steps", draft.learningSteps, { draft.learningSteps = it }, guide = OptionGuides.LearningSteps)
             MobileOptionField("Relearning step", draft.relearningSteps, { draft.relearningSteps = it }, guide = OptionGuides.RelearningSteps)
         }
-        MobileOptionSection("Sibling burying") {
+        MobileOptionSection("Sibling burying", shows = listOf(OptionsSectionId.Burying)) {
             MobileToggleOption("Bury new siblings", draft.buryNewSiblings, "mobile-options-bury-new", OptionGuides.BuryNewSiblings) {
                 draft.buryNewSiblings = it
             }
@@ -291,7 +282,7 @@ private fun MobileDeckOptionsEditor(
                 OptionGuides.BuryInterdayLearningSiblings,
             ) { draft.buryInterdaySiblings = it }
         }
-        MobileOptionSection("Prerequisites") {
+        MobileOptionSection("Prerequisites", shows = listOf(OptionsSectionId.Prerequisites)) {
             MobileToggleOption(
                 "Hold back cards until their prerequisites",
                 draft.usePrerequisites,
@@ -299,7 +290,7 @@ private fun MobileDeckOptionsEditor(
                 OptionGuides.Prerequisites,
             ) { draft.usePrerequisites = it }
         }
-        MobileOptionSection("Audio and timer") {
+        MobileOptionSection("Audio and timer", shows = listOf(OptionsSectionId.AudioAndTimer)) {
             MobileToggleOption("Automatically play audio", draft.autoplay, "mobile-options-autoplay", OptionGuides.AutoplayAudio) {
                 draft.autoplay = it
             }
@@ -313,7 +304,7 @@ private fun MobileDeckOptionsEditor(
                 OptionGuides.ConfirmBeforeUndo,
             ) { draft.confirmBeforeUndo = it }
         }
-        MobileOptionSection("Display order") {
+        MobileOptionSection("Display order", shows = listOf(OptionsSectionId.DisplayOrder)) {
             val defaults = DeckOptions()
             MobileEnumOption(
                 "New card gather order", draft.newGatherOrder, NewCardGatherOrder.entries,
@@ -341,7 +332,7 @@ private fun MobileDeckOptionsEditor(
                 OptionGuides.ReviewSortOrder, defaults.reviewSortOrder,
             )
         }
-        MobileOptionSection(draft.schedulerAlgorithm.label) {
+        MobileOptionSection(draft.schedulerAlgorithm.label, shows = listOf(OptionsSectionId.Retention, OptionsSectionId.Scheduler)) {
             MobileOptionField("Desired retention (%)", draft.retention, { draft.retention = it }, "mobile-options-retention",
                 guide = OptionGuides.DesiredRetention)
             if (draft.schedulerAlgorithm == SchedulerAlgorithm.Fsrs7) {
@@ -369,17 +360,22 @@ private fun MobileDeckOptionsEditor(
                 },
                 onPreview = { schedulerSwitch.preview(currentOptions()) },
                 onApply = { publish, spreadDays -> schedulerSwitch.apply(currentOptions(), publish, spreadDays) },
+                spreading = schedulerProfile.local.settings.enableFuzzing,
+                onSetSpreading = schedulerSwitch.setSpreading,
             )
-            SchedulerOptimizerControls(
-                state = schedulerOptimizer,
-                signedIn = signedIn,
-                enabled = draft.schedulerAlgorithm == SchedulerAlgorithm.Fsrs6 && !syncing,
-                compact = false,
-                onStart = onStartOptimization,
-                onCancel = onCancelOptimization,
-                onApply = onApplyOptimizerCandidate,
-                onDiscard = onDiscardOptimizerCandidate,
-            )
+            // FSRS-6's own optimizer, only for an account still on FSRS-6 (FSRS-7 optimizes above).
+            if (draft.schedulerAlgorithm == SchedulerAlgorithm.Fsrs6) {
+                SchedulerOptimizerControls(
+                    state = schedulerOptimizer,
+                    signedIn = signedIn,
+                    enabled = !syncing,
+                    compact = false,
+                    onStart = onStartOptimization,
+                    onCancel = onCancelOptimization,
+                    onApply = onApplyOptimizerCandidate,
+                    onDiscard = onDiscardOptimizerCandidate,
+                )
+            }
             MobileAccountSchedulerProfileControls(
                 state = schedulerProfile,
                 signedIn = signedIn,
@@ -392,7 +388,7 @@ private fun MobileDeckOptionsEditor(
             )
             rwkvModel?.let { MobileRwkvModelSection(it) }
         }
-        MobileOptionSection("Presets") {
+        MobileOptionSection("Presets", shows = listOf(OptionsSectionId.Presets)) {
             MobileOptionWhy(OptionGuides.Presets)
             DeckPresetControls(
                 state = deckPresets,

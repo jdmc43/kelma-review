@@ -51,10 +51,7 @@ internal data class MobilePalette(
     val textMuted: Color,
     val good: Color,
     val bad: Color,
-    val newCard: Color,
-    val young: Color,
     val hard: Color,
-    val easy: Color,
 )
 
 internal data class DesktopPalette(
@@ -68,8 +65,6 @@ internal data class DesktopPalette(
     val textMuted: Color,
     val accent: Color,
     val gold: Color,
-    val new: Color,
-    val learn: Color,
     val due: Color,
     val utilityButton: Color,
 )
@@ -90,10 +85,7 @@ internal val OliveMobilePalette = MobilePalette(
     textMuted = Color(0xFF7B7D70),
     good = Color(0xFF84B07D),
     bad = Color(0xFFD38975),
-    newCard = Color(0xFF7FB2C6),
-    young = Color(0xFF9CC593),
     hard = Color(0xFFB8995F),
-    easy = Color(0xFF6F9FB0),
 )
 
 internal val ClassicMobilePalette = MobilePalette(
@@ -112,10 +104,7 @@ internal val ClassicMobilePalette = MobilePalette(
     textMuted = Color(0xFF8A8A8A),
     good = Color(0xFF22C55E),
     bad = Color(0xFFF87171),
-    newCard = Color(0xFF93C5FD),
-    young = Color(0xFF86EFAC),
     hard = Color(0xFFFBBF24),
-    easy = Color(0xFF60A5FA),
 )
 
 internal val OliveDesktopPalette = DesktopPalette(
@@ -129,8 +118,6 @@ internal val OliveDesktopPalette = DesktopPalette(
     textMuted = Color(0xFF958B70),
     accent = Color(0xFF08A64B),
     gold = Color(0xFFE8CF91),
-    new = Color(0xFF86BEF4),
-    learn = Color(0xFFFF6B73),
     due = Color(0xFF18C45A),
     utilityButton = Color(0xFF737373),
 )
@@ -146,8 +133,6 @@ internal val ClassicDesktopPalette = DesktopPalette(
     textMuted = Color(0xFF7C7C7C),
     accent = Color(0xFF189747),
     gold = Color(0xFFE4E4E4),
-    new = Color(0xFF93C5FD),
-    learn = Color(0xFFF87171),
     due = Color(0xFF22C55E),
     utilityButton = Color(0xFF606060),
 )

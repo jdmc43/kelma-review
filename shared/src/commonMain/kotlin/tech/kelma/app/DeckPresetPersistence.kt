@@ -13,20 +13,29 @@ internal class DeckPresetPersistence(
     fun saveDeckOptions(deckName: String, options: DeckOptions, nowMillis: Long) {
         database.transaction {
             val presetId = queries.selectDeckPresetAssignment(deckName).executeAsOneOrNull()
-            val affectedDecks = if (presetId == null) {
+            if (presetId == null) {
                 queries.upsertLocalDeckOptions(deckName, json.encodeToString(options), nowMillis)
-                listOf(deckName)
+                queueDailyLimitSync(deckName, nowMillis)
+                rebuildSchedules()
             } else {
-                queries.updateDeckOptionPreset(json.encodeToString(options), nowMillis, presetId)
-                queries.selectDeckPresetAssignmentsForPreset(presetId).executeAsList()
+                update(presetId, options, nowMillis)
             }
-            affectedDecks.forEach { queueDailyLimitSync(it, nowMillis) }
+        }
+    }
+
+    /** A preset's new options, for every deck that uses it. */
+    fun update(presetId: String, options: DeckOptions, nowMillis: Long) {
+        database.transaction {
+            require(load(presetId) != null) { "Preset no longer exists" }
+            queries.updateDeckOptionPreset(json.encodeToString(options), nowMillis, presetId)
+            queries.selectDeckPresetAssignmentsForPreset(presetId).executeAsList()
+                .forEach { queueDailyLimitSync(it, nowMillis) }
             rebuildSchedules()
         }
     }
 
     fun create(
-        deckName: String,
+        deckName: String?,
         requestedName: String,
         options: DeckOptions,
         nowMillis: Long,
@@ -36,15 +45,17 @@ internal class DeckPresetPersistence(
         database.transaction {
             val id = randomUuidString()
             queries.insertDeckOptionPreset(id, name, json.encodeToString(options.validated()), nowMillis, nowMillis)
-            queries.upsertDeckPresetAssignment(deckName, id, nowMillis)
-            queueDailyLimitSync(deckName, nowMillis)
-            rebuildSchedules()
+            if (deckName != null) {
+                queries.upsertDeckPresetAssignment(deckName, id, nowMillis)
+                queueDailyLimitSync(deckName, nowMillis)
+                rebuildSchedules()
+            }
         }
         return loadLocalContentSnapshot(queries, json)
     }
 
     fun clone(
-        deckName: String,
+        deckName: String?,
         sourcePresetId: String,
         requestedName: String,
         nowMillis: Long,

@@ -30,7 +30,7 @@ class GuidedReviewUiTest {
         assertCoach(TourStep.Reveal)
         onNodeWithText("Show Answer").performClick()
         assertCoach(TourStep.Rate)
-        onNodeWithText("Good").performClick()
+        onNodeWithText("Normal").performClick()
         assertCoach(TourStep.Due)
         onNodeWithTag("guided-review-next").performClick()
         assertCoach(TourStep.Undo)
@@ -39,7 +39,7 @@ class GuidedReviewUiTest {
         onNodeWithTag("guided-review-assistant").assertDoesNotExist()
         repeat(GuidedReviewAssistantAfter - 1) {
             onNodeWithText("Show Answer").performClick()
-            onNodeWithText("Good").performClick()
+            onNodeWithText("Normal").performClick()
             waitForIdle()
         }
         assertCoach(TourStep.Assistant)
@@ -62,10 +62,16 @@ class GuidedReviewUiTest {
         waitForIdle()
         onNodeWithTag("guided-review-rate").assertDoesNotExist()
         assertFalse(onboarding.get().state.tourOn)
-        onNodeWithText("Good").performClick()
+        // Without the tour, the first answer shown explains the buttons once.
+        onNodeWithTag("tip-answer-buttons").assertIsDisplayed()
+        onNodeWithText("Slow still counts as remembered. Press Forgot only if you didn't recall it.").assertIsDisplayed()
+        onNodeWithText("Normal").performClick()
         waitForIdle()
         onNodeWithText("front 2").assertIsDisplayed()
         assertEquals(setOf(TourStep.Reveal), onboarding.get().state.tourDone, "the reviewer kept working")
+        onNodeWithText("Show answer").performClick()
+        waitForIdle()
+        onNodeWithTag("tip-answer-buttons").assertDoesNotExist()
     }
 
     private fun ComposeUiTest.assertCoach(step: TourStep) {

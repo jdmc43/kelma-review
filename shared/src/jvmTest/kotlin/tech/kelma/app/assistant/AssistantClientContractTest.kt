@@ -53,7 +53,7 @@ class AssistantClientContractTest {
         assertTrue("model" !in request.bodyJson() && "effort" !in request.bodyJson(), "no choice: the account's kelma.tech model")
         assertEquals("Bearer jwt", request.headers[HttpHeaders.Authorization])
         assertEquals("kelma-review", request.headers["X-Kelma-Distribution"])
-        assertEquals(1, request.bodyJson().getValue("spec_version").jsonPrimitive.content.toInt())
+        assertEquals(2, request.bodyJson().getValue("spec_version").jsonPrimitive.content.toInt())
         assertEquals("search_notes", reply.message.toolCalls?.single()?.function?.name)
         assertTrue(reply.message.reasoningDetails != null, "reasoning details are echoed back on the next turn")
         assertEquals(AssistantUsage(5100, 40), reply.usage)

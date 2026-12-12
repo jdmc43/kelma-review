@@ -20,24 +20,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-internal val MobileDeckCountWidth = 48.dp
-
 // Every row keeps this column, so a subdeck's name always sits to the right of its parent's.
 internal val MobileDeckDisclosureWidth = 32.dp
+
+private val MobileDeckRowHeight = 48.dp
 
 @Composable
 internal fun MobileDeckRow(
     deck: DeckSummary,
+    streak: ReviewStreak? = null,
     depth: Int = 0,
     hasChildren: Boolean = false,
     isCollapsed: Boolean = false,
@@ -48,7 +47,7 @@ internal fun MobileDeckRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp)
+                .heightIn(min = MobileDeckRowHeight)
                 .clickable(onClick = onClick),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -75,24 +74,16 @@ internal fun MobileDeckRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            MobileDeckCount(deck.newCount, KelmaColors.NewCard)
-            MobileDeckCount(deck.learningCount, KelmaColors.Bad)
-            MobileDeckCount(deck.dueCount, KelmaColors.Good)
+            Box(Modifier.width(MobileDeckStreakColumns.done), contentAlignment = Alignment.Center) {
+                DeckDayDone(streak, desktop = false, deckId = deck.id)
+            }
+            Box(Modifier.width(MobileDeckStreakColumns.streak), contentAlignment = Alignment.Center) {
+                DeckStreakMark(streak, desktop = false, deckId = deck.id)
+            }
+            DeckTodayCount(deck, desktop = false, MobileDeckTodayWidth, MobileDeckRowHeight)
         }
         HorizontalDivider(color = KelmaColors.Hairline)
     }
-}
-
-@Composable
-private fun MobileDeckCount(value: Int, color: Color) {
-    Text(
-        text = value.toString(),
-        modifier = Modifier.width(MobileDeckCountWidth),
-        color = if (value == 0) KelmaColors.TextMuted else color,
-        fontSize = 17.sp,
-        fontWeight = if (value == 0) FontWeight.Medium else FontWeight.ExtraBold,
-        textAlign = TextAlign.Center,
-    )
 }
 
 /** A small, muted chevron that turns to show whether a deck's subdecks are open. */

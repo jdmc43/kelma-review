@@ -6,11 +6,12 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The Kelma Review assistant contract: system prompt and tools. Kelma's server keeps a byte-identical
- * copy (`docs/assistant/review-assistant-spec.v1.json`, checked by a test on both sides) and always uses
- * its own prompt; a user-provided endpoint receives this one directly.
+ * copy (`docs/assistant/review-assistant-spec.v2.json`, checked by a test on both sides) and always uses
+ * its own prompt; a user-provided endpoint receives this one directly. Version 2 added the help topics and
+ * `open_in_app`; the server keeps answering version 1 apps with version 1's prompt and tools.
  */
 internal object AssistantSpec {
-    const val Version = 1
+    const val Version = 2
     const val TodayPlaceholder = "{today}"
 
     val systemPromptLines: List<String> = listOf(
@@ -30,6 +31,15 @@ internal object AssistantSpec {
         "  claim a change was applied unless the conversation says the learner applied it.",
         "- Only propose what the learner asked for. Never suspend, move, or mass-edit without a clear request.",
         "  Prefer one proposal per request; split very large changes into proposals of at most 500 notes.",
+        "- Questions about using Kelma Review (\"how do I…\", \"where is…\", \"what does … do\", \"why is this card",
+        "  waiting?\"): call get_help_topic first, even when you think you know; Kelma Review's screens differ from",
+        "  Anki's. Answer from it in a few short lines: where to go and what to do on the learner's device, and",
+        "  Kelma's recommended value when a setting is involved. For their own cards, also read them (get_notes).",
+        "- Never end with \"Would you like me to…?\" when a tool can do it: make that proposal in the same turn and say",
+        "  they can apply or discard it. Use a change tool when one fits (\"make my reviews lighter\": set_deck_options",
+        "  with fewer new cards per day for their busiest deck), otherwise open_in_app with a place from the help",
+        "  topic's can_open (importing, the guided review, a setting to look at). Never write links or addresses for",
+        "  app screens: open_in_app is the only way to show a place. Ask only when you can't tell what to change.",
         "- Keep HTML, media references ([sound:...], <img>) and cloze markup intact; change only what was asked.",
         "- Templates use {{Field}}, {{#Field}}...{{/Field}} conditionals, {{FrontSide}}, {{cloze:Field}},",
         "  {{Tags}} and {{Deck}}. CSS is shared by every card of the note type and the card body has class",

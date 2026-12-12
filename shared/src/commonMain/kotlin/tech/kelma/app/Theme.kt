@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 // The colours of the scheme in use (KelmaColorSchemeState): reading them in a composable
@@ -32,10 +33,7 @@ object KelmaColors {
     val TextMuted: Color get() = mobilePalette().textMuted
     val Good: Color get() = mobilePalette().good
     val Bad: Color get() = mobilePalette().bad
-    val NewCard: Color get() = mobilePalette().newCard
-    val Young: Color get() = mobilePalette().young
     val Hard: Color get() = mobilePalette().hard
-    val Easy: Color get() = mobilePalette().easy
 }
 
 object KelmaDesktopColors {
@@ -49,8 +47,6 @@ object KelmaDesktopColors {
     val TextMuted: Color get() = desktopPalette().textMuted
     val Accent: Color get() = desktopPalette().accent
     val Gold: Color get() = desktopPalette().gold
-    val New: Color get() = desktopPalette().new
-    val Learn: Color get() = desktopPalette().learn
     val Due: Color get() = desktopPalette().due
     val UtilityButton: Color get() = desktopPalette().utilityButton
 }
@@ -124,7 +120,7 @@ private val MobileTypography = Typography(
     bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
     labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
     labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
-)
+).withProportionalLineHeights()
 private val DesktopTypography = Typography(
     headlineLarge = TextStyle(fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.Normal),
     headlineMedium = TextStyle(fontSize = 25.sp, lineHeight = 33.sp, fontWeight = FontWeight.Normal),
@@ -134,7 +130,34 @@ private val DesktopTypography = Typography(
     bodyMedium = TextStyle(fontSize = 13.sp, lineHeight = 19.sp),
     labelLarge = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
     labelMedium = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
+).withProportionalLineHeights()
+
+/**
+ * The same styles with each line height as a ratio of its font size (em) instead of a fixed sp value. Most text sets
+ * its own size on top of the default body style; a fixed 22-24 sp line height then double-spaced every small caption
+ * and squeezed every larger title. With a ratio, a style's own size keeps its line height and any other size gets the
+ * same rhythm. Every style is converted, because Material blends two of them (a text field's label) and can't mix units.
+ */
+internal fun Typography.withProportionalLineHeights(): Typography = Typography(
+    displayLarge = displayLarge.proportional(),
+    displayMedium = displayMedium.proportional(),
+    displaySmall = displaySmall.proportional(),
+    headlineLarge = headlineLarge.proportional(),
+    headlineMedium = headlineMedium.proportional(),
+    headlineSmall = headlineSmall.proportional(),
+    titleLarge = titleLarge.proportional(),
+    titleMedium = titleMedium.proportional(),
+    titleSmall = titleSmall.proportional(),
+    bodyLarge = bodyLarge.proportional(),
+    bodyMedium = bodyMedium.proportional(),
+    bodySmall = bodySmall.proportional(),
+    labelLarge = labelLarge.proportional(),
+    labelMedium = labelMedium.proportional(),
+    labelSmall = labelSmall.proportional(),
 )
+
+private fun TextStyle.proportional(): TextStyle =
+    if (lineHeight.isSp && fontSize.isSp) copy(lineHeight = (lineHeight.value / fontSize.value).em) else this
 
 @Composable
 fun KelmaTheme(content: @Composable () -> Unit) {

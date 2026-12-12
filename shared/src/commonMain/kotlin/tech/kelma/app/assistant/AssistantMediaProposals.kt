@@ -1,5 +1,6 @@
 package tech.kelma.app.assistant
 
+import tech.kelma.app.NoteContent
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put

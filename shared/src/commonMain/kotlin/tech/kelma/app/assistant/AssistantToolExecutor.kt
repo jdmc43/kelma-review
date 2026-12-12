@@ -1,20 +1,30 @@
 package tech.kelma.app.assistant
 
+import tech.kelma.app.CollectionAccess
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import tech.kelma.app.AppPlace
+import tech.kelma.app.help.BundledHelp
+import tech.kelma.app.help.HelpLibrary
+import tech.kelma.app.isDesktopApp
 
-/** A change waiting for the learner, plus what happened to it. */
+/**
+ * Something waiting for the learner, plus what happened to it: a [change] to the collection, or a [place] in the
+ * app to go to (which changes nothing, so it stays available in a reopened chat).
+ */
 internal data class AssistantProposal(
     val id: String,
-    /** What Apply writes; null for a proposal reopened from a saved chat, which can no longer be applied. */
+    /** What Apply writes; null for a place, and for a change reopened from a saved chat (it can't be applied). */
     val change: AssistantChange?,
     val preview: AssistantPreview,
     val status: Status = Status.Pending,
     val inverse: AssistantChange? = null,
     val error: String? = null,
+    val place: AppPlace? = null,
 ) {
     enum class Status { Pending, Applying, Applied, Discarded, Undone, Failed }
 }
@@ -35,13 +45,16 @@ internal data class AssistantToolOutcome(
 internal const val MaxToolResultChars = 20_000
 
 /**
- * Runs the model's tool calls against the local collection. Reads answer immediately; change tools only
- * build a [AssistantProposal]; media tools generate through [media] first. Mistakes in arguments come back
- * to the model as `{"error": …}`, and so do provider failures, so the conversation stays consistent.
+ * Runs the model's tool calls against the local collection. Reads answer immediately (help topics are written
+ * for this platform, [desktop] or phone); change tools only build a [AssistantProposal]; media tools generate
+ * through [media] first. Mistakes in arguments come back to the model as `{"error": …}`, and so do provider
+ * failures, so the conversation stays consistent.
  */
 internal class AssistantToolExecutor(
-    private val collection: AssistantCollection,
+    private val collection: CollectionAccess,
     private val media: () -> AssistantMediaClient = { NoAssistantMedia },
+    private val help: HelpLibrary = BundledHelp,
+    private val desktop: Boolean = isDesktopApp,
     private val nextProposalId: () -> String,
 ) {
     suspend fun execute(call: AssistantToolCall): AssistantToolOutcome {
@@ -74,12 +87,18 @@ internal class AssistantToolExecutor(
             AssistantToolNames.GetNoteType -> resolver.getNoteType(arguments)
             AssistantToolNames.ReviewStats -> resolver.reviewStats(arguments, collection.reviews())
             AssistantToolNames.DeckOptions -> resolver.getDeckOptions(arguments)
+            AssistantToolNames.HelpTopic -> help.answer(arguments, desktop)
             else -> toolError("Unknown tool $name")
         }
         return AssistantToolOutcome(fit(result), readActivity(name, arguments, result))
     }
 
     private suspend fun propose(name: String, arguments: JsonObject, resolver: AssistantResolver): AssistantToolOutcome {
+        if (name == AssistantToolNames.OpenInApp) {
+            val draft = resolver.proposeOpenInApp(arguments)
+            val proposal = AssistantProposal(nextProposalId(), change = null, preview = draft.preview, place = draft.place)
+            return offered(proposal, "a button the learner can press to go there", draft.facts)
+        }
         val draft = when (name) {
             AssistantToolNames.CreateNotes -> resolver.proposeCreateNotes(arguments)
             AssistantToolNames.EditNotes -> resolver.proposeEditNotes(arguments)
@@ -96,14 +115,18 @@ internal class AssistantToolExecutor(
             else -> toolError("Unknown tool $name")
         }
         val proposal = AssistantProposal(nextProposalId(), draft.change, draft.preview)
+        return offered(proposal, "waiting for the learner to review and apply", draft.facts, draft.costUsd)
+    }
+
+    private fun offered(proposal: AssistantProposal, status: String, facts: JsonObject, costUsd: Double? = null): AssistantToolOutcome {
         val result = JsonObject(
             buildJsonObject {
                 put("proposal_id", proposal.id)
-                put("status", "waiting for the learner to review and apply")
-                put("summary", draft.preview.title)
-            } + draft.facts,
+                put("status", status)
+                put("summary", proposal.preview.title)
+            } + facts,
         )
-        return AssistantToolOutcome(fit(result), "Prepared: ${draft.preview.title}", proposal, draft.costUsd)
+        return AssistantToolOutcome(fit(result), "Prepared: ${proposal.preview.title}", proposal, costUsd)
     }
 
     private fun failed(name: String, message: String) = AssistantToolOutcome(
@@ -115,8 +138,8 @@ internal class AssistantToolExecutor(
         val text = result.toString()
         if (text.length <= MaxToolResultChars) return text
         val shrunk = result.mapValues { (_, value) ->
-            if (value is kotlinx.serialization.json.JsonArray && value.size > 1) {
-                kotlinx.serialization.json.JsonArray(value.take(value.size / 2))
+            if (value is JsonArray && value.size > 1) {
+                JsonArray(value.take(value.size / 2))
             } else {
                 value
             }
@@ -134,6 +157,9 @@ internal class AssistantToolExecutor(
             AssistantToolNames.GetNoteType -> arguments.optString("note_type").orEmpty()
             AssistantToolNames.DeckOptions -> arguments.optString("deck").orEmpty()
             AssistantToolNames.ReviewStats -> "${(result["cards"] as? JsonPrimitive)?.content ?: 0} cards"
+            AssistantToolNames.HelpTopic -> (result["topics"] as? JsonArray).orEmpty()
+                .mapNotNull { ((it as? JsonObject)?.get("title") as? JsonPrimitive)?.content }
+                .joinToString(" · ").ifEmpty { "no matching topic" }
             else -> ""
         }
         return if (detail.isBlank()) label else "$label: $detail"
@@ -148,6 +174,7 @@ internal val ReadToolLabels: Map<String, String> = mapOf(
     AssistantToolNames.GetNoteType to "Read note type",
     AssistantToolNames.ReviewStats to "Read review statistics",
     AssistantToolNames.DeckOptions to "Read deck options",
+    AssistantToolNames.HelpTopic to "Read help",
 )
 
 /** What a tool step says while it runs (the model is writing its arguments, or the tool is working). */
@@ -158,6 +185,7 @@ private val ToolStartLabels: Map<String, String> = mapOf(
     AssistantToolNames.GetNoteType to "Reading the note type…",
     AssistantToolNames.ReviewStats to "Reading review statistics…",
     AssistantToolNames.DeckOptions to "Reading deck options…",
+    AssistantToolNames.HelpTopic to "Reading the help…",
     AssistantToolNames.CreateNotes to "Writing new notes…",
     AssistantToolNames.EditNotes to "Preparing edits…",
     AssistantToolNames.TagNotes to "Preparing tags…",
@@ -168,6 +196,7 @@ private val ToolStartLabels: Map<String, String> = mapOf(
     AssistantToolNames.SetDeckOptions to "Preparing deck options…",
     AssistantToolNames.ChangeCards to "Preparing card changes…",
     AssistantToolNames.LinkCards to "Preparing card links…",
+    AssistantToolNames.OpenInApp to "Finding the place…",
     AssistantToolNames.GenerateImage to "Making a picture…",
     AssistantToolNames.GenerateSpeech to "Making audio…",
 )

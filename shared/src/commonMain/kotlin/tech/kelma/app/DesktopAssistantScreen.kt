@@ -1,5 +1,8 @@
 package tech.kelma.app
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -65,7 +68,7 @@ internal fun DesktopAssistantScreen(
                         listState = listState,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         empty = { AssistantEmptyState(model, settings, connection, palette) },
-                        proposal = { id -> state.proposals[id]?.let { DesktopProposalRow(it, it.id == model.selectedProposalId, palette) { model.selectedProposalId = id } } },
+                        proposal = { id -> state.proposals[id]?.let { DesktopTranscriptProposal(model, it, palette) } },
                     )
                     AssistantInput(
                         text = model.input,
@@ -86,6 +89,7 @@ internal fun DesktopAssistantScreen(
     DesktopAssistantPaneDialog(model, state, settings, connection, palette)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DesktopAssistantHeader(
     model: AssistantScreenModel,
@@ -93,19 +97,46 @@ private fun DesktopAssistantHeader(
     palette: AssistantPalette,
     onBackToReview: (() -> Unit)?,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Text("Assistant", color = palette.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.width(14.dp))
-        AssistantModelBar(model, connection, palette)
-        Spacer(Modifier.weight(1f))
-        onBackToReview?.let { TextButton(onClick = it) { Text("Back to review", color = palette.accent) } }
-        TextButton(onClick = { model.pane = AssistantPane.History }, modifier = Modifier.testTag("assistant-history")) {
-            Text("Chats", color = palette.secondary)
+    // A narrow chat column moves the actions to a second line instead of squeezing them until a label breaks
+    // letter by letter ("New chat" stood as N-e-w c-h-a-t).
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 10.dp)) {
+            Text("Assistant", color = palette.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(14.dp))
+            AssistantModelBar(model, connection, palette)
         }
-        TextButton(onClick = model::newChat) { Text("New chat", color = palette.secondary) }
-        TextButton(onClick = { model.pane = AssistantPane.Settings }, modifier = Modifier.testTag("assistant-settings")) {
-            Text("Settings", color = palette.secondary)
+        onBackToReview?.let { HeaderAction("Back to review", palette.accent, onClick = it) }
+        HeaderAction("How do I…?", palette.secondary, Modifier.testTag("assistant-help")) {
+            model.pane = AssistantPane.Help
         }
+        HeaderAction("Chats", palette.secondary, Modifier.testTag("assistant-history")) {
+            model.pane = AssistantPane.History
+        }
+        HeaderAction("New chat", palette.secondary, onClick = model::newChat)
+        HeaderAction("Settings", palette.secondary, Modifier.testTag("assistant-settings")) {
+            model.pane = AssistantPane.Settings
+        }
+    }
+}
+
+@Composable
+private fun HeaderAction(label: String, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = modifier) {
+        Text(label, color = color, maxLines = 1, softWrap = false)
+    }
+}
+
+/** A change is a row that opens in the proposal panel; a place has nothing to preview, so its button sits in the chat. */
+@Composable
+private fun DesktopTranscriptProposal(model: AssistantScreenModel, proposal: AssistantProposal, palette: AssistantPalette) {
+    if (proposal.place != null) {
+        AssistantProposalView(proposal, canUndo = false, palette, desktop = true, model.actions, model.loadMedia)
+    } else {
+        DesktopProposalRow(proposal, proposal.id == model.selectedProposalId, palette) { model.selectedProposalId = proposal.id }
     }
 }
 
@@ -130,7 +161,7 @@ private fun DesktopProposalRow(proposal: AssistantProposal, selected: Boolean, p
 
 @Composable
 private fun DesktopProposalPanel(model: AssistantScreenModel, state: AssistantUiState, palette: AssistantPalette, modifier: Modifier) {
-    val proposal = model.selectedProposalId?.let(state.proposals::get)
+    val proposal = model.selectedProposalId?.let(state.proposals::get)?.takeIf { it.place == null }
     Column(modifier.background(palette.surface, RoundedCornerShape(14.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Proposed change", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         if (proposal == null) {

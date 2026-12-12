@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -16,6 +17,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -31,7 +33,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 @Composable
-fun DesktopOptionsScreen(
+internal fun DesktopOptionsScreen(
     deckNames: List<String>,
     optionsByDeck: Map<String, DeckOptions>,
     syncing: Boolean,
@@ -41,6 +43,8 @@ fun DesktopOptionsScreen(
     deckPresets: DeckPresetState = DeckPresetState(),
     signedIn: Boolean = false,
     initialDeckName: String? = null,
+    /** The part to show first (outlined), when the learner was sent here for it. */
+    initialSection: OptionsSectionId? = null,
     onDecks: () -> Unit,
     onAdd: () -> Unit,
     onBrowse: () -> Unit,
@@ -83,30 +87,17 @@ fun DesktopOptionsScreen(
                 syncing = syncing,
                 activeItem = "Options",
             )
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-            ) {
-                if (showAdvanced) {
-                    Button(onClick = onNoteTypes, modifier = Modifier.testTag("desktop-note-types")) {
-                        Text("Note types")
-                    }
-                }
-                Button(onClick = onCommands, modifier = Modifier.testTag("desktop-command-palette")) {
-                    Text("Commands")
-                }
-                onPlugins?.let { openPlugins ->
-                    Button(onClick = openPlugins, modifier = Modifier.testTag("desktop-plugin-manager")) {
-                        Text("Plugins")
-                    }
-                }
-            }
+            DesktopOptionsTabs(
+                OptionsPage.Decks,
+                OptionsPages(onDecks = {}, onNoteTypes = onNoteTypes.takeIf { showAdvanced }, onPlugins, onCommands),
+            )
             if (selectedDeck.isBlank()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("Create a deck before configuring options", color = KelmaDesktopColors.TextSecondary)
                 }
             } else {
                 key(selectedDeck, optionsByDeck[selectedDeck], studyDayPolicy) {
+                    CompositionLocalProvider(LocalOptionsTarget provides initialSection) {
                     DeckOptionsEditor(
                         deckNames = deckNames,
                         selectedDeck = selectedDeck,
@@ -136,6 +127,7 @@ fun DesktopOptionsScreen(
                         showAdvanced = showAdvanced,
                         onShowAdvancedChange = onShowAdvancedChange,
                     )
+                    }
                 }
             }
         }
@@ -199,37 +191,42 @@ private fun DeckOptionsEditor(
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    // The deck and Save stay where they are while the options scroll under them; what Save says takes the line
+    // under the deck's name, so nothing below moves when it appears.
+    Row(
+        Modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, top = 18.dp, bottom = 14.dp),
+        horizontalArrangement = Arrangement.Center,
     ) {
-        Row(
-            modifier = Modifier.width(940.dp).padding(bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Row(Modifier.widthIn(max = 940.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("OPTIONS", color = KelmaDesktopColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Text(selectedDeck, color = KelmaDesktopColors.TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                DeckSelector(deckNames, selectedDeck, onSelectDeck)
+                Text(
+                    message ?: "Changes apply when you save.",
+                    modifier = Modifier.padding(start = 8.dp, top = 2.dp),
+                    color = when {
+                        message == null -> KelmaDesktopColors.TextMuted
+                        messageIsError -> KelmaColors.Bad
+                        else -> KelmaDesktopColors.Accent
+                    },
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                )
             }
-            DeckSelector(deckNames, selectedDeck, onSelectDeck)
             Button(
                 onClick = ::save,
                 enabled = !saving && !syncing,
-                modifier = Modifier.padding(start = 12.dp).testTag("options-save"),
+                modifier = Modifier.width(104.dp).testTag("options-save"),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = KelmaDesktopColors.Gold,
                     contentColor = KelmaDesktopColors.Background,
                 ),
-            ) { Text(if (saving) "Saving…" else "Save", fontWeight = FontWeight.Bold) }
+            ) { Text(if (saving) "Saving…" else "Save", fontWeight = FontWeight.Bold, maxLines = 1) }
         }
-        message?.let {
-            Text(
-                it,
-                modifier = Modifier.width(940.dp).padding(bottom = 10.dp),
-                color = if (messageIsError) KelmaColors.Bad else KelmaDesktopColors.Accent,
-                fontSize = 13.sp,
-            )
-        }
+    }
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         onShowAdvancedChange?.let { AdvancedOptionsSwitch(showAdvanced, it, Modifier.width(940.dp).padding(bottom = 14.dp)) }
         if (!showAdvanced) {
             DesktopBasicOptions(draft, Modifier.width(940.dp).padding(bottom = 28.dp))
@@ -241,18 +238,18 @@ private fun DeckOptionsEditor(
             verticalAlignment = Alignment.Top,
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                OptionsSection("Appearance") {
+                OptionsSection("Appearance", listOf(OptionsSectionId.Appearance)) {
                     ColorSchemeOption(desktop = true)
                     ReviewRoundTimerOption(desktop = true)
                     ReviewFinishedCountOption(desktop = true)
                 }
-                OptionsSection("Daily limits") {
+                OptionsSection("Daily limits", listOf(OptionsSectionId.DailyLimits)) {
                     NumberOption("New cards/day", draft.newLimit, { draft.newLimit = it }, "options-new-limit", OptionGuides.NewCardsPerDay)
                     NumberOption("Maximum reviews/day", draft.reviewLimit, { draft.reviewLimit = it }, guide = OptionGuides.MaximumReviewsPerDay)
                     DisabledOption("New cards ignore review limit")
                     DisabledOption("Limits start from top")
                 }
-                OptionsSection("New cards") {
+                OptionsSection("New cards", listOf(OptionsSectionId.LearningSteps)) {
                     TextOption("Learning steps", draft.learningSteps, { draft.learningSteps = it }, "1m 10m", guide = OptionGuides.LearningSteps)
                     DisabledOption("Insertion order")
                 }
@@ -261,7 +258,7 @@ private fun DeckOptionsEditor(
                     DisabledOption("Leech threshold")
                     DisabledOption("Leech action")
                 }
-                OptionsSection("Display order") {
+                OptionsSection("Display order", listOf(OptionsSectionId.DisplayOrder)) {
                     val defaults = DeckOptions()
                     EnumOption(
                         "New card gather order", draft.newGatherOrder, NewCardGatherOrder.entries,
@@ -289,7 +286,7 @@ private fun DeckOptionsEditor(
                         OptionGuides.ReviewSortOrder, defaults.reviewSortOrder,
                     )
                 }
-                OptionsSection(draft.schedulerAlgorithm.label) {
+                OptionsSection(draft.schedulerAlgorithm.label, listOf(OptionsSectionId.Retention, OptionsSectionId.Scheduler)) {
                     FixedSwitch("FSRS", true)
                     NumberOption("Desired retention (%)", draft.retention, { draft.retention = it }, "options-retention", OptionGuides.DesiredRetention)
                     if (draft.schedulerAlgorithm == SchedulerAlgorithm.Fsrs7) {
@@ -320,17 +317,22 @@ private fun DeckOptionsEditor(
                         },
                         onPreview = { schedulerSwitch.preview(currentOptions()) },
                         onApply = { publish, spreadDays -> schedulerSwitch.apply(currentOptions(), publish, spreadDays) },
+                        spreading = schedulerProfile.local.settings.enableFuzzing,
+                        onSetSpreading = schedulerSwitch.setSpreading,
                     )
-                    SchedulerOptimizerControls(
-                        state = schedulerOptimizer,
-                        signedIn = signedIn,
-                        enabled = draft.schedulerAlgorithm == SchedulerAlgorithm.Fsrs6 && !syncing,
-                        compact = true,
-                        onStart = onStartOptimization,
-                        onCancel = onCancelOptimization,
-                        onApply = onApplyOptimizerCandidate,
-                        onDiscard = onDiscardOptimizerCandidate,
-                    )
+                    // FSRS-6's own optimizer, only for an account still on FSRS-6 (FSRS-7 optimizes above).
+                    if (draft.schedulerAlgorithm == SchedulerAlgorithm.Fsrs6) {
+                        SchedulerOptimizerControls(
+                            state = schedulerOptimizer,
+                            signedIn = signedIn,
+                            enabled = !syncing,
+                            compact = true,
+                            onStart = onStartOptimization,
+                            onCancel = onCancelOptimization,
+                            onApply = onApplyOptimizerCandidate,
+                            onDiscard = onDiscardOptimizerCandidate,
+                        )
+                    }
                     DesktopAccountSchedulerProfileControls(
                         state = schedulerProfile,
                         signedIn = signedIn,
@@ -347,7 +349,7 @@ private fun DeckOptionsEditor(
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                OptionsSection("Account study day") {
+                OptionsSection("Account study day", listOf(OptionsSectionId.StudyDay)) {
                     OptionWhy(OptionGuides.StudyDay)
                     DesktopStudyDayPolicyControls(
                         policy = studyDayPolicy,
@@ -356,7 +358,7 @@ private fun DeckOptionsEditor(
                         onSave = onSaveStudyDayPolicy,
                     )
                 }
-                OptionsSection("Burying") {
+                OptionsSection("Burying", listOf(OptionsSectionId.Burying)) {
                     ToggleOption("Bury new siblings", draft.buryNewSiblings, "options-bury-new", OptionGuides.BuryNewSiblings) {
                         draft.buryNewSiblings = it
                     }
@@ -370,7 +372,7 @@ private fun DeckOptionsEditor(
                         OptionGuides.BuryInterdayLearningSiblings,
                     ) { draft.buryInterdaySiblings = it }
                 }
-                OptionsSection("Prerequisites") {
+                OptionsSection("Prerequisites", listOf(OptionsSectionId.Prerequisites)) {
                     ToggleOption(
                         "Hold back cards until their prerequisites",
                         draft.usePrerequisites,
@@ -378,7 +380,7 @@ private fun DeckOptionsEditor(
                         OptionGuides.Prerequisites,
                     ) { draft.usePrerequisites = it }
                 }
-                OptionsSection("Audio") {
+                OptionsSection("Audio", listOf(OptionsSectionId.AudioAndTimer)) {
                     ToggleOption("Automatically play audio", draft.autoplay, guide = OptionGuides.AutoplayAudio) { draft.autoplay = it }
                     DisabledOption("Skip question audio when replaying answer")
                 }
@@ -407,7 +409,7 @@ private fun DeckOptionsEditor(
                     DisabledOption("Ignore reviews before")
                     DisabledOption("Custom scheduling")
                 }
-                OptionsSection("Presets") {
+                OptionsSection("Presets", listOf(OptionsSectionId.Presets)) {
                     OptionWhy(OptionGuides.Presets)
                     DeckPresetControls(
                         state = deckPresets,

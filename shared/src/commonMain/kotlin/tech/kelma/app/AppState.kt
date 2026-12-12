@@ -16,7 +16,8 @@ internal class AppState {
     val pluginHost = mutableStateOf(PluginHostState())
     val pluginRendererAssignments = mutableStateOf(PluginRendererAssignmentState())
     val pluginRenderedCards = mutableStateOf<Map<Long, PluginRenderedCard>>(emptyMap())
-    val studyStats = mutableStateOf(StudyStats())
+    /** Null until loaded for this account: Stats then waits instead of showing zeros. */
+    val studyStats = mutableStateOf<StudyStats?>(null)
     val collapsedDeckIds = mutableStateOf<Set<String>>(emptySet())
     val nowMillis = mutableLongStateOf(currentEpochMillis())
     val selectedDeck = mutableStateOf<DeckSummary?>(null)
@@ -24,9 +25,14 @@ internal class AppState {
     val destination = mutableStateOf(CollectionDestination.Decks)
     val preferredAddDeck = mutableStateOf<String?>(null)
     val preferredOptionsDeck = mutableStateOf<String?>(null)
+    /** The part of Options to show when it opens (from the assistant or a help topic); reset by the next Options. */
+    val optionsSection = mutableStateOf<OptionsSectionId?>(null)
     val notetypeTarget = mutableStateOf(NotetypeTarget(null))
     /** The note type Add had open when it went to the Note types screen. */
     val preferredAddNotetype = mutableStateOf<Long?>(null)
+
+    /** A note a plugin asked the Add screen to show, until the screen has applied it. */
+    val pendingAddPrefill = mutableStateOf<AddPrefill?>(null)
     val initialBrowseQuery = mutableStateOf("")
     val showSignIn = mutableStateOf(false)
     val working = mutableStateOf(false)
@@ -52,7 +58,7 @@ internal class AppState {
         schedulerOptimizer.value = SchedulerOptimizerState()
         pluginRendererAssignments.value = PluginRendererAssignmentState()
         pluginRenderedCards.value = emptyMap()
-        studyStats.value = StudyStats()
+        studyStats.value = null
         collapsedDeckIds.value = emptySet()
         selectedDeck.value = null
         desktopStudyStarted.value = false
