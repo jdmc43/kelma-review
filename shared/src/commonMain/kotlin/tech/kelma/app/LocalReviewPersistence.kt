@@ -38,23 +38,7 @@ internal fun loadLocalReviewSnapshot(
             lastRating = lastRating?.asRating(),
         )
     }.executeAsList().associateBy(LocalCardSchedule::cardId).toPersistentMap()
-    val remoteDueDates = queries.selectSyncCardDueOverrides { cardId, dueAtMillis, clientModifiedAt ->
-        cardId to TimedDueDate(dueAtMillis, rfc3339ToEpochMillis(clientModifiedAt) ?: 0L)
-    }.executeAsList().toMap()
-    val localDueDates = queries.selectEffectiveLocalCardDueOverrides {
-            cardId, dueAtMillis, clientModifiedAt ->
-        cardId to TimedDueDate(dueAtMillis, clientModifiedAt)
-    }.executeAsList().toMap()
-    val dueDateOverrides = (remoteDueDates.keys + localDueDates.keys).mapNotNull { cardId ->
-        val remote = remoteDueDates[cardId]
-        val local = localDueDates[cardId]
-        val effective = if (local != null && local.modifiedAtMillis >= (remote?.modifiedAtMillis ?: 0L)) {
-            local
-        } else {
-            remote
-        }
-        effective?.dueAtMillis?.takeIf { it > 0L }?.let { cardId to it }
-    }.toMap()
+    val dueDateOverrides = loadEffectiveDueDates(queries).mapValues { (_, due) -> due.dueAtMillis }
     val studyDay = studyDayAt(nowMillis, studyDayPolicy)
     // Exact integer bounds for "today" so the loops below skip ~80k per-review studyDayAt() calls.
     val todayWindow = studyDayWindow(nowMillis, studyDayPolicy)
@@ -231,7 +215,29 @@ private fun String.asRating(): Rating? = Rating.entries.firstOrNull { it.name ==
 internal fun String.asReviewPhase(): ReviewPhase =
     ReviewPhase.entries.firstOrNull { it.name == this } ?: ReviewPhase.Review
 
-private data class TimedDueDate(val dueAtMillis: Long, val modifiedAtMillis: Long)
+/** A due date set by hand, and when (Unix ms). */
+internal data class TimedDueDate(val dueAtMillis: Long, val modifiedAtMillis: Long)
+
+/** Each card's due date set by hand as Kelma Review has it: the newer of KelmaSync's and this device's. */
+internal fun loadEffectiveDueDates(queries: KelmaQueries): Map<Long, TimedDueDate> {
+    val remoteDueDates = queries.selectSyncCardDueOverrides { cardId, dueAtMillis, clientModifiedAt ->
+        cardId to TimedDueDate(dueAtMillis, rfc3339ToEpochMillis(clientModifiedAt) ?: 0L)
+    }.executeAsList().toMap()
+    val localDueDates = queries.selectEffectiveLocalCardDueOverrides {
+            cardId, dueAtMillis, clientModifiedAt ->
+        cardId to TimedDueDate(dueAtMillis, clientModifiedAt)
+    }.executeAsList().toMap()
+    return (remoteDueDates.keys + localDueDates.keys).mapNotNull { cardId ->
+        val remote = remoteDueDates[cardId]
+        val local = localDueDates[cardId]
+        val effective = if (local != null && local.modifiedAtMillis >= (remote?.modifiedAtMillis ?: 0L)) {
+            local
+        } else {
+            remote
+        }
+        effective?.takeIf { it.dueAtMillis > 0L }?.let { cardId to it }
+    }.toMap()
+}
 private data class CountedReview(
     val reviewId: Long,
     val cardOrd: Int,

@@ -1,7 +1,7 @@
 // Generated from docs/HELP.md by HelpTopicsFixtureTest; regenerate with KELMA_WRITE_HELP=1. Do not edit.
 package tech.kelma.app.help
 
-internal const val GeneratedHelpTopicsSha256 = "3af4108f3fce7058fe674e9a86d804a735e0ca0cee95d978161952c85b3aabf3"
+internal const val GeneratedHelpTopicsSha256 = "c28d18e71c3f5523285bd82544de2a16e93cec4fb18baa17619233615b3b2d9a"
 
 internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
@@ -25,7 +25,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "counts",
         question = "What do Today and All Cards next to each deck mean?",
-        text = "- **Today**: the cards left for today. A green ✓ means you're done.\n- **All Cards** (desktop): a bar of all the deck's cards by stage, in kelma.tech's subtitle colours.\n\nHover over Today (on phones, touch and hold) to see how many of today's cards are at each stage; over All Cards, the deck's. While you review, the numbers at the top count today's cards down by stage. The stages:\n\n- **Unreviewed** (blue): not seen yet. Today's are the new cards, up to the deck's daily limit.\n- **In Review** (orange): still in their review steps, coming back within minutes or hours.\n- **Memorizing** (violet): learned, with under 21 days between reviews.\n- **Stable** (green): 21 days or more between reviews.\n\nMemorizing and stable cards come back on the day they're due: when you might soon forget them, which is the best moment to review.",
+        text = "- **Today**: the cards left for today. A green ✓ means you're done.\n- **All Cards** (desktop): a bar of all the deck's cards by stage, in kelma.tech's subtitle colours.\n\nHover over Today (on phones, touch and hold) to see how many of today's cards are at each stage; over All Cards, the deck's. The stages:\n\n- **Unreviewed** (blue): not seen yet. Today's are the new cards, up to the deck's daily limit.\n- **In Review** (orange): still in their review steps, coming back within minutes or hours.\n- **Memorizing** (violet): learned, with under 21 days between reviews.\n- **Stable** (green): 21 days or more between reviews.\n\nMemorizing and stable cards come back on the day they're due: when you might soon forget them, which is the best moment to review.",
         also = listOf("due", "new cards", "learning", "counts", "numbers", "deck list", "ready to study", "how many", "today", "progress", "bar", "stages", "unreviewed", "in review", "memorizing", "stable", "check mark", "done"),
         settings = emptyList(),
         opens = emptyList(),
@@ -326,6 +326,15 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
         also = listOf("statistics", "progress", "streak", "heatmap", "retention rate", "history", "graphs"),
         settings = emptyList(),
         opens = listOf("stats"),
+        assistant = emptyList(),
+    ),
+    HelpTopic(
+        id = "streak",
+        question = "How does the streak work?",
+        text = "Each deck has a streak: the blue flame, the same as Kelma Immersion's review streak. A day counts when you finish the deck's cards for that day, new and due. The flame stays dim until today counts.\n\n- A day with nothing to review doesn't count against you.\n- A missed day uses a freeze when you have one: one to start, one more for every 7 days that count, at most 2.\n- When Kelma changes your schedule (a new scheduler, new settings), the days it reshuffles never cost the streak.\n\nOn the deck list, **Streak** shows the flame and its days, and **Done** fills a blue ring as you study, with how much of the day is done; the ring closes when the day counts. Hover over the flame (on phones, touch and hold) for your best and the freezes you hold. **Stats** shows the streak for all decks or one. It works out on your device, so it needs no account and no connection.",
+        also = listOf("blue flame", "flame", "streak", "days in a row", "freeze", "freezes", "lose my streak", "keep my streak", "rest day", "done", "percent", "ring", "progress today"),
+        settings = emptyList(),
+        opens = emptyList(),
         assistant = emptyList(),
     ),
     HelpTopic(

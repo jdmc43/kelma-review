@@ -35,7 +35,6 @@ class StudyStatsTest {
         assertEquals(3, stats.recalledReviews)
         assertEquals(1, stats.forgottenReviews)
         assertEquals(0.75, stats.recallRate)
-        assertEquals(2, stats.currentStreakDays)
         assertEquals(1, stats.newCards)
         assertEquals(1, stats.learningCards)
         assertEquals(2, stats.reviewCards)

@@ -1533,6 +1533,9 @@ VALUES (?, ?);
 selectLatestLocalSchedulerProfileVersion:
 SELECT max(local_version) FROM local_scheduler_profile_versions;
 
+selectLocalSchedulerProfileVersions:
+SELECT settings_json, created_at_ms FROM local_scheduler_profile_versions ORDER BY local_version;
+
 ensureSchedulerProfileState:
 INSERT OR IGNORE INTO scheduler_profile_state(singleton_id) VALUES (1);
 

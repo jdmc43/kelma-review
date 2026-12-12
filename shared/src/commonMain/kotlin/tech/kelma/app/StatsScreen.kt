@@ -179,7 +179,7 @@ private fun StatsContent(view: StatsView, desktop: Boolean, modifier: Modifier =
             // Nothing to show yet: no tiles of zeros or an empty heatmap that would then change into the real ones.
             if (stats == null) return@Column
             StatsHeroCard(stats, view.selectedDeck ?: "All decks", date, colors, desktop, capture.modifier)
-            StudyHeatmapCard(stats.graphs, desktop, colors)
+            StudyHeatmapCard(stats.graphs, stats.streak.best, desktop, colors)
             if (desktop) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     MonthCard(stats.daily, colors, Modifier.weight(1f))
