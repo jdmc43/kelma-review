@@ -20,12 +20,7 @@ internal class StoreCollectionAccess(
     override suspend fun search(query: String, offset: Int, limit: Int): CollectionSearchPage =
         withContext(dispatcher) {
             val snapshot = currentSnapshot()
-            val waiting = if ("is:waiting" in query.lowercase()) {
-                CardPrerequisites(snapshot.collection, snapshot.cardLinks, snapshot.schedules, snapshot.deckOptions)
-                    .waitingCardIds
-            } else {
-                emptySet()
-            }
+            val waiting = if ("is:waiting" in query.lowercase()) snapshot.waitingCardIds else emptySet()
             val page = store.loadBrowsePage(
                 snapshot.collection,
                 BrowsePageRequest(query, BrowseSorting(), snapshot.nowMillis, offset, limit, waitingCardIds = waiting),
@@ -67,7 +62,8 @@ internal class StoreCollectionAccess(
     override suspend fun moveCards(cards: List<SyncCard>, deckName: String) =
         write { store.contentEditor.moveCards(cards, deckName, now()) }
 
-    override suspend fun saveNotetype(notetype: SyncNotetype) = write { store.contentEditor.saveNotetype(notetype, now()) }
+    override suspend fun saveNotetype(notetype: SyncNotetype, fieldMap: NotetypeFieldMap?) =
+        write { store.contentEditor.saveNotetype(notetype, now(), fieldMap) }
 
     override suspend fun createDeck(name: String) = write { store.createLocalDeck(name, now()); Unit }
 
@@ -75,6 +71,23 @@ internal class StoreCollectionAccess(
 
     override suspend fun saveDeckOptions(deckName: String, options: DeckOptions) =
         write { store.saveDeckOptions(deckName, options, now()); Unit }
+
+    override suspend fun createPreset(name: String, options: DeckOptions): String =
+        write { store.createDeckOptionsPreset(null, name, options, now()).presetNamed(name) }
+
+    override suspend fun clonePreset(sourceId: String, name: String): String =
+        write { store.cloneDeckOptionsPreset(null, sourceId, name, now()).presetNamed(name) }
+
+    override suspend fun updatePreset(id: String, options: DeckOptions) =
+        write { store.updateDeckOptionsPreset(id, options, now()); Unit }
+
+    override suspend fun renamePreset(id: String, name: String) =
+        write { store.renameDeckOptionsPreset(id, name, now()); Unit }
+
+    override suspend fun deletePreset(id: String) = write { store.deleteDeckOptionsPreset(id, now()); Unit }
+
+    override suspend fun assignPreset(deckName: String, presetId: String?) =
+        write { store.assignDeckOptionsPreset(deckName, presetId, now()); Unit }
 
     override suspend fun setStudyState(cards: List<SyncCard>, state: CardStudyState) =
         write { store.setCardsStudyState(cards, state, now()); Unit }
@@ -140,24 +153,46 @@ internal fun storeCollectionAccess(store: PersistentCollectionStore, state: AppS
         },
     )
 
+/** The collection as the learner sees it in the app. */
+internal fun collectionSnapshot(state: AppState): CollectionSnapshot = collectionSnapshot(
+    downloaded = state.collection.value,
+    local = state.localContent.value,
+    reviews = state.localReviews.value,
+    defaults = state.schedulerProfile.value.local.settings.asDeckOptions(),
+    studyDayPolicy = state.studyDayPolicy.value,
+    nowMillis = currentEpochMillis(),
+)
+
 /** The collection as the learner sees it (downloaded plus local changes), with local scheduling state. */
-internal fun collectionSnapshot(state: AppState): CollectionSnapshot {
-    val local = state.localContent.value
-    val reviews = state.localReviews.value
-    val collection = state.collection.value.withLocalContent(local)
-    val defaults = state.schedulerProfile.value.local.settings.asDeckOptions()
+internal fun collectionSnapshot(
+    downloaded: SyncedCollection,
+    local: LocalContentSnapshot,
+    reviews: LocalReviewSnapshot,
+    defaults: DeckOptions,
+    studyDayPolicy: AccountStudyDayPolicy,
+    nowMillis: Long,
+): CollectionSnapshot {
+    val collection = downloaded.withLocalContent(local)
     val deckNames = collection.deckNames + collection.cards.values.map(SyncCard::deckName)
     return CollectionSnapshot(
         collection = collection,
         schedules = reviews.schedules,
         dueDateOverrides = reviews.dueDateOverrides,
         buriedCardIds = reviews.buriedCardIds,
+        buriedNoteGuids = reviews.buriedNoteGuids,
         cardFlags = local.cardFlags,
         deckOptions = deckNames.associateWith { collection.effectiveDeckOptions(it, local.deckOptions, defaults) },
         defaultDeckOptions = defaults,
-        nowMillis = currentEpochMillis(),
+        nowMillis = nowMillis,
         cardLinks = local.cardLinks,
         noteChangedAtMillis = local.noteChangedAtMillis,
-        studyDayPolicy = state.studyDayPolicy.value,
+        studyDayPolicy = studyDayPolicy,
+        deckPresets = local.deckPresets,
+        studiedTodayByDeck = reviews.studiedTodayByDeck,
+        studiedCardOrdsByNoteToday = reviews.studiedCardOrdsByNoteToday,
     )
 }
+
+/** The id of the preset called [name] (names are unique, ignoring case). */
+private fun LocalContentSnapshot.presetNamed(name: String): String =
+    deckPresets.presets.first { it.name.equals(name.trim(), ignoreCase = true) }.id

@@ -1,14 +1,16 @@
 package tech.kelma.app.assistant
 
-import tech.kelma.app.StoreCollectionAccess
-import tech.kelma.app.CollectionSnapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import tech.kelma.app.AccountStudyDayPolicy
+import tech.kelma.app.CollectionSnapshot
+import tech.kelma.app.DeckOptions
 import tech.kelma.app.PersistentCollectionStore
+import tech.kelma.app.StoreCollectionAccess
+import tech.kelma.app.collectionSnapshot
 import tech.kelma.app.downloaded
 import tech.kelma.app.newStore
-import tech.kelma.app.withLocalContent
 
 /**
  * Replays scripted model turns and records every request, so conversations are deterministic. With
@@ -77,18 +79,16 @@ internal class AssistantFixture(
         now = { Now },
     )
 
+    /** The snapshot the app builds, from the store as it stands. */
     fun snapshot(): CollectionSnapshot {
         val state = store.load(nowMillis = Now)
-        return CollectionSnapshot(
-            collection = state.collection.withLocalContent(state.localContent),
-            schedules = state.localReviews.schedules,
-            dueDateOverrides = state.localReviews.dueDateOverrides,
-            buriedCardIds = state.localReviews.buriedCardIds,
-            cardFlags = state.localContent.cardFlags,
-            deckOptions = state.localContent.deckOptions,
-            nowMillis = Now,
-            cardLinks = state.localContent.cardLinks,
-            noteChangedAtMillis = state.localContent.noteChangedAtMillis,
+        return collectionSnapshot(
+            state.collection,
+            state.localContent,
+            state.localReviews,
+            DeckOptions(),
+            AccountStudyDayPolicy(),
+            Now,
         )
     }
 

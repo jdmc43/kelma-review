@@ -6,6 +6,7 @@ internal data class CollectionSnapshot(
     val schedules: Map<Long, LocalCardSchedule> = emptyMap(),
     val dueDateOverrides: Map<Long, Long> = emptyMap(),
     val buriedCardIds: Set<Long> = emptySet(),
+    val buriedNoteGuids: Set<String> = emptySet(),
     val cardFlags: Map<Long, Int> = emptyMap(),
     val deckOptions: Map<String, DeckOptions> = emptyMap(),
     val defaultDeckOptions: DeckOptions = DeckOptions(),
@@ -16,9 +17,40 @@ internal data class CollectionSnapshot(
     val noteChangedAtMillis: Map<String, Long> = emptyMap(),
     /** Where the learner's study day starts, which answers' due days follow. */
     val studyDayPolicy: AccountStudyDayPolicy = AccountStudyDayPolicy(),
+    val deckPresets: DeckPresetState = DeckPresetState(),
+    /** Today's answers, which the daily limits count down from. */
+    val studiedTodayByDeck: Map<String, DeckStudyCounts> = emptyMap(),
+    val studiedCardOrdsByNoteToday: Map<String, Set<Int>> = emptyMap(),
 ) {
     fun optionsFor(deckName: String): DeckOptions =
         deckOptions.entries.firstOrNull { it.key.equals(deckName, ignoreCase = true) }?.value ?: defaultDeckOptions
+
+    /** Cards held back until their prerequisites are answered (ReviewFrontier.kt). */
+    val waitingCardIds: Set<Long>
+        get() = CardPrerequisites(collection, cardLinks, schedules, deckOptions).waitingCardIds
+
+    /** Each deck's counts for today, subdecks included, and with [loadQueue] its queue: as the deck list has them. */
+    fun deckSummaries(names: List<String>, loadQueue: Boolean = false): List<DeckSummary> {
+        val waiting = waitingCardIds
+        val cards = collection.cards.values.toList()
+        return names.map { name ->
+            collection.projectDeckCards(
+                name = name,
+                deckCards = cards.filter { it.deckName.isDeckOrDescendantOf(name) },
+                localSchedules = schedules,
+                nowMillis = nowMillis,
+                deckOptions = deckOptions,
+                studiedTodayByDeck = studiedTodayByDeck,
+                studiedCardOrdsByNoteToday = studiedCardOrdsByNoteToday,
+                buriedCardIds = buriedCardIds,
+                buriedNoteGuids = buriedNoteGuids,
+                dueDateOverrides = dueDateOverrides,
+                studyDayPolicy = studyDayPolicy,
+                loadQueue = loadQueue,
+                waitingCardIds = waiting,
+            )
+        }
+    }
 }
 
 internal data class CollectionSearchPage(val rows: List<BrowseCardRow>, val totalCards: Int)
@@ -57,13 +89,31 @@ internal interface CollectionAccess {
 
     suspend fun moveCards(cards: List<SyncCard>, deckName: String)
 
-    suspend fun saveNotetype(notetype: SyncNotetype)
+    /** Saves a note type as its editor does; [fieldMap] moves notes' contents when fields were added, moved or cut. */
+    suspend fun saveNotetype(notetype: SyncNotetype, fieldMap: NotetypeFieldMap? = null)
 
     suspend fun createDeck(name: String)
 
     suspend fun renameDeck(from: String, to: String)
 
+    /** Saves a deck's options as the Options screen does: into its preset (all its decks), or the deck's own. */
     suspend fun saveDeckOptions(deckName: String, options: DeckOptions)
+
+    /** Makes a deck options preset; returns its id. */
+    suspend fun createPreset(name: String, options: DeckOptions): String
+
+    /** Makes a preset with another one's options; returns its id. */
+    suspend fun clonePreset(sourceId: String, name: String): String
+
+    suspend fun updatePreset(id: String, options: DeckOptions)
+
+    suspend fun renamePreset(id: String, name: String)
+
+    /** Deletes a preset; its decks keep its options as their own. */
+    suspend fun deletePreset(id: String)
+
+    /** Has a deck use a preset, or (null) its own options again. */
+    suspend fun assignPreset(deckName: String, presetId: String?)
 
     suspend fun setStudyState(cards: List<SyncCard>, state: CardStudyState)
 
