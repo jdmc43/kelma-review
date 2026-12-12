@@ -9,7 +9,11 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -76,7 +80,7 @@ class BrowseScreenUiTest {
         // The loader hasn't answered, yet the rows are there and nothing says "Loading cards…".
         onAllNodesWithTag("browse-row-1", useUnmergedTree = true).assertCountEquals(1)
         onNodeWithText("Loading cards…").assertDoesNotExist()
-        onNodeWithText("1 of 1 cards").assertExists()
+        onNodeWithText("1 card").assertExists()
         pageLoaded.cancel()
     }
 
@@ -103,10 +107,11 @@ class BrowseScreenUiTest {
         onAllNodesWithTag("browse-row-1", useUnmergedTree = true).assertCountEquals(1)
         onAllNodesWithTag("browse-row-2", useUnmergedTree = true).assertCountEquals(1)
 
-        onNodeWithText("Created · 2024-01-01").performClick()
+        onNodeWithText("Added on a date…").performClick()
         onNodeWithTag("created-date-filter-input").assertTextContains("2024-01-01")
         onNodeWithText("Filter").performClick()
         onNodeWithTag("browse-search").assertTextContains("created:2024-01-01")
+        onNodeWithText("Added Jan 1", substring = true).assertExists() // the filter says its day
         onNodeWithTag("browse-search").performTextClearance()
         waitUntil(timeoutMillis = 5_000) {
             onAllNodesWithTag("browse-row-2", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
@@ -121,7 +126,21 @@ class BrowseScreenUiTest {
         onNodeWithTag("browse-row-2").performClick()
         onNodeWithTag("browse-detail").assertIsDisplayed()
         onNodeWithText("Note type").assertIsDisplayed()
-        onAllNodesWithText("2024-01-02").assertCountEquals(2)
+        // Added, with its full date (in this machine's time zone, as the app shows it).
+        val added = browseFullDate(1_704_153_600_000L)
+        onAllNodesWithText(added, substring = true).assertCountEquals(1)
+
+        // ↑ and ↓ move through the cards; Esc closes the card, then clears the search.
+        onNodeWithTag("browse-search").performTextClearance()
+        waitUntil(timeoutMillis = 5_000) {
+            onAllNodesWithTag("browse-row-1", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        onNodeWithTag("browse-row-1").performClick()
+        onAllNodesWithText(added, substring = true).assertCountEquals(0)
+        onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+        onAllNodesWithText(added, substring = true).assertCountEquals(1) // the next card is open
+        onRoot().performKeyInput { pressKey(Key.Escape) }
+        onNodeWithTag("browse-detail").assertDoesNotExist()
     }
 
     @Test
@@ -185,13 +204,13 @@ class BrowseScreenUiTest {
         }
 
         // The first page loads off the main thread; wait for it rather than for Compose alone.
-        waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("50 of 130 cards").fetchSemanticsNodes().isNotEmpty() }
-        onNodeWithText("50 of 130 cards").assertIsDisplayed()
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("130 cards").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText("130 cards").assertIsDisplayed()
         onNodeWithTag("browse-list").performScrollToIndex(49)
+        // Rows past the first page of 50 come with the next page: the list can then scroll to the 100th.
         waitUntil(timeoutMillis = 5_000) {
-            onAllNodesWithText("100 of 130 cards").fetchSemanticsNodes().isNotEmpty()
+            runCatching { onNodeWithTag("browse-list").performScrollToIndex(99) }.isSuccess
         }
-        onNodeWithTag("browse-list").performScrollToIndex(99)
         onNodeWithTag("browse-row-100").assertIsDisplayed()
     }
 

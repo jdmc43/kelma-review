@@ -275,7 +275,9 @@ internal fun SyncedCollection.browseContentRow(card: SyncCard): BrowseCardRow? {
         cardId = card.cardId,
         noteGuid = note.guid,
         question = rendered.front,
-        answer = rendered.back,
+        // A back that shows nothing after the question (a typed answer, say) reads as the note's answer field.
+        answer = rendered.back.takeUnless { it == NoAnswerText }
+            ?: note.fields.getOrNull(1)?.asPlainCardText().orEmpty(),
         deck = card.deckName,
         notetype = notetype?.name ?: "Basic",
         tags = note.tags,

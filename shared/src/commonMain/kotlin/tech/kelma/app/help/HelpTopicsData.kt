@@ -1,7 +1,7 @@
 // Generated from docs/HELP.md by HelpTopicsFixtureTest; regenerate with KELMA_WRITE_HELP=1. Do not edit.
 package tech.kelma.app.help
 
-internal const val GeneratedHelpTopicsSha256 = "fc6b790b307260596c144065ddd8349e65ce3301089c6e11bd7dc5d58befb00f"
+internal const val GeneratedHelpTopicsSha256 = "c780dc4b9715218a3ab7423ddb639cda263fd45399d772b64ce86caffe1e9631"
 
 internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
@@ -205,7 +205,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "find-cards",
         question = "How do I find cards?",
-        text = "Open **Browse** and type a search: words match the card text, and you can add **deck:Name**, **tag:x**, **note:TypeName**, **is:new**, **is:learning**, **is:review**, **is:due**, **is:suspended**, **is:waiting**, or **created:2026-12-01** (a range: `created:2026-11-01..2026-11-30`). Put names with spaces in quotes: `deck:\"French verbs\"`.",
+        text = "Open **Browse** and type a search: words match the card text, and you can add **deck:Name**, **tag:x**, **note:TypeName**, **is:new**, **is:learning**, **is:review**, **is:due**, **is:suspended**, **is:waiting**, or **created:2026-12-01** (a range: `created:2026-11-01..2026-11-30`). Put names with spaces in quotes: `deck:\"French verbs\"`. The filters beside the list (on phones, the chips under the search) add these for you.\n\nOn desktop, **↑** and **↓** move through the cards, even while you type a search, **Esc** closes the card and then clears the search, and **Ctrl/Cmd+F** goes back to the search.",
         also = listOf("search", "browse", "filter", "query", "look up", "find note"),
         settings = emptyList(),
         opens = listOf("browse"),
