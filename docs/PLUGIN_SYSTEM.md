@@ -114,8 +114,18 @@ follows the app's rules.
     plugins don't see, such as FSRS parameters and card order, stay as they are.
   - `answer(cardId, answer, takenMillis)` records an answer as the reviewer does; `reset` (Reset Card),
     `setDueDate(ids, daysFromToday)` (Set Due Date, counted from today's study day), `setFlag` and `setBuried`.
-- **Screens (`Screens`):** `screens.browse(query)`; `screens.add(note)`, which fills in the Add screen for the
-  learner to check and add.
+- **Screens (`Screens`):** each call does what the app's own buttons and keys do, and returns at once.
+  - `browse(query)`; `add(note)`, which fills in the Add screen for the learner to check and add; `deckList()`,
+    `deckOverview(deck)`, `study(deck)`; `editNote(guid)` (Browse, with the note's first card selected);
+    `importFile(path or null)` (the import dialog for that file, or the file chooser); `quit()`.
+  - `current()` names the screen showing, as plugin commands do. While Browse shows, `browseSelection()` and
+    `selectInBrowse(cardId)`; while the Add screen shows, `fillAdd(note, append)` replaces (or adds to) the fields
+    and tags given and keeps the rest.
+  - While the reviewer shows, `reviewer()` gives its deck, card and side, and `showQuestion()`, `showAnswer()`,
+    `answer(1–4)` (once the answer shows), `restartTimer()`, `replayAudio()` and `undo()` (which asks first when
+    the learner chose so) work its own controls. Each returns false when the reviewer can't do it now.
+  - The screens tell plugins what they show through `PluginUi` (`PluginScreens.kt`): Browse, the reviewer and
+    `PluginUiHost` each publish their part while they show, and carry out requests with their own actions.
 - **Questions (`Screens`):** `ask(title, message, choices)` shows a dialog naming the plugin. It returns the choice
   (one to four), or null when dismissed or unanswered after five minutes.
 - **Settings:** `settings` is the plugin's own store of JSON-compatible values, deleted when it is uninstalled.

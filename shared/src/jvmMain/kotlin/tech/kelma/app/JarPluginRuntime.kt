@@ -83,7 +83,7 @@ internal class JarPluginRuntime private constructor(
 
         override val collection: KelmaCollection = PluginCollectionBridge(services.collection, capabilities)
 
-        override val screens: KelmaScreens = PluginScreensBridge(services.ui, capabilities)
+        override val screens: KelmaScreens = PluginScreensBridge(services.ui, services.collection, capabilities)
 
         override val settings: KelmaSettings = PluginSettingsBridge(services.settings)
 

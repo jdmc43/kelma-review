@@ -333,7 +333,15 @@ internal fun AppContent(
             startTour = { onboardingFlows?.startGuidedReview(StarterDeck.isIn(displayCollection)) },
         ),
     )
-    PluginUiHost(pluginUi) { place -> placeNavigator.open(place) }
+    PluginUiHost(pluginUi, commandContext().screen, open = { place -> placeNavigator.open(place) }) { request ->
+        when (request) {
+            is PluginRequest.FillAdd -> state.pendingAddPrefill.value = request.note
+            is PluginRequest.Import -> interchangeUiState.importDocument = request.document
+            is PluginRequest.OpenDeck -> placeNavigator.openDeck(request.name, request.study)
+            PluginRequest.Quit -> actions.quit()
+            is PluginRequest.Reviewer -> Unit
+        }
+    }
     val assistantModel = rememberAssistantScreenModel(
         assistantController,
         defaultEmail = accountDeviceActions.username
@@ -353,6 +361,7 @@ internal fun AppContent(
         LocalReviewAssistant provides reviewAssistant,
         LocalCardPrerequisites provides cardPrerequisitesHost,
         LocalNotetypes provides notetypeHost,
+        LocalPluginUi provides pluginUi,
     ) {
         KelmaTheme {
         Box(
