@@ -65,4 +65,43 @@ class SchedulerSwitchControlsUiTest {
             ImageIO.write(image, "png", File(directory, "desktop-switch-preview.png").apply { parentFile.mkdirs() })
         }
     }
+
+    @Test
+    fun anFsrs7AccountIsOfferedNoOtherSchedulerAndAnFsrs6AccountOnlyTheSwitch() = runComposeUiTest {
+        var account by mutableStateOf("fsrs-7")
+        var selected by mutableStateOf(SchedulerAlgorithm.Fsrs7)
+        setContent {
+            KelmaTheme {
+                Box(Modifier.width(460.dp).background(KelmaColors.Background).padding(16.dp)) {
+                    SchedulerSwitchControls(
+                        accountAlgorithm = account,
+                        selected = selected,
+                        signedIn = true,
+                        enabled = true,
+                        compact = true,
+                        onSelect = { selected = it },
+                        onOptimizeFsrs7 = { null },
+                        onPreview = { SchedulerSwitchPreview() },
+                        onApply = { _, _ -> null },
+                    )
+                }
+            }
+        }
+        onNodeWithText("Account: FSRS-7").assertIsDisplayed()
+        onNodeWithTag("scheduler-optimize-fsrs7").assertIsDisplayed()
+        onNodeWithTag("scheduler-algorithm-fsrs7").assertDoesNotExist()
+        onNodeWithTag("scheduler-switch-preview").assertDoesNotExist()
+        onNodeWithText("FSRS-6", substring = true).assertDoesNotExist()
+
+        // A deck still set to FSRS-6 under an FSRS-7 account isn't offered a switch back.
+        selected = SchedulerAlgorithm.Fsrs6
+        waitForIdle()
+        onNodeWithTag("scheduler-switch-preview").assertDoesNotExist()
+
+        account = "fsrs-6"
+        waitForIdle()
+        onNodeWithText("Account: FSRS-6 (older)").assertIsDisplayed()
+        onNodeWithTag("scheduler-algorithm-fsrs7").performClick()
+        onNodeWithTag("scheduler-switch-preview").assertIsDisplayed()
+    }
 }

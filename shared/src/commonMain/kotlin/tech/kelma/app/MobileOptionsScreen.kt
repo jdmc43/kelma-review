@@ -361,16 +361,19 @@ private fun MobileDeckOptionsEditor(
                 onPreview = { schedulerSwitch.preview(currentOptions()) },
                 onApply = { publish, spreadDays -> schedulerSwitch.apply(currentOptions(), publish, spreadDays) },
             )
-            SchedulerOptimizerControls(
-                state = schedulerOptimizer,
-                signedIn = signedIn,
-                enabled = draft.schedulerAlgorithm == SchedulerAlgorithm.Fsrs6 && !syncing,
-                compact = false,
-                onStart = onStartOptimization,
-                onCancel = onCancelOptimization,
-                onApply = onApplyOptimizerCandidate,
-                onDiscard = onDiscardOptimizerCandidate,
-            )
+            // FSRS-6's own optimizer, only for an account still on FSRS-6 (FSRS-7 optimizes above).
+            if (draft.schedulerAlgorithm == SchedulerAlgorithm.Fsrs6) {
+                SchedulerOptimizerControls(
+                    state = schedulerOptimizer,
+                    signedIn = signedIn,
+                    enabled = !syncing,
+                    compact = false,
+                    onStart = onStartOptimization,
+                    onCancel = onCancelOptimization,
+                    onApply = onApplyOptimizerCandidate,
+                    onDiscard = onDiscardOptimizerCandidate,
+                )
+            }
             MobileAccountSchedulerProfileControls(
                 state = schedulerProfile,
                 signedIn = signedIn,

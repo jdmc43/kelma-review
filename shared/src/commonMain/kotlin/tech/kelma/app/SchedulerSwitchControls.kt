@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -28,9 +27,10 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 /**
- * Account scheduler algorithm: shows the account's algorithm, lets the user
- * pick FSRS-6 or FSRS-7, optimize FSRS-7 on KelmaSync, preview how due dates
- * move, and publish the switch with an optional spread of newly due cards.
+ * Account scheduler algorithm. FSRS-7 is Kelma's scheduler, and an account on it can optimize it on KelmaSync.
+ * FSRS-6 is no longer offered: an account still on it (from before FSRS-7 became the default) gets one action,
+ * Switch to FSRS-7, then previews how due dates move and publishes the switch with an optional spread of newly due
+ * cards.
  */
 @Composable
 internal fun SchedulerSwitchControls(
@@ -52,7 +52,8 @@ internal fun SchedulerSwitchControls(
     val scope = rememberCoroutineScope()
     val textSize = if (compact) 11.sp else 13.sp
     val active = SchedulerAlgorithm.fromProfileName(accountAlgorithm)
-    val changing = active != null && selected != active
+    // The only change offered is to FSRS-7: an account (or a deck's draft) on FSRS-6 never switches back.
+    val changing = active != null && active != SchedulerAlgorithm.Fsrs7 && selected == SchedulerAlgorithm.Fsrs7
 
     fun run(action: suspend () -> String?) {
         if (working) return
@@ -73,29 +74,25 @@ internal fun SchedulerSwitchControls(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Algorithm", fontSize = if (compact) 12.sp else 14.sp, fontWeight = FontWeight.Bold)
         Text(
-            "Account: ${SchedulerAlgorithm.fromProfileName(accountAlgorithm)?.label ?: accountAlgorithm.uppercase()}",
+            "Account: ${active?.accountLabel ?: accountAlgorithm.uppercase()}",
             fontSize = textSize,
             modifier = Modifier.testTag("scheduler-account-algorithm"),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(SchedulerAlgorithm.Fsrs6, SchedulerAlgorithm.Fsrs7).forEach { option ->
-                FilterChip(
-                    selected = selected == option,
-                    onClick = { onSelect(option) },
-                    enabled = enabled && !working,
-                    label = { Text(option.label, fontSize = textSize) },
-                    modifier = Modifier.testTag("scheduler-algorithm-${option.name.lowercase()}")
-                        .semantics { contentDescription = "Schedule with ${option.label}" },
-                )
-            }
-        }
-        if (selected == SchedulerAlgorithm.Fsrs7) {
+        if (selected == SchedulerAlgorithm.Fsrs6) {
             Text(
-                "FSRS-7 learns from same-day reviews too. New and forgotten cards still go through your " +
-                    "learning steps; after them FSRS-7 picks the interval. Its default parameters predict " +
-                    "long-term reviews worse than optimized FSRS-6, so optimize first.",
+                "Kelma schedules with FSRS-7 now. Switching re-plans your cards; you see a preview first, and " +
+                    "your review history is kept.",
                 fontSize = textSize,
             )
+            OutlinedButton(
+                onClick = { onSelect(SchedulerAlgorithm.Fsrs7) },
+                enabled = enabled && !working,
+                modifier = Modifier.testTag("scheduler-algorithm-fsrs7")
+                    .semantics { contentDescription = "Switch to FSRS-7" },
+            ) { Text("Switch to FSRS-7", fontSize = textSize) }
+        }
+        if (selected == SchedulerAlgorithm.Fsrs7) {
+            Text(Fsrs7Description, fontSize = textSize)
             OutlinedButton(
                 onClick = { run(onOptimizeFsrs7) },
                 enabled = enabled && signedIn && !working,
@@ -143,6 +140,15 @@ private fun SwitchPreviewSummary(preview: SchedulerSwitchPreview, textSize: andr
         preview.details.forEach { Text(it, fontSize = textSize) }
     }
 }
+
+/** The account's scheduler by name; FSRS-6 is marked as the older one it can switch from. */
+private val SchedulerAlgorithm.accountLabel: String
+    get() = if (this == SchedulerAlgorithm.Fsrs6) "FSRS-6 (older)" else label
+
+/** What FSRS-7 does, wherever Kelma Review explains the scheduler. */
+internal const val Fsrs7Description =
+    "FSRS-7 plans each card from all its reviews, same-day ones included. New and forgotten cards go through " +
+        "your learning steps first. Once you have a few hundred reviews, optimize it to fit your memory."
 
 /** Callbacks for [SchedulerSwitchControls], supplied by the app shell. */
 data class SchedulerSwitchActions(
