@@ -333,7 +333,7 @@ internal class PluginCollectionBridge(
 private const val MaxDueDays = 36_500
 
 /** Every deck, in name order. */
-private fun CollectionSnapshot.deckNames(): List<String> =
+internal fun CollectionSnapshot.deckNames(): List<String> =
     (collection.deckNames + collection.cards.values.map(SyncCard::deckName))
         .distinctBy(String::lowercase)
         .sortedWith(String.CASE_INSENSITIVE_ORDER)

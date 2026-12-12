@@ -241,8 +241,8 @@ data class KelmaNewNoteType @JvmOverloads constructor(
 )
 
 /**
- * Kelma's screens (capability `Screens`). Each takes the learner there as the app's own buttons do, and returns at
- * once.
+ * Kelma's screens (capability `Screens`). Each call does what the app's own buttons and keys do there, and returns
+ * at once; the screen follows a moment later.
  */
 interface KelmaScreens {
     /** Browse, showing what [query] finds. */
@@ -250,7 +250,64 @@ interface KelmaScreens {
 
     /** The Add screen, filled in with [note]; the learner checks it and adds it. */
     fun add(note: KelmaNewNote)
+
+    /** The screen showing, as plugin commands name it: `decks`, `deck-overview`, `review`, `add`, `browse`, … */
+    fun current(): String
+
+    /** The card selected in Browse (null: none); also null when Browse isn't showing. */
+    fun browseSelection(): Long?
+
+    /** Selects a card in Browse, as clicking its row does; false when Browse isn't showing. */
+    fun selectInBrowse(cardId: Long): Boolean
+
+    /**
+     * Fills in the Add screen showing: the deck and note type, and the fields and tags given, which replace the
+     * screen's or ([append]) are added to them. False when the Add screen isn't showing.
+     */
+    fun fillAdd(note: KelmaNewNote, append: Boolean): Boolean
+
+    /** A note's editor: Browse, showing the note with its first card selected. */
+    fun editNote(guid: String)
+
+    /** The deck list. */
+    fun deckList()
+
+    /** A deck's overview (phones, which have none, study it); false when there's no such deck. */
+    fun deckOverview(deck: String): Boolean
+
+    /** Studies a deck; false when there's no such deck. */
+    fun study(deck: String): Boolean
+
+    /** The reviewer as it shows now, or null when it isn't showing. */
+    fun reviewer(): KelmaReviewerState?
+
+    /** In the reviewer, the card's question again; false when the reviewer shows no card. */
+    fun showQuestion(): Boolean
+
+    /** In the reviewer, the card's answer, as Show Answer does; false when the reviewer shows no card. */
+    fun showAnswer(): Boolean
+
+    /** In the reviewer, answers the card (1 Forgot to 4 Quick) as its button does; false unless its answer shows. */
+    fun answer(answer: Int): Boolean
+
+    /** In the reviewer, times the card from now; false when the reviewer shows no card. */
+    fun restartTimer(): Boolean
+
+    /** In the reviewer, plays the side's audio again; false when the reviewer shows no card. */
+    fun replayAudio(): Boolean
+
+    /** In the reviewer, Undo (which asks first when the learner chose so); false when there's nothing to undo. */
+    fun undo(): Boolean
+
+    /** The import dialog for the file at [path], or (null) the file chooser, as Import does. */
+    fun importFile(path: String?)
+
+    /** Quits Kelma Review. */
+    fun quit()
 }
+
+/** The reviewer: its deck, the card it shows (null while it waits or when done), and whether the answer shows. */
+data class KelmaReviewerState(val deck: String, val cardId: Long?, val answerShown: Boolean, val canUndo: Boolean)
 
 /**
  * The plugin's own small store, kept with Kelma Review and deleted when the plugin is uninstalled. Values are
