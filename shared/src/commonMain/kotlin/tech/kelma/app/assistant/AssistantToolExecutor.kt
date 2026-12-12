@@ -1,5 +1,6 @@
 package tech.kelma.app.assistant
 
+import tech.kelma.app.CollectionAccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -50,7 +51,7 @@ internal const val MaxToolResultChars = 20_000
  * failures, so the conversation stays consistent.
  */
 internal class AssistantToolExecutor(
-    private val collection: AssistantCollection,
+    private val collection: CollectionAccess,
     private val media: () -> AssistantMediaClient = { NoAssistantMedia },
     private val help: HelpLibrary = BundledHelp,
     private val desktop: Boolean = isDesktopApp,

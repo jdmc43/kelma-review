@@ -24,6 +24,7 @@ private fun disabledPluginRuntimeFactory(
     capabilities: Set<PluginCapability>,
     files: Map<String, ByteArray>,
     entrypoint: String,
+    services: PluginRuntimeServices,
 ): PluginRuntime = error("Plugins are unavailable in this build")
 
 @Composable
@@ -71,22 +72,27 @@ fun App(externalPluginsEnabled: Boolean = true) {
             mediaCache = mediaCache,
         )
     }
+    val appState = remember { AppState() }
+    // One way in to the collection, shared by the assistant and plugins.
+    val collectionAccess = remember(store) { storeCollectionAccess(store, appState) }
     val pluginCommands = remember(pluginsEnabled) {
         PluginCommandRegistry().apply { registerKelmaCommands(pluginsEnabled) }
     }
     val pluginEvents = remember { PluginEventRegistry() }
     val pluginRenderers = remember { PluginRendererRegistry() }
+    val pluginUi = remember { PluginUi() }
     val pluginHost = remember(store, pluginCommands, pluginEvents, pluginRenderers, pluginsEnabled) {
         store.createPluginHost(
             pluginCommands,
             pluginEvents,
             pluginRenderers,
             runtimeFactory = if (pluginsEnabled) ::createPlatformPluginRuntime else ::disabledPluginRuntimeFactory,
+            collection = collectionAccess,
+            ui = pluginUi,
         )
     }
     val scope = rememberCoroutineScope()
     val appFocusRequester = remember { FocusRequester() }
-    val appState = remember { AppState() }
     var token by appState.token
     var collection by appState.collection
     var localContent by appState.localContent
@@ -752,7 +758,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
         }
     }
 
-    val assistantController = rememberAssistantController(store, appState, accountRegistry, credentialVault)
+    val assistantController = rememberAssistantController(store, collectionAccess, accountRegistry, credentialVault)
     val onboarding = rememberOnboarding(store, appState, accountRegistry, syncClient)
     CompositionLocalProvider(LocalOnboarding provides onboarding) {
         AppContent(
@@ -771,6 +777,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
             interchangeDocuments = interchangePlatform.documents,
             interchangeService = interchangeService,
             pluginHost = pluginHost,
+            pluginUi = pluginUi,
             pluginCommands = pluginCommands,
             pluginRenderers = pluginRenderers,
             externalPluginsEnabled = pluginsEnabled,

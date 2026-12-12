@@ -62,6 +62,9 @@ internal class AppPlaceNavigator(
             is AppPlace.Add -> {
                 actions.openAdd()
                 state.preferredAddDeck.value = place.deck
+                if (place.notetypeId != null || place.fields.isNotEmpty() || place.tags.isNotEmpty()) {
+                    state.pendingAddPrefill.value = AddPrefill(place.deck, place.notetypeId, place.fields, place.tags)
+                }
             }
             is AppPlace.NoteTypes -> openNotetypes(NotetypeTarget(place.notetypeId))
             AppPlace.Stats -> actions.openStats()

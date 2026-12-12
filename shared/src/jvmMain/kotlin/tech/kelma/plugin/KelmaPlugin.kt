@@ -17,7 +17,7 @@ interface KelmaPlugin {
     fun stop() {}
 }
 
-/** What a plugin may register. Each needs the matching capability in its manifest. */
+/** What a plugin may register and use. Each part needs the matching capability in its manifest. */
 interface KelmaPluginContext {
     /** The plugin's manifest id. */
     val pluginId: String
@@ -33,6 +33,21 @@ interface KelmaPluginContext {
 
     /** A diagnostic shown in Plugin Manager: level is debug, info, warn, or error. */
     fun log(level: String, message: String)
+
+    /** The learner's collection (capabilities `NotesRead` and `NotesWrite`). */
+    val collection: KelmaCollection
+
+    /** Kelma's screens (capability `Screens`). */
+    val screens: KelmaScreens
+
+    /** The plugin's own small store (no capability needed). */
+    val settings: KelmaSettings
+
+    /**
+     * Asks the learner in a small dialog and waits for the answer: one of [choices], or null when the dialog is
+     * dismissed or goes unanswered for five minutes (capability `Screens`). Call it from your own thread.
+     */
+    fun ask(title: String, message: String, choices: List<String>): String?
 }
 
 fun interface KelmaCommandHandler {

@@ -55,9 +55,15 @@ internal sealed interface AppPlace {
         override val title: String get() = if (query.isBlank()) "Open Browse" else "Open Browse: $query"
     }
 
+    /** The Add screen; a plugin may fill it in with a note type, fields (by name) and tags. */
     @Serializable
     @SerialName("add")
-    data class Add(val deck: String? = null) : AppPlace {
+    data class Add(
+        val deck: String? = null,
+        val notetypeId: Long? = null,
+        val fields: Map<String, String> = emptyMap(),
+        val tags: List<String> = emptyList(),
+    ) : AppPlace {
         override val title: String get() = "Open Add" + deck?.let { " for “$it”" }.orEmpty()
     }
 

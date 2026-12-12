@@ -1,5 +1,7 @@
 package tech.kelma.app.assistant
 
+import tech.kelma.app.collectionSnapshot
+import tech.kelma.app.StoreCollectionAccess
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
@@ -71,10 +73,10 @@ class RealAssistantAcceptanceTest {
         state.localReviews.value = loaded.localReviews
         state.schedulerProfile.value = loaded.schedulerProfile
         val vault = InMemoryCredentialVault().apply { write(kelmaAssistantVaultKey(endpoint, LiveEmail), token) }
-        val collection = StoreAssistantCollection(
+        val collection = StoreCollectionAccess(
             store = store,
             dispatcher = Dispatchers.Default,
-            currentSnapshot = { tech.kelma.app.assistantSnapshot(state) },
+            currentSnapshot = { tech.kelma.app.collectionSnapshot(state) },
             onChanged = { content, reviews ->
                 state.localContent.value = content
                 state.localReviews.value = reviews

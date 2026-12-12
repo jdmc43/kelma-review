@@ -6,4 +6,5 @@ internal actual fun createPlatformPluginRuntime(
     capabilities: Set<PluginCapability>,
     files: Map<String, ByteArray>,
     entrypoint: String,
+    services: PluginRuntimeServices,
 ): PluginRuntime = throw UnsupportedOperationException("Plugins run in Kelma Review for desktop")
