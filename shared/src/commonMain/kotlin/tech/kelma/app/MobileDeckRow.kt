@@ -36,6 +36,7 @@ private val MobileDeckRowHeight = 48.dp
 @Composable
 internal fun MobileDeckRow(
     deck: DeckSummary,
+    streak: ReviewStreak? = null,
     depth: Int = 0,
     hasChildren: Boolean = false,
     isCollapsed: Boolean = false,
@@ -72,6 +73,12 @@ internal fun MobileDeckRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            Box(Modifier.width(MobileDeckStreakColumns.done), contentAlignment = Alignment.Center) {
+                DeckDayDone(streak, desktop = false, deckId = deck.id)
+            }
+            Box(Modifier.width(MobileDeckStreakColumns.streak), contentAlignment = Alignment.Center) {
+                DeckStreakMark(streak, desktop = false, deckId = deck.id)
             }
             DeckTodayCount(deck, desktop = false, MobileDeckTodayWidth, MobileDeckRowHeight)
         }

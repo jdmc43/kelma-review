@@ -4,7 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class StatsTextTest {
-    private val graphs = StudyGraphs(longestStreakDays = 22)
 
     @Test
     fun todaySaysWhatWasDoneAndWhatIsWaiting() {
@@ -23,15 +22,16 @@ class StatsTextTest {
     }
 
     @Test
-    fun theStreakIsTheHeadlineAndSaysHowToKeepIt() {
-        assertEquals("5-day streak", statsStreakHeadline(StudyStats(currentStreakDays = 5, graphs = graphs)))
-        val five = StudyStats(currentStreakDays = 5, graphs = graphs)
-        assertEquals("Your best is 22 days. Keep going.", statsStreakDetail(five))
-        assertEquals("Study again tomorrow to keep it.", statsStreakDetail(StudyStats(currentStreakDays = 2)))
-        val thirty = StudyStats(currentStreakDays = 30, graphs = graphs)
-        assertEquals("Your best yet. Keep going.", statsStreakDetail(thirty))
-        assertEquals("Best streak: 22 days", statsStreakHeadline(StudyStats(graphs = graphs)))
-        assertEquals("Review a card today to start a new one.", statsStreakDetail(StudyStats(graphs = graphs)))
+    fun theStreakIsTheHeadlineAndSaysWhatTodayNeeds() {
+        fun stats(current: Int, best: Int = current, today: StreakDay = StreakDay.Missed) =
+            StudyStats(streak = ReviewStreak(current, best, today = today, todayDone = today == StreakDay.Met))
+        assertEquals("5-day streak", statsStreakHeadline(stats(5, best = 22)))
+        assertEquals("Finish today's cards to keep it.", statsStreakDetail(stats(5, best = 22)))
+        assertEquals("Done for today. Your best is 22 days.", statsStreakDetail(stats(5, 22, StreakDay.Met)))
+        assertEquals("Done for today. Your best yet.", statsStreakDetail(stats(30, 30, StreakDay.Met)))
+        assertEquals("Nothing to review today. Your best yet.", statsStreakDetail(stats(3, 3, StreakDay.Rest)))
+        assertEquals("Best streak: 22 days", statsStreakHeadline(stats(0, best = 22)))
+        assertEquals("Finish a day's cards to start a new one.", statsStreakDetail(stats(0, best = 22)))
         assertEquals("Your streak starts today", statsStreakHeadline(StudyStats()))
     }
 

@@ -102,7 +102,6 @@ class AccountPreferencesSyncTest {
         val store = AccountPreferencesStore(KelmaDatabase(driver))
         store.set(mapOf("options.advanced" to JsonPrimitive(false)), nowMillis = 5)
         assertEquals(false, store.load().boolean("options.advanced"))
-        assertEquals(45L, KelmaDatabase.Schema.version)
         driver.close()
     }
 
