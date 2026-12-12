@@ -48,7 +48,7 @@ fun main() {
                 (window.contentPane as? JComponent)?.isOpaque = true
             }
             Box(Modifier.fillMaxSize()) {
-                App()
+                App(onQuit = ::exitApplication)
                 // A newer published version: offered over the app, installed on request.
                 val uriHandler = LocalUriHandler.current
                 DesktopUpdateBanner(onOpenUri = { uriHandler.openUri(it) }, modifier = Modifier.align(Alignment.TopCenter))

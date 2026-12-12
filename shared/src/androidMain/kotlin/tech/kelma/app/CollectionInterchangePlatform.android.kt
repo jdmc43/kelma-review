@@ -36,10 +36,15 @@ actual fun rememberCollectionInterchangePlatform(): CollectionInterchangePlatfor
         ActivityResultContracts.CreateDocument("application/json"),
         documents::saveDestination,
     )
+    val imageSaveLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("image/png"),
+        documents::saveDestination,
+    )
     documents.launchOpen = openLauncher::launch
     documents.launchSave = { filename, mimeType ->
         when {
             mimeType == "application/json" -> jsonSaveLauncher.launch(filename)
+            mimeType == "image/png" -> imageSaveLauncher.launch(filename)
             mimeType.startsWith("text/") -> textSaveLauncher.launch(filename)
             else -> binarySaveLauncher.launch(filename)
         }

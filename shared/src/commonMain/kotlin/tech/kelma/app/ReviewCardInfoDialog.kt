@@ -202,7 +202,7 @@ private fun CardInfoHistory(reviews: List<ReviewHistoryInfo>) {
                     }
                     Text(
                         review.rating.label,
-                        color = ratingButtonColors(review.rating).content,
+                        color = review.rating.color,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                     )

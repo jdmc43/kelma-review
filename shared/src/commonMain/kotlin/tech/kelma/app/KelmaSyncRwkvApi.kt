@@ -78,7 +78,7 @@ internal class KelmaSyncRwkvApi(
         val current = httpClient.get("$baseUrl/v2/scheduler-profile") {
             bearerAuth(token)
             // Read the account's real profile, not the FSRS view sync clients get.
-            header(SchedulerAlgorithmsHeader, "fsrs-6,fsrs-7,rwkv")
+            header(SchedulerAlgorithmsHeader, "$SupportedSchedulerAlgorithms,rwkv")
         }
         ensure(current, "Scheduler profile download failed")
         val profile = current.body<JsonObject>()["profile"]?.jsonObject
@@ -121,7 +121,7 @@ internal fun switchedAlgorithmCandidate(profile: JsonObject, useRwkv: Boolean, i
         val current = profile["algorithm"]?.jsonPrimitive?.content.orEmpty()
         val fallback = profile["fallback_algorithm"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
             ?: current.takeIf { it == "fsrs-6" || it == "fsrs-7" }
-            ?: "fsrs-6"
+            ?: "fsrs-7"
         if (useRwkv) {
             put("algorithm", JsonPrimitive("rwkv"))
             put("fallback_algorithm", JsonPrimitive(fallback))

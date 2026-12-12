@@ -26,7 +26,7 @@ class KelmaColorSchemeTest {
         val saved = mutableListOf<KelmaColorScheme>()
         KelmaColorSchemeState.save = { saved += it }
         assertEquals(Color(0xFF2C2C2C), KelmaDesktopColors.Background)
-        assertEquals(Color(0xFF93C5FD), KelmaDesktopColors.New)
+        assertEquals(Color(0xFFFCFCFC), KelmaDesktopColors.TextPrimary)
 
         KelmaColorSchemeState.choose(KelmaColorScheme.Olive)
         assertEquals(Color(0xFF0F100B), KelmaDesktopColors.Background)

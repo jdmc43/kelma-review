@@ -33,4 +33,6 @@ internal data class AppContentActions(
     val setPluginRendererAssignment: suspend (PluginRendererScope, String, String?) -> String?,
     val resolveSyncConflict: (SyncUploadConflict, Boolean) -> Unit,
     val rwkvModel: RwkvModelActions? = null,
+    /** Quits the app, where an app can be quit (the desktop app). */
+    val quit: () -> Unit = {},
 )

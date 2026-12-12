@@ -1,0 +1,8 @@
+-- Each deck's daily limits as they were on each study day, for the review streak (ReviewDays.sq).
+CREATE TABLE deck_limit_days (
+    deck_name TEXT NOT NULL,
+    day INTEGER NOT NULL,
+    new_limit INTEGER NOT NULL,
+    review_limit INTEGER NOT NULL,
+    PRIMARY KEY (deck_name, day)
+);

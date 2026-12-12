@@ -1,7 +1,9 @@
 package tech.kelma.app
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -34,6 +36,9 @@ internal class PluginHost(
     private val renderers: PluginRendererRegistry,
     private val clock: () -> Long = ::currentEpochMillis,
     private val runtimeFactory: PluginRuntimeFactory = ::createPlatformPluginRuntime,
+    /** The app's collection and screens, which plugins may use; null in a host without them. */
+    private val collection: CollectionAccess? = null,
+    private val ui: PluginUi? = null,
 ) : AutoCloseable {
     private val runtimes = linkedMapOf<String, PluginRuntime>()
     private val lifecycleMutex = Mutex()
@@ -90,6 +95,12 @@ internal class PluginHost(
                     plugin.manifest.capabilities,
                     persistence.files(plugin.manifest.id),
                     plugin.manifest.entrypoint,
+                    PluginRuntimeServices(
+                        pluginName = plugin.manifest.name,
+                        collection = collection,
+                        ui = ui,
+                        settings = PluginSettingsStore(persistence, plugin.manifest.id, json, clock),
+                    ),
                 )
             } catch (failure: Throwable) {
                 persistence.setStatus(
@@ -190,11 +201,11 @@ internal class PluginHost(
                             },
                         ).toBoundaryJson()
                         val arguments = JsonObject(values)
+                        // Off the UI thread: a command may read the collection or ask the learner something.
                         val result = runtimeMutex.withLock {
-                            runtime.invoke(
-                                command.id,
-                                json.encodeToString(JsonElement.serializer(), arguments),
-                            )
+                            withContext(Dispatchers.Default) {
+                                runtime.invoke(command.id, json.encodeToString(JsonElement.serializer(), arguments))
+                            }
                         }
                         json.parseToJsonElement(result).toPluginValue()
                     } catch (failure: Exception) {
@@ -210,7 +221,9 @@ internal class PluginHost(
             events.subscribe(plugin.manifest.id, eventName) { event ->
                 val attributes = JsonObject(event.attributes.mapValues { it.value.toBoundaryJson() })
                 runtimeMutex.withLock {
-                    runtime.publish(event.name, json.encodeToString(JsonElement.serializer(), attributes))
+                    withContext(Dispatchers.Default) {
+                        runtime.publish(event.name, json.encodeToString(JsonElement.serializer(), attributes))
+                    }
                     flushLogs(plugin.manifest.id, runtime)
                 }
             }

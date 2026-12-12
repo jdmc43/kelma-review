@@ -4,6 +4,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -21,7 +22,7 @@ import kotlin.time.Duration.Companion.minutes
  * a screenshot of each state.
  */
 // Generous: the whole app on a CI machine is slow (this test takes over a minute there, against 15 s on a laptop),
-// and saving an answer shows "Working…" until SQLite commits. Each wait is written out where it happens, so a timeout
+// and an answer is saved before the next card appears. Each wait is written out where it happens, so a timeout
 // names the step.
 private const val Wait = 60_000L
 
@@ -44,7 +45,7 @@ class FirstRunAppUiTest {
         onNodeWithText("Show Answer", useUnmergedTree = true).performClick()
         waitUntil("guided-review-rate", Wait) { exists(hasTestTag("guided-review-rate")) }
         saveScreen("desktop-04-guided-rate")
-        onNodeWithText("Good").performClick()
+        onNodeWithText("Normal").performClick()
         waitUntil("guided-review-due", Wait) { exists(hasTestTag("guided-review-due")) }
         saveScreen("desktop-05-guided-due")
         onNodeWithTag("guided-review-next").performClick()
@@ -86,7 +87,7 @@ class FirstRunAppUiTest {
         waitUntil("tip-browse-search", Wait) { exists(hasTestTag("tip-browse-search")) }
         saveScreen("desktop-13-tip-browse-search")
 
-        onNodeWithText("Decks").performClick()
+        onNode(hasText("Decks") and hasClickAction()).performClick() // the toolbar, not Browse's Decks list
         waitUntil("deck-list-help", Wait) { exists(hasTestTag("deck-list-help")) }
         onNodeWithTag("deck-list-help").performClick()
         waitUntil("help-dialog", Wait) { exists(hasTestTag("help-dialog")) }
@@ -104,8 +105,8 @@ class FirstRunAppUiTest {
     private fun ComposeUiTest.answerGood() {
         waitUntil("Show Answer", Wait) { exists(hasText("Show Answer")) }
         onNodeWithText("Show Answer", useUnmergedTree = true).performClick()
-        waitUntil("Good", Wait) { exists(hasText("Good")) }
-        onNodeWithText("Good").performClick()
+        waitUntil("Normal", Wait) { exists(hasText("Normal")) }
+        onNodeWithText("Normal").performClick()
         waitForIdle()
     }
 

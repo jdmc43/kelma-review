@@ -45,6 +45,11 @@ enum class Tip(val key: String, val title: String, val text: String) {
         "Type your answer",
         "Type it in the box, then Show answer (or Enter): the back marks what you got right, letter by letter.",
     ),
+    AnswerButtons(
+        "answer-buttons",
+        "Forgot, Slow, Normal, Quick",
+        "Slow still counts as remembered. Press Forgot only if you didn't recall it.",
+    ),
     Maths(
         "maths",
         "Maths on cards",
@@ -64,8 +69,9 @@ enum class Tip(val key: String, val title: String, val text: String) {
     ),
     DeckGear(
         "deck-gear",
-        "Each deck has a menu",
-        "The ⚙ on a deck opens its options, adds or browses its cards, and renames, exports or deletes it.",
+        "One menu for every deck",
+        "The ⚙ at the top left: choose a deck, then open its options, add or browse its cards, or rename, export " +
+            "or delete it.",
     ),
     BrowseSearch(
         "browse-search",
@@ -82,8 +88,8 @@ enum class Tip(val key: String, val title: String, val text: String) {
     FsrsSwitch(
         "fsrs-switch",
         "Changing the scheduler",
-        "FSRS-6 and FSRS-7 plan the same reviews differently. Preview shows how many cards would be due before " +
-            "you apply anything; your review history is kept and you can switch back.",
+        "Switching to FSRS-7 re-plans your cards. Preview shows how many cards would be due before you apply " +
+            "anything, and your review history is kept.",
     ),
 }
 

@@ -26,7 +26,7 @@ data class StudyPace(val answers: Int = 0, val millis: Long = 0) {
 /** Cards left to study today: the top-level decks' counts (a parent deck's counts include its subdecks). */
 internal fun remainingStudyCards(decks: List<DeckSummary>): Int =
     deckListRows(decks, emptySet()).filter { it.depth == 0 }
-        .sumOf { it.deck.newCount + it.deck.learningCount + it.deck.dueCount }
+        .sumOf { it.deck.toStudy }
 
 /**
  * The deck list's next step: "Study 46 cards · about 8 min" before studying, then what was studied today and

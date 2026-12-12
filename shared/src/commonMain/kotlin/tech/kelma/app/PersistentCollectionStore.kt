@@ -62,6 +62,7 @@ class PersistentCollectionStore(
             queries.clearBrowseQueryTerms()
             queries.backfillLocalReviewPortableIdentities()
             scheduleProjection.rebuild()
+            schedulerProfiles.startUnreviewedCollectionOnFsrs7(nowMillis)
         }
         return StoredAppState(
             auth = loadAuth(),
@@ -248,19 +249,29 @@ class PersistentCollectionStore(
         return loadLocalContent()
     }
 
+    /** A new preset, which [deckName] (when given) uses. */
     fun createDeckOptionsPreset(
-        deckName: String,
+        deckName: String?,
         name: String,
         options: DeckOptions,
         nowMillis: Long = currentEpochMillis(),
-    ): LocalContentSnapshot = deckPresets.create(normalizeDeckName(deckName), name, options, nowMillis)
+    ): LocalContentSnapshot = deckPresets.create(deckName?.let(::normalizeDeckName), name, options, nowMillis)
 
     fun cloneDeckOptionsPreset(
-        deckName: String,
+        deckName: String?,
         sourcePresetId: String,
         name: String,
         nowMillis: Long = currentEpochMillis(),
-    ): LocalContentSnapshot = deckPresets.clone(normalizeDeckName(deckName), sourcePresetId, name, nowMillis)
+    ): LocalContentSnapshot = deckPresets.clone(deckName?.let(::normalizeDeckName), sourcePresetId, name, nowMillis)
+
+    fun updateDeckOptionsPreset(
+        presetId: String,
+        options: DeckOptions,
+        nowMillis: Long = currentEpochMillis(),
+    ): LocalContentSnapshot {
+        deckPresets.update(presetId, options.validated(), nowMillis)
+        return loadLocalContent()
+    }
 
     fun assignDeckOptionsPreset(
         deckName: String,
@@ -876,8 +887,10 @@ class PersistentCollectionStore(
         // Switching to or from a server-only model (RWKV) changes which cards take KelmaSync's dates, and a new
         // FSRS-7 switch time re-dates old answers (policy v2). A followed algorithm change has rebuilt already.
         val serverDatesChanged = (state.cloud?.usesServerDates == true) != (before.cloud?.usesServerDates == true)
-        val switchChanged = state.local.version == before.local.version &&
-            state.fsrs7SwitchedAtMillis != before.fsrs7SwitchedAtMillis
+        val switchChanged = state.local.version == before.local.version && (
+            state.fsrs7SwitchedAtMillis != before.fsrs7SwitchedAtMillis ||
+                state.fuzzingSinceMillis != before.fuzzingSinceMillis
+            )
         if (serverDatesChanged || switchChanged) {
             database.transaction { scheduleProjection.rebuild() }
         }
@@ -1021,7 +1034,18 @@ class PersistentCollectionStore(
         events: PluginEventRegistry,
         renderers: PluginRendererRegistry,
         runtimeFactory: PluginRuntimeFactory = ::createPlatformPluginRuntime,
-    ): PluginHost = PluginHost(plugins, json, commands, events, renderers, runtimeFactory = runtimeFactory)
+        collection: CollectionAccess? = null,
+        ui: PluginUi? = null,
+    ): PluginHost = PluginHost(
+        plugins,
+        json,
+        commands,
+        events,
+        renderers,
+        runtimeFactory = runtimeFactory,
+        collection = collection,
+        ui = ui,
+    )
 
     fun installPluginManifest(
         manifest: PluginManifest,
@@ -1046,22 +1070,27 @@ class PersistentCollectionStore(
         }
     }
 
+    /** The stats of [deckName] (else all decks), with its review streak; for all decks, each deck's streak too. */
     fun loadStudyStats(nowMillis: Long = currentEpochMillis(), deckName: String? = null): StudyStats {
         val local = loadLocalContent()
         // Only card projections are needed here; loadStudyStatsReviews reads the history separately,
         // so avoid parsing the entire revlog through the full collection load.
-        val cards = loadDownloadedCollection(queries, json, includeReviews = false)
-            .withLocalContent(local).cards.values
+        val collection = loadDownloadedCollection(queries, json, includeReviews = false).withLocalContent(local)
         val policy = studyDayPolicies.load()
         val reviews = loadLocalReviewSnapshot(queries, nowMillis, policy)
+        val history = readReviewDayHistory(database, json, collection, local, reviews, policy, nowMillis)
+        val deckNames = collection.deckNames.flatMapTo(mutableSetOf(), ::deckHierarchyNames)
         return calculateStudyStats(
             reviews = loadStudyStatsReviews(queries, policy, local.deckOverrides),
-            cards = cards,
+            cards = collection.cards.values,
             schedules = reviews.schedules,
             nowMillis = nowMillis,
             dueDateOverrides = reviews.dueDateOverrides,
             studyDayPolicy = policy,
             deckName = deckName,
+        ).copy(
+            streak = history.streak(deckName?.let(::listOf) ?: deckNames.filterNot { "::" in it }),
+            deckStreaks = if (deckName == null) deckNames.associateWith { history.streak(listOf(it)) } else emptyMap(),
         )
     }
 

@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import kotlinx.coroutines.launch
 
@@ -35,6 +36,9 @@ fun AddScreen(
     onAttach: suspend (PickedMediaFile) -> String = { it.filename },
     /** Set when KelmaSync's storage is full: attached media then waits on this device. */
     storageFull: KelmaStorageFull? = null,
+    /** A note to fill the open screen with (a plugin's), applied once; [onPrefilled] then clears it. */
+    prefill: AddPrefill? = null,
+    onPrefilled: () -> Unit = {},
     onSave: suspend (NewNoteDraft) -> Result<Int>,
 ) {
     var notetypeId by remember { mutableStateOf(initialNotetypeId) }
@@ -58,6 +62,29 @@ fun AddScreen(
     var focusedField by remember { mutableStateOf(0) }
     var tags by remember { mutableStateOf(emptyList<String>()) }
     var tagInput by remember { mutableStateOf("") }
+    LaunchedEffect(prefill) {
+        val note = prefill ?: return@LaunchedEffect
+        val target = notetypes.firstOrNull { it.id == note.notetypeId } ?: notetype
+        val kept = if (note.newNote) {
+            target.fieldNames.map(::AddFieldState)
+        } else {
+            target.fieldNames.withValuesFrom(fields)
+        }
+        notetypeId = target.id
+        note.deck?.let { requested -> deckNames.firstOrNull { it.equals(requested, ignoreCase = true) } }
+            ?.let { deckName = it }
+        fields = kept.map { field ->
+            val given = note.fields[field.name] ?: return@map field
+            val text = if (note.append) field.value.text + given else given
+            field.copy(value = TextFieldValue(text, TextRange(text.length)))
+        }
+        tags = when {
+            note.newNote -> note.tags
+            note.append -> (tags + note.tags).distinct()
+            else -> note.tags.ifEmpty { tags }
+        }
+        onPrefilled()
+    }
     var saving by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var messageIsError by remember { mutableStateOf(false) }

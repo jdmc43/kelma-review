@@ -50,7 +50,8 @@ class DesktopOptionsScreenUiTest {
             }
         }
 
-        onNodeWithText("OPTIONS").assertIsDisplayed()
+        onNodeWithTag("desktop-deck-options").assertIsDisplayed() // Options' tabs
+        onNodeWithText("Changes apply when you save.").assertIsDisplayed()
         onNodeWithTag("desktop-command-palette").performClick()
         assertTrue(commandsOpened.get())
         val browseBounds = onNodeWithText("Browse").fetchSemanticsNode().boundsInRoot
@@ -78,7 +79,7 @@ class DesktopOptionsScreenUiTest {
         onNodeWithTag("options-confirm-undo").performScrollTo().performClick()
         onNodeWithText(OptionGuides.Prerequisites.text).performScrollTo().assertIsDisplayed()
         onNodeWithTag("options-prerequisites").performScrollTo().performClick()
-        onNodeWithTag("options-save").performScrollTo().performClick()
+        onNodeWithTag("options-save").performClick() // Save stays in view above the options
         waitUntil(timeoutMillis = 5_000) { saved.get() != null }
 
         assertEquals("French", saved.get()?.first)

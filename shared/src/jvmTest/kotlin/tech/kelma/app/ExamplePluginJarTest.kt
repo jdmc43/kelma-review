@@ -1,12 +1,7 @@
 package tech.kelma.app
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
-import java.io.ByteArrayOutputStream
 import java.io.File
-import java.nio.file.Files
-import java.util.jar.JarEntry
-import java.util.jar.JarOutputStream
-import javax.tools.ToolProvider
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -60,30 +55,9 @@ class ExamplePluginJarTest {
         }
     }
 
-    private fun compileExample(): ByteArray {
-        val compiler = requireNotNull(ToolProvider.getSystemJavaCompiler()) { "Tests need a JDK" }
-        val out = Files.createTempDirectory("kelma-example-plugin").toFile()
-        try {
-            val sources = example.resolve("src").walkTopDown().filter { it.extension == "java" }.map(File::getPath).toList()
-            val status = compiler.run(
-                null, null, null,
-                "-classpath", System.getProperty("java.class.path"), "-d", out.path, *sources.toTypedArray(),
-            )
-            check(status == 0) { "The example plugin doesn't compile" }
-            val bytes = ByteArrayOutputStream()
-            JarOutputStream(bytes).use { jar ->
-                fun add(name: String, content: ByteArray) {
-                    jar.putNextEntry(JarEntry(name))
-                    jar.write(content)
-                    jar.closeEntry()
-                }
-                add(PluginManifestFile, example.resolve(PluginManifestFile).readBytes())
-                out.walkTopDown().filter(File::isFile).forEach { add(it.relativeTo(out).invariantSeparatorsPath, it.readBytes()) }
-            }
-            return bytes.toByteArray()
-        } finally {
-            out.deleteRecursively()
-        }
-    }
+    private fun compileExample(): ByteArray = compilePluginJar(
+        sources = example.resolve("src").walkTopDown().filter { it.extension == "java" }.toList(),
+        manifest = example.resolve(PluginManifestFile).readBytes(),
+    )
 
 }

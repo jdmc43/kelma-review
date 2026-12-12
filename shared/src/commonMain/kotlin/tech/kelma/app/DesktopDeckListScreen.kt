@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.size
@@ -25,16 +26,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Sync
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -53,15 +46,18 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 // The deck list reads like Anki's: regular-weight 15 sp names, compact rows, narrow counts.
-private val DesktopCountColumn = 58.dp
 private val DesktopDeckRowHeight = 32.dp
 private val DesktopRowInset = 8.dp
-private val DesktopGearColumn = 30.dp
+private val DesktopDeckProgressGap = 18.dp
+
+// Wide enough for the deck's name beside All Cards, Done, Streak and Today.
+private val DeckListPanelWidth = 640.dp
+// From the sync marks to a top-level deck's name: the subdeck arrow, then 4 dp.
+private val DesktopNameInset = 28.dp
 
 @Composable
 fun DesktopDeckListScreen(
@@ -94,13 +90,12 @@ fun DesktopDeckListScreen(
     onAccount: () -> Unit = {},
     onHelp: () -> Unit = {},
     onTryStarterDeck: (() -> Unit)? = null,
+    deckStreaks: Map<String, ReviewStreak> = emptyMap(),
 ) {
     val syncAction = if (signedIn) onSync else onSignIn
     val rows = remember(decks, collapsedDeckIds) { deckListRows(decks, collapsedDeckIds) }
     val panelHeight = (70 + rows.size.coerceAtMost(8) * 48).coerceIn(if (decks.isEmpty()) 190 else 166, 440).dp
     var showCreateDeck by remember { mutableStateOf(false) }
-    var renameDeck by remember { mutableStateOf<DeckSummary?>(null) }
-    var deleteDeck by remember { mutableStateOf<DeckSummary?>(null) }
     Surface(modifier = Modifier.fillMaxSize(), color = KelmaDesktopColors.Background) {
         Column(modifier = Modifier.safeContentPadding()) {
             DesktopTopToolbar(
@@ -120,63 +115,75 @@ fun DesktopDeckListScreen(
                     modifier = Modifier.fillMaxWidth().fillMaxHeight(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    DesktopSyncSummary(
-                        signedIn = signedIn,
-                        summary = syncSummary,
-                        localCards = localCardCount,
-                        message = syncMessage,
-                        isError = syncMessageIsError,
-                    )
-                    storageFull?.let { KelmaStorageFullNotice(it, Modifier.width(560.dp).padding(bottom = 4.dp)) }
-                    if (decks.isNotEmpty()) KelmaTip(Tip.DeckGear, Modifier.width(560.dp).padding(bottom = 8.dp))
-                    Spacer(Modifier.height(2.dp))
-                    Surface(
-                        modifier = Modifier
-                            .width(560.dp)
-                            .height(panelHeight),
-                        color = KelmaDesktopColors.Surface,
-                        shape = RoundedCornerShape(18.dp),
-                        border = BorderStroke(1.dp, KelmaDesktopColors.Border),
-                    ) {
-                        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)) {
-                            DesktopTableHeader()
-                            HorizontalDivider(color = KelmaDesktopColors.Border)
-                            if (decks.isEmpty()) {
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    if (loading) {
-                                        Text("Loading decks…", color = KelmaDesktopColors.TextMuted, fontSize = 14.sp)
-                                    } else {
-                                        EmptyDeckList(
-                                            EmptyDeckListActions(onImportFile, onCreate = { showCreateDeck = true }, onTryStarterDeck),
-                                        )
+                    // The deck list's part of the screen; the study summary and the buttons stay at the bottom.
+                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        DesktopSyncSummary(
+                            signedIn = signedIn,
+                            summary = syncSummary,
+                            localCards = localCardCount,
+                            message = syncMessage,
+                            isError = syncMessageIsError,
+                        )
+                        storageFull?.let {
+                            KelmaStorageFullNotice(it, Modifier.width(DeckListPanelWidth).padding(bottom = 4.dp))
+                        }
+                        if (decks.isNotEmpty()) {
+                            KelmaTip(Tip.DeckGear, Modifier.width(DeckListPanelWidth).padding(bottom = 8.dp))
+                        }
+                        Spacer(Modifier.height(2.dp))
+                        // Its natural height, but no more than the room left: a tip or a notice above shortens
+                        // the list instead of pushing the study summary and the buttons out of the window.
+                        Surface(
+                            modifier = Modifier
+                                .width(DeckListPanelWidth)
+                                .heightIn(max = panelHeight)
+                                .weight(1f, fill = false),
+                            color = KelmaDesktopColors.Surface,
+                            shape = RoundedCornerShape(18.dp),
+                            border = BorderStroke(1.dp, KelmaDesktopColors.Border),
+                        ) {
+                            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)) {
+                                DesktopTableHeader(decks, deckManagement)
+                                HorizontalDivider(color = KelmaDesktopColors.Border)
+                                if (decks.isEmpty()) {
+                                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        if (loading) {
+                                            Text(
+                                                "Loading decks…",
+                                                color = KelmaDesktopColors.TextMuted,
+                                                fontSize = 14.sp,
+                                            )
+                                        } else {
+                                            EmptyDeckList(
+                                                EmptyDeckListActions(
+                                                    onImportFile,
+                                                    onCreate = { showCreateDeck = true },
+                                                    onTryStarterDeck,
+                                                ),
+                                            )
+                                        }
                                     }
-                                }
-                            } else {
-                                LazyColumn(modifier = Modifier.weight(1f)) {
-                                    items(rows, key = { it.deck.id }) { row ->
-                                        val deck = row.deck
-                                        DesktopDeckRow(
-                                            deck = deck,
-                                            depth = row.depth,
-                                            hasChildren = row.hasChildren,
-                                            isCollapsed = row.isCollapsed,
-                                            onToggleCollapsed = {
-                                                onDeckCollapsedChange(deck.id, !row.isCollapsed)
-                                            },
-                                            onOpenDeck = onOpenDeck,
-                                            onAddCards = { deckManagement.onAddCards(deck.name) },
-                                            onBrowseCards = { deckManagement.onBrowseCards(deck.name) },
-                                            onOptions = { deckManagement.onOptions(deck.name) },
-                                            onExport = { deckManagement.onExport(deck.name) },
-                                            onRename = { renameDeck = deck },
-                                            onDelete = { deleteDeck = deck },
-                                        )
+                                } else {
+                                    LazyColumn(modifier = Modifier.weight(1f)) {
+                                        items(rows, key = { it.deck.id }) { row ->
+                                            val deck = row.deck
+                                            DesktopDeckRow(
+                                                deck = deck,
+                                                streak = deckStreaks[deck.id],
+                                                depth = row.depth,
+                                                hasChildren = row.hasChildren,
+                                                isCollapsed = row.isCollapsed,
+                                                onToggleCollapsed = {
+                                                    onDeckCollapsedChange(deck.id, !row.isCollapsed)
+                                                },
+                                                onOpenDeck = onOpenDeck,
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                    Spacer(Modifier.weight(1f))
                     Text(
                         text = summary.takeIf { decks.isNotEmpty() }.orEmpty(),
                         modifier = Modifier.padding(bottom = 20.dp).testTag("deck-list-studied-today"),
@@ -187,7 +194,7 @@ fun DesktopDeckListScreen(
                         modifier = Modifier.padding(bottom = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        if (canUndo) DesktopUtilityButton("Undo", onClick = onUndo)
+                        DesktopUtilityButton("Undo", enabled = canUndo, onClick = onUndo)
                         DesktopSyncUtilityButton(
                             syncing = syncing,
                             onClick = if (signedIn) onSyncNow else onSignIn,
@@ -208,21 +215,6 @@ fun DesktopDeckListScreen(
             existingDeckNames = decks.map(DeckSummary::name).toSet(),
             onCreate = onCreateDeck,
             onDismiss = { showCreateDeck = false },
-        )
-    }
-    renameDeck?.let { deck ->
-        RenameDeckDialog(
-            deckName = deck.name,
-            existingDeckNames = decks.map(DeckSummary::name).toSet(),
-            onRename = { newName -> deckManagement.onRename(deck.name, newName) },
-            onDismiss = { renameDeck = null },
-        )
-    }
-    deleteDeck?.let { deck ->
-        DeleteDeckDialog(
-            deckName = deck.name,
-            onDelete = { deckManagement.onDelete(deck.name) },
-            onDismiss = { deleteDeck = null },
         )
     }
 }
@@ -287,16 +279,21 @@ private fun DesktopSyncSummary(
 }
 
 @Composable
-private fun DesktopTableHeader() {
+private fun DesktopTableHeader(decks: List<DeckSummary>, deckManagement: DeckManagementActions) {
     Row(
         modifier = Modifier.fillMaxWidth().height(36.dp).padding(horizontal = DesktopRowInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TableLabel("Deck", Modifier.weight(1f), TextAlign.Start)
-        TableLabel("New", Modifier.width(DesktopCountColumn), TextAlign.Center)
-        TableLabel("Learn", Modifier.width(DesktopCountColumn), TextAlign.Center)
-        TableLabel("Due", Modifier.width(DesktopCountColumn), TextAlign.Center)
-        Spacer(Modifier.width(DesktopGearColumn))
+        // The ⚙ sits over the rows' sync marks, and "Deck" over the deck names.
+        Box(Modifier.width(DeckSyncBadgeSlotWidth), contentAlignment = Alignment.Center) {
+            DeckGear(decks, deckManagement, desktop = true)
+        }
+        TableLabel("Deck", Modifier.weight(1f).padding(start = DesktopNameInset), TextAlign.Start)
+        TableLabel("All Cards", Modifier.width(DesktopDeckCardsWidth), TextAlign.Start)
+        Spacer(Modifier.width(DesktopDeckProgressGap))
+        TableLabel("Done", Modifier.width(DesktopDeckStreakColumns.done), TextAlign.Center)
+        TableLabel("Streak", Modifier.width(DesktopDeckStreakColumns.streak), TextAlign.Center)
+        TableLabel("Today", Modifier.width(DesktopDeckTodayWidth), TextAlign.Center)
     }
 }
 
@@ -315,24 +312,18 @@ private fun TableLabel(text: String, modifier: Modifier, alignment: TextAlign) {
 @Composable
 private fun DesktopDeckRow(
     deck: DeckSummary,
+    streak: ReviewStreak?,
     depth: Int,
     hasChildren: Boolean,
     isCollapsed: Boolean,
     onToggleCollapsed: () -> Unit,
     onOpenDeck: (DeckSummary) -> Unit,
-    onAddCards: () -> Unit,
-    onBrowseCards: () -> Unit,
-    onOptions: () -> Unit,
-    onExport: () -> Unit,
-    onRename: () -> Unit,
-    onDelete: () -> Unit,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val background by animateColorAsState(
         if (hovered) KelmaDesktopColors.SurfaceHigh else Color.Transparent,
     )
-    var menuExpanded by remember(deck.id) { mutableStateOf(false) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -348,7 +339,7 @@ private fun DesktopDeckRow(
         // The sync marks form one column; the subdeck arrow and indent sit with the name.
         DeckSyncBadgeSlot(deck.pendingChanges)
         Spacer(Modifier.width((depth * 16).dp))
-        Box(modifier = Modifier.width(24.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.width(DesktopNameInset - 4.dp), contentAlignment = Alignment.Center) {
             if (hasChildren) {
                 DesktopIconButton(
                     icon = if (isCollapsed) {
@@ -374,95 +365,14 @@ private fun DesktopDeckRow(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        DesktopCount(deck.newCount, KelmaDesktopColors.New, DesktopCountColumn)
-        DesktopCount(deck.learningCount, KelmaDesktopColors.Learn, DesktopCountColumn)
-        DesktopCount(deck.dueCount, KelmaDesktopColors.Due, DesktopCountColumn)
-        Box(modifier = Modifier.width(DesktopGearColumn), contentAlignment = Alignment.Center) {
-            DesktopIconButton(
-                icon = Icons.Rounded.Settings,
-                contentDescription = "Deck options for ${deck.name}",
-                onClick = { menuExpanded = true },
-            )
-            DeckOptionsMenu(
-                expanded = menuExpanded,
-                onDismiss = { menuExpanded = false },
-                onAddCards = onAddCards,
-                onBrowseCards = onBrowseCards,
-                onOptions = onOptions,
-                onExport = onExport,
-                onRename = onRename,
-                onDelete = onDelete,
-            )
+        DeckCardsBar(deck, DesktopDeckRowHeight)
+        Spacer(Modifier.width(DesktopDeckProgressGap))
+        Box(Modifier.width(DesktopDeckStreakColumns.done), contentAlignment = Alignment.Center) {
+            DeckDayDone(streak, desktop = true, deckId = deck.id)
         }
+        Box(Modifier.width(DesktopDeckStreakColumns.streak), contentAlignment = Alignment.Center) {
+            DeckStreakMark(streak, desktop = true, deckId = deck.id)
+        }
+        DeckTodayCount(deck, desktop = true, DesktopDeckTodayWidth, DesktopDeckRowHeight)
     }
-}
-
-@Composable
-private fun DeckOptionsMenu(
-    expanded: Boolean,
-    onDismiss: () -> Unit,
-    onAddCards: () -> Unit,
-    onBrowseCards: () -> Unit,
-    onOptions: () -> Unit,
-    onExport: () -> Unit,
-    onRename: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    fun run(action: () -> Unit) {
-        onDismiss()
-        action()
-    }
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        modifier = Modifier.width(190.dp),
-        shape = RoundedCornerShape(12.dp),
-        containerColor = KelmaDesktopColors.Surface,
-        border = BorderStroke(1.dp, KelmaDesktopColors.Border),
-    ) {
-        DeckMenuItem("Rename", Icons.Rounded.Edit) { run(onRename) }
-        DeckMenuItem("Options", Icons.Rounded.Settings) { run(onOptions) }
-        DeckMenuItem("Export", Icons.Rounded.FileUpload) { run(onExport) }
-        DeckMenuItem("Delete", Icons.Rounded.Delete, destructive = true) { run(onDelete) }
-        HorizontalDivider(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-            color = KelmaDesktopColors.Border,
-        )
-        DeckMenuItem("Add cards", Icons.Rounded.Add) { run(onAddCards) }
-        DeckMenuItem("Browse cards", Icons.Rounded.Search) { run(onBrowseCards) }
-    }
-}
-
-@Composable
-private fun DeckMenuItem(
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    destructive: Boolean = false,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-) {
-    val color = when {
-        !enabled -> KelmaDesktopColors.TextMuted.copy(alpha = 0.55f)
-        destructive -> KelmaColors.Bad
-        else -> KelmaDesktopColors.TextPrimary
-    }
-    DropdownMenuItem(
-        text = { Text(label, color = color, fontSize = 13.sp, fontWeight = FontWeight.Medium) },
-        modifier = Modifier.testTag("deck-menu-${label.lowercase().replace(' ', '-')}"),
-        onClick = onClick,
-        enabled = enabled,
-        leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(17.dp), tint = color) },
-    )
-}
-
-@Composable
-private fun DesktopCount(value: Int, color: Color, width: Dp) {
-    Text(
-        text = value.toString(),
-        modifier = Modifier.width(width),
-        color = if (value == 0) KelmaDesktopColors.TextMuted else color,
-        fontSize = 15.sp,
-        fontWeight = FontWeight.Normal,
-        textAlign = TextAlign.Center,
-    )
 }

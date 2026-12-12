@@ -97,8 +97,10 @@ class PluginManagerUiTest {
             }
         }
 
-        onNodeWithText("Requested capabilities:").assertExists()
-        onNodeWithText("Commands, Network").assertExists()
+        // What the plugin can do, in words, before installing.
+        onNodeWithText("It can:").assertExists()
+        onNodeWithText("• Add commands to the command palette (Cmd/Ctrl+K)").assertExists()
+        onNodeWithText("• Use the network, or accept connections from other apps on this computer").assertExists()
         onNodeWithText("Install").performClick()
         assertTrue(confirmed.get())
 

@@ -35,6 +35,9 @@ internal class NotetypesNavigation(
     val onBrowse: () -> Unit,
     val onOptions: () -> Unit,
     val onSync: () -> Unit,
+    /** Options' other tabs (desktop): Plugins when plugins are on, and the command palette. */
+    val onPlugins: (() -> Unit)? = null,
+    val onCommands: (() -> Unit)? = null,
 )
 
 /** The screen's dialogs and writes, shared by the desktop and phone layouts. */
@@ -53,15 +56,17 @@ internal class NotetypesScreenActions(
  */
 @Composable
 internal fun NotetypesScreen(host: NotetypeEditorHost, target: NotetypeTarget, syncing: Boolean, navigation: NotetypesNavigation) {
-    val model = remember { NotetypeEditorModel() }
+    // Opened before the first frame, so the editor doesn't flash its empty state and then jump to the note type.
+    val model = remember {
+        NotetypeEditorModel().also { model -> host.initial(target)?.let { model.open(it, target.tab) } }
+    }
     val scope = rememberCoroutineScope()
     var creating by remember { mutableStateOf(false) }
     var reviewing by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf<(() -> Unit)?>(null) }
     LaunchedEffect(target) {
-        val id = target.notetypeId ?: host.summaries.firstOrNull()?.id?.takeIf { isDesktopApp }
-        id?.let(host::notetype)?.let { model.open(it, target.tab) }
+        host.initial(target)?.takeIf { it.notetypeId != model.draft?.id }?.let { model.open(it, target.tab) }
     }
     fun guarded(action: () -> Unit) = if (model.dirty) leaving = action else action()
     val actions = NotetypesScreenActions(
@@ -130,3 +135,7 @@ internal fun TemplateSourceEditor(value: String, label: String, onChange: (Strin
         minLines = 8,
     )
 }
+
+/** The note type a visit opens: the one asked for, else (desktop) the first. */
+private fun NotetypeEditorHost.initial(target: NotetypeTarget): SyncNotetype? =
+    (target.notetypeId ?: summaries.firstOrNull()?.id?.takeIf { isDesktopApp })?.let(::notetype)
