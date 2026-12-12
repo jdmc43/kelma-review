@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import kotlinx.coroutines.launch
 
@@ -64,11 +65,24 @@ fun AddScreen(
     LaunchedEffect(prefill) {
         val note = prefill ?: return@LaunchedEffect
         val target = notetypes.firstOrNull { it.id == note.notetypeId } ?: notetype
+        val kept = if (note.newNote) {
+            target.fieldNames.map(::AddFieldState)
+        } else {
+            target.fieldNames.withValuesFrom(fields)
+        }
         notetypeId = target.id
         note.deck?.let { requested -> deckNames.firstOrNull { it.equals(requested, ignoreCase = true) } }
             ?.let { deckName = it }
-        fields = target.fieldNames.map { AddFieldState(it, TextFieldValue(note.fields[it].orEmpty())) }
-        tags = note.tags
+        fields = kept.map { field ->
+            val given = note.fields[field.name] ?: return@map field
+            val text = if (note.append) field.value.text + given else given
+            field.copy(value = TextFieldValue(text, TextRange(text.length)))
+        }
+        tags = when {
+            note.newNote -> note.tags
+            note.append -> (tags + note.tags).distinct()
+            else -> note.tags.ifEmpty { tags }
+        }
         onPrefilled()
     }
     var saving by remember { mutableStateOf(false) }

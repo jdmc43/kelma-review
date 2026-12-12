@@ -345,6 +345,17 @@ fun ReviewScreen(
         menuShortcutSequence++
         menuShortcut = ReviewMenuShortcut(menuShortcutSequence, command)
     }
+    PluginReviewerHook(PluginReviewerView(deck.name, session.currentCard?.id, session.showingAnswer, canUndo)) {
+        when (it) {
+            PluginRequest.Reviewer.ShowQuestion -> session = session.showQuestion()
+            PluginRequest.Reviewer.ShowAnswer -> reveal()
+            is PluginRequest.Reviewer.Answer -> rate(it.rating)
+            PluginRequest.Reviewer.RestartTimer -> answerClock = answerClock.restarted(clock())
+            PluginRequest.Reviewer.ReplayAudio ->
+                dispatchMenuCommand(ReviewMenuCommand.Action(ReviewMoreAction.ReplayAudio))
+            PluginRequest.Reviewer.Undo -> requestUndo()
+        }
+    }
 
     // The card area for either layout; the assistant panel sits beside it (desktop) or takes it (phones).
     val reviewBody: @Composable (Modifier) -> Unit = { bodyModifier ->

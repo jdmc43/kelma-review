@@ -73,4 +73,15 @@ internal class AppPlaceNavigator(
             AppPlace.Tutorial -> startTour()
         }
     }
+
+    /**
+     * The deck list, or deck [name] as choosing it there does: its overview, or ([study]) its review. Phones have no
+     * overview and study it. Its queue loads once it shows.
+     */
+    fun openDeck(name: String?, study: Boolean) {
+        actions.openDecks()
+        if (name == null) return
+        state.selectedDeck.value = DeckSummary(name, name, emptyList(), 0, 0, 0, queueLoaded = false)
+        state.desktopStudyStarted.value = study || !isDesktopApp
+    }
 }

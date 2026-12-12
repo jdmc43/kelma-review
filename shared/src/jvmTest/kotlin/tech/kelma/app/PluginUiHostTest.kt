@@ -24,7 +24,7 @@ class PluginUiHostTest {
     @Test
     fun aPluginsQuestionShowsWhoAsksAndReturnsTheLearnersChoice() = runComposeUiTest {
         val ui = PluginUi()
-        setContent { KelmaTheme { PluginUiHost(ui) {} } }
+        setContent { KelmaTheme { PluginUiHost(ui, "decks", open = {}) {} } }
         val settings = PluginSettingsStore(pluginPersistence(), "x", Json)
         val services = PluginRuntimeServices("KelmaConnect", null, ui, settings)
         val answer = CompletableFuture<String?>()

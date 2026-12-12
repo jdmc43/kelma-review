@@ -114,6 +114,7 @@ fun BrowseScreen(
         nowMillis = nowMillis,
     )
     val selected = selectedId?.let { id -> projection.rows.firstOrNull { it.cardId == id } }
+    PluginBrowseHook(selected?.cardId) { selectedId = it }
     // Cards from reviewCard() carry media references without bytes; hydrate them
     // off the composition thread so the preview can decode images (the reviewer
     // hydrates the same way). Without this, browse renders "could not be decoded".
