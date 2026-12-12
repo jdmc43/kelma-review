@@ -4,6 +4,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -86,7 +87,7 @@ class FirstRunAppUiTest {
         waitUntil("tip-browse-search", Wait) { exists(hasTestTag("tip-browse-search")) }
         saveScreen("desktop-13-tip-browse-search")
 
-        onNodeWithText("Decks").performClick()
+        onNode(hasText("Decks") and hasClickAction()).performClick() // the toolbar, not Browse's Decks list
         waitUntil("deck-list-help", Wait) { exists(hasTestTag("deck-list-help")) }
         onNodeWithTag("deck-list-help").performClick()
         waitUntil("help-dialog", Wait) { exists(hasTestTag("help-dialog")) }

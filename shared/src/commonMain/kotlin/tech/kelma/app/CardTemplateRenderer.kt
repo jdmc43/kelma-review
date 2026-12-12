@@ -66,7 +66,7 @@ object CardTemplateRenderer {
         return ReviewCard(
             id = card.cardId,
             front = front.text.ifBlank { "(empty card)" },
-            back = back.text.ifBlank { "(no answer content)" },
+            back = back.text.ifBlank { NoAnswerText },
             noteGuid = card.noteGuid,
             noteMarked = note.tags.any { it.trim().equals("marked", ignoreCase = true) },
             frontAudio = front.audio,
@@ -406,6 +406,9 @@ private val HtmlLineBreak = Regex(
 )
 private val HtmlElement = Regex("<[^>]+>")
 private val ExcessLineBreaks = Regex("\n{3,}")
+
+/** What a card's back says when its template shows nothing after the question. */
+internal const val NoAnswerText = "(no answer content)"
 
 internal fun String.asPlainCardText(): String =
     CardMath.withoutClozeHighlight(this)

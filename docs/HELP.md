@@ -310,7 +310,10 @@ open: browse
 Open **Browse** and type a search: words match the card text, and you can add **deck:Name**, **tag:x**,
 **note:TypeName**, **is:new**, **is:learning**, **is:review**, **is:due**, **is:suspended**, **is:waiting**, or
 **created:2026-12-01** (a range: `created:2026-11-01..2026-11-30`). Put names with spaces in quotes:
-`deck:"French verbs"`.
+`deck:"French verbs"`. The filters beside the list (on phones, the chips under the search) add these for you.
+
+On desktop, **↑** and **↓** move through the cards, even while you type a search, **Esc** closes the card and then
+clears the search, and **Ctrl/Cmd+F** goes back to the search.
 
 ## How do I create, rename or move decks?
 <!--
