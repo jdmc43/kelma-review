@@ -32,14 +32,30 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Every graph section, in the order shown under the heatmap. */
+/**
+ * Every graph section, in the order shown under the heatmap; on a wide screen in two columns (each card keeps its
+ * own height, so the columns read top to bottom).
+ */
 @Composable
-internal fun StudyGraphCards(graphs: StudyGraphs, colors: StatsColors) {
-    FutureDueCard(graphs.futureDue, colors)
-    TrueRetentionCard(graphs.retention, colors)
-    AnswerButtonsCard(graphs.answerButtons, colors)
-    HoursCard(graphs.hours, colors)
-    IntervalsCard(graphs.intervals, colors)
+internal fun StudyGraphCards(graphs: StudyGraphs, colors: StatsColors, columns: Int = 1) {
+    val cards: List<@Composable () -> Unit> = listOf(
+        { FutureDueCard(graphs.futureDue, colors) },
+        { TrueRetentionCard(graphs.retention, colors) },
+        { AnswerButtonsCard(graphs.answerButtons, colors) },
+        { HoursCard(graphs.hours, colors) },
+        { IntervalsCard(graphs.intervals, colors) },
+    )
+    if (columns <= 1) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { cards.forEach { it() } }
+        return
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        (0 until columns).forEach { column ->
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                cards.filterIndexed { index, _ -> index % columns == column }.forEach { it() }
+            }
+        }
+    }
 }
 
 @Composable
@@ -57,7 +73,7 @@ private fun FutureDueCard(futureDue: List<Int>, colors: StatsColors) = StatsCard
 @Composable
 private fun TrueRetentionCard(rows: List<RetentionRow>, colors: StatsColors) = StatsCard("True retention", colors) {
     Text(
-        "How often reviews of cards in review were passed (not Again). Mature cards had an interval of 21 days or more.",
+        "How often reviews of cards in review were passed (not Again). Stable cards had an interval of 21 days or more.",
         color = colors.secondary,
         fontSize = 12.sp,
     )
@@ -75,7 +91,7 @@ private fun TrueRetentionCard(rows: List<RetentionRow>, colors: StatsColors) = S
 private fun RetentionHeader(colors: StatsColors) {
     Row(Modifier.fillMaxWidth()) {
         Spacer(Modifier.weight(1.3f))
-        listOf("Young", "Mature", "Total").forEach {
+        listOf(CardStage.Memorizing.label, CardStage.Stable.label, "Total").forEach {
             Text(it, Modifier.weight(1f), color = colors.secondary, fontSize = 11.sp, textAlign = TextAlign.End)
         }
     }
@@ -110,7 +126,13 @@ private fun AnswerButtonsCard(rows: List<AnswerButtonRow>, colors: StatsColors) 
     rows.forEach { row ->
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth()) {
-                Text(row.label, Modifier.weight(1f), color = colors.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    cardStageLabel(row.label),
+                    Modifier.weight(1f),
+                    color = colors.primary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
                 Text(
                     row.correctRate?.let { "${(it * 100).toInt()}% correct · ${groupedCount(row.total)}" } ?: "No reviews",
                     color = colors.secondary,
