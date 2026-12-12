@@ -4,8 +4,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import tech.kelma.app.AccountStudyDayPolicy
+import tech.kelma.app.CollectionInterchangeService
 import tech.kelma.app.CollectionSnapshot
 import tech.kelma.app.DeckOptions
+import tech.kelma.app.JvmTemporarySqliteFiles
 import tech.kelma.app.PersistentCollectionStore
 import tech.kelma.app.StoreCollectionAccess
 import tech.kelma.app.collectionSnapshot
@@ -70,6 +72,7 @@ internal class AssistantFixture(
 
     val collection = StoreCollectionAccess(
         store = store,
+        interchange = CollectionInterchangeService(JvmTemporarySqliteFiles()),
         dispatcher = Dispatchers.Unconfined,
         currentSnapshot = ::snapshot,
         onChanged = { _, _ ->

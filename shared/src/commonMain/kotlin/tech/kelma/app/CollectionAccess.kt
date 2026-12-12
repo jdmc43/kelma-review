@@ -143,8 +143,14 @@ internal interface CollectionAccess {
     /** A media file's bytes: added here, or downloaded with the collection; null when it isn't on this device. */
     suspend fun readMedia(filename: String): ByteArray?
 
-    /** Withdraws a saved file before it uploads, unless a note still references it. */
-    suspend fun withdrawMedia(filename: String)
+    /** Withdraws a saved file before it uploads, unless a note still references it; true when it did. */
+    suspend fun withdrawMedia(filename: String): Boolean
+
+    /** The collection, or the deck [CollectionExportOptions.deckName], as the Export dialog writes it. */
+    suspend fun export(options: CollectionExportOptions): CollectionExportFile
+
+    /** Imports a file (an Anki package, Kelma's JSON or text) as the Import dialog does with what it first shows. */
+    suspend fun import(document: InterchangeDocument): CollectionImportResult
 }
 
 /** Where a staged file was saved, and whether saving added it (false: the collection already had it). */
