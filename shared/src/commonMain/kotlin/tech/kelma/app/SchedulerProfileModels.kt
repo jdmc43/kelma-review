@@ -79,6 +79,11 @@ data class SchedulerProfileSettings(
      * [SchedulerProfilePersistence.applyLocal] or taken from KelmaSync, never a user setting.
      */
     val fsrs7SwitchedAtMillis: Long? = null,
+    /**
+     * When this profile's run of "Spread out due dates" ([enableFuzzing], FSRS-7's policy v4) began; set by
+     * [SchedulerProfilePersistence.applyLocal] or taken from KelmaSync, never a user setting.
+     */
+    val fuzzingSinceMillis: Long? = null,
 ) {
     fun validated(forCloud: Boolean = false): SchedulerProfileSettings {
         require(algorithm == SchedulerAlgorithm.Fsrs6 || algorithm == SchedulerAlgorithm.Fsrs7) {
@@ -89,9 +94,8 @@ data class SchedulerProfileSettings(
         require(desiredRetention in 0.70..0.99) {
             "Desired retention must be between 70% and 99%"
         }
-        require(enableShortTerm && !enableFuzzing) {
-            "Short-term scheduling must be enabled and fuzzing disabled"
-        }
+        require(enableShortTerm) { "Short-term scheduling must be enabled" }
+        require(!enableFuzzing || algorithm == SchedulerAlgorithm.Fsrs7) { "Spreading due dates needs FSRS-7" }
         Scheduler(
             SchedulerConfig(
                 parameters = parameters,
@@ -100,7 +104,7 @@ data class SchedulerProfileSettings(
                 relearningSteps = relearningStepsSeconds.map { it.seconds },
                 maximumIntervalDays = maximumInterval,
                 enableShortTerm = enableShortTerm,
-                enableFuzzing = enableFuzzing,
+                enableFuzzing = false, // FSRS-6 never fuzzes; FSRS-7's spread is policy v4's
             ),
         )
         if (forCloud && (
@@ -127,6 +131,16 @@ data class SchedulerProfileSettings(
     ).validated()
 
     companion object {
+        /**
+         * A new collection's profile: FSRS-7 with its default parameters (the FSRS-6 set kept beside them), due
+         * dates spread.
+         */
+        val NewCollection = SchedulerProfileSettings(
+            algorithm = SchedulerAlgorithm.Fsrs7,
+            fsrs7 = Fsrs7ProfileSettings(),
+            enableFuzzing = true,
+        )
+
         fun fromDeckOptions(
             options: DeckOptions,
             parameterSource: SchedulerProfileSource = SchedulerProfileSource.Manual,
@@ -187,6 +201,8 @@ data class CloudSchedulerProfile(
     val fsrs7: Fsrs7ProfileSettings? = null,
     /** When the account switched to FSRS-7 (kelma-fsrs7-policy v2); set while it schedules with FSRS-7. */
     @SerialName("fsrs7_switched_at_ms") val fsrs7SwitchedAtMillis: Long? = null,
+    /** When the account turned "Spread out due dates" on (kelma-fsrs7-policy v4); set while it is on. */
+    @SerialName("fuzzing_since_ms") val fuzzingSinceMillis: Long? = null,
     /** Set by KelmaSync when it shows this client a different algorithm than the account's (e.g. RWKV). */
     @SerialName("account_algorithm") val accountAlgorithm: String = "",
 ) {
@@ -216,6 +232,7 @@ data class CloudSchedulerProfile(
             optimizationThroughReviewId = optimizationThroughReviewId,
             qualityMetrics = qualityMetrics,
             fsrs7SwitchedAtMillis = fsrs7SwitchedAtMillis.takeIf { local == SchedulerAlgorithm.Fsrs7 },
+            fuzzingSinceMillis = fuzzingSinceMillis.takeIf { local == SchedulerAlgorithm.Fsrs7 && enableFuzzing },
         ).validated()
     }
 }
@@ -235,6 +252,20 @@ internal fun fsrs7SwitchedAtMillis(local: SchedulerProfileSettings, cloud: Cloud
 internal val SchedulerProfileState.fsrs7SwitchedAtMillis: Long?
     get() = fsrs7SwitchedAtMillis(local.settings, cloud)
 
+/**
+ * When "Spread out due dates" was turned on (kelma-fsrs7-policy v4): only answers given since are spread. Like the
+ * switch time, KelmaSync's decides while it spreads the account's FSRS-7 dates, else this device's own. Null unless
+ * this device spreads FSRS-7 due dates.
+ */
+internal fun fuzzingSinceMillis(local: SchedulerProfileSettings, cloud: CloudSchedulerProfile?): Long? = when {
+    local.algorithm != SchedulerAlgorithm.Fsrs7 || !local.enableFuzzing -> null
+    cloud?.algorithm == "fsrs-7" && cloud.enableFuzzing -> cloud.fuzzingSinceMillis
+    else -> local.fuzzingSinceMillis
+}
+
+internal val SchedulerProfileState.fuzzingSinceMillis: Long?
+    get() = fuzzingSinceMillis(local.settings, cloud)
+
 /** A KelmaSync FSRS-7 optimization result (`POST /v2/scheduler-profile/fsrs7-optimizations`). */
 @Serializable
 data class Fsrs7Optimization(
@@ -249,8 +280,11 @@ data class Fsrs7OptimizationRun(
     @SerialName("quality_metrics") val qualityMetrics: JsonObject = JsonObject(emptyMap()),
 )
 
-/** Algorithms this app schedules, sent to KelmaSync with every scheduler profile request. */
-internal const val SupportedSchedulerAlgorithms = "fsrs-6,fsrs-7"
+/**
+ * Algorithms this app schedules, sent to KelmaSync with every scheduler profile request, and policy v4's spread of
+ * FSRS-7 due dates (without it, KelmaSync shows "Spread out due dates" off).
+ */
+internal const val SupportedSchedulerAlgorithms = "fsrs-6,fsrs-7,fsrs-7-fuzz"
 internal const val SchedulerAlgorithmsHeader = "X-Kelma-Scheduler-Algorithms"
 
 @Serializable

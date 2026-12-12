@@ -11,10 +11,10 @@ import kotlin.test.assertTrue
 /**
  * The spec document is a cross-repository contract: Kelma's server checks in the same bytes and uses its
  * prompt and tool list for kelma.tech requests. Regenerate with KELMA_WRITE_ASSISTANT_SPEC=1 and copy the
- * file to anki_ai_fastify `services/review-assistant-spec.v1.json`.
+ * file to anki_ai_fastify `services/review-assistant-spec.v2.json` (the server keeps v1 for older apps).
  */
 class AssistantSpecFixtureTest {
-    private val fixture = File("../docs/assistant/review-assistant-spec.v1.json")
+    private val fixture = File("../docs/assistant/review-assistant-spec.v2.json")
     private val pretty = Json { prettyPrint = true; prettyPrintIndent = "  " }
 
     @Test
@@ -22,7 +22,7 @@ class AssistantSpecFixtureTest {
         val text = pretty.encodeToString(JsonObject.serializer(), AssistantSpec.document()) + "\n"
         if (System.getenv("KELMA_WRITE_ASSISTANT_SPEC") == "1") fixture.writeText(text)
         assertEquals(fixture.readText(), text, "Regenerate the fixture and update the server copy")
-        println("review-assistant-spec.v1.json sha256 " + sha256(text))
+        println("review-assistant-spec.v2.json sha256 " + sha256(text))
     }
 
     @Test
@@ -38,6 +38,7 @@ class AssistantSpecFixtureTest {
         AssistantToolNames.CreateNotes, AssistantToolNames.EditNotes, AssistantToolNames.TagNotes,
         AssistantToolNames.EditNoteType, AssistantToolNames.SetFormattingRules, AssistantToolNames.MoveCards, AssistantToolNames.RenameDeck,
         AssistantToolNames.SetDeckOptions, AssistantToolNames.ChangeCards, AssistantToolNames.LinkCards,
+        AssistantToolNames.OpenInApp,
     )
 
     @Test

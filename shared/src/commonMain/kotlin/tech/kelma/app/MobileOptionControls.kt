@@ -76,10 +76,16 @@ internal fun <T> MobileEnumOption(
 }
 
 @Composable
-internal fun MobileOptionSection(title: String, muted: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+internal fun MobileOptionSection(
+    title: String,
+    muted: Boolean = false,
+    shows: List<OptionsSectionId> = emptyList(),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val target = rememberOptionsTargetSection(shows)
     Surface(
-        Modifier.fillMaxWidth(), color = KelmaColors.Surface, shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, KelmaColors.SurfaceBorder),
+        Modifier.fillMaxWidth().then(target.modifier), color = KelmaColors.Surface, shape = RoundedCornerShape(16.dp),
+        border = target.border(KelmaColors.SurfaceBorder, KelmaColors.Gold),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(title, color = if (muted) KelmaColors.TextMuted else KelmaColors.GoldSoft,

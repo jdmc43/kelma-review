@@ -4,7 +4,9 @@ Kelma Review has an AI assistant (desktop toolbar **Assistant**; phones: the spa
 studying: the reviewer's **Assistant** button, **⌘/Ctrl+J** on desktop, or **More › Ask about this card**).
 Learners describe what they want — "colour der nouns blue", "turn this list into cards", "the answer is wrong,
 fix it", "add a picture", "add audio", "split this card", "why do I keep failing these?", "set my daily
-limits" — and the assistant prepares the change instead of the learner editing HTML.
+limits" — and the assistant prepares the change instead of the learner editing HTML. It is also the app's help:
+"how do I import from Anki?", "make my daily reviews lighter", "why is this card waiting?" are answered from the
+help bundled with the app, and where a tool can do it, the answer comes with the change or a button to the place.
 
 ## Design
 
@@ -86,6 +88,40 @@ limits" — and the assistant prepares the change instead of the learner editing
 - **Panes:** settings, the model menu, chats and the ⓘ panel open as a dialog on desktop (`DesktopAssistantPaneDialog`;
   the review card's native browser steps aside while one is open) and in place of the chat on phones.
 
+### How do I…? (help that can also do it)
+
+- **Bundled help.** [HELP.md](HELP.md) is the learner-facing help: one topic per question, short, with the steps
+  per platform. `HelpTopicsFixtureTest` generates `help/HelpTopicsData.kt` from it (`KELMA_WRITE_HELP=1`), so the
+  app carries the help offline and nothing is scraped. A topic names the option explanations it relies on
+  (`OptionGuides` ids, so the words and recommended values are the Options screens' own; every option guide
+  belongs to a topic), the places that show it and the tools that can do it. `HelpLibrary` (`help/HelpTopics.kt`)
+  finds topics by id or by a question: light stemming, rarer words count more, a word in the question or its
+  alternatives counts more than one in the answer; offline and deterministic. Its version is
+  `1.<HELP.md sha256 prefix>`.
+- **`get_help_topic`** (read tool) returns the best matching topics for the learner's device (`device: desktop` or
+  `phone`; the other platform's lines are left out), each with its option explanations (`settings`), the places
+  that show it as `open_in_app` arguments (`can_open`) and the tools that can do it (`assistant_can`), then the
+  titles of every other topic so the model can ask for a better one. Only that leaves the device; the transcript
+  shows "Read help: How do I import from Anki?". The prompt tells the model to answer questions about Kelma Review
+  from it, not from memory of other apps, and then offer to do it as a proposal: the change itself when a change
+  tool can make it (`set_deck_options` for "make my reviews lighter"), otherwise `open_in_app`.
+- **`open_in_app`** (proposal tool) offers a button to a place (`AppPlace`): an Options section for a deck
+  (`OptionsSectionId`: appearance, study-day, daily-limits, learning-steps, display-order, retention, scheduler,
+  burying, prerequisites, audio-and-timer, presets), Browse with a search (the preview says how many cards
+  match), Add for a deck, Note types for a note type, Stats, the sync log, the import file picker or the guided
+  review (onboarding's tour of the reviewer). Decks and note types are checked against the collection. A place changes nothing in the collection: the
+  proposal shows the place and an **Open** button (Choose a file…, Start) with Dismiss; Open goes there through the
+  app's own actions (`AppPlaceNavigator`), shows "Opened" and keeps working; the model is told once ("The learner
+  used proposal p2"). Places are plain data, so a reopened chat can still open them, and there is nothing to undo.
+  On desktop the button sits in the chat (there is nothing to preview in the proposal panel).
+- **The "How do I…?" list** (`AssistantPane.Help`, `AssistantHelpPane.kt`): every topic, searchable; a topic opens
+  in place with its answer for this platform, **Ask the assistant** (sends the question; without a provider the
+  question waits in the composer while the settings open) and buttons to the places it mentions. It works offline
+  and without an AI provider. Entry points: "How do I…?" in the chat header (desktop: a text button; phones and the
+  review panel: the ? icon), the empty chat's "How do I…?" questions and "All questions", and, from outside the
+  assistant (Help, the guided review's last step), `rememberOpenAssistantHelp()`, which opens the review's panel
+  while studying and the Assistant screen otherwise.
+
 ### Tools, providers and contract
 
 - **Structured tools on the local collection, never scripts.** The model calls tools from
@@ -95,7 +131,7 @@ limits" — and the assistant prepares the change instead of the learner editing
 - **Read tools** answer immediately: `get_collection_overview`, `search_notes` (Kelma search syntax plus an
   optional field + regex filter), `get_notes`, `get_note_type` (templates and CSS without the generated
   formatting markup, plus the formatting rules), `get_review_stats` (again-rate, lapses,
-  recent answers, siblings with the same answer), `get_deck_options`.
+  recent answers, siblings with the same answer), `get_deck_options`, `get_help_topic` (above).
 - **Change tools only propose**: `create_notes` (any note type, batches up to 500, cards generated from the
   templates/cloze numbers), `edit_notes`, `tag_notes`, `edit_note_type` (templates/CSS, checked field
   references and balanced sections; formatting rules stay applied to the new templates), `set_formatting_rules`
@@ -160,15 +196,18 @@ limits" — and the assistant prepares the change instead of the learner editing
   by default), a Kelma billing outage (`503 AI_CREDIT_UNAVAILABLE`) or a provider failure → **Retry**. A rate
   limit's Retry-After is honoured: the button counts down ("Retry in 1:45") and only then retries. After a
   failure inside a tool (the model has already answered), Retry asks the assistant to try again.
-- **Contract.** `docs/assistant/review-assistant-spec.v1.json` (prompt lines + tools) is generated from
+- **Contract.** `docs/assistant/review-assistant-spec.v2.json` (prompt lines + tools) is generated from
   Kotlin (`AssistantSpecFixtureTest`, `KELMA_WRITE_ASSISTANT_SPEC=1`) and checked in byte-identical on the
-  server (`anki_ai_fastify/services/review-assistant-spec.v1.json`, hash pinned in its tests).
+  server (`anki_ai_fastify/services/review-assistant-spec.v2.json`, hash pinned in its tests). Version 2 added
+  `get_help_topic`, `open_in_app` and the help prompt lines. The server keeps version 1 unchanged and answers each
+  app with the prompt and tools of the `spec_version` it sends, so releases before the help never get a tool call
+  they can't run. Its production deploy must come before the release that sends version 2.
 
 ## Privacy
 
 Only what the task needs leaves the device: the learner's messages, the tool results the model asked for
-(each read is listed in the chat) and, while reviewing, the card on screen (its fields) unless the learner
-removes the chip. When the learner asks for a picture or audio, the picture's description or the text to
+(each read is listed in the chat, including the help topics it read) and, while reviewing, the card on screen
+(its fields) unless the learner removes the chip. The "How do I…?" list itself sends nothing. When the learner asks for a picture or audio, the picture's description or the text to
 speak leaves the device too (to Kelma and its image/speech provider, or to the image/speech model chosen on
 OpenRouter), and the generated file comes back; it is saved to the collection only when applied, then syncs
 like an attached file. Existing media files, the rest of the collection and KelmaSync credentials are never
@@ -205,3 +244,12 @@ key and thinking effort, history search, rename and delete all; OpenRouter: sear
 `ReviewAssistantPanelUiTest` (the panel's model menu and folded thinking on desktop and phones).
 `RealAssistantAcceptanceTest` runs real conversations against a real endpoint and a **copy** of a collection
 only when `KELMA_ASSISTANT_LIVE_DB`, `KELMA_ASSISTANT_LIVE_TOKEN` and `KELMA_ASSISTANT_LIVE_OUT` are set.
+`HelpLibraryTest` (common: learners' questions find their topic, noise finds nothing, each platform's answer,
+settings and places), `HelpTopicsFixtureTest` (the bundled topics are generated from HELP.md; ids, word limit, every
+setting, place and tool exists, every option guide belongs to a topic), `AssistantHelpTest` (scripted model: a
+how-do-I question answered from its topic with the import button, opened twice and told once; "make my reviews
+lighter" from the option explanations to a `set_deck_options` proposal applied and undone; the phone wording and
+topics by id; places checked against the collection; a place still opens in a reopened chat while an unapplied
+change expires), `AppPlaceNavigatorTest` (each place through the app's actions) and `AssistantHelpUiTest` (desktop:
+the list without a provider, an answer, the import button, Ask waiting for setup; an answer's place opened from
+the chat and again; phones: the list in place of the chat; `rememberOpenAssistantHelp`).

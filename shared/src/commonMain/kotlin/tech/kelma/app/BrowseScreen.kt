@@ -57,10 +57,13 @@ internal data class BrowseUiState(
     val loading: Boolean = false,
     val loadingMore: Boolean = false,
     val hasMore: Boolean = false,
-)
+) {
+    /** "340 cards" that match; blank (keeping its line) until the first page has come, instead of "0 cards". */
+    val countLabel: String get() = if (loading && rows.isEmpty()) "" else browseCardCount(totalCount)
+}
 
 /** Callbacks the card browser invokes; shared by desktop and mobile. */
-internal class BrowseActions(
+internal data class BrowseActions(
     val onQueryChange: (TextFieldValue) -> Unit,
     val onApplyTerm: (String) -> Unit,
     val onSelectDeck: (String?) -> Unit,
@@ -114,6 +117,7 @@ fun BrowseScreen(
         nowMillis = nowMillis,
     )
     val selected = selectedId?.let { id -> projection.rows.firstOrNull { it.cardId == id } }
+    PluginBrowseHook(selected?.cardId) { selectedId = it }
     // Cards from reviewCard() carry media references without bytes; hydrate them
     // off the composition thread so the preview can decode images (the reviewer
     // hydrates the same way). Without this, browse renders "could not be decoded".
@@ -194,7 +198,7 @@ fun BrowseScreen(
     if (isDesktopApp) {
         DesktopBrowseScreen(state, actions, syncing)
     } else {
-        MobileBrowseScreen(state, actions)
+        MobileBrowseScreen(state, actions, syncing)
     }
 }
 
@@ -245,7 +249,7 @@ fun BrowseCardPreview(
     DisposableEffect(audioPlayer) { onDispose { audioPlayer.close() } }
     LaunchedEffect(card.id) { audioPlayer.stop() }
     Column {
-        Text("FRONT", color = labelColor, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+        Text("Front", color = labelColor, fontSize = 11.sp, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(6.dp))
         RichOrFallbackCardFace(
             html = card.frontHtml,
@@ -259,7 +263,7 @@ fun BrowseCardPreview(
             onPlayAudio = audioPlayer::play,
         )
         HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = dividerColor)
-        Text("BACK", color = labelColor, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+        Text("Back", color = labelColor, fontSize = 11.sp, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(6.dp))
         RichOrFallbackCardFace(
             html = card.backHtml,

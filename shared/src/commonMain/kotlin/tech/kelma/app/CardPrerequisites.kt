@@ -153,7 +153,7 @@ internal class CardPrerequisites(
 internal val BlockReason.label: String
     get() = when (this) {
         BlockReason.New -> "not studied yet"
-        BlockReason.Again -> "last answer Again"
+        BlockReason.Again -> "last answer ${Rating.Again.label}"
         BlockReason.Waiting -> "waiting itself"
     }
 

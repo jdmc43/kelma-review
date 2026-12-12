@@ -30,13 +30,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/** The deck lists' first column: each row's sync mark (the header's ⚙ above them). */
+internal val DeckSyncBadgeSlotWidth = 36.dp
+
 @Composable
 internal fun DeckSyncBadgeSlot(
     changes: PendingDeckChanges,
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier.widthIn(min = 36.dp),
+        modifier = modifier.widthIn(min = DeckSyncBadgeSlotWidth),
         contentAlignment = Alignment.Center,
     ) {
         DeckSyncBadge(changes)

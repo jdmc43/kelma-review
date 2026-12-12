@@ -111,10 +111,7 @@ internal class OnboardingFlows(
             leaveReview()
             state.firstRun.value = true
         },
-        onGuidedReview = {
-            onboarding.restartTour()
-            if (hasStarterDeck) studyStarterDeck() else state.syncMessage.value = "The guided review starts the next time you study."
-        },
+        onGuidedReview = { startGuidedReview(hasStarterDeck) },
         onShowTipsAgain = {
             onboarding.resetTips()
             state.syncMessage.value = "Tips will show again, once each."
@@ -122,6 +119,12 @@ internal class OnboardingFlows(
         onAddStarterDeck = ::tryStarterDeck.takeUnless { hasStarterDeck },
         onAskAssistant = openAssistant,
     )
+
+    /** Help's and the assistant's guided review, from its first step: on the starter deck now, else at the next study. */
+    fun startGuidedReview(hasStarterDeck: Boolean) {
+        onboarding.restartTour()
+        if (hasStarterDeck) studyStarterDeck() else state.syncMessage.value = "The guided review starts the next time you study."
+    }
 
     /** The empty deck list's and Help's starter deck: added once, opened in the reviewer, guided if never guided. */
     fun tryStarterDeck() {

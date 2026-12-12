@@ -24,10 +24,11 @@ private fun disabledPluginRuntimeFactory(
     capabilities: Set<PluginCapability>,
     files: Map<String, ByteArray>,
     entrypoint: String,
+    services: PluginRuntimeServices,
 ): PluginRuntime = error("Plugins are unavailable in this build")
 
 @Composable
-fun App(externalPluginsEnabled: Boolean = true) {
+fun App(externalPluginsEnabled: Boolean = true, onQuit: () -> Unit = {}) {
     // Plugins are desktop JARs: the mobile apps have none.
     val pluginsEnabled = externalPluginsEnabled && isDesktopApp
     val accountRegistryStorage = rememberLocalAccountRegistryStorage()
@@ -71,22 +72,29 @@ fun App(externalPluginsEnabled: Boolean = true) {
             mediaCache = mediaCache,
         )
     }
+    val appState = remember { AppState() }
+    // One way in to the collection, shared by the assistant and plugins.
+    val collectionAccess = remember(store, interchangeService) {
+        storeCollectionAccess(store, appState, interchangeService)
+    }
     val pluginCommands = remember(pluginsEnabled) {
         PluginCommandRegistry().apply { registerKelmaCommands(pluginsEnabled) }
     }
     val pluginEvents = remember { PluginEventRegistry() }
     val pluginRenderers = remember { PluginRendererRegistry() }
+    val pluginUi = remember { PluginUi() }
     val pluginHost = remember(store, pluginCommands, pluginEvents, pluginRenderers, pluginsEnabled) {
         store.createPluginHost(
             pluginCommands,
             pluginEvents,
             pluginRenderers,
             runtimeFactory = if (pluginsEnabled) ::createPlatformPluginRuntime else ::disabledPluginRuntimeFactory,
+            collection = collectionAccess,
+            ui = pluginUi,
         )
     }
     val scope = rememberCoroutineScope()
     val appFocusRequester = remember { FocusRequester() }
-    val appState = remember { AppState() }
     var token by appState.token
     var collection by appState.collection
     var localContent by appState.localContent
@@ -105,6 +113,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
     var destination by appState.destination
     var preferredAddDeck by appState.preferredAddDeck
     var preferredOptionsDeck by appState.preferredOptionsDeck
+    var optionsSection by appState.optionsSection
     var initialBrowseQuery by appState.initialBrowseQuery
     var showSignIn by appState.showSignIn
     var working by appState.working
@@ -243,6 +252,20 @@ fun App(externalPluginsEnabled: Boolean = true) {
             restored = true
             working = false
         }
+    }
+    // Stats are ready before Stats opens: loaded in the background once the collection is open, and again a moment
+    // after its cards or reviews change outside the reviewer (an import, a sync, the end of a review).
+    LaunchedEffect(
+        store,
+        restored,
+        ProjectionIdentity(collection),
+        ProjectionIdentity(localContent),
+        ProjectionIdentity(localReviews),
+        selectedDeck?.id,
+    ) {
+        if (!restored || selectedDeck != null) return@LaunchedEffect
+        delay(StatsRefreshDelayMillis)
+        studyStats = withContext(Dispatchers.Default) { store.loadStudyStats(nowMillis) }
     }
     LaunchedEffect(syncMessage, error) {
         if (syncMessage != null && error == null) {
@@ -463,6 +486,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
         desktopStudyStarted = false
         preferredAddDeck = null
         preferredOptionsDeck = null
+        optionsSection = null
         initialBrowseQuery = ""
     }
     val openAdd: () -> Unit = {
@@ -475,6 +499,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
     }
     val openOptions: () -> Unit = {
         preferredOptionsDeck = activeDeck?.id
+        optionsSection = null
         destination = destination.navigate(CollectionNavigationAction.OpenOptions)
     }
     val openPlugins: () -> Unit = {
@@ -528,11 +553,15 @@ fun App(externalPluginsEnabled: Boolean = true) {
     val applySchedulerSwitch: suspend (DeckOptions, Boolean, Int) -> String? = { options, publish, spreadDays ->
         try {
             val updated = withContext(Dispatchers.Default) {
+                val settings = SchedulerProfileSettings.fromDeckOptions(
+                    options,
+                    fsrs7 = optimizedFsrs7 ?: schedulerProfile.local.settings.fsrs7,
+                )
+                // Deck options don't carry "Spread out due dates": an FSRS-7 profile keeps the account's setting.
+                val spreading = settings.algorithm == SchedulerAlgorithm.Fsrs7 &&
+                    schedulerProfile.local.settings.enableFuzzing
                 val profile = store.applyAccountSchedulerProfile(
-                    SchedulerProfileSettings.fromDeckOptions(
-                        options,
-                        fsrs7 = optimizedFsrs7 ?: schedulerProfile.local.settings.fsrs7,
-                    ),
+                    settings.copy(enableFuzzing = spreading),
                     publishToCloud = publish,
                     spreadDays = spreadDays,
                 )
@@ -558,6 +587,22 @@ fun App(externalPluginsEnabled: Boolean = true) {
             settings.parameters
         },
         apply = applySchedulerSwitch,
+        setSpreading = { on ->
+            try {
+                val local = schedulerProfile.local.settings
+                val updated = withContext(Dispatchers.Default) {
+                    store.applyAccountSchedulerProfile(
+                        local.copy(enableFuzzing = on),
+                        publishToCloud = token != null,
+                    ) to store.loadLocalReviews(nowMillis)
+                }
+                schedulerProfile = updated.first
+                localReviews = updated.second
+                if (on) "Due dates are spread from your next answers on" else "Due dates are no longer spread"
+            } catch (exception: Exception) {
+                exception.message ?: "Could not change the setting"
+            }
+        },
     )
     val applyCloudSchedulerProfile: suspend () -> String? = {
         try {
@@ -715,7 +760,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
         }
     }
 
-    val assistantController = rememberAssistantController(store, appState, accountRegistry, credentialVault)
+    val assistantController = rememberAssistantController(store, collectionAccess, accountRegistry, credentialVault)
     val onboarding = rememberOnboarding(store, appState, accountRegistry, syncClient)
     CompositionLocalProvider(LocalOnboarding provides onboarding) {
         AppContent(
@@ -734,6 +779,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
             interchangeDocuments = interchangePlatform.documents,
             interchangeService = interchangeService,
             pluginHost = pluginHost,
+            pluginUi = pluginUi,
             pluginCommands = pluginCommands,
             pluginRenderers = pluginRenderers,
             externalPluginsEnabled = pluginsEnabled,
@@ -772,7 +818,10 @@ fun App(externalPluginsEnabled: Boolean = true) {
                 rwkvModel = remember(syncClient, interchangePlatform.documents) {
                     rwkvModelActions(syncClient, interchangePlatform.documents, { token }, { currentRequestSync() })
                 },
+                quit = onQuit,
             ),
         )
     }
 }
+
+private const val StatsRefreshDelayMillis = 1_500L

@@ -1,10 +1,15 @@
 package tech.kelma.app
 
-enum class BrowseCardState(val label: String) {
-    New("New"),
-    Learning("Learning"),
-    Review("Review"),
-    Suspended("Suspended"),
+/** A card's stage in Browse: one of the four [CardStage]s, or set aside. Ordered for sorting. */
+enum class BrowseCardState(internal val stage: CardStage?) {
+    New(CardStage.Unreviewed),
+    Learning(CardStage.InReview),
+    Memorizing(CardStage.Memorizing),
+    Stable(CardStage.Stable),
+    Suspended(null),
+    ;
+
+    val label: String get() = stage?.label ?: "Suspended"
 }
 
 /** One row in the card browser, derived from a card plus its note and rendered faces. */
@@ -59,7 +64,10 @@ internal fun interface BrowsePageLoader {
     suspend fun load(request: BrowsePageRequest): BrowsePage
 }
 
-/** A browser token (`deck:`, `tag:`, `note:`, `created:`, `is:`, or plain text). */
+/**
+ * A browser token (`deck:`, `tag:`, `note:`, `created:`, `is:`, or plain text), as Browse's own controls write and
+ * read them. Searching itself reads the whole of Anki's syntax (BrowseSearch.kt).
+ */
 sealed interface BrowseTerm {
     data class Text(val value: String) : BrowseTerm
 
@@ -77,7 +85,7 @@ sealed interface BrowseTerm {
 private val QueryToken = Regex("""\S+:"[^"]*"|\S+""")
 private val BrowseDate = Regex("""\d{4}-\d{2}-\d{2}""")
 
-private val StateFlagTerms = setOf("is:new", "is:learning", "is:review", "is:suspended")
+private val StateFlagTerms = setOf("is:new", "is:learning", "is:review", "is:memorizing", "is:stable", "is:suspended")
 
 fun parseBrowseQuery(raw: String): List<BrowseTerm> = QueryToken.findAll(raw.trim())
     .map { it.value }
@@ -149,28 +157,6 @@ internal fun selectedBrowseCreationDate(query: String): String? = parseBrowseQue
     .map(BrowseTerm.Created::value)
     .firstOrNull { ".." !in it && parseBrowseCreatedFilter(it) is BrowseCreatedFilter.Range }
 
-fun BrowseCardRow.matches(terms: List<BrowseTerm>, nowMillis: Long): Boolean = terms.all { term ->
-    when (term) {
-        is BrowseTerm.Text -> (listOf(question, answer, deck, notetype) + tags)
-            .any { it.contains(term.value, ignoreCase = true) }
-        is BrowseTerm.Deck -> deck.isDeckOrDescendantOf(term.value)
-        is BrowseTerm.Tag -> tags.any { it.equals(term.value, ignoreCase = true) }
-        is BrowseTerm.Notetype -> notetype.contains(term.value, ignoreCase = true)
-        is BrowseTerm.Flag -> matchesFlag(term.value, nowMillis)
-        is BrowseTerm.Created -> matchesCreatedAt(term.value)
-    }
-}
-
-private fun BrowseCardRow.matchesFlag(flag: String, nowMillis: Long): Boolean = when (flag) {
-    "new" -> state == BrowseCardState.New
-    "learning" -> state == BrowseCardState.Learning
-    "review" -> state == BrowseCardState.Review
-    "suspended" -> state == BrowseCardState.Suspended
-    "local" -> isLocal
-    "due" -> state != BrowseCardState.Suspended && (dueMillis == null || dueMillis <= nowMillis)
-    else -> true
-}
-
 internal sealed interface BrowseCreatedFilter {
     data object Unknown : BrowseCreatedFilter
 
@@ -205,15 +191,6 @@ private fun parseBrowseDate(value: String): Long? {
     val millis = rfc3339ToEpochMillis("${value}T00:00:00Z") ?: return null
     return millis.takeIf { formatDueDate(it) == value }
 }
-
-private fun BrowseCardRow.matchesCreatedAt(value: String): Boolean =
-    when (val filter = parseBrowseCreatedFilter(value)) {
-        BrowseCreatedFilter.Unknown -> createdAtMillis == null
-        is BrowseCreatedFilter.Range -> createdAtMillis
-            ?.let { it in filter.startMillis until filter.endExclusiveMillis }
-            ?: false
-        BrowseCreatedFilter.Invalid -> false
-    }
 
 private data class BrowseSortValue(
     val row: BrowseCardRow,
@@ -275,7 +252,9 @@ internal fun SyncedCollection.browseContentRow(card: SyncCard): BrowseCardRow? {
         cardId = card.cardId,
         noteGuid = note.guid,
         question = rendered.front,
-        answer = rendered.back,
+        // A back that shows nothing after the question (a typed answer, say) reads as the note's answer field.
+        answer = rendered.back.takeUnless { it == NoAnswerText }
+            ?: note.fields.getOrNull(1)?.asPlainCardText().orEmpty(),
         deck = card.deckName,
         notetype = notetype?.name ?: "Basic",
         tags = note.tags,
@@ -301,15 +280,12 @@ internal fun List<BrowseCardRow>.withLocalScheduling(
     )
 }
 
-private fun browseCardState(
-    studyState: CardStudyState,
-    local: LocalCardSchedule?,
-): BrowseCardState = when {
-    studyState == CardStudyState.Suspended -> BrowseCardState.Suspended
-    local?.phase in setOf(ReviewPhase.Learning, ReviewPhase.Relearning) -> BrowseCardState.Learning
-    local?.phase == ReviewPhase.Review -> BrowseCardState.Review
-    else -> BrowseCardState.New
-}
+private fun browseCardState(studyState: CardStudyState, local: LocalCardSchedule?): BrowseCardState =
+    if (studyState == CardStudyState.Suspended) {
+        BrowseCardState.Suspended
+    } else {
+        BrowseCardState.entries.first { it.stage == cardStageOf(local) }
+    }
 
 /** Formats an epoch-millis due time as `YYYY-MM-DD` (UTC civil date). */
 fun formatDueDate(epochMillis: Long): String {

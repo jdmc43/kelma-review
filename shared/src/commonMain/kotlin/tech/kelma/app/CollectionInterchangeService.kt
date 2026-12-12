@@ -133,6 +133,10 @@ class CollectionInterchangeService(
 
     fun detectTextKind(document: InterchangeDocument): TextImportKind = detectTextImportKind(document)
 
+    /** What a file holds, as the Import dialog first assumes: a text file's kind is detected; others hold notes. */
+    fun initialTextKind(document: InterchangeDocument): TextImportKind =
+        if (document.filename.endsWith(".txt", ignoreCase = true)) detectTextKind(document) else TextImportKind.Notes
+
     private fun importPackage(document: InterchangeDocument): CollectionImportPlan =
         AnkiPackageArchive.open(document.bytes).use { archive ->
             val databaseBytes = when {

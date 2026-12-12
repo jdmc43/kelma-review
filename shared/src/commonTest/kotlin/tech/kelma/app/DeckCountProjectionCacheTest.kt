@@ -37,9 +37,38 @@ class DeckCountProjectionCacheTest {
 
         assertEquals(0, second.deck("Deck A").newCount)
         assertEquals(1, second.deck("Deck B").newCount)
+        assertEquals(CardStageCounts(unreviewed = 1), first.deck("Deck A").stages)
+        assertEquals(CardStageCounts(memorizing = 1), second.deck("Deck A").stages, "a reviewed card moves on")
+        assertEquals(CardStageCounts(unreviewed = 1), first.deck("Deck A").today, "today's new card is unreviewed")
+        assertEquals(CardStageCounts(), second.deck("Deck A").today, "and done for today")
         assertNotSame(first.deck("Deck A"), second.deck("Deck A"))
         assertSame(first.deck("Deck B"), second.deck("Deck B"))
         assertDeckCountsEqual(collection.expected(nextReviews, 2_000), second)
+    }
+
+    @Test
+    fun todaysCardsAreCountedByStage() = runTest {
+        val collection = collectionOf(
+            SyncCard(1, "note-a", "Deck A"),
+            SyncCard(2, "note-b", "Deck A"),
+            SyncCard(3, "note-c", "Deck A"),
+            SyncCard(4, "note-d", "Deck A"),
+        )
+        val reviews = LocalReviewSnapshot(
+            studyDay = 0,
+            schedules = mapOf(
+                1L to schedule(1, dueAtMillis = 0),
+                2L to schedule(2, dueAtMillis = 0, scheduledDays = StableIntervalDays),
+                3L to schedule(3, dueAtMillis = 0, phase = ReviewPhase.Relearning),
+            ),
+        )
+
+        val deck = DeckCountProjectionCache()
+            .project(collection, LocalContentSnapshot(), reviews, 1_000, emptyMap(), null)
+            .deck("Deck A")
+
+        assertEquals(CardStageCounts(unreviewed = 1, inReview = 1, memorizing = 1, stable = 1), deck.today)
+        assertEquals(deck.toStudy, deck.today.total)
     }
 
     @Test
@@ -353,13 +382,14 @@ class DeckCountProjectionCacheTest {
         cardId: Long,
         dueAtMillis: Long,
         phase: ReviewPhase = ReviewPhase.Review,
+        scheduledDays: Int = 2,
     ): LocalCardSchedule = LocalCardSchedule(
         cardId = cardId,
         phase = phase,
         dueAtMillis = dueAtMillis,
         stability = 2.0,
         difficulty = 5.0,
-        scheduledDays = 2,
+        scheduledDays = scheduledDays,
         repetitions = 2,
         lapses = 0,
         lastReviewAtMillis = 0,
@@ -387,8 +417,8 @@ class DeckCountProjectionCacheTest {
 
     private fun assertDeckCountsEqual(expected: List<DeckSummary>, actual: List<DeckSummary>) {
         assertEquals(
-            expected.map { listOf(it.name, it.newCount, it.learningCount, it.dueCount) },
-            actual.map { listOf(it.name, it.newCount, it.learningCount, it.dueCount) },
+            expected.map { listOf(it.name, it.newCount, it.learningCount, it.dueCount, it.stages, it.today) },
+            actual.map { listOf(it.name, it.newCount, it.learningCount, it.dueCount, it.stages, it.today) },
         )
     }
 }

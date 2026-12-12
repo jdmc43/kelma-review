@@ -46,6 +46,7 @@ internal fun AppContent(
     interchangeDocuments: CollectionDocumentIO,
     interchangeService: CollectionInterchangeService,
     pluginHost: PluginHost,
+    pluginUi: PluginUi,
     pluginCommands: PluginCommandRegistry,
     pluginRenderers: PluginRendererRegistry,
     externalPluginsEnabled: Boolean,
@@ -69,6 +70,7 @@ internal fun AppContent(
     var destination by state.destination
     var preferredAddDeck by state.preferredAddDeck
     var preferredOptionsDeck by state.preferredOptionsDeck
+    val optionsSection by state.optionsSection
     var notetypeTarget by state.notetypeTarget
     var preferredAddNotetype by state.preferredAddNotetype
     var initialBrowseQuery by state.initialBrowseQuery
@@ -118,6 +120,12 @@ internal fun AppContent(
             )
         }
     }
+    val browseFirstPages = rememberBrowseFirstPages(
+        account = store,
+        loader = browsePageLoader,
+        idle = restored && destination == CollectionDestination.Decks && selectedDeck == null,
+        nowMillis = nowMillis,
+    )
     val syncSummary by rememberKelmaSyncSummary(collection, displayCollection)
     val availableDeckNames = remember(ProjectionIdentity(displayCollection)) {
         deckPickerNames(
@@ -126,7 +134,12 @@ internal fun AppContent(
                 displayCollection.cards.values.map(SyncCard::deckName),
         )
     }
-    val accountDeckOptions = schedulerProfile.local.settings.asDeckOptions()
+    // The account's options with its FSRS-7 switch time and "Spread out due dates", so the answer buttons and each
+    // answer's schedule match the replays.
+    val accountDeckOptions = schedulerProfile.local.settings.asDeckOptions().copy(
+        fsrs7SwitchedAtMillis = schedulerProfile.fsrs7SwitchedAtMillis,
+        fuzzSinceMillis = schedulerProfile.fuzzingSinceMillis,
+    )
     val effectiveOptionsByDeck = remember(
         availableDeckNames,
         ProjectionIdentity(displayCollection.deckRecords),
@@ -306,11 +319,44 @@ internal fun AppContent(
         }
     }
     // One conversation for the Assistant screen and the reviewer's panel.
+    val showAdvancedOptions = showsAdvancedOptions(onboarding?.state?.showAdvancedOptions ?: true, optionsSection)
+    val changeShowAdvancedOptions = onboarding?.let { host ->
+        { show: Boolean ->
+            if (!show) state.optionsSection.value = null
+            host.setShowAdvancedOptions(show)
+        }
+    }
+    val placeNavigator by rememberUpdatedState(
+        AppPlaceNavigator(
+            state, actions, openNotetypes,
+            importFile = { interchangeUiState.requestImport(scope, interchangeDocuments) { error = it } },
+            startTour = { onboardingFlows?.startGuidedReview(StarterDeck.isIn(displayCollection)) },
+        ),
+    )
+    val activeAccount = accountRegistry.activeAccount()?.let { LocalAccountChoice(it.username, it.endpoint) }
+    PluginUiHost(
+        pluginUi,
+        commandContext().screen,
+        open = { place -> placeNavigator.open(place) },
+        accounts = savedAccounts,
+        activeAccount = activeAccount,
+    ) { request ->
+        when (request) {
+            is PluginRequest.FillAdd -> state.pendingAddPrefill.value = request.note
+            is PluginRequest.Import -> interchangeUiState.importDocument = request.document
+            is PluginRequest.OpenDeck -> placeNavigator.openDeck(request.name, request.study)
+            PluginRequest.Quit -> actions.quit()
+            is PluginRequest.SwitchAccount -> actions.selectAccount(request.account)
+            is PluginRequest.Sync -> scope.launch { request.done.complete(syncForPlugin(state, actions)) }
+            is PluginRequest.Reviewer -> Unit
+        }
+    }
     val assistantModel = rememberAssistantScreenModel(
         assistantController,
         defaultEmail = accountDeviceActions.username
             ?.takeIf { accountDeviceActions.endpoint == null || accountDeviceActions.endpoint == DefaultKelmaSyncEndpoint },
         loadMedia = store::loadDownloadedMedia,
+        openPlace = { place -> placeNavigator.open(place) },
     )
     val currentCollection by rememberUpdatedState(displayCollection)
     val reviewAssistant = remember(assistantModel) {
@@ -319,10 +365,12 @@ internal fun AppContent(
     CompositionLocalProvider(
         LocalOpenStats provides openStats,
         LocalBrowsePageLoader provides browsePageLoader,
+        LocalBrowseFirstPages provides browseFirstPages,
         LocalOpenAssistant provides openAssistant,
         LocalReviewAssistant provides reviewAssistant,
         LocalCardPrerequisites provides cardPrerequisitesHost,
         LocalNotetypes provides notetypeHost,
+        LocalPluginUi provides pluginUi,
     ) {
         KelmaTheme {
         Box(
@@ -390,6 +438,7 @@ internal fun AppContent(
                 onOptions = openOptions,
                 onSync = requestSync,
                 onRedownloadCollection = actions.redownloadCollection,
+                account = accountDeviceActions.username,
                 onClear = {
                     scope.launch {
                         withContext(Dispatchers.Default) { store.clearSyncLog() }
@@ -417,6 +466,8 @@ internal fun AppContent(
                     onBrowse = openBrowse,
                     onOptions = openOptions,
                     onSync = openSync,
+                    onPlugins = openPlugins.takeIf { externalPluginsEnabled },
+                    onCommands = { showCommandPalette = true },
                 ),
             )
             destination == CollectionDestination.Add -> AddScreen(
@@ -427,6 +478,8 @@ internal fun AppContent(
                 syncing = working,
                 initialDeckName = preferredAddDeck,
                 initialNotetypeId = preferredAddNotetype,
+                prefill = state.pendingAddPrefill.value,
+                onPrefilled = { state.pendingAddPrefill.value = null },
                 onBack = openDecks,
                 onSync = if (isDesktopApp) openSync else requestSync,
                 onOpenSync = openSync,
@@ -524,6 +577,9 @@ internal fun AppContent(
                 onSync = openSync,
                 deckNames = availableDeckNames,
                 loadDeckStats = { deckName -> store.loadStudyStats(nowMillis, deckName) },
+                onSaveImage = { name, png ->
+                    if (interchangeDocuments.save(name, "image/png", png)) null else "Not saved."
+                },
             )
             !pluginNavigationAvailable(externalPluginsEnabled, destination) -> openOptions()
             destination == CollectionDestination.Plugins -> PluginManagerScreen(
@@ -540,6 +596,8 @@ internal fun AppContent(
                 onAdd = openAdd,
                 onBrowse = openBrowse,
                 onOptions = openOptions,
+                onNoteTypes = { openNotetypes(NotetypeTarget(null)) },
+                onCommands = { showCommandPalette = true },
                 onSync = openSync,
                 onInstall = {
                     if (!pluginWorking) {
@@ -587,8 +645,8 @@ internal fun AppContent(
                 },
             )
             destination == CollectionDestination.Options && isDesktopApp -> DesktopOptionsScreen(
-                showAdvanced = onboarding?.state?.showAdvancedOptions ?: true,
-                onShowAdvancedChange = onboarding?.let { it::setShowAdvancedOptions },
+                showAdvanced = showAdvancedOptions,
+                onShowAdvancedChange = changeShowAdvancedOptions,
                 deckNames = availableDeckNames,
                 optionsByDeck = effectiveOptionsByDeck,
                 syncing = working,
@@ -598,6 +656,7 @@ internal fun AppContent(
                 deckPresets = localContent.deckPresets,
                 signedIn = token != null,
                 initialDeckName = preferredOptionsDeck,
+                initialSection = optionsSection,
                 onDecks = openDecks,
                 onAdd = openAdd,
                 onBrowse = openBrowse,
@@ -633,8 +692,8 @@ internal fun AppContent(
                 onDeletePreset = deletePreset,
             )
             destination == CollectionDestination.Options -> MobileOptionsScreen(
-                showAdvanced = onboarding?.state?.showAdvancedOptions ?: true,
-                onShowAdvancedChange = onboarding?.let { it::setShowAdvancedOptions },
+                showAdvanced = showAdvancedOptions,
+                onShowAdvancedChange = changeShowAdvancedOptions,
                 deckNames = availableDeckNames,
                 optionsByDeck = effectiveOptionsByDeck,
                 syncing = working,
@@ -644,6 +703,7 @@ internal fun AppContent(
                 deckPresets = localContent.deckPresets,
                 signedIn = token != null,
                 initialDeckName = preferredOptionsDeck,
+                initialSection = optionsSection,
                 onDecks = openDecks,
                 onBrowse = openBrowse,
                 onAdd = openAdd,
@@ -1039,7 +1099,7 @@ internal fun AppContent(
                     }
                 },
                 onOpenDeck = { deck ->
-                    if (deck.newCount + deck.learningCount + deck.dueCount > 0) {
+                    if (deck.toStudy > 0) {
                         selectedDeck = deck
                         desktopStudyStarted = !isDesktopApp
                     }
@@ -1059,6 +1119,7 @@ internal fun AppContent(
                 studyPaceMillis = localReviews.studyPace.millisPerAnswer,
                 onHelp = { state.showHelp.value = true },
                 onTryStarterDeck = onboardingFlows?.let { it::tryStarterDeck }?.takeUnless { StarterDeck.isIn(displayCollection) },
+                deckStreaks = studyStats?.deckStreaks.orEmpty(),
             )
         }
         CollectionInterchangeHost(
@@ -1093,7 +1154,7 @@ internal fun AppContent(
         }
         if (state.showHelp.value && onboardingFlows != null) {
             HelpDialog(
-                onboardingFlows.helpActions(StarterDeck.isIn(displayCollection), openAssistant),
+                onboardingFlows.helpActions(StarterDeck.isIn(displayCollection), rememberOpenAssistantHelp()),
                 onDismiss = { state.showHelp.value = false },
             )
         }

@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material.icons.Icons
@@ -31,10 +29,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -105,27 +102,27 @@ internal fun ReviewHeader(
                 onCommand = onMenuCommand,
             )
         }
-        Row(Modifier.coachTarget(TourStep.Due), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            CountPill(deck.newCount, KelmaColors.NewCard)
-            CountPill(deck.learningCount, KelmaColors.Bad)
-            CountPill(deck.dueCount, KelmaColors.Good)
-        }
+        TodayCapsule(deck.today, Modifier.coachTarget(TourStep.Due).testTag("review-today"))
     }
 }
 
+/** Today's cards by stage, as on the deck list: one capsule of four numbers in the stage colours. */
 @Composable
-private fun CountPill(value: Int, color: Color) {
-    Surface(
-        color = color.copy(alpha = 0.12f),
-        contentColor = color,
-        shape = RoundedCornerShape(999.dp),
-    ) {
-        Text(
-            text = value.toString(),
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.ExtraBold,
-        )
+private fun TodayCapsule(today: CardStageCounts, modifier: Modifier) {
+    Surface(modifier = modifier, color = KelmaColors.SurfaceHigh, shape = RoundedCornerShape(999.dp)) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CardStage.entries.forEach { stage ->
+                Text(
+                    text = today[stage].toString(),
+                    color = if (today[stage] == 0) KelmaColors.TextMuted else stage.color,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+            }
+        }
     }
 }
 
@@ -174,14 +171,14 @@ internal fun DesktopReviewFooter(
                 )
             }
         Row(
-            modifier = Modifier.height(23.dp).align(Alignment.Center).coachTarget(TourStep.Due),
+            modifier = Modifier.height(23.dp).align(Alignment.Center).coachTarget(TourStep.Due).testTag("review-today"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FooterCount(deck.newCount, KelmaDesktopColors.New)
-            Text(" + ", color = KelmaDesktopColors.TextMuted, fontSize = 12.sp)
-            FooterCount(deck.learningCount, KelmaDesktopColors.Learn)
-            Text(" + ", color = KelmaDesktopColors.TextMuted, fontSize = 12.sp)
-            FooterCount(deck.dueCount, KelmaDesktopColors.Due)
+            // Today's cards by stage, as on the deck list.
+            CardStage.entries.forEachIndexed { index, stage ->
+                if (index > 0) Text(" + ", color = KelmaDesktopColors.TextMuted, fontSize = 12.sp)
+                FooterCount(deck.today[stage], stage.color)
+            }
             if (cardFlag in 1..7) {
                 Text(
                     "⚑",
@@ -194,25 +191,28 @@ internal fun DesktopReviewFooter(
         }
         }
         val assistantPanel = LocalReviewAssistantPanel.current
-        Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            if (canUndo && !savingReview) {
-                DesktopUtilityButton(
-                    label = "Undo",
-                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp).coachTarget(TourStep.Undo),
-                    width = 84.dp,
-                    onClick = onUndo,
-                )
-            }
+        // While an answer is saved the controls stay as they are (the reviewer ignores them meanwhile); only a
+        // wait long enough to notice dims them.
+        val dimmed = rememberLingeringBusy(savingReview)
+        Box(
+            modifier = Modifier.fillMaxWidth().weight(1f).alpha(if (dimmed) DimmedControlsAlpha else 1f),
+            contentAlignment = Alignment.Center,
+        ) {
+            DesktopUtilityButton(
+                label = "Undo",
+                modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp).coachTarget(TourStep.Undo),
+                width = 84.dp,
+                enabled = canUndo,
+                onClick = onUndo,
+            )
             // The answer controls stay centred between the side buttons, so they shrink rather than overlap
             // when the assistant panel narrows the card.
             Box(
                 Modifier.fillMaxWidth().padding(horizontal = if (assistantPanel != null) 212.dp else 116.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                if (savingReview) {
-                    Text("Working…", color = KelmaDesktopColors.TextMuted, fontSize = 12.sp)
-                } else if (showingAnswer) {
-                    RatingButtons(
+                if (showingAnswer) {
+                    AnswerButtons(
                         desktopLayout = true,
                         ratingIntervals = ratingIntervals,
                         onRate = onRate,
@@ -277,7 +277,12 @@ private fun RoundStatus(spec: AnswerTimerSpec, color: Color, fontSize: TextUnit,
 
 @Composable
 private fun FooterCount(value: Int, color: Color) {
-    Text(value.toString(), color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+    Text(
+        value.toString(),
+        color = if (value == 0) KelmaDesktopColors.TextMuted else color,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold,
+    )
 }
 
 @Composable
@@ -308,103 +313,48 @@ internal fun MobileReviewControls(
                 )
             }
         }
-        if (savingReview) {
-            Text("Working…", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else if (showingAnswer) {
-            Text(
-                "Tap card: left = Again · right = Good",
-                modifier = Modifier.padding(bottom = 8.dp),
-                color = KelmaColors.TextMuted,
-                fontSize = 12.sp,
-            )
-            RatingButtons(
-                desktopLayout = false,
-                ratingIntervals = ratingIntervals,
-                onRate = onRate,
-            )
-        } else {
-            Button(
-                modifier = Modifier.fillMaxWidth().height(56.dp).coachTarget(TourStep.Reveal),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = KelmaColors.Surface,
-                    contentColor = KelmaColors.GoldSoft,
-                ),
-                border = BorderStroke(1.dp, KelmaColors.SurfaceBorder),
-                shape = RoundedCornerShape(14.dp),
-                onClick = onReveal,
+        // One slot for both sides: it is always as tall as the ratings, so revealing the answer or moving to the
+        // next card never resizes the card above it.
+        val dimmed = rememberLingeringBusy(savingReview)
+        Box(
+            modifier = Modifier.fillMaxWidth().alpha(if (dimmed) DimmedControlsAlpha else 1f),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().reserveSpace(shown = showingAnswer),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("Show answer", fontWeight = FontWeight.ExtraBold)
+                Text(
+                    "Tap card: left = ${Rating.Again.label} · right = ${Rating.Good.label}",
+                    modifier = Modifier.padding(bottom = 8.dp),
+                    color = KelmaColors.TextMuted,
+                    fontSize = 12.sp,
+                )
+                AnswerButtons(
+                    desktopLayout = false,
+                    ratingIntervals = ratingIntervals,
+                    onRate = onRate,
+                )
             }
+            if (!showingAnswer) ShowAnswerButton(onReveal)
         }
     }
 }
 
 @Composable
-private fun RatingButtons(
-    desktopLayout: Boolean,
-    ratingIntervals: Map<Rating, String>,
-    onRate: (Rating) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .widthIn(max = if (desktopLayout) 620.dp else 640.dp)
-            .fillMaxWidth()
-            .coachTarget(TourStep.Rate),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+private fun ShowAnswerButton(onReveal: () -> Unit) {
+    Button(
+        modifier = Modifier.fillMaxWidth().height(56.dp).coachTarget(TourStep.Reveal),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = KelmaColors.Surface,
+            contentColor = KelmaColors.GoldSoft,
+        ),
+        border = BorderStroke(1.dp, KelmaColors.SurfaceBorder),
+        shape = RoundedCornerShape(14.dp),
+        onClick = onReveal,
     ) {
-        Rating.entries.forEach { rating ->
-            val colors = ratingButtonColors(rating)
-            Button(
-                modifier = Modifier
-                    .weight(1f)
-                    .then(
-                        if (desktopLayout) {
-                            Modifier
-                                .focusProperties { canFocus = false }
-                                .pointerHoverIcon(PointerIcon.Hand)
-                        } else {
-                            Modifier
-                        },
-                    ),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.container,
-                    contentColor = colors.content,
-                ),
-                border = BorderStroke(1.dp, colors.border),
-                shape = RoundedCornerShape(14.dp),
-                contentPadding = PaddingValues(
-                    horizontal = if (desktopLayout) 16.dp else 6.dp,
-                    vertical = if (desktopLayout) 8.dp else 12.dp,
-                ),
-                onClick = { onRate(rating) },
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    ratingIntervals[rating]?.let { interval ->
-                        Text(
-                            interval,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.content.copy(alpha = 0.72f),
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (desktopLayout) {
-                            Text(
-                                (rating.ordinal + 1).toString(),
-                                modifier = Modifier.padding(end = 6.dp),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.content.copy(alpha = 0.68f),
-                            )
-                        }
-                        Text(
-                            rating.label,
-                            fontSize = if (desktopLayout) 14.sp else 12.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
-            }
-        }
+        Text("Show answer", fontWeight = FontWeight.ExtraBold)
     }
 }
+
+private const val DimmedControlsAlpha = 0.45f

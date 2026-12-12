@@ -66,7 +66,7 @@ internal fun AssistantProposalView(
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(proposal.preview.title, Modifier.weight(1f), color = palette.text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                ProposalStatus(proposal.status, palette)
+                ProposalStatus(proposal, palette)
             }
             proposal.preview.details.forEach { Text(it, color = palette.secondary, fontSize = 13.sp) }
             proposal.preview.diffs.forEach { ProposalDiff(it, palette) }
@@ -89,12 +89,13 @@ internal fun AssistantProposalView(
 }
 
 @Composable
-private fun ProposalStatus(status: AssistantProposal.Status, palette: AssistantPalette) {
-    val (label, color) = when (status) {
-        AssistantProposal.Status.Pending -> "Waiting for you" to palette.accent
+private fun ProposalStatus(proposal: AssistantProposal, palette: AssistantPalette) {
+    val place = proposal.place != null
+    val (label, color) = when (proposal.status) {
+        AssistantProposal.Status.Pending -> (if (place) "" else "Waiting for you") to palette.accent
+        AssistantProposal.Status.Applied -> (if (place) "Opened" else "Applied") to palette.good
         AssistantProposal.Status.Applying -> "Applying…" to palette.secondary
-        AssistantProposal.Status.Applied -> "Applied" to palette.good
-        AssistantProposal.Status.Discarded -> "Discarded" to palette.muted
+        AssistantProposal.Status.Discarded -> (if (place) "Dismissed" else "Discarded") to palette.muted
         AssistantProposal.Status.Undone -> "Undone" to palette.muted
         AssistantProposal.Status.Failed -> "Failed" to palette.bad
     }
@@ -196,6 +197,11 @@ private fun ProposalButtons(
     palette: AssistantPalette,
     actions: AssistantProposalActions,
 ) {
+    val place = proposal.place
+    if (place != null) {
+        PlaceButtons(proposal, place, palette, actions)
+        return
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         when (proposal.status) {
             AssistantProposal.Status.Pending -> {
@@ -213,5 +219,20 @@ private fun ProposalButtons(
             }
             else -> Unit
         }
+    }
+}
+
+/** A place opens as often as the learner likes; until the first time it can also be dismissed. */
+@Composable
+private fun PlaceButtons(proposal: AssistantProposal, place: AppPlace, palette: AssistantPalette, actions: AssistantProposalActions) {
+    val pending = proposal.status == AssistantProposal.Status.Pending
+    if (!pending && proposal.status != AssistantProposal.Status.Applied) return
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Button(
+            onClick = { actions.onApply(proposal.id) },
+            colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.onAccent),
+            modifier = Modifier.testTag("assistant-place-${proposal.id}"),
+        ) { Text(place.action) }
+        if (pending) TextButton(onClick = { actions.onDiscard(proposal.id) }) { Text("Dismiss", color = palette.secondary) }
     }
 }

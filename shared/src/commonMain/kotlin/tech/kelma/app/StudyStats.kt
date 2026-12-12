@@ -13,7 +13,10 @@ data class StudyStats(
     val totalStudiedMillis: Long = 0,
     val recalledReviews: Int = 0,
     val forgottenReviews: Int = 0,
-    val currentStreakDays: Int = 0,
+    /** The review streak (the blue flame) of the stats' decks: ReviewStreak.kt. */
+    val streak: ReviewStreak = ReviewStreak(),
+    /** For all decks: each deck's streak (a parent's with its subdecks), for the deck list. */
+    val deckStreaks: Map<String, ReviewStreak> = emptyMap(),
     val cards: Int = 0,
     val newCards: Int = 0,
     val learningCards: Int = 0,
@@ -63,12 +66,6 @@ internal fun calculateStudyStats(
         val events = byDay[day].orEmpty()
         DailyStudyStats(day, events.size, events.sumOf(StudyStatsReview::durationMillis))
     }
-    var streak = 0
-    var day = today
-    while (byDay[day].orEmpty().isNotEmpty()) {
-        streak++
-        day--
-    }
     val recalled = scopedReviews.count { it.rating in 2..4 }
     val forgotten = scopedReviews.count { it.rating == 1 }
     val activeCards = scopedCards.filter { it.studyState == CardStudyState.Active }
@@ -80,7 +77,6 @@ internal fun calculateStudyStats(
         totalStudiedMillis = scopedReviews.sumOf(StudyStatsReview::durationMillis),
         recalledReviews = recalled,
         forgottenReviews = forgotten,
-        currentStreakDays = streak,
         cards = scopedCards.size,
         newCards = activeCards.count { it.cardId !in schedules },
         learningCards = nowSchedules.count { it.phase != ReviewPhase.Review },
@@ -90,7 +86,7 @@ internal fun calculateStudyStats(
                 (dueDateOverrides[card.cardId] ?: schedule.dueAtMillis) <= nowMillis
             } ?: false
         },
-        matureCards = nowSchedules.count { it.phase == ReviewPhase.Review && it.scheduledDays >= 21 },
+        matureCards = nowSchedules.count { it.phase == ReviewPhase.Review && it.scheduledDays >= StableIntervalDays },
         daily = daily,
         graphs = calculateStudyGraphs(scopedReviews, activeCards, schedules, dueDateOverrides, today, studyDayPolicy),
     )

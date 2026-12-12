@@ -11,6 +11,8 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -96,7 +98,7 @@ class ReviewAssistantPanelUiTest {
     private fun Reviewer(world: World, desktopLayout: Boolean) {
         val version by world.version
         val deck = remember(version) { world.deck() }
-        val model = rememberAssistantScreenModel(world.controller, null, world::loadMedia)
+        val model = rememberAssistantScreenModel(world.controller, null, loadMedia = world::loadMedia)
         val assistant = remember(model) { ReviewAssistant(model) { card -> card.assistantContext(world.collection()) } }
         KelmaTheme {
             CompositionLocalProvider(LocalReviewAssistant provides assistant) {
@@ -158,7 +160,8 @@ class ReviewAssistantPanelUiTest {
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription(file).fetchSemanticsNodes().size == 2 }
         onNodeWithText("This card · Hund").assertExists()
         save("desktop-panel-applied")
-        onNodeWithText("Undo").performClick()
+        // The proposal's Undo; the reviewer's own Undo stays in its place, greyed, with no review to undo.
+        onNode(hasText("Undo") and isEnabled()).performClick()
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription(file).fetchSemanticsNodes().size == 1 }
         assertEquals("dog", world.collection().notes.getValue("note-hund").fields[1])
     }
@@ -256,9 +259,9 @@ class ReviewAssistantPanelUiTest {
         onNodeWithTag("review-assistant-close").performClick()
         waitForIdle()
         onNodeWithTag("mobile-review-card").assertExists()
-        onNodeWithText("Again").assertExists() // still on the answer side
+        onNodeWithText("Forgot").assertExists() // still on the answer side
         world.now += 1_000
-        onNodeWithText("Good").performClick()
+        onNodeWithText("Normal").performClick()
         waitUntil(timeoutMillis = 5_000) { world.durations.size == 1 }
         assertEquals(listOf(5_000L), world.durations.toList())
     }
