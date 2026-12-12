@@ -56,7 +56,7 @@ also: due, new cards, learning, counts, numbers, deck list, ready to study, how 
 - **All Cards** (desktop): a bar of all the deck's cards by stage, in kelma.tech's subtitle colours.
 
 Hover over Today (on phones, touch and hold) to see how many of today's cards are at each stage; over All Cards,
-the deck's. The stages:
+the deck's. While you review, the numbers at the top count today's cards down by stage. The stages:
 
 - **Unreviewed** (blue): not seen yet. Today's are the new cards, up to the deck's daily limit.
 - **In Review** (orange): still in their review steps, coming back within minutes or hours.

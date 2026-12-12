@@ -79,8 +79,8 @@ internal fun TourStep.text(desktop: Boolean): String = when (this) {
         (if (desktop) "press Space or click Show Answer" else "tap Show answer") + " to check yourself."
     TourStep.Rate -> "Again if you forgot: it comes back in a few minutes. Hard, Good or Easy if you remembered; " +
         "each button shows when the card comes back."
-    TourStep.Due -> "What's left today: new cards (blue), cards you're learning (red) and reviews that are due " +
-        "(green). A card is due when its day comes, just before you'd forget it."
+    TourStep.Due -> "What's left today, by stage: unreviewed (blue), in review (orange), memorizing (violet) and " +
+        "stable (green). A card is due when its day comes, just before you'd forget it."
     TourStep.Undo -> "Undo takes back your last answer, so you can rate that card again."
     TourStep.Assistant -> "It can explain this card, fix it in place, or add a picture or speech. Nothing " +
         "changes until you Apply."
