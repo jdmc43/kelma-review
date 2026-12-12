@@ -9,9 +9,14 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.viewinterop.AndroidView
 
 internal actual fun shouldUseRichReviewCard(): Boolean = true
+
+/** Phone menus and dialogs draw over the card view, so it never needs a stand-in picture. */
+@Composable
+internal actual fun rememberFrozenCardFrame(): ImageBitmap? = null
 
 @Composable
 internal actual fun PlatformHtmlCardFace(

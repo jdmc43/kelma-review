@@ -4,9 +4,11 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -56,9 +59,12 @@ internal fun StudyCard(
         }
     }
     // Desktop menus and dialogs render in-scene and cannot draw above the heavyweight WebView
-    // panel, so callers force the lightweight renderer while such an overlay is open. The
-    // retained browser keeps its last frame and remounts seamlessly when the overlay closes.
-    if (shouldUseRichReviewCard() && !forceFallback) {
+    // panel. The card's latest picture is drawn beneath the panel, so when an overlay opens
+    // (forceFallback) and the panel leaves, the very same card is already there; before a picture
+    // exists, the lightweight renderer stands in. When the overlay closes, the retained browser
+    // remounts under its own copy of the picture until it has drawn again.
+    val frame = if (light) null else rememberFrozenCardFrame()
+    if (shouldUseRichReviewCard() && (!forceFallback || frame != null)) {
         val compares = showingAnswer && card.typeAnswer != null
         val prepared = preparedCard?.face(showingAnswer)?.takeUnless { compares }
             ?: remember(card, showingAnswer, desktopLayout, typedAnswer.takeIf { compares }, mathReady, light) {
@@ -70,16 +76,29 @@ internal fun StudyCard(
             contentColor = KelmaColors.TextPrimary,
             shape = androidx.compose.ui.graphics.RectangleShape,
         ) {
-            PlatformHtmlCardFace(
-                html = prepared.document,
-                updateScript = prepared.updateScript,
-                onPlayAudio = { filename ->
-                    prepared.audioByName[filename.substringAfterLast('/').replace("%20", " ")]
-                        ?.let(onPlayAudio)
-                },
-                onCardTap = onCardTap,
-                modifier = Modifier.fillMaxSize(),
-            )
+            Box(Modifier.fillMaxSize()) {
+                frame?.let {
+                    Image(
+                        it,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        alignment = Alignment.TopStart,
+                        contentScale = ContentScale.FillWidth,
+                    )
+                }
+                if (!forceFallback) {
+                    PlatformHtmlCardFace(
+                        html = prepared.document,
+                        updateScript = prepared.updateScript,
+                        onPlayAudio = { filename ->
+                            prepared.audioByName[filename.substringAfterLast('/').replace("%20", " ")]
+                                ?.let(onPlayAudio)
+                        },
+                        onCardTap = onCardTap,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
         }
         return
     }
@@ -112,7 +131,8 @@ internal fun StudyCard(
                     vertical = if (desktopLayout) 38.dp else 18.dp,
                 ),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            // Top-aligned like the rich card: the answer appears below a question that stays put.
+            verticalArrangement = Arrangement.Top,
         ) {
             CardSide(card, answer = false, desktop = desktopLayout, onPlayAudio = onPlayAudio)
             AnimatedVisibility(

@@ -21,7 +21,7 @@ import kotlin.time.Duration.Companion.minutes
  * a screenshot of each state.
  */
 // Generous: the whole app on a CI machine is slow (this test takes over a minute there, against 15 s on a laptop),
-// and saving an answer shows "Working…" until SQLite commits. Each wait is written out where it happens, so a timeout
+// and an answer is saved before the next card appears. Each wait is written out where it happens, so a timeout
 // names the step.
 private const val Wait = 60_000L
 

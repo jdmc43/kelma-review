@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -194,8 +195,14 @@ internal fun DesktopReviewFooter(
         }
         }
         val assistantPanel = LocalReviewAssistantPanel.current
-        Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            if (canUndo && !savingReview) {
+        // While an answer is saved the controls stay as they are (the reviewer ignores them meanwhile); only a
+        // wait long enough to notice dims them.
+        val dimmed = rememberLingeringBusy(savingReview)
+        Box(
+            modifier = Modifier.fillMaxWidth().weight(1f).alpha(if (dimmed) DimmedControlsAlpha else 1f),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (canUndo) {
                 DesktopUtilityButton(
                     label = "Undo",
                     modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp).coachTarget(TourStep.Undo),
@@ -209,9 +216,7 @@ internal fun DesktopReviewFooter(
                 Modifier.fillMaxWidth().padding(horizontal = if (assistantPanel != null) 212.dp else 116.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                if (savingReview) {
-                    Text("Working…", color = KelmaDesktopColors.TextMuted, fontSize = 12.sp)
-                } else if (showingAnswer) {
+                if (showingAnswer) {
                     RatingButtons(
                         desktopLayout = true,
                         ratingIntervals = ratingIntervals,
@@ -308,36 +313,51 @@ internal fun MobileReviewControls(
                 )
             }
         }
-        if (savingReview) {
-            Text("Working…", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else if (showingAnswer) {
-            Text(
-                "Tap card: left = Again · right = Good",
-                modifier = Modifier.padding(bottom = 8.dp),
-                color = KelmaColors.TextMuted,
-                fontSize = 12.sp,
-            )
-            RatingButtons(
-                desktopLayout = false,
-                ratingIntervals = ratingIntervals,
-                onRate = onRate,
-            )
-        } else {
-            Button(
-                modifier = Modifier.fillMaxWidth().height(56.dp).coachTarget(TourStep.Reveal),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = KelmaColors.Surface,
-                    contentColor = KelmaColors.GoldSoft,
-                ),
-                border = BorderStroke(1.dp, KelmaColors.SurfaceBorder),
-                shape = RoundedCornerShape(14.dp),
-                onClick = onReveal,
+        // One slot for both sides: it is always as tall as the ratings, so revealing the answer or moving to the
+        // next card never resizes the card above it.
+        val dimmed = rememberLingeringBusy(savingReview)
+        Box(
+            modifier = Modifier.fillMaxWidth().alpha(if (dimmed) DimmedControlsAlpha else 1f),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().reserveSpace(shown = showingAnswer),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("Show answer", fontWeight = FontWeight.ExtraBold)
+                Text(
+                    "Tap card: left = Again · right = Good",
+                    modifier = Modifier.padding(bottom = 8.dp),
+                    color = KelmaColors.TextMuted,
+                    fontSize = 12.sp,
+                )
+                RatingButtons(
+                    desktopLayout = false,
+                    ratingIntervals = ratingIntervals,
+                    onRate = onRate,
+                )
             }
+            if (!showingAnswer) ShowAnswerButton(onReveal)
         }
     }
 }
+
+@Composable
+private fun ShowAnswerButton(onReveal: () -> Unit) {
+    Button(
+        modifier = Modifier.fillMaxWidth().height(56.dp).coachTarget(TourStep.Reveal),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = KelmaColors.Surface,
+            contentColor = KelmaColors.GoldSoft,
+        ),
+        border = BorderStroke(1.dp, KelmaColors.SurfaceBorder),
+        shape = RoundedCornerShape(14.dp),
+        onClick = onReveal,
+    ) {
+        Text("Show answer", fontWeight = FontWeight.ExtraBold)
+    }
+}
+
+private const val DimmedControlsAlpha = 0.45f
 
 @Composable
 private fun RatingButtons(
@@ -379,14 +399,14 @@ private fun RatingButtons(
                 onClick = { onRate(rating) },
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    ratingIntervals[rating]?.let { interval ->
-                        Text(
-                            interval,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.content.copy(alpha = 0.72f),
-                        )
-                    }
+                    // The interval line is always laid out (a no-break space until the answer side has intervals),
+                    // so every button keeps one height. An empty string can measure shorter than a line of text.
+                    Text(
+                        ratingIntervals[rating] ?: "\u00A0",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.content.copy(alpha = 0.72f),
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (desktopLayout) {
                             Text(

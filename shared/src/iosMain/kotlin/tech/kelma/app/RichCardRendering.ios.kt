@@ -2,6 +2,7 @@ package tech.kelma.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.interop.UIKitView
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -22,6 +23,10 @@ import platform.WebKit.WKWebViewConfiguration
 import platform.WebKit.WKWebsiteDataStore
 
 internal actual fun shouldUseRichReviewCard(): Boolean = true
+
+/** Phone menus and dialogs draw over the card view, so it never needs a stand-in picture. */
+@Composable
+internal actual fun rememberFrozenCardFrame(): ImageBitmap? = null
 
 // Compose 1.11's replacement interop API does not yet expose WKWebView release handling.
 @Suppress("DEPRECATION")
