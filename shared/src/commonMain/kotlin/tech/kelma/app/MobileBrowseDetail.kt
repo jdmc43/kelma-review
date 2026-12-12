@@ -125,7 +125,7 @@ internal fun MobileBrowseDetail(
         }
         Spacer(Modifier.height(14.dp))
         FactGroup {
-            Fact("State") {
+            Fact("Stage") {
                 BrowseStateDot(row.state, desktop = false, size = 8.dp)
                 Text(row.state.label, Modifier.padding(start = 8.dp), color = KelmaColors.TextPrimary, fontSize = 15.sp)
             }

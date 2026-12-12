@@ -43,13 +43,16 @@ internal enum class BrowseFilter(
     val state: BrowseCardState?,
 ) {
     All("All cards", "All", "", null),
-    New("New", "New", "is:new", BrowseCardState.New),
-    Learning("Learning", "Learning", "is:learning", BrowseCardState.Learning),
-    Review("Review", "Review", "is:review", BrowseCardState.Review),
-    Suspended("Suspended", "Suspended", "is:suspended", BrowseCardState.Suspended),
+    New("is:new", BrowseCardState.New),
+    Learning("is:learning", BrowseCardState.Learning),
+    Memorizing("is:memorizing", BrowseCardState.Memorizing),
+    Stable("is:stable", BrowseCardState.Stable),
+    Suspended("is:suspended", BrowseCardState.Suspended),
     Waiting("Waiting for prerequisites", "Waiting", "is:waiting", null),
     ThisDevice("Added on this device", "On this device", "is:local", null),
     ;
+
+    constructor(term: String, state: BrowseCardState) : this(state.label, state.label, term, state)
 
     fun isActive(query: String): Boolean = if (term.isEmpty()) query.isBlank() else queryHasTerm(query, term)
 }
@@ -63,13 +66,9 @@ internal fun BrowseActions.onApplyFilter(filter: BrowseFilter) {
 internal fun browseAddedFilterLabel(query: String, nowMillis: Long): String =
     selectedBrowseCreationDate(query)?.let { "Added ${browseFilterDayLabel(it, nowMillis)}" } ?: "Added on a date…"
 
-/** The colour that stands for a card's state, as the deck list shows new, learning and due cards. */
-internal fun browseStateColor(state: BrowseCardState, desktop: Boolean): Color = when (state) {
-    BrowseCardState.New -> if (desktop) KelmaDesktopColors.New else KelmaColors.NewCard
-    BrowseCardState.Learning -> if (desktop) KelmaDesktopColors.Learn else KelmaColors.Bad
-    BrowseCardState.Review -> if (desktop) KelmaDesktopColors.Due else KelmaColors.Good
-    BrowseCardState.Suspended -> if (desktop) KelmaDesktopColors.TextMuted else KelmaColors.TextMuted
-}
+/** The colour that stands for a card's stage ([CardStage]); suspended is muted. */
+internal fun browseStateColor(state: BrowseCardState, desktop: Boolean): Color =
+    state.stage?.color ?: if (desktop) KelmaDesktopColors.TextMuted else KelmaColors.TextMuted
 
 /** A small dot in a card state's colour; suspended cards get a ring, as they are set aside. */
 @Composable

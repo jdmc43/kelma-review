@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -153,30 +152,24 @@ private fun Metric(value: String, label: String, colors: StatsColors, modifier: 
 /** The collection at a glance: one bar split by state, then each state with its count, and what is due now. */
 @Composable
 internal fun CardsMixCard(stats: StudyStats, colors: StatsColors, desktop: Boolean, modifier: Modifier) {
-    val young = (stats.reviewCards - stats.matureCards).coerceAtLeast(0)
-    val suspended = (stats.cards - stats.newCards - stats.learningCards - stats.reviewCards).coerceAtLeast(0)
-    val parts = listOf(
-        Triple(CardStage.Unreviewed.label, stats.newCards, CardStage.Unreviewed.color),
-        Triple(CardStage.InReview.label, stats.learningCards, CardStage.InReview.color),
-        Triple(CardStage.Memorizing.label, young, CardStage.Memorizing.color),
-        Triple(CardStage.Stable.label, stats.matureCards, CardStage.Stable.color),
-        Triple("Suspended", suspended, colors.border),
+    val stages = CardStageCounts(
+        unreviewed = stats.newCards,
+        inReview = stats.learningCards,
+        memorizing = (stats.reviewCards - stats.matureCards).coerceAtLeast(0),
+        stable = stats.matureCards,
+        suspended = (stats.cards - stats.newCards - stats.learningCards - stats.reviewCards).coerceAtLeast(0),
     )
     StatsCard("Your cards", colors, modifier) {
         Text(
-            "${countOf(stats.cards, "card")} · ${groupedCount(stats.matureCards)} stable (21+ days between reviews)",
+            "${countOf(stats.cards, "card")} · ${groupedCount(stats.matureCards)} stable " +
+                "($StableIntervalDays+ days between reviews)",
             color = colors.secondary,
             fontSize = 12.sp,
         )
-        Row(Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)).background(colors.border)) {
-            parts.forEach { (_, count, color) ->
-                if (count > 0) Box(Modifier.weight(count.toFloat()).fillMaxHeight().background(color))
-            }
-        }
+        CardStageBar(stages, colors.border, 12.dp, Modifier.fillMaxWidth())
         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            parts.filter { (label, count, _) -> count > 0 || label != "Suspended" }.forEach { (label, count, color) ->
-                LegendLine(label, groupedCount(count), color, colors)
-            }
+            CardStage.entries.forEach { LegendLine(it.label, groupedCount(stages[it]), it.color, colors) }
+            if (stages.suspended > 0) LegendLine("Suspended", groupedCount(stages.suspended), colors.border, colors)
             LegendLine("Due now", groupedCount(stats.dueCards), null, colors)
         }
     }

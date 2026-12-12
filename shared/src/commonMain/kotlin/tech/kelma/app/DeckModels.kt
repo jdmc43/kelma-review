@@ -13,7 +13,14 @@ data class DeckSummary(
     val waitingCount: Int = 0,
     /** With a loaded queue: the deck's cards that wait for their prerequisites (the reviewer follows them). */
     val waitingCardIds: Set<Long> = emptySet(),
-)
+    /** All the deck's cards (with its subdecks') by stage, due or not. */
+    val stages: CardStageCounts = CardStageCounts(),
+    /** Today's cards (the counts above) by stage: the new ones are unreviewed, the due ones memorizing or stable. */
+    val today: CardStageCounts = CardStageCounts(),
+) {
+    /** The cards left to study today: new, in their review steps, and due. */
+    val toStudy: Int get() = newCount + learningCount + dueCount
+}
 
 internal fun aggregatePendingDeckChanges(
     vararg sources: Map<String, PendingDeckChanges>,

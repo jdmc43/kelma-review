@@ -1,7 +1,7 @@
 // Generated from docs/HELP.md by HelpTopicsFixtureTest; regenerate with KELMA_WRITE_HELP=1. Do not edit.
 package tech.kelma.app.help
 
-internal const val GeneratedHelpTopicsSha256 = "c780dc4b9715218a3ab7423ddb639cda263fd45399d772b64ce86caffe1e9631"
+internal const val GeneratedHelpTopicsSha256 = "188698ecac9d7cb90cde73d3a14d325bd8e0d5ac7a70c812b79f9dd073a1aeeb"
 
 internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
@@ -24,9 +24,9 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     ),
     HelpTopic(
         id = "counts",
-        question = "What do New, Learn and Due mean?",
-        text = "The three numbers next to each deck are what today holds:\n\n- **New**: cards you haven't seen yet, up to the deck's daily limit.\n- **Learn**: cards you are still learning today (or forgot), coming back within minutes or hours.\n- **Due**: cards you learned before whose review date has come.\n\nA card is *due* when the scheduler expects you might soon forget it, which is the best moment to review it. Cards that aren't due yet stay out of today's session.",
-        also = listOf("due", "new cards", "learning", "counts", "numbers", "deck list", "ready to study", "how many"),
+        question = "What do Today and All Cards next to each deck mean?",
+        text = "- **Today**: the cards left for today. A green ✓ means you're done.\n- **All Cards** (desktop): a bar of all the deck's cards by stage, in kelma.tech's subtitle colours.\n\nHover over Today (on phones, touch and hold) to see how many of today's cards are at each stage; over All Cards, the deck's. The stages:\n\n- **Unreviewed** (blue): not seen yet. Today's are the new cards, up to the deck's daily limit.\n- **In Review** (orange): still in their review steps, coming back within minutes or hours.\n- **Memorizing** (violet): learned, with under 21 days between reviews.\n- **Stable** (green): 21 days or more between reviews.\n\nMemorizing and stable cards come back on the day they're due: when you might soon forget them, which is the best moment to review.",
+        also = listOf("due", "new cards", "learning", "counts", "numbers", "deck list", "ready to study", "how many", "today", "progress", "bar", "stages", "unreviewed", "in review", "memorizing", "stable", "check mark", "done"),
         settings = emptyList(),
         opens = emptyList(),
         assistant = emptyList(),
@@ -205,7 +205,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "find-cards",
         question = "How do I find cards?",
-        text = "Open **Browse** and type a search: words match the card text, and you can add **deck:Name**, **tag:x**, **note:TypeName**, **is:new**, **is:learning**, **is:review**, **is:due**, **is:suspended**, **is:waiting**, or **created:2026-12-01** (a range: `created:2026-11-01..2026-11-30`). Put names with spaces in quotes: `deck:\"French verbs\"`. The filters beside the list (on phones, the chips under the search) add these for you.\n\nOn desktop, **↑** and **↓** move through the cards, even while you type a search, **Esc** closes the card and then clears the search, and **Ctrl/Cmd+F** goes back to the search.",
+        text = "Open **Browse** and type a search: words match the card text, and you can add **deck:Name**, **tag:x**, **note:TypeName**, **is:due**, **is:suspended**, **is:waiting**, or **created:2026-12-01** (a range: `created:2026-11-01..2026-11-30`). Put names with spaces in quotes: `deck:\"French verbs\"`. The filters beside the list (on phones, the chips under the search) add these for you.\n\nEach card has a stage, in the same colours as words in kelma.tech's subtitles: **Unreviewed** (`is:new`, blue), **In Review** (`is:learning`, orange: still in its review steps), **Memorizing** (`is:memorizing`, violet: under 21 days between reviews) and **Stable** (`is:stable`, green: 21 days or more). `is:review` finds both Memorizing and Stable.\n\nOn desktop, **↑** and **↓** move through the cards, even while you type a search, **Esc** closes the card and then clears the search, and **Ctrl/Cmd+F** goes back to the search.",
         also = listOf("search", "browse", "filter", "query", "look up", "find note"),
         settings = emptyList(),
         opens = listOf("browse"),
@@ -214,7 +214,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "decks",
         question = "How do I create, rename or move decks?",
-        text = "- **Desktop:** **Create Deck** under the deck list; the gear next to a deck renames, deletes or exports it. Name a deck \"Parent::Child\" to make a subdeck.\n- **Phones:** type a new deck name in **Add**. Renaming and deleting decks is on desktop.\n\nTo move cards to another deck, or rename a deck from any device, ask the assistant; you review the change first.",
+        text = "- **Desktop:** **Create Deck** under the deck list. Name a deck \"Parent::Child\" to make a subdeck.\n- **Phones:** type a new deck name in **Add**.\n\nTo rename, delete or export a deck, tap the ⚙ at the top left of the deck list and choose the deck.\n\nTo move cards to another deck, or rename a deck from any device, ask the assistant; you review the change first.",
         also = listOf("new deck", "rename deck", "delete deck", "subdeck", "move cards", "change deck", "organise"),
         settings = emptyList(),
         opens = emptyList(),
@@ -232,7 +232,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "export",
         question = "How do I export or back up my cards?",
-        text = "- **Desktop:** **Export** under the deck list (a deck: its gear › **Export**).\n- **Phones:** the deck list's **⋮** menu › **Export Collection**.\n\nChoose **Kelma JSON** for a complete copy (past reviews, presets and note types), an Anki package (**.apkg** or **.colpkg**) to open in Anki, or plain text.",
+        text = "- **Desktop:** **Export** under the deck list.\n- **Phones:** the deck list's **⋮** menu › **Export Collection**.\n- **One deck:** the ⚙ at the top left of the deck list › the deck › **Export**.\n\nChoose **Kelma JSON** for a complete copy (past reviews, presets and note types), an Anki package (**.apkg** or **.colpkg**) to open in Anki, or plain text.",
         also = listOf("backup", "save", "export deck", "apkg", "json", "other app"),
         settings = emptyList(),
         opens = emptyList(),
