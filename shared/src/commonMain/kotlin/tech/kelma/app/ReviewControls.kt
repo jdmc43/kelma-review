@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material.icons.Icons
@@ -34,8 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -106,27 +102,27 @@ internal fun ReviewHeader(
                 onCommand = onMenuCommand,
             )
         }
-        Row(Modifier.coachTarget(TourStep.Due), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            CountPill(deck.newCount, KelmaColors.NewCard)
-            CountPill(deck.learningCount, KelmaColors.Bad)
-            CountPill(deck.dueCount, KelmaColors.Good)
-        }
+        TodayCapsule(deck.today, Modifier.coachTarget(TourStep.Due).testTag("review-today"))
     }
 }
 
+/** Today's cards by stage, as on the deck list: one capsule of four numbers in the stage colours. */
 @Composable
-private fun CountPill(value: Int, color: Color) {
-    Surface(
-        color = color.copy(alpha = 0.12f),
-        contentColor = color,
-        shape = RoundedCornerShape(999.dp),
-    ) {
-        Text(
-            text = value.toString(),
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.ExtraBold,
-        )
+private fun TodayCapsule(today: CardStageCounts, modifier: Modifier) {
+    Surface(modifier = modifier, color = KelmaColors.SurfaceHigh, shape = RoundedCornerShape(999.dp)) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CardStage.entries.forEach { stage ->
+                Text(
+                    text = today[stage].toString(),
+                    color = if (today[stage] == 0) KelmaColors.TextMuted else stage.color,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+            }
+        }
     }
 }
 
@@ -175,14 +171,14 @@ internal fun DesktopReviewFooter(
                 )
             }
         Row(
-            modifier = Modifier.height(23.dp).align(Alignment.Center).coachTarget(TourStep.Due),
+            modifier = Modifier.height(23.dp).align(Alignment.Center).coachTarget(TourStep.Due).testTag("review-today"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FooterCount(deck.newCount, KelmaDesktopColors.New)
-            Text(" + ", color = KelmaDesktopColors.TextMuted, fontSize = 12.sp)
-            FooterCount(deck.learningCount, KelmaDesktopColors.Learn)
-            Text(" + ", color = KelmaDesktopColors.TextMuted, fontSize = 12.sp)
-            FooterCount(deck.dueCount, KelmaDesktopColors.Due)
+            // Today's cards by stage, as on the deck list.
+            CardStage.entries.forEachIndexed { index, stage ->
+                if (index > 0) Text(" + ", color = KelmaDesktopColors.TextMuted, fontSize = 12.sp)
+                FooterCount(deck.today[stage], stage.color)
+            }
             if (cardFlag in 1..7) {
                 Text(
                     "⚑",
@@ -216,7 +212,7 @@ internal fun DesktopReviewFooter(
                 contentAlignment = Alignment.Center,
             ) {
                 if (showingAnswer) {
-                    RatingButtons(
+                    AnswerButtons(
                         desktopLayout = true,
                         ratingIntervals = ratingIntervals,
                         onRate = onRate,
@@ -281,7 +277,12 @@ private fun RoundStatus(spec: AnswerTimerSpec, color: Color, fontSize: TextUnit,
 
 @Composable
 private fun FooterCount(value: Int, color: Color) {
-    Text(value.toString(), color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+    Text(
+        value.toString(),
+        color = if (value == 0) KelmaDesktopColors.TextMuted else color,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold,
+    )
 }
 
 @Composable
@@ -329,7 +330,7 @@ internal fun MobileReviewControls(
                     color = KelmaColors.TextMuted,
                     fontSize = 12.sp,
                 )
-                RatingButtons(
+                AnswerButtons(
                     desktopLayout = false,
                     ratingIntervals = ratingIntervals,
                     onRate = onRate,
@@ -357,73 +358,3 @@ private fun ShowAnswerButton(onReveal: () -> Unit) {
 }
 
 private const val DimmedControlsAlpha = 0.45f
-
-@Composable
-private fun RatingButtons(
-    desktopLayout: Boolean,
-    ratingIntervals: Map<Rating, String>,
-    onRate: (Rating) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .widthIn(max = if (desktopLayout) 620.dp else 640.dp)
-            .fillMaxWidth()
-            .coachTarget(TourStep.Rate),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Rating.entries.forEach { rating ->
-            val colors = ratingButtonColors(rating)
-            Button(
-                modifier = Modifier
-                    .weight(1f)
-                    .then(
-                        if (desktopLayout) {
-                            Modifier
-                                .focusProperties { canFocus = false }
-                                .pointerHoverIcon(PointerIcon.Hand)
-                        } else {
-                            Modifier
-                        },
-                    ),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.container,
-                    contentColor = colors.content,
-                ),
-                border = BorderStroke(1.dp, colors.border),
-                shape = RoundedCornerShape(14.dp),
-                contentPadding = PaddingValues(
-                    horizontal = if (desktopLayout) 16.dp else 6.dp,
-                    vertical = if (desktopLayout) 8.dp else 12.dp,
-                ),
-                onClick = { onRate(rating) },
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    // The interval line is always laid out (a no-break space until the answer side has intervals),
-                    // so every button keeps one height. An empty string can measure shorter than a line of text.
-                    Text(
-                        ratingIntervals[rating] ?: "\u00A0",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.content.copy(alpha = 0.72f),
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (desktopLayout) {
-                            Text(
-                                (rating.ordinal + 1).toString(),
-                                modifier = Modifier.padding(end = 6.dp),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.content.copy(alpha = 0.68f),
-                            )
-                        }
-                        Text(
-                            rating.label,
-                            fontSize = if (desktopLayout) 14.sp else 12.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}

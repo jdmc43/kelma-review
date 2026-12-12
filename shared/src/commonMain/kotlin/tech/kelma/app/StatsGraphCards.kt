@@ -122,7 +122,7 @@ internal fun groupedCount(value: Int): String = value.toString().reversed().chun
 @Composable
 private fun AnswerButtonsCard(rows: List<AnswerButtonRow>, colors: StatsColors) = StatsCard("Answer buttons", colors) {
     Text("Last year · Again, Hard, Good, Easy", color = colors.secondary, fontSize = 12.sp)
-    val buttonColors = listOf(KelmaColors.Bad, KelmaColors.Hard, KelmaColors.Good, KelmaColors.Easy)
+    val buttonColors = Rating.entries.map { it.color }
     rows.forEach { row ->
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth()) {
