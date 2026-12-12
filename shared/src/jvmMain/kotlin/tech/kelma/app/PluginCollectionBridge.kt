@@ -1,16 +1,22 @@
 package tech.kelma.app
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import tech.kelma.plugin.KelmaAddedNote
 import tech.kelma.plugin.KelmaCardInfo
 import tech.kelma.plugin.KelmaCollection
 import tech.kelma.plugin.KelmaDeck
 import tech.kelma.plugin.KelmaNewNote
 import tech.kelma.plugin.KelmaNewNoteType
+import tech.kelma.plugin.KelmaNextReview
 import tech.kelma.plugin.KelmaNote
 import tech.kelma.plugin.KelmaNoteType
 import tech.kelma.plugin.KelmaPluginException
 import tech.kelma.plugin.KelmaPluginException.Kind
+import tech.kelma.plugin.KelmaRenderedCard
+import tech.kelma.plugin.KelmaReview
 import tech.kelma.plugin.KelmaTemplate
 import java.awt.EventQueue
 import kotlin.random.Random
@@ -91,6 +97,43 @@ internal class PluginCollectionBridge(
 
     override fun readMedia(name: String): ByteArray? = read { it.readMedia(name) }
 
+    override fun render(cardId: Long): KelmaRenderedCard? = read { access ->
+        val collection = access.snapshot().collection
+        val card = collection.cards[cardId] ?: return@read null
+        val note = collection.notes[card.noteGuid] ?: return@read null
+        val notetype = collection.notetypes[note.notetypeId]
+        val sides = CardTemplateRenderer.render(card, note, notetype, media = emptyMap())
+        val css = (notetype?.definition?.get("css") as? JsonPrimitive)?.contentOrNull.orEmpty()
+        KelmaRenderedCard(sides.front, sides.back, css)
+    }
+
+    override fun nextReviews(cardId: Long): List<KelmaNextReview> = read { access ->
+        val snapshot = access.snapshot()
+        val card = snapshot.collection.cards[cardId]
+            ?: throw KelmaPluginException(Kind.NotFound, "There's no card $cardId")
+        // As the answer buttons preview it (ReviewScreen's previewSchedule).
+        Rating.entries.map { rating ->
+            val next = FsrsScheduler.review(
+                card = card.copy(scheduling = JsonObject(emptyMap())),
+                previous = snapshot.schedules[cardId],
+                rating = rating,
+                reviewedAtMillis = snapshot.nowMillis,
+                serverLastReviewAtMillis = null,
+                options = snapshot.optionsFor(card.deckName),
+            ).alignedToStudyDay(snapshot.studyDayPolicy)
+            val interval = if (next.phase == ReviewPhase.Review) next.scheduledDays else 0
+            KelmaNextReview(rating.ordinal + 1, next.dueAtMillis, interval)
+        }
+    }
+
+    override fun reviews(cardIds: List<Long>): List<KelmaReview> = read { access ->
+        val wanted = cardIds.toSet()
+        access.kelmaReviews { cardId, _ -> cardId in wanted }
+    }
+
+    override fun reviewsSince(afterMillis: Long): List<KelmaReview> =
+        read { access -> access.kelmaReviews { _, review -> review.reviewedAtMillis > afterMillis } }
+
     override fun addNotes(notes: List<KelmaNewNote>): List<KelmaAddedNote> = write { access ->
         if (notes.isEmpty()) return@write emptyList()
         val collection = access.snapshot().collection
@@ -155,7 +198,39 @@ internal class PluginCollectionBridge(
         }
     }
 
+    override fun answer(cardId: Long, answer: Int, takenMillis: Long) = write { access ->
+        val card = access.snapshot().collection.cards[cardId]
+            ?: throw KelmaPluginException(Kind.NotFound, "There's no card $cardId")
+        val rating = Rating.entries.getOrNull(answer - 1)
+            ?: throw KelmaPluginException(Kind.Invalid, "An answer is 1 (Forgot), 2 (Slow), 3 (Normal) or 4 (Quick)")
+        access.answer(card, rating, takenMillis.coerceAtLeast(0L))
+    }
+
+    override fun reset(ids: List<Long>) = write { access ->
+        access.existing(ids).let { if (it.isNotEmpty()) access.resetCards(it) }
+    }
+
+    override fun setDueDate(ids: List<Long>, daysFromToday: Int) = write { access ->
+        if (daysFromToday !in 0..MaxDueDays) {
+            throw KelmaPluginException(Kind.Invalid, "A due date is 0 to $MaxDueDays days from today")
+        }
+        val snapshot = access.snapshot()
+        val day = studyDayAt(snapshot.nowMillis, snapshot.studyDayPolicy) + daysFromToday
+        access.existing(ids).let { if (it.isNotEmpty()) access.setDueDate(it, day * MillisPerDay) }
+    }
+
+    override fun setFlag(ids: List<Long>, flag: Int) = write { access ->
+        if (flag !in 0..7) throw KelmaPluginException(Kind.Invalid, "A flag is 0 (none) to 7")
+        access.existing(ids).let { if (it.isNotEmpty()) access.setFlags(it.associateWith { flag }) }
+    }
+
+    override fun setBuried(ids: List<Long>, buried: Boolean) = write { access ->
+        access.existing(ids).let { if (it.isNotEmpty()) if (buried) access.buryCards(it) else access.unburyCards(it) }
+    }
+
     override fun createDeck(name: String) = write { it.createDeck(name) }
+
+    override fun deleteDeck(name: String) = write { it.deleteDeck(name) }
 
     override fun createNoteType(noteType: KelmaNewNoteType): KelmaNoteType = write { access ->
         val collection = access.snapshot().collection
@@ -183,6 +258,35 @@ internal class PluginCollectionBridge(
         access.saveMedia(name, mimeTypeForFilename(name), bytes).filename
     }
 }
+
+private const val MaxDueDays = 36_500
+
+/** Those of [ids] whose cards exist, in order. */
+private suspend fun CollectionAccess.existing(ids: List<Long>): List<Long> {
+    val cards = snapshot().collection.cards
+    return ids.filter { it in cards }
+}
+
+/** The answers [keep] accepts (with the card each was for), oldest first. */
+private suspend fun CollectionAccess.kelmaReviews(keep: (Long, CollectionReview) -> Boolean): List<KelmaReview> {
+    val cards = snapshot().collection.cards.values.associateBy { cardStudyKey(it.noteGuid, it.ord) }
+    return reviews().mapNotNull { review ->
+        val cardId = cards[cardStudyKey(review.noteGuid, review.cardOrd)]?.cardId ?: return@mapNotNull null
+        if (!keep(cardId, review)) return@mapNotNull null
+        KelmaReview(
+            id = review.reviewedAtMillis,
+            cardId = cardId,
+            answer = review.rating.ordinal + 1,
+            takenMillis = review.takenMillis,
+            intervalDays = review.intervalDays,
+            previousIntervalDays = review.previousIntervalDays,
+            kind = review.kind?.let(ReviewKinds::getOrNull),
+        )
+    }.sortedBy(KelmaReview::id)
+}
+
+/** Anki's review kinds, by number. */
+private val ReviewKinds = listOf("learning", "review", "relearning", "early", "manual")
 
 /** Every card a Browse search finds, page by page, in Browse's order. */
 private suspend fun CollectionAccess.allRows(query: String): List<BrowseCardRow> {

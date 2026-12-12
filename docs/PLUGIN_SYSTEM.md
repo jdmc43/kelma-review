@@ -90,11 +90,18 @@ follows the app's rules.
   - `notes(guids)` gives fields by name and tags; `cards(ids)` gives deck, template, phase, suspended, buried,
     flag, due time, interval, FSRS stability and difficulty, reviews and lapses.
   - Also `decks()`, `noteTypes()` (fields, templates, CSS, cloze), `mediaNames()` and `readMedia(name)`.
+  - `render(cardId)` gives the question and answer as the reviewer shows them (the answer without the question
+    above it), with the note type's CSS. `nextReviews(cardId)` gives what each answer would do now, as the answer
+    buttons show it.
+  - `reviews(cardIds)` and `reviewsSince(millis)` give the answers in a card's history: when, which answer, how
+    long it took, and the intervals once KelmaSync knows them.
 - **Changing (`NotesWrite`):**
   - `addNotes` (all checked before any is added; missing decks are made), `updateNote` (only the fields named),
     `deleteNotes`, `addTags` and `removeTags` (ignoring case), `moveCards`, `setSuspended`.
-  - `createDeck`; `createNoteType`, made as the Note types screen makes one; `storeMedia`, which returns the name
-    the file was saved under.
+  - `createDeck`, `deleteDeck`; `createNoteType`, made as the Note types screen makes one; `storeMedia`, which
+    returns the name the file was saved under.
+  - `answer(cardId, answer, takenMillis)` records an answer as the reviewer does; `reset` (Reset Card),
+    `setDueDate(ids, daysFromToday)` (Set Due Date, counted from today's study day), `setFlag` and `setBuried`.
 - **Screens (`Screens`):** `screens.browse(query)`; `screens.add(note)`, which fills in the Add screen for the
   learner to check and add.
 - **Questions (`Screens`):** `ask(title, message, choices)` shows a dialog naming the plugin. It returns the choice
