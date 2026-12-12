@@ -413,6 +413,7 @@ internal fun AppContent(
                 onOptions = openOptions,
                 onSync = requestSync,
                 onRedownloadCollection = actions.redownloadCollection,
+                account = accountDeviceActions.username,
                 onClear = {
                     scope.launch {
                         withContext(Dispatchers.Default) { store.clearSyncLog() }
