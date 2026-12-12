@@ -2,6 +2,7 @@ package tech.kelma.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
@@ -41,6 +42,14 @@ internal expect fun PlatformHtmlCardFace(
     onCardTap: (Float) -> Unit = {},
     modifier: Modifier = Modifier,
 )
+
+/**
+ * The card as the platform view last drew it, for while a menu or dialog covers the card: the desktop card is a
+ * native view that Compose overlays can't draw over, so the reviewer shows this picture in its place. Null on phones
+ * (their overlays draw over the card) and while a card side is still loading.
+ */
+@Composable
+internal expect fun rememberFrozenCardFrame(): ImageBitmap?
 
 @OptIn(ExperimentalEncodingApi::class)
 internal fun buildCardHtmlDocument(
@@ -84,12 +93,10 @@ internal fun buildCardHtmlDocument(
     val accent = KelmaColors.Gold.cssHex()
     val link = KelmaColors.GoldSoft.cssHex()
     val onAccent = KelmaColors.Background.cssHex()
-    val bodyLayout = if (desktop) {
-        "display:grid;grid-template-rows:minmax(24px,1fr) auto minmax(24px,3fr)"
-    } else {
-        "display:flex;flex-direction:column"
-    }
-    val contentLayout = if (desktop) "grid-row:2;margin-block:0" else "margin-block:auto"
+    // Both sides start at the same fixed inset from the top, so revealing the answer adds it below a question that
+    // stays where it was (centring moved the question up as the answer grew the page).
+    val bodyLayout = "display:block"
+    val contentLayout = "margin:${if (desktop) DesktopCardTopInset else MobileCardTopInset} 0 24px"
     val imageBounds = if (desktop) {
         "max-width:min(62%,520px)!important;max-height:42vh!important"
     } else {
@@ -174,6 +181,9 @@ internal fun cardDomUpdateScript(html: String): String {
         })();
     """.trimIndent()
 }
+
+private const val DesktopCardTopInset = "clamp(24px,12vh,120px)"
+private const val MobileCardTopInset = "clamp(16px,6vh,56px)"
 
 /** Marks a light card document; the desktop card browser then paints its own canvas white too. */
 private const val LightCardAttribute = "data-kelma-canvas=\"light\""

@@ -426,7 +426,7 @@ internal fun CompletionContent(
         ) {
             if (showUndo && canUndo) {
                 TextButton(enabled = !savingReview, onClick = onUndo) {
-                    Text(if (savingReview) "Working…" else "Undo last review")
+                    Text("Undo last review")
                 }
             }
             Button(onClick = onBack) {
