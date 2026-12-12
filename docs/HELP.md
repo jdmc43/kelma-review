@@ -315,24 +315,20 @@ open: browse
 -->
 Open **Browse** and type a search. It reads Anki's search syntax:
 
-- Words must all appear: `dog cat`. Use `or` for either (`dog or cat`), `-` to leave out (`-cat`), and parentheses to
-  group. `*` stands for any text and `_` for one letter.
-- **Word:dog** finds notes whose Word field is exactly "dog" (`Word:*dog*` contains it).
-- **deck:Name** (with its subdecks), **tag:x**, **tag:none**, **note:TypeName**, **card:2**, **flag:1**,
-  **is:new**, **is:learn**, **is:review**, **is:memorizing**, **is:stable**, **is:due**, **is:suspended**,
-  **is:waiting**, **added:7** (the last seven days), or **created:2026-12-01** (a range:
-  `created:2026-11-01..2026-11-30`).
-- Put names with spaces in quotes: `deck:"French verbs"`.
+- Words must all appear: `dog cat`. Use `or` for either, `-` to leave out and parentheses to group; `*` stands for
+  any text and `_` for one letter.
+- **Word:dog** finds notes whose Word field is "dog" (`Word:*dog*` contains it).
+- **deck:Name**, **tag:x**, **note:TypeName**, **card:2**, **flag:1**, **is:due**, **is:suspended**, **is:waiting**,
+  **added:7** (the last seven days) or **created:2026-12-01**. Quote names with spaces: `deck:"French verbs"`.
 
 The filters beside the list (on phones, the chips under the search) add these for you.
 
-Each card has a stage, in the same colours as words in kelma.tech's subtitles: **Unreviewed** (`is:new`, blue),
-**In Review** (`is:learning`, orange: still in its review steps), **Memorizing** (`is:memorizing`, violet: under 21
-days between reviews) and **Stable** (`is:stable`, green: 21 days or more). `is:review` finds both Memorizing and
-Stable.
+Each card has a stage: **Unreviewed** (`is:new`, blue), **In Review** (`is:learn`, orange), **Memorizing**
+(`is:memorizing`, violet: under 21 days between reviews) and **Stable** (`is:stable`, green). `is:review` finds both
+of the last two.
 
-On desktop, **↑** and **↓** move through the cards, even while you type a search, **Esc** closes the card and then
-clears the search, and **Ctrl/Cmd+F** goes back to the search.
+On desktop, **↑** and **↓** move through the cards, **Esc** closes the card and then clears the search, and
+**Ctrl/Cmd+F** goes back to the search.
 
 ## How do I create, rename or move decks?
 <!--

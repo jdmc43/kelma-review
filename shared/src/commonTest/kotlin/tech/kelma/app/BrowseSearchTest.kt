@@ -26,7 +26,7 @@ class BrowseSearchTest {
     )
 
     private fun state(
-        state: BrowseCardState = BrowseCardState.Review,
+        state: BrowseCardState = BrowseCardState.Memorizing,
         dueMillis: Long? = now - 1,
         flag: Int = 0,
     ) = BrowseSearchState(state, dueMillis, flag, waiting = false)
@@ -117,6 +117,10 @@ class BrowseSearchTest {
         assertFalse(finds("card:2"))
         assertTrue(finds("card:recognise"))
         assertTrue(finds("is:review"))
+        assertTrue(finds("is:review", now = state(BrowseCardState.Stable)), "Memorizing and Stable are both in review")
+        assertTrue(finds("is:memorizing"))
+        assertFalse(finds("is:stable"))
+        assertTrue(finds("is:stable", now = state(BrowseCardState.Stable)))
         assertTrue(finds("is:learn", now = state(BrowseCardState.Learning)))
         assertTrue(finds("is:due"))
         assertFalse(finds("is:due", now = state(dueMillis = now + MillisPerDay)))
