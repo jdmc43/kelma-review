@@ -63,22 +63,8 @@ internal fun CollectionInterchangeHost(
             onExport = { options ->
                 try {
                     val export = withContext(Dispatchers.Default) {
-                        val effectiveDeckOptions = collection.deckNames.associateWith { deckName ->
-                            localContent.deckOptions[deckName] ?: defaultDeckOptions
-                        } + localContent.deckOptions
-                        val exportCollection = if (options.includeMedia) {
-                            store.hydrateMediaForExport(collection)
-                        } else {
-                            collection
-                        }
-                        service.export(
-                            collection = store.withLocalReviewRetractionsForExport(exportCollection),
-                            options = options,
-                            deckOptions = effectiveDeckOptions,
-                            presets = localContent.deckPresets,
-                            schedules = localReviews.schedules,
-                            localReviews = store.loadLocalReviewExports(),
-                            cardLinks = localContent.cardLinks,
+                        store.exportCollection(
+                            service, collection, localContent, localReviews, defaultDeckOptions, options,
                         )
                     }
                     if (documents.save(export.filename, export.mimeType, export.bytes)) {
@@ -95,26 +81,14 @@ internal fun CollectionInterchangeHost(
         CollectionImportDialog(
             document = document,
             deckNames = deckNames,
-            initialTextKind = if (document.filename.endsWith(".txt", ignoreCase = true)) {
-                service.detectTextKind(document)
-            } else {
-                TextImportKind.Notes
-            },
+            initialTextKind = service.initialTextKind(document),
             onDismiss = { uiState.importDocument = null },
             onPreview = { kind, deck ->
                 withContext(Dispatchers.Default) { service.previewImport(document, kind, deck) }
             },
             onImport = { plan ->
                 try {
-                    val imported = withContext(Dispatchers.Default) {
-                        val report = store.importCollection(plan)
-                        ImportedCollectionState(
-                            report = report,
-                            content = store.loadLocalContent(),
-                            reviews = store.loadLocalReviews(nowMillis),
-                            optimizer = store.loadSchedulerOptimizer(),
-                        )
-                    }
+                    val imported = withContext(Dispatchers.Default) { store.importPlanned(plan, nowMillis) }
                     onImported(imported)
                     onMessage(imported.report.message)
                     null
@@ -124,4 +98,37 @@ internal fun CollectionInterchangeHost(
             },
         )
     }
+}
+
+/** The collection (or a deck of it, per [options]) as the Export dialog writes it. */
+internal fun PersistentCollectionStore.exportCollection(
+    service: CollectionInterchangeService,
+    collection: SyncedCollection,
+    localContent: LocalContentSnapshot,
+    localReviews: LocalReviewSnapshot,
+    defaultDeckOptions: DeckOptions,
+    options: CollectionExportOptions,
+): CollectionExportFile {
+    val effectiveDeckOptions = collection.deckNames.associateWith { deckName ->
+        localContent.deckOptions[deckName] ?: defaultDeckOptions
+    } + localContent.deckOptions
+    val exportCollection = if (options.includeMedia) hydrateMediaForExport(collection) else collection
+    return service.export(
+        collection = withLocalReviewRetractionsForExport(exportCollection),
+        options = options,
+        deckOptions = effectiveDeckOptions,
+        presets = localContent.deckPresets,
+        schedules = localReviews.schedules,
+        localReviews = loadLocalReviewExports(),
+        cardLinks = localContent.cardLinks,
+    )
+}
+
+/** Imports a previewed file as the Import dialog does, and the state the app shows afterwards. */
+internal fun PersistentCollectionStore.importPlanned(
+    plan: CollectionImportPlan,
+    nowMillis: Long,
+): ImportedCollectionState {
+    val report = importCollection(plan)
+    return ImportedCollectionState(report, loadLocalContent(), loadLocalReviews(nowMillis), loadSchedulerOptimizer())
 }

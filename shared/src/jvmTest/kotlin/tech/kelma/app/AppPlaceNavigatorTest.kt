@@ -1,7 +1,15 @@
 package tech.kelma.app
 
+import androidx.compose.runtime.snapshots.Snapshot
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** A place opens through the app's own actions, then sets what that screen should show. */
 class AppPlaceNavigatorTest {
@@ -38,6 +46,35 @@ class AppPlaceNavigatorTest {
         navigator.open(AppPlace.Tutorial)
         assertEquals(listOf("browse", "add", "note types 7", "stats", "sync", "import", "tour"), opened)
     }
+
+    @Test
+    fun aPluginOpensADeckAsTheDeckListDoes() {
+        navigator.openDeck("German", study = false)
+        assertEquals(CollectionDestination.Decks, state.destination.value)
+        assertEquals("German", state.selectedDeck.value?.name)
+        assertFalse(state.selectedDeck.value?.queueLoaded ?: true, "its queue loads once it shows")
+        assertEquals(!isDesktopApp, state.desktopStudyStarted.value, "the overview, where there is one")
+        navigator.openDeck("German", study = true)
+        assertTrue(state.desktopStudyStarted.value)
+        navigator.openDeck(null, study = false)
+        assertNull(state.selectedDeck.value, "the deck list")
+    }
+
+    @Test
+    fun aPluginsSyncWaitsForTheSyncAndGivesWhatWentWrong() = runBlocking {
+        val actions = recordingActions(state, opened).copy(requestSync = { state.working.value = true })
+        assertEquals("Sign in to Kelma to sync", syncForPlugin(state, actions))
+        state.token.value = "token"
+        state.restored.value = true
+        val sync = async(start = CoroutineStart.UNDISPATCHED) { syncForPlugin(state, actions) }
+        yield()
+        assertTrue(state.working.value, "Sync pressed")
+        assertFalse(sync.isCompleted)
+        state.error.value = "KelmaSync can't be reached"
+        state.working.value = false
+        Snapshot.sendApplyNotifications()
+        assertEquals("KelmaSync can't be reached", sync.await())
+    }
 }
 
 /** The app's actions as App.kt implements the screen ones (destination plus what it resets); the rest do nothing. */
@@ -51,7 +88,11 @@ private fun recordingActions(state: AppState, opened: MutableList<String>) = App
     clearAccountAccessFeedback = {},
     selectAccount = {},
     signOut = {},
-    openDecks = { state.destination.value = CollectionDestination.Decks },
+    openDecks = {
+        state.destination.value = CollectionDestination.Decks
+        state.selectedDeck.value = null
+        state.desktopStudyStarted.value = false
+    },
     openAdd = {
         opened += "add"
         state.preferredAddDeck.value = null

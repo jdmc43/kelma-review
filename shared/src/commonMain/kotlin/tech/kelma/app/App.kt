@@ -74,7 +74,9 @@ fun App(externalPluginsEnabled: Boolean = true, onQuit: () -> Unit = {}) {
     }
     val appState = remember { AppState() }
     // One way in to the collection, shared by the assistant and plugins.
-    val collectionAccess = remember(store) { storeCollectionAccess(store, appState) }
+    val collectionAccess = remember(store, interchangeService) {
+        storeCollectionAccess(store, appState, interchangeService)
+    }
     val pluginCommands = remember(pluginsEnabled) {
         PluginCommandRegistry().apply { registerKelmaCommands(pluginsEnabled) }
     }

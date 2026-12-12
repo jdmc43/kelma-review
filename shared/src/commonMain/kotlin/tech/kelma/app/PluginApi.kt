@@ -30,9 +30,9 @@ val PluginCapability.description: String
         PluginCapability.Events -> "Notice when you start the app and answer a card"
         PluginCapability.Ui -> "Change how cards look"
         PluginCapability.NotesRead -> "Read your notes, cards, decks, note types and media"
-        PluginCapability.NotesWrite -> "Add, change and delete notes, cards and decks"
-        PluginCapability.Screens -> "Open Kelma's screens and ask you questions"
-        PluginCapability.Accounts -> "See which Kelma accounts are on this device and switch between them"
+        PluginCapability.NotesWrite -> "Add, change and delete notes, cards, decks and note types, and import files"
+        PluginCapability.Screens -> "Open Kelma's screens, work the reviewer and ask you questions"
+        PluginCapability.Accounts -> "See which Kelma accounts are on this device, switch between them and sync"
         PluginCapability.Network -> "Use the network, or accept connections from other apps on this computer"
         PluginCapability.Files, PluginCapability.Secrets, PluginCapability.Workers ->
             "Nothing yet: ${name} is reserved for a later plugin API"

@@ -322,12 +322,21 @@ internal fun AppContent(
             startTour = { onboardingFlows?.startGuidedReview(StarterDeck.isIn(displayCollection)) },
         ),
     )
-    PluginUiHost(pluginUi, commandContext().screen, open = { place -> placeNavigator.open(place) }) { request ->
+    val activeAccount = accountRegistry.activeAccount()?.let { LocalAccountChoice(it.username, it.endpoint) }
+    PluginUiHost(
+        pluginUi,
+        commandContext().screen,
+        open = { place -> placeNavigator.open(place) },
+        accounts = savedAccounts,
+        activeAccount = activeAccount,
+    ) { request ->
         when (request) {
             is PluginRequest.FillAdd -> state.pendingAddPrefill.value = request.note
             is PluginRequest.Import -> interchangeUiState.importDocument = request.document
             is PluginRequest.OpenDeck -> placeNavigator.openDeck(request.name, request.study)
             PluginRequest.Quit -> actions.quit()
+            is PluginRequest.SwitchAccount -> actions.selectAccount(request.account)
+            is PluginRequest.Sync -> scope.launch { request.done.complete(syncForPlugin(state, actions)) }
             is PluginRequest.Reviewer -> Unit
         }
     }

@@ -35,18 +35,21 @@ class AddPrefill internal constructor(
 
 /**
  * Carries out what plugins ask of the screens: opens each place they ask for, carries out their app-wide requests
- * ([carryOut]; the reviewer takes its own), and shows their questions in turn. It tells them which [screen] shows.
+ * ([carryOut]; the reviewer takes its own), and shows their questions in turn. It tells them which [screen] shows,
+ * and the [accounts] on this device.
  */
 @Composable
 internal fun PluginUiHost(
     ui: PluginUi,
     screen: String,
     open: (AppPlace) -> Unit,
+    accounts: List<LocalAccountChoice> = emptyList(),
+    activeAccount: LocalAccountChoice? = null,
     carryOut: (PluginRequest) -> Unit,
 ) {
     val currentOpen by rememberUpdatedState(open)
     val currentCarryOut by rememberUpdatedState(carryOut)
-    SideEffect { ui.shown.update { it.copy(screen = screen) } }
+    SideEffect { ui.shown.update { it.copy(screen = screen, accounts = accounts, activeAccount = activeAccount) } }
     LaunchedEffect(ui) { ui.places.collect { currentOpen(it) } }
     LaunchedEffect(ui) { ui.requests.filter { it !is PluginRequest.Reviewer }.collect { currentCarryOut(it) } }
     val questions by ui.questions.collectAsState()
