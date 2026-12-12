@@ -1,5 +1,6 @@
 package tech.kelma.app
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -17,6 +18,7 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 
 @OptIn(ExperimentalTestApi::class)
 class BrowseScreenUiTest {
@@ -32,6 +34,51 @@ class BrowseScreenUiTest {
         notetypes = NotetypeCatalog.definitions,
         deckNames = setOf("French", "Spanish"),
     )
+
+    @Test
+    fun browseOpensOnItsRememberedRowsWhileThePageLoadsAgain() = runComposeUiTest {
+        val remembered = BrowseFirstPages().apply {
+            put(
+                "",
+                BrowseSorting(),
+                BrowsePage(
+                    rows = listOf(
+                        BrowseCardRow(1L, "n1", "bonjour", "hello", "French", "Basic", emptyList(), BrowseCardState.New, null, false),
+                    ),
+                    totalCount = 1,
+                ),
+            )
+        }
+        val pageLoaded = CompletableDeferred<BrowsePage>()
+        setContent {
+            KelmaTheme {
+                CompositionLocalProvider(
+                    LocalBrowsePageLoader provides BrowsePageLoader { pageLoaded.await() },
+                    LocalBrowseFirstPages provides remembered,
+                ) {
+                    BrowseScreen(
+                        collection = collection,
+                        schedules = emptyMap(),
+                        nowMillis = 1_704_067_200_000L,
+                        syncing = false,
+                        onBack = {},
+                        onDecks = {},
+                        onSync = {},
+                        onAdd = {},
+                        onStudyDeck = {},
+                        onSaveEdit = { null },
+                        onDeleteNote = {},
+                    )
+                }
+            }
+        }
+
+        // The loader hasn't answered, yet the rows are there and nothing says "Loading cards…".
+        onAllNodesWithTag("browse-row-1", useUnmergedTree = true).assertCountEquals(1)
+        onNodeWithText("Loading cards…").assertDoesNotExist()
+        onNodeWithText("1 of 1 cards").assertExists()
+        pageLoaded.cancel()
+    }
 
     @Test
     fun desktopBrowseSearchesSelectsAndShowsDetail() = runComposeUiTest {
@@ -137,6 +184,8 @@ class BrowseScreenUiTest {
             }
         }
 
+        // The first page loads off the main thread; wait for it rather than for Compose alone.
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("50 of 130 cards").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithText("50 of 130 cards").assertIsDisplayed()
         onNodeWithTag("browse-list").performScrollToIndex(49)
         waitUntil(timeoutMillis = 5_000) {

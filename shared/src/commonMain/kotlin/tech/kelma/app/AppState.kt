@@ -16,7 +16,8 @@ internal class AppState {
     val pluginHost = mutableStateOf(PluginHostState())
     val pluginRendererAssignments = mutableStateOf(PluginRendererAssignmentState())
     val pluginRenderedCards = mutableStateOf<Map<Long, PluginRenderedCard>>(emptyMap())
-    val studyStats = mutableStateOf(StudyStats())
+    /** Null until loaded for this account: Stats then waits instead of showing zeros. */
+    val studyStats = mutableStateOf<StudyStats?>(null)
     val collapsedDeckIds = mutableStateOf<Set<String>>(emptySet())
     val nowMillis = mutableLongStateOf(currentEpochMillis())
     val selectedDeck = mutableStateOf<DeckSummary?>(null)
@@ -54,7 +55,7 @@ internal class AppState {
         schedulerOptimizer.value = SchedulerOptimizerState()
         pluginRendererAssignments.value = PluginRendererAssignmentState()
         pluginRenderedCards.value = emptyMap()
-        studyStats.value = StudyStats()
+        studyStats.value = null
         collapsedDeckIds.value = emptySet()
         selectedDeck.value = null
         desktopStudyStarted.value = false

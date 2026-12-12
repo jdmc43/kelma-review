@@ -130,4 +130,16 @@ class StatsScreenUiTest {
         }
         onNodeWithTag("stats-heatmap").assertExists()
     }
+
+    @Test
+    fun statsStillLoadingShowProgressInsteadOfZeros() = runComposeUiTest {
+        setContent {
+            KelmaTheme {
+                StatsScreen(stats = null, syncing = false, onDecks = {}, onAdd = {}, onBrowse = {}, onOptions = {}, onSync = {})
+            }
+        }
+        onNodeWithTag("stats-loading").assertExists()
+        onNodeWithText("Today").assertDoesNotExist()
+        onNodeWithTag("stats-heatmap").assertDoesNotExist()
+    }
 }
