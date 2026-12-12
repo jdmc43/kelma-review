@@ -130,7 +130,17 @@ New local profiles use:
 - learning steps: `1m, 10m`;
 - relearning steps: `10m`;
 - short-term scheduling enabled;
-- fuzzing disabled.
+- fuzzing disabled (FSRS-6 never fuzzes).
+
+FSRS-7 can spread due dates ("Spread out due dates", the account profile's
+`enable_fuzzing`; on for new collections and accounts). It is KelmaSync's
+`kelma-fsrs7-policy` v4, run by kelma-fsrs-v6's `Scheduler7`: an answer given
+since it was turned on (`fuzzing_since_ms`) that makes the card a Review is
+due after `fuzzedDays` of its whole days, a deterministic draw seeded with the
+card's previous answer, so the answer buttons show the exact interval and
+every app agrees to the day. Kelma Review lists `fsrs-7-fuzz` in
+`X-Kelma-Scheduler-Algorithms`; replays and live answers carry the account's
+time in `DeckOptions.fuzzSinceMillis`, like the FSRS-7 switch time.
 
 Local users may continue selecting learning/relearning steps, maximum interval,
 and desired retention per deck. Desired retention is constrained to

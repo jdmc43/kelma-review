@@ -9,6 +9,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,6 +44,9 @@ internal fun SchedulerSwitchControls(
     onOptimizeFsrs7: suspend () -> String?,
     onPreview: suspend () -> SchedulerSwitchPreview,
     onApply: suspend (publish: Boolean, spreadDays: Int) -> String?,
+    /** "Spread out due dates" (FSRS-7's policy v4), as the account has it now. */
+    spreading: Boolean = false,
+    onSetSpreading: suspend (Boolean) -> String? = { null },
 ) {
     var working by remember { mutableStateOf(false) }
     var preview by remember(selected) { mutableStateOf<SchedulerSwitchPreview?>(null) }
@@ -91,6 +95,9 @@ internal fun SchedulerSwitchControls(
                     .semantics { contentDescription = "Switch to FSRS-7" },
             ) { Text("Switch to FSRS-7", fontSize = textSize) }
         }
+        if (active == SchedulerAlgorithm.Fsrs7) {
+            SpreadDueDatesSwitch(spreading, enabled && !working, textSize) { on -> run { onSetSpreading(on) } }
+        }
         if (selected == SchedulerAlgorithm.Fsrs7) {
             Text(Fsrs7Description, fontSize = textSize)
             OutlinedButton(
@@ -133,6 +140,33 @@ internal fun SchedulerSwitchControls(
     }
 }
 
+/** "Spread out due dates": the account's FSRS-7 schedules spread a little, from the next answers on. */
+@Composable
+private fun SpreadDueDatesSwitch(
+    spreading: Boolean,
+    enabled: Boolean,
+    textSize: androidx.compose.ui.unit.TextUnit,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f)) {
+            Text("Spread out due dates", fontSize = textSize, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Cards you learn together come back on slightly different days instead of all at once. " +
+                    "Applies to your answers from now on.",
+                fontSize = textSize,
+            )
+        }
+        Switch(
+            checked = spreading,
+            onCheckedChange = onChange,
+            enabled = enabled,
+            modifier = Modifier.testTag("scheduler-spread-due-dates")
+                .semantics { contentDescription = "Spread out due dates" },
+        )
+    }
+}
+
 @Composable
 private fun SwitchPreviewSummary(preview: SchedulerSwitchPreview, textSize: androidx.compose.ui.unit.TextUnit) {
     Column(Modifier.testTag("scheduler-switch-summary"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -158,4 +192,6 @@ data class SchedulerSwitchActions(
     val optimizeFsrs7: suspend () -> List<Double> = { throw KelmaSyncException("Sign in to optimize FSRS-7") },
     /** Applies (and optionally publishes) these options as the account profile, spreading over N days. */
     val apply: suspend (DeckOptions, Boolean, Int) -> String? = { _, _, _ -> null },
+    /** Turns "Spread out due dates" on or off for the account (published when signed in); returns a message. */
+    val setSpreading: suspend (Boolean) -> String? = { null },
 )

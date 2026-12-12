@@ -133,7 +133,12 @@ internal fun AppContent(
                 displayCollection.cards.values.map(SyncCard::deckName),
         )
     }
-    val accountDeckOptions = schedulerProfile.local.settings.asDeckOptions()
+    // The account's options with its FSRS-7 switch time and "Spread out due dates", so the answer buttons and each
+    // answer's schedule match the replays.
+    val accountDeckOptions = schedulerProfile.local.settings.asDeckOptions().copy(
+        fsrs7SwitchedAtMillis = schedulerProfile.fsrs7SwitchedAtMillis,
+        fuzzSinceMillis = schedulerProfile.fuzzingSinceMillis,
+    )
     val effectiveOptionsByDeck = remember(
         availableDeckNames,
         ProjectionIdentity(displayCollection.deckRecords),
