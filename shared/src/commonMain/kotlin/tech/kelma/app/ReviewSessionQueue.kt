@@ -93,6 +93,9 @@ data class ReviewSession private constructor(
         return copy(showingAnswer = true)
     }
 
+    /** The current card's question again, its answer hidden. */
+    fun showQuestion(): ReviewSession = copy(showingAnswer = false)
+
     fun answer(rating: Rating): ReviewSession {
         val answeredId = checkNotNull(currentCard).id
         return completedCurrent(rating).finished(answeredId).selectNext(nowMillis = null)

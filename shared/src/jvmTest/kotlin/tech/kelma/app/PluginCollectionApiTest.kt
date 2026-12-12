@@ -150,14 +150,14 @@ class PluginCollectionApiTest {
         assertEquals(listOf(KelmaDeck("German")), readOnly.decks())
         assertKind(Kind.NotAllowed) { readOnly.createDeck("Spanish") }
         assertKind(Kind.NotAllowed) { PluginCollectionBridge(fixture.collection, setOf(Commands)).decks() }
-        assertKind(Kind.NotAllowed) { PluginScreensBridge(PluginUi(), setOf(NotesRead)).browse("deck:German") }
+        assertKind(Kind.NotAllowed) { PluginScreensBridge(PluginUi(), null, setOf(NotesRead)).browse("deck:German") }
         assertKind(Kind.Unavailable) { PluginCollectionBridge(null, everything).decks() }
     }
 
     @Test
     fun screensOpenAsTheAppsOwnButtonsDo() = runBlocking {
         val ui = PluginUi()
-        val screens = PluginScreensBridge(ui, setOf(Screens))
+        val screens = PluginScreensBridge(ui, null, setOf(Screens))
         val opened = async(start = CoroutineStart.UNDISPATCHED) { ui.places.take(2).toList() }
         screens.browse("deck:German")
         screens.add(KelmaNewNote("German", VocabTypeId, mapOf("Word" to "Katze"), listOf("animals")))

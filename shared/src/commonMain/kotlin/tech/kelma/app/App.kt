@@ -28,7 +28,7 @@ private fun disabledPluginRuntimeFactory(
 ): PluginRuntime = error("Plugins are unavailable in this build")
 
 @Composable
-fun App(externalPluginsEnabled: Boolean = true) {
+fun App(externalPluginsEnabled: Boolean = true, onQuit: () -> Unit = {}) {
     // Plugins are desktop JARs: the mobile apps have none.
     val pluginsEnabled = externalPluginsEnabled && isDesktopApp
     val accountRegistryStorage = rememberLocalAccountRegistryStorage()
@@ -782,6 +782,7 @@ fun App(externalPluginsEnabled: Boolean = true) {
                 rwkvModel = remember(syncClient, interchangePlatform.documents) {
                     rwkvModelActions(syncClient, interchangePlatform.documents, { token }, { currentRequestSync() })
                 },
+                quit = onQuit,
             ),
         )
     }

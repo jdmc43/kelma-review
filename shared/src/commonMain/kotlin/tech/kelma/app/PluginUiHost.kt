@@ -9,26 +9,46 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.update
 
-/** A note a plugin asks the Add screen to show: applied once to the open screen, then cleared. */
+/**
+ * A note a plugin asks the Add screen to show: applied once to the open screen, then cleared. A new note shows just
+ * these fields and tags; otherwise the fields and tags given replace the screen's ([append]: are added to them),
+ * and the others stay.
+ */
 class AddPrefill internal constructor(
     val deck: String?,
     val notetypeId: Long?,
     val fields: Map<String, String>,
     val tags: List<String>,
+    val newNote: Boolean = true,
+    val append: Boolean = false,
 )
 
-/** Carries out what plugins ask of the screens: opens each place they ask for, and shows their questions in turn. */
+/**
+ * Carries out what plugins ask of the screens: opens each place they ask for, carries out their app-wide requests
+ * ([carryOut]; the reviewer takes its own), and shows their questions in turn. It tells them which [screen] shows.
+ */
 @Composable
-internal fun PluginUiHost(ui: PluginUi, open: (AppPlace) -> Unit) {
+internal fun PluginUiHost(
+    ui: PluginUi,
+    screen: String,
+    open: (AppPlace) -> Unit,
+    carryOut: (PluginRequest) -> Unit,
+) {
     val currentOpen by rememberUpdatedState(open)
+    val currentCarryOut by rememberUpdatedState(carryOut)
+    SideEffect { ui.shown.update { it.copy(screen = screen) } }
     LaunchedEffect(ui) { ui.places.collect { currentOpen(it) } }
+    LaunchedEffect(ui) { ui.requests.filter { it !is PluginRequest.Reviewer }.collect { currentCarryOut(it) } }
     val questions by ui.questions.collectAsState()
     questions.firstOrNull()?.let { question -> PluginQuestionDialog(question) { ui.answer(question, it) } }
 }

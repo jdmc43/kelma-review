@@ -24,18 +24,29 @@ internal class PluginQuestion(
 }
 
 /**
- * What plugins ask of Kelma's screens: places to open, and questions for the learner. The screens act on them in
- * turn: AppContent opens each place as the app's own buttons do, and shows the first question waiting.
+ * What plugins ask of Kelma's screens: places to open, questions for the learner, and [requests] such as the
+ * reviewer's controls. The screens act on them in turn (AppContent opens each place as the app's own buttons do, and
+ * shows the first question waiting), and keep [shown] up to date with what they show (PluginScreens.kt).
  */
 internal class PluginUi {
     private val placeRequests = MutableSharedFlow<AppPlace>(extraBufferCapacity = 16)
     private val waiting = MutableStateFlow<List<PluginQuestion>>(emptyList())
+    private val otherRequests = MutableSharedFlow<PluginRequest>(extraBufferCapacity = 16)
 
     val places: SharedFlow<AppPlace> = placeRequests
     val questions: StateFlow<List<PluginQuestion>> = waiting
+    val requests: SharedFlow<PluginRequest> = otherRequests
+    val shown = MutableStateFlow(PluginShown())
+
+    /** A card for Browse to select, kept until Browse shows and selects it. */
+    val browseSelectRequest = MutableStateFlow<Long?>(null)
 
     fun open(place: AppPlace) {
         placeRequests.tryEmit(place)
+    }
+
+    fun request(request: PluginRequest) {
+        otherRequests.tryEmit(request)
     }
 
     /** Shows [question] and waits for the learner: their choice, or null when dismissed or after [timeoutMillis]. */
