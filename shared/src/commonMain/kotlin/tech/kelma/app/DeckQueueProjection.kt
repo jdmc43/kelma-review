@@ -142,6 +142,8 @@ internal fun SyncedCollection.projectDeckCards(
             dueAt == null || dueAt <= nowMillis
         },
         waitingCardIds = if (loadQueue) waiting.mapTo(mutableSetOf(), SyncCard::cardId) else emptySet(),
+        stages = cardStageCounts(deckCards.filter { notes.containsKey(it.noteGuid) }, localSchedules),
+        today = cardStageCounts(dueCards, localSchedules),
     )
 }
 

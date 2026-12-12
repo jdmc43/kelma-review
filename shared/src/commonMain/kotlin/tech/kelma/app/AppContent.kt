@@ -1072,7 +1072,7 @@ internal fun AppContent(
                     }
                 },
                 onOpenDeck = { deck ->
-                    if (deck.newCount + deck.learningCount + deck.dueCount > 0) {
+                    if (deck.toStudy > 0) {
                         selectedDeck = deck
                         desktopStudyStarted = !isDesktopApp
                     }

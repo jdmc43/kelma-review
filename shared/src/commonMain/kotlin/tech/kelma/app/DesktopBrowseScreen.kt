@@ -190,7 +190,7 @@ private fun DesktopBrowseDetail(
             }
         }
         Column(Modifier.padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            DetailFact("State") {
+            DetailFact("Stage") {
                 BrowseStateDot(row.state, desktop = true)
                 FactText(row.state.label, Modifier.padding(start = 8.dp))
             }
