@@ -168,6 +168,8 @@ internal fun loadLocalContentSnapshot(
         cardMoves = cardMoves.associate { (key, _, deck) -> key to deck },
         notetypeEdits = loadLocalNotetypeEdits(queries, json).associate { it.notetype.notetypeId to it.notetype },
         cardLinks = CardLinkPersistence(queries).effective(),
+        noteChangedAtMillis = queries.selectLocalNoteChangeTimes { guid, modifiedAt -> guid to modifiedAt }
+            .executeAsList().toMap(),
     )
 }
 
