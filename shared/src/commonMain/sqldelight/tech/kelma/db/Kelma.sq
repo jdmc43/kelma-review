@@ -1377,6 +1377,10 @@ FROM local_note_sync_outbox
 WHERE state = 'pending'
 ORDER BY modified_at_ms, note_guid;
 
+-- When each note last changed on this device, until the change syncs.
+selectLocalNoteChangeTimes:
+SELECT note_guid, modified_at_ms FROM local_note_sync_outbox;
+
 selectAllLocalNoteSyncGuids:
 SELECT note_guid FROM local_note_sync_outbox;
 
@@ -1761,6 +1765,12 @@ VALUES (:pluginId, :settingKey, :valueJson, :modifiedAt);
 
 clearPluginSettings:
 DELETE FROM plugin_settings WHERE plugin_id = ?;
+
+deletePluginSetting:
+DELETE FROM plugin_settings WHERE plugin_id = :pluginId AND setting_key = :settingKey;
+
+selectPluginSettingKeys:
+SELECT setting_key FROM plugin_settings WHERE plugin_id = :pluginId ORDER BY setting_key;
 
 selectPluginFiles:
 SELECT file_path, content FROM plugin_files WHERE plugin_id = :pluginId ORDER BY file_path;

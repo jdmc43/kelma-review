@@ -1024,7 +1024,18 @@ class PersistentCollectionStore(
         events: PluginEventRegistry,
         renderers: PluginRendererRegistry,
         runtimeFactory: PluginRuntimeFactory = ::createPlatformPluginRuntime,
-    ): PluginHost = PluginHost(plugins, json, commands, events, renderers, runtimeFactory = runtimeFactory)
+        collection: CollectionAccess? = null,
+        ui: PluginUi? = null,
+    ): PluginHost = PluginHost(
+        plugins,
+        json,
+        commands,
+        events,
+        renderers,
+        runtimeFactory = runtimeFactory,
+        collection = collection,
+        ui = ui,
+    )
 
     fun installPluginManifest(
         manifest: PluginManifest,

@@ -1,5 +1,7 @@
 package tech.kelma.app.assistant
 
+import tech.kelma.app.StoreCollectionAccess
+import tech.kelma.app.CollectionSnapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -64,7 +66,7 @@ internal class AssistantFixture(
         store.replaceCollection(downloaded, nowMillis = 1_000L)
     }
 
-    val collection = StoreAssistantCollection(
+    val collection = StoreCollectionAccess(
         store = store,
         dispatcher = Dispatchers.Unconfined,
         currentSnapshot = ::snapshot,
@@ -75,9 +77,9 @@ internal class AssistantFixture(
         now = { Now },
     )
 
-    fun snapshot(): AssistantSnapshot {
+    fun snapshot(): CollectionSnapshot {
         val state = store.load(nowMillis = Now)
-        return AssistantSnapshot(
+        return CollectionSnapshot(
             collection = state.collection.withLocalContent(state.localContent),
             schedules = state.localReviews.schedules,
             dueDateOverrides = state.localReviews.dueDateOverrides,
@@ -86,6 +88,7 @@ internal class AssistantFixture(
             deckOptions = state.localContent.deckOptions,
             nowMillis = Now,
             cardLinks = state.localContent.cardLinks,
+            noteChangedAtMillis = state.localContent.noteChangedAtMillis,
         )
     }
 

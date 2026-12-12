@@ -11,10 +11,13 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
 import tech.kelma.plugin.KelmaCard
 import tech.kelma.plugin.KelmaCardRenderer
+import tech.kelma.plugin.KelmaCollection
 import tech.kelma.plugin.KelmaCommandHandler
 import tech.kelma.plugin.KelmaEventHandler
 import tech.kelma.plugin.KelmaPlugin
 import tech.kelma.plugin.KelmaPluginContext
+import tech.kelma.plugin.KelmaScreens
+import tech.kelma.plugin.KelmaSettings
 import java.io.File
 import java.net.URLClassLoader
 
@@ -23,7 +26,8 @@ internal actual fun createPlatformPluginRuntime(
     capabilities: Set<PluginCapability>,
     files: Map<String, ByteArray>,
     entrypoint: String,
-): PluginRuntime = JarPluginRuntime.load(pluginId, capabilities, files, entrypoint)
+    services: PluginRuntimeServices,
+): PluginRuntime = JarPluginRuntime.load(pluginId, capabilities, files, entrypoint, services)
 
 /**
  * A desktop plugin: its JAR in a class loader of its own (the public API, `tech.kelma.plugin`,
@@ -34,6 +38,7 @@ internal class JarPluginRuntime private constructor(
     private val capabilities: Set<PluginCapability>,
     private val jarFile: File,
     private val classLoader: URLClassLoader,
+    private val services: PluginRuntimeServices,
 ) : PluginRuntime {
     private val commandHandlers = linkedMapOf<String, Pair<String, KelmaCommandHandler>>()
     private val eventHandlers = linkedMapOf<String, MutableList<KelmaEventHandler>>()
@@ -75,6 +80,15 @@ internal class JarPluginRuntime private constructor(
             val normalized = level.lowercase().takeIf { it in PluginLogLevels } ?: "info"
             synchronized(logs) { logs += PluginRuntimeLog(normalized, message.take(MaximumLogMessage)) }
         }
+
+        override val collection: KelmaCollection = PluginCollectionBridge(services.collection, capabilities)
+
+        override val screens: KelmaScreens = PluginScreensBridge(services.ui, capabilities)
+
+        override val settings: KelmaSettings = PluginSettingsBridge(services.settings)
+
+        override fun ask(title: String, message: String, choices: List<String>): String? =
+            askLearner(services, capabilities, title, message, choices)
     }
 
     private fun requireRegistering(capability: PluginCapability, what: String) {
@@ -140,6 +154,7 @@ internal class JarPluginRuntime private constructor(
             capabilities: Set<PluginCapability>,
             files: Map<String, ByteArray>,
             entrypoint: String,
+            services: PluginRuntimeServices,
         ): JarPluginRuntime {
             val jar = requireNotNull(files[PluginJarFile]) {
                 "This plugin isn't a desktop JAR plugin (Lua plugins no longer run); install its JAR version"
@@ -149,7 +164,7 @@ internal class JarPluginRuntime private constructor(
                 writeBytes(jar)
             }
             val loader = URLClassLoader(arrayOf(jarFile.toURI().toURL()), KelmaPlugin::class.java.classLoader)
-            val runtime = JarPluginRuntime(pluginId, capabilities, jarFile, loader)
+            val runtime = JarPluginRuntime(pluginId, capabilities, jarFile, loader, services)
             try {
                 runtime.start(entrypoint)
             } catch (failure: Throwable) {

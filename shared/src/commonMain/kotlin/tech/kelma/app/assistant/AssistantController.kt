@@ -1,5 +1,6 @@
 package tech.kelma.app.assistant
 
+import tech.kelma.app.CollectionAccess
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -47,7 +48,7 @@ internal data class AssistantConnection(
 internal class AssistantController(
     private val storage: AssistantSettingsStorage,
     private val vault: CredentialVault,
-    collection: AssistantCollection,
+    collection: CollectionAccess,
     private val httpClient: HttpClient,
     private val io: CoroutineDispatcher,
     private val today: () -> String,

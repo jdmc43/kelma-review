@@ -1,5 +1,7 @@
 package tech.kelma.app.assistant
 
+import tech.kelma.app.NoteContent
+import tech.kelma.app.CollectionAccess
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import tech.kelma.app.CardKey
@@ -72,7 +74,7 @@ internal data class DraftLink(val prerequisite: DraftCardRef, val dependent: Dra
 internal data class StudyStateChange(val card: SyncCard, val before: CardStudyState, val after: CardStudyState)
 
 /** Applies [change] and returns the change that undoes it (null when it cannot be undone). */
-internal suspend fun AssistantCollection.apply(change: AssistantChange): AssistantChange? = when (change) {
+internal suspend fun CollectionAccess.apply(change: AssistantChange): AssistantChange? = when (change) {
     is AssistantChange.CreateNotes -> {
         val created = addNotes(change.drafts)
         val linked = if (change.links.isEmpty()) emptySet() else setCardLinks(change.links.expand(created), true)
@@ -122,7 +124,7 @@ internal suspend fun AssistantCollection.apply(change: AssistantChange): Assista
         AssistantChange.SetFlags(before = change.after, after = change.before)
     }
     is AssistantChange.AddMedia -> {
-        val saved = saveMedia(change.media)
+        val saved = saveMedia(change.media.filename, change.media.contentType, change.media.bytes)
         val addedFile = saved.filename.takeIf { saved.added }
         val placeholder = change.media.marker()
         val after = change.after.copy(fields = change.after.fields.map { it.replace(placeholder, change.media.marker(saved.filename)) })

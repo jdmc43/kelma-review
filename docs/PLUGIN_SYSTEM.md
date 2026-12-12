@@ -51,6 +51,10 @@ interface KelmaPluginContext {
     fun subscribe(event: String, handler: KelmaEventHandler)                     // Events
     fun registerRenderer(id: String, renderer: KelmaCardRenderer)                // Ui
     fun log(level: String, message: String)  // debug, info, warn, error
+    val collection: KelmaCollection          // NotesRead to read, NotesWrite to change
+    val screens: KelmaScreens                // Screens
+    val settings: KelmaSettings              // no capability
+    fun ask(title: String, message: String, choices: List<String>): String?     // Screens
 }
 
 fun interface KelmaCommandHandler { fun invoke(arguments: Map<String, Any?>): Any? }
@@ -74,6 +78,51 @@ Kotlin plugins both work; see `examples/hello-plugin`.
   Learners assign them by deck or note type in Plugin Manager; the nearest assigned deck or parent
   deck wins. Kelma validates 2 MiB HTML and 512 KiB CSS limits, caches results for the active queue,
   and falls back to the unmodified card on failure. WebViews, media, CSP, and navigation stay Kelma's.
+
+## The collection, screens, questions and settings
+
+`context.collection` is the learner's collection as Kelma Review shows it. It is the same way in that the
+assistant uses (`CollectionAccess`), so every change goes through the app's own paths: it syncs, shows at once, and
+follows the app's rules.
+
+- **Reading (`NotesRead`):**
+  - `searchNotes(query)` and `searchCards(query)` take Browse's search and return what Browse finds, in its order.
+  - `notes(guids)` gives fields by name and tags; `cards(ids)` gives deck, template, phase, suspended, buried,
+    flag, due time, interval, FSRS stability and difficulty, reviews and lapses.
+  - Also `decks()`, `noteTypes()` (fields, templates, CSS, cloze), `mediaNames()` and `readMedia(name)`.
+- **Changing (`NotesWrite`):**
+  - `addNotes` (all checked before any is added; missing decks are made), `updateNote` (only the fields named),
+    `deleteNotes`, `addTags` and `removeTags` (ignoring case), `moveCards`, `setSuspended`.
+  - `createDeck`; `createNoteType`, made as the Note types screen makes one; `storeMedia`, which returns the name
+    the file was saved under.
+- **Screens (`Screens`):** `screens.browse(query)`; `screens.add(note)`, which fills in the Add screen for the
+  learner to check and add.
+- **Questions (`Screens`):** `ask(title, message, choices)` shows a dialog naming the plugin. It returns the choice
+  (one to four), or null when dismissed or unanswered after five minutes.
+- **Settings:** `settings` is the plugin's own store of JSON-compatible values, deleted when it is uninstalled.
+
+Kelma identifies a note by its guid and a deck by its name; cards and note types have numeric ids. Results are
+snapshots. Calls block until done: make them from the plugin's own threads, or from a command or event handler
+(Kelma runs those off its UI thread). A call on Kelma's UI thread fails. Failures are `KelmaPluginException` with a
+`kind`: `NotFound`, `Invalid`, `NotAllowed` (the manifest lacks the capability) or `Unavailable`.
+
+## Capabilities
+
+The install dialog lists what each capability lets the plugin do:
+
+| Capability | The learner reads |
+|---|---|
+| `Commands` | Add commands to the command palette (Cmd/Ctrl+K) |
+| `Events` | Notice when you start the app and answer a card |
+| `Ui` | Change how cards look |
+| `NotesRead` | Read your notes, cards, decks, note types and media |
+| `NotesWrite` | Add, change and delete notes, cards and decks |
+| `Screens` | Open Kelma's screens and ask you questions |
+| `Accounts` | See which Kelma accounts are on this device and switch between them |
+| `Network` | Use the network, or accept connections from other apps on this computer |
+
+`Files`, `Secrets` and `Workers` are reserved for later API additions. Kelma has no sandbox: a capability is an
+honest label, and a guard against mistakes.
 
 ## Runtime
 

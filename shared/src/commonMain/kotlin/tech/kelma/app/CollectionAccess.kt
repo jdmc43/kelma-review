@@ -1,19 +1,7 @@
-package tech.kelma.app.assistant
+package tech.kelma.app
 
-import tech.kelma.app.BrowseCardRow
-import tech.kelma.app.CardLink
-import tech.kelma.app.CardStudyState
-import tech.kelma.app.CreatedNote
-import tech.kelma.app.DeckOptions
-import tech.kelma.app.LocalCardSchedule
-import tech.kelma.app.NewNoteDraft
-import tech.kelma.app.Rating
-import tech.kelma.app.SyncCard
-import tech.kelma.app.SyncNotetype
-import tech.kelma.app.SyncedCollection
-
-/** What the tools read: the collection as the learner sees it, plus local scheduling state. */
-internal data class AssistantSnapshot(
+/** What the assistant and plugins read: the collection as the learner sees it, plus local scheduling state. */
+internal data class CollectionSnapshot(
     val collection: SyncedCollection,
     val schedules: Map<Long, LocalCardSchedule> = emptyMap(),
     val dueDateOverrides: Map<Long, Long> = emptyMap(),
@@ -24,15 +12,17 @@ internal data class AssistantSnapshot(
     val nowMillis: Long,
     /** Card prerequisites in force (ReviewFrontier.kt). */
     val cardLinks: Set<CardLink> = emptySet(),
+    /** When each note last changed on this device, until the change syncs. */
+    val noteChangedAtMillis: Map<String, Long> = emptyMap(),
 ) {
     fun optionsFor(deckName: String): DeckOptions =
         deckOptions.entries.firstOrNull { it.key.equals(deckName, ignoreCase = true) }?.value ?: defaultDeckOptions
 }
 
-internal data class AssistantSearchPage(val rows: List<BrowseCardRow>, val totalCards: Int)
+internal data class CollectionSearchPage(val rows: List<BrowseCardRow>, val totalCards: Int)
 
 /** One answer from the immutable review history (confirmed or still waiting to sync). */
-internal data class AssistantReview(
+internal data class CollectionReview(
     val noteGuid: String,
     val cardOrd: Int,
     val reviewedAtMillis: Long,
@@ -40,16 +30,16 @@ internal data class AssistantReview(
 )
 
 /**
- * The only way the assistant touches the collection. Reads are snapshots; every write is one of the
+ * The only way the assistant and plugins touch the collection. Reads are snapshots; every write is one of the
  * app's existing transactional, outboxed operations, so applied changes sync like manual edits.
  */
-internal interface AssistantCollection {
-    suspend fun snapshot(): AssistantSnapshot
+internal interface CollectionAccess {
+    suspend fun snapshot(): CollectionSnapshot
 
     /** Cards matching a Kelma search query, in a stable order. */
-    suspend fun search(query: String, offset: Int, limit: Int): AssistantSearchPage
+    suspend fun search(query: String, offset: Int, limit: Int): CollectionSearchPage
 
-    suspend fun reviews(): List<AssistantReview>
+    suspend fun reviews(): List<CollectionReview>
 
     suspend fun addNotes(drafts: List<NewNoteDraft>): List<CreatedNote>
 
@@ -60,6 +50,8 @@ internal interface AssistantCollection {
     suspend fun moveCards(cards: List<SyncCard>, deckName: String)
 
     suspend fun saveNotetype(notetype: SyncNotetype)
+
+    suspend fun createDeck(name: String)
 
     suspend fun renameDeck(from: String, to: String)
 
@@ -77,7 +69,10 @@ internal interface AssistantCollection {
     suspend fun setCardLinks(links: Collection<CardLink>, linked: Boolean): Set<CardLink>
 
     /** Saves a media file under its name, or a new one when the name holds other bytes. */
-    suspend fun saveMedia(media: StagedMedia): SavedMedia
+    suspend fun saveMedia(filename: String, contentType: String, bytes: ByteArray): SavedMedia
+
+    /** A media file's bytes: added here, or downloaded with the collection; null when it isn't on this device. */
+    suspend fun readMedia(filename: String): ByteArray?
 
     /** Withdraws a saved file before it uploads, unless a note still references it. */
     suspend fun withdrawMedia(filename: String)
