@@ -45,7 +45,7 @@ class CardPrerequisitesTest {
             view.needs.map(PrerequisiteCard::state),
         )
         assertEquals(listOf("Draw lysine"), view.unlocks.map(PrerequisiteCard::front))
-        assertEquals("Draw acid (last answer Again)", prerequisites.waitingLabel(amino.cardId))
+        assertEquals("Draw acid (last answer Forgot)", prerequisites.waitingLabel(amino.cardId))
         assertEquals("Draw amino (waiting itself)", prerequisites.waitingLabel(lysine.cardId))
         assertNull(prerequisites.waitingLabel(amine.cardId))
         assertEquals(setOf(amino.cardId, lysine.cardId), prerequisites.waitingCardIds)

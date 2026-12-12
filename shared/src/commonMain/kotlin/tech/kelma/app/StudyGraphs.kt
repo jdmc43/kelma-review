@@ -19,7 +19,7 @@ data class RetentionRow(
     val total: Int get() = youngTotal + matureTotal
 }
 
-/** How often each answer button was pressed (Again, Hard, Good, Easy) for one kind of card. */
+/** How often each answer button was pressed (Forgot, Slow, Normal, Quick) for one kind of card. */
 data class AnswerButtonRow(val label: String, val counts: List<Int>) {
     val total: Int get() = counts.sum()
     val correctRate: Double? get() = total.takeIf { it > 0 }?.let { (it - counts.first()).toDouble() / it }

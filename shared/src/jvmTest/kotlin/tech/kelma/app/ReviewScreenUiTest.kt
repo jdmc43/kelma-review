@@ -118,10 +118,10 @@ class ReviewScreenUiTest {
 
         onNodeWithText("Show answer").assertIsDisplayed()
         onNodeWithTag("mobile-review-card").performClick()
-        onNodeWithText("Tap card: left = Again · right = Good").assertIsDisplayed()
-        onNodeWithText("Again").assertIsDisplayed()
-        onNodeWithText("Hard").assertIsDisplayed()
-        onNodeWithText("Easy").assertIsDisplayed()
+        onNodeWithText("Tap card: left = Forgot · right = Normal").assertIsDisplayed()
+        onNodeWithText("Forgot").assertIsDisplayed()
+        onNodeWithText("Slow").assertIsDisplayed()
+        onNodeWithText("Quick").assertIsDisplayed()
         onNodeWithText(Rating.Good.label).assertIsDisplayed()
 
         val cardNode = onNodeWithTag("mobile-review-card")

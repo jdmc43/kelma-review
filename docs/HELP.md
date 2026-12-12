@@ -24,28 +24,29 @@ also: start, review, learn, begin, session, open deck, show answer
 -->
 Open a deck, look at the question, try to recall the answer, then reveal it and say how well you knew it.
 
-- **Desktop:** click the deck, then **Study Now**. Press **Space** to show the answer and **1**–**4** for Again,
-  Hard, Good and Easy.
-- **Phones:** tap the deck, tap **Show answer**, then tap Again, Hard, Good or Easy.
+- **Desktop:** click the deck, then **Study Now**. Press **Space** to show the answer and **1**–**4** for Forgot,
+  Slow, Normal and Quick.
+- **Phones:** tap the deck, tap **Show answer**, then tap Forgot, Slow, Normal or Quick.
 
 A session ends when today's cards are done. Only new cards up to the daily limit and the cards that are due come
 up, so studying a little every day works best.
 
-## What do Again, Hard, Good and Easy do?
+## What do Forgot, Slow, Normal and Quick do?
 <!--
 id: answer-buttons
-also: rating, grade, buttons, intervals, 1 2 3 4, next review
+also: rating, grade, buttons, intervals, 1 2 3 4, next review, again, hard, good, easy
 -->
 Each button tells the scheduler how well you remembered, and the card comes back accordingly. The time above each
 button is when you would see the card next.
 
-- **Again**: you forgot. The card comes back soon, today.
-- **Hard**: you remembered with real effort. A shorter wait than Good.
-- **Good**: you remembered. The usual choice.
-- **Easy**: it was effortless. A longer wait.
+- **Forgot**: you didn't recall it. The card comes back soon, today.
+- **Slow**: you remembered, with real effort. It still counts as remembered; a shorter wait than Normal.
+- **Normal**: you remembered. The usual choice.
+- **Quick**: it came at once. A longer wait.
 
-Be honest rather than generous: the scheduler learns from your answers, and pressing Good for forgotten cards makes
-them come back too late.
+They are Anki's Again, Hard, Good and Easy, with the same keys **1**–**4** and colours. Be honest rather than
+generous: the scheduler learns from your answers, and pressing Normal for forgotten cards makes them come back too
+late. Press Forgot only if you didn't recall it.
 
 ## What do Today and All Cards next to each deck mean?
 <!--
@@ -116,7 +117,7 @@ settings: learningSteps, relearningSteps
 open: options learning-steps
 assistant: set_deck_options
 -->
-A new card comes back after each **learning step** (for example 1 minute, then 10 minutes) until you answer Good on
+A new card comes back after each **learning step** (for example 1 minute, then 10 minutes) until you answer Normal on
 the last one; then the scheduler plans days ahead. A forgotten card goes through the **relearning steps**. Change
 them in **Options** for the deck; keep every step under a day.
 
@@ -213,7 +214,7 @@ By default a new study day starts at 04:00, so late-night reviews count for the 
 id: shortcuts
 also: keyboard, keys, hotkeys, shortcut
 -->
-- **Desktop:** in a review: **Space** shows the answer, **1**–**4** answer Again to Easy, **E** edits the note,
+- **Desktop:** in a review: **Space** shows the answer, **1**–**4** answer Forgot to Quick, **E** edits the note,
   **I** opens Card Info, **R** replays audio, **-** buries the card, **Shift+2** suspends it, **Ctrl/Cmd+1–7** flag it
   and **Ctrl/Cmd+J** opens the assistant. Anywhere: **Ctrl/Cmd+K** opens the command palette and **Ctrl/Cmd+S** syncs.
 - **Phones:** Kelma Review uses taps instead of shortcuts; the review's **⋮** menu has every card action.
