@@ -10,6 +10,7 @@ import kotlinx.coroutines.withContext
  */
 internal class StoreCollectionAccess(
     private val store: PersistentCollectionStore,
+    private val interchange: CollectionInterchangeService?,
     private val dispatcher: CoroutineDispatcher,
     private val currentSnapshot: () -> CollectionSnapshot,
     private val onChanged: (LocalContentSnapshot, LocalReviewSnapshot) -> Unit,
@@ -123,10 +124,25 @@ internal class StoreCollectionAccess(
             ?: store.loadDownloadedMedia(filename)
     }
 
-    override suspend fun withdrawMedia(filename: String) {
+    override suspend fun withdrawMedia(filename: String): Boolean {
         val referenced = snapshot().collection.notes.values.any { note -> note.fields.any { filename in it } }
-        if (!referenced) write { store.withdrawPendingMedia(filename) }
+        return !referenced && write { store.withdrawPendingMedia(filename) } != null
     }
+
+    override suspend fun export(options: CollectionExportOptions): CollectionExportFile = withContext(dispatcher) {
+        val snapshot = currentSnapshot()
+        val local = store.loadLocalContent()
+        val reviews = store.loadLocalReviews(now())
+        store.exportCollection(interchange(), snapshot.collection, local, reviews, snapshot.defaultDeckOptions, options)
+    }
+
+    override suspend fun import(document: InterchangeDocument): CollectionImportResult = write {
+        val service = interchange()
+        store.importPlanned(service.previewImport(document, service.initialTextKind(document)), now()).report
+    }
+
+    private fun interchange(): CollectionInterchangeService =
+        checkNotNull(interchange) { "Importing and exporting aren't available here" }
 
     private suspend fun <T> write(operation: () -> T): T {
         val (result, content, reviews) = withContext(dispatcher) {
@@ -142,9 +158,14 @@ internal class StoreCollectionAccess(
  * The app's one [CollectionAccess], shared by the assistant and plugins: it reads the in-memory app state, and each
  * write publishes fresh local state so every screen (and the next sync) sees it.
  */
-internal fun storeCollectionAccess(store: PersistentCollectionStore, state: AppState): CollectionAccess =
+internal fun storeCollectionAccess(
+    store: PersistentCollectionStore,
+    state: AppState,
+    interchange: CollectionInterchangeService,
+): CollectionAccess =
     StoreCollectionAccess(
         store = store,
+        interchange = interchange,
         dispatcher = Dispatchers.Default,
         currentSnapshot = { collectionSnapshot(state) },
         onChanged = { content, reviews ->
