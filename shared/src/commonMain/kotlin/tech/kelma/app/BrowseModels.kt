@@ -64,7 +64,10 @@ internal fun interface BrowsePageLoader {
     suspend fun load(request: BrowsePageRequest): BrowsePage
 }
 
-/** A browser token (`deck:`, `tag:`, `note:`, `created:`, `is:`, or plain text). */
+/**
+ * A browser token (`deck:`, `tag:`, `note:`, `created:`, `is:`, or plain text), as Browse's own controls write and
+ * read them. Searching itself reads the whole of Anki's syntax (BrowseSearch.kt).
+ */
 sealed interface BrowseTerm {
     data class Text(val value: String) : BrowseTerm
 
@@ -154,30 +157,6 @@ internal fun selectedBrowseCreationDate(query: String): String? = parseBrowseQue
     .map(BrowseTerm.Created::value)
     .firstOrNull { ".." !in it && parseBrowseCreatedFilter(it) is BrowseCreatedFilter.Range }
 
-fun BrowseCardRow.matches(terms: List<BrowseTerm>, nowMillis: Long): Boolean = terms.all { term ->
-    when (term) {
-        is BrowseTerm.Text -> (listOf(question, answer, deck, notetype) + tags)
-            .any { it.contains(term.value, ignoreCase = true) }
-        is BrowseTerm.Deck -> deck.isDeckOrDescendantOf(term.value)
-        is BrowseTerm.Tag -> tags.any { it.equals(term.value, ignoreCase = true) }
-        is BrowseTerm.Notetype -> notetype.contains(term.value, ignoreCase = true)
-        is BrowseTerm.Flag -> matchesFlag(term.value, nowMillis)
-        is BrowseTerm.Created -> matchesCreatedAt(term.value)
-    }
-}
-
-private fun BrowseCardRow.matchesFlag(flag: String, nowMillis: Long): Boolean = when (flag) {
-    "new" -> state == BrowseCardState.New
-    "learning" -> state == BrowseCardState.Learning
-    "review" -> state == BrowseCardState.Memorizing || state == BrowseCardState.Stable
-    "memorizing" -> state == BrowseCardState.Memorizing
-    "stable" -> state == BrowseCardState.Stable
-    "suspended" -> state == BrowseCardState.Suspended
-    "local" -> isLocal
-    "due" -> state != BrowseCardState.Suspended && (dueMillis == null || dueMillis <= nowMillis)
-    else -> true
-}
-
 internal sealed interface BrowseCreatedFilter {
     data object Unknown : BrowseCreatedFilter
 
@@ -212,15 +191,6 @@ private fun parseBrowseDate(value: String): Long? {
     val millis = rfc3339ToEpochMillis("${value}T00:00:00Z") ?: return null
     return millis.takeIf { formatDueDate(it) == value }
 }
-
-private fun BrowseCardRow.matchesCreatedAt(value: String): Boolean =
-    when (val filter = parseBrowseCreatedFilter(value)) {
-        BrowseCreatedFilter.Unknown -> createdAtMillis == null
-        is BrowseCreatedFilter.Range -> createdAtMillis
-            ?.let { it in filter.startMillis until filter.endExclusiveMillis }
-            ?: false
-        BrowseCreatedFilter.Invalid -> false
-    }
 
 private data class BrowseSortValue(
     val row: BrowseCardRow,

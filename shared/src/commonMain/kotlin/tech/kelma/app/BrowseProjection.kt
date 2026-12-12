@@ -147,10 +147,11 @@ private fun inMemoryBrowsePageLoader(
     dueDateOverrides: Map<Long, Long>,
 ): BrowsePageLoader = BrowsePageLoader { request ->
     val allRows = collection.browseRows(schedules, dueDateOverrides)
-    val terms = parseBrowseQuery(request.query)
-    val waiting = queryHasTerm(request.query, "is:waiting")
-    val filtered = allRows.filter { it.matches(terms, request.nowMillis) && (!waiting || it.cardId in request.waitingCardIds) }
-        .sortedForBrowse(request.sorting)
+    val contents = collection.searchContents()
+    val filtered = allRows.searchedBy(parseBrowseSearch(request.query), request.nowMillis, { contents[it.cardId] }) {
+        val flag = collection.cards[it.cardId]?.flag?.flag ?: 0
+        BrowseSearchState(it.state, it.dueMillis, flag, it.cardId in request.waitingCardIds)
+    }.sortedForBrowse(request.sorting)
     val decks = allRows.groupingBy(BrowseCardRow::deck).eachCount().entries
         .sortedBy { it.key.lowercase() }
         .map { it.toPair() }

@@ -33,7 +33,8 @@ class BrowseQueryTest {
     )
 
     private fun matches(query: String, row: BrowseCardRow): Boolean =
-        row.matches(parseBrowseQuery(query), now)
+        parseBrowseSearch(query)
+            .matches(row.asSearchContent(), BrowseSearchState(row.state, row.dueMillis, flag = 0, waiting = false), now)
 
     @Test
     fun plainTextMatchesQuestionAnswerDeckAndTags() {
@@ -201,3 +202,18 @@ class BrowseQueryTest {
         assertEquals("2000-02-29", formatDueDate(951_782_400_000L))
     }
 }
+
+/** A Browse row as the search sees it: its question and answer as the note's two fields. */
+internal fun BrowseCardRow.asSearchContent() = BrowseSearchContent(
+    cardId = cardId,
+    notetypeId = 0L,
+    notetype = notetype,
+    template = 0,
+    templateName = "Card 1",
+    deck = deck,
+    tags = tags,
+    fieldNames = listOf("Front", "Back"),
+    fields = listOf(question, answer),
+    isLocal = isLocal,
+    createdAtMillis = createdAtMillis,
+)

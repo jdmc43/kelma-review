@@ -6,8 +6,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import tech.kelma.db.KelmaDatabase
 
-private const val BrowseQueryId = "active"
-
 internal class BrowseIndexPersistence(
     private val database: KelmaDatabase,
 ) {
@@ -15,6 +13,9 @@ internal class BrowseIndexPersistence(
     private val mutex = Mutex()
     private var cachedQueryKey: IndexedBrowseQueryKey? = null
     private var cachedQuery: IndexedBrowsePage? = null
+
+    /** What the search sees of each card, built with the index (they change together). */
+    private var searchContents: Map<Long, BrowseSearchContent>? = null
 
     suspend fun prepare(collection: SyncedCollection) = mutex.withLock {
         if (queries.selectBrowseIndexDirty().executeAsOne() != 0L) rebuild(collection)
@@ -30,31 +31,32 @@ internal class BrowseIndexPersistence(
         if (rebuildIfDirty && queries.selectBrowseIndexDirty().executeAsOne() != 0L) {
             rebuild(collection)
         }
-        val waiting = if (queryHasTerm(request.query, "is:waiting")) request.waitingCardIds else emptySet()
         val key = IndexedBrowseQueryKey(
             request.queryId,
             request.query,
             request.sorting,
-            if (queryHasTerm(request.query, "is:due")) request.nowMillis / 30_000L else 0L,
-            waiting,
+            if (request.query.contains("is:due", ignoreCase = true)) request.nowMillis / 30_000L else 0L,
+            request.waitingCardIds,
         )
         val indexed = cachedQuery.takeIf { cachedQueryKey == key } ?: database.transactionWithResult {
-            queries.clearBrowseQueryTerms()
-            request.query.toBrowseIndexTerms().forEach { (kind, value) ->
-                queries.insertBrowseQueryTerm(BrowseQueryId, kind, value)
-            }
-            waiting.forEach { queries.insertBrowseQueryTerm(BrowseQueryId, "waiting_card", it.toString()) }
+            // SQL knows each card's state, due time and place in the sort; the search decides which cards are found.
+            val contents = searchContents ?: collection.searchContents().also { searchContents = it }
+            val flags = queries.selectLocalCardFlags { cardId, flag -> cardId to flag.toInt() }.executeAsList().toMap()
             val rows = queries.selectBrowseResultRows(
-                queryId = BrowseQueryId,
-                nowMillis = request.nowMillis,
                 sortField = request.sorting.field.name,
                 ascending = if (request.sorting.ascending) 1 else 0,
             ) { cardId, state, dueMillis ->
                 IndexedBrowseRow(cardId, BrowseCardState.valueOf(state), dueMillis)
-            }.executeAsList()
+            }.executeAsList().searchedBy(parseBrowseSearch(request.query), request.nowMillis, { contents[it.cardId] }) {
+                BrowseSearchState(
+                    state = it.state,
+                    dueMillis = it.dueMillis,
+                    flag = flags[it.cardId] ?: collection.cards[it.cardId]?.flag?.flag ?: 0,
+                    waiting = it.cardId in request.waitingCardIds,
+                )
+            }
             val decks = queries.selectBrowseDeckFacets { deck, count -> deck to count.toInt() }.executeAsList()
             val tags = queries.selectBrowseTagFacets { tag, count -> tag to count.toInt() }.executeAsList()
-            queries.clearBrowseQueryTerms()
             IndexedBrowsePage(rows, rows.size, decks, tags)
         }.also {
             cachedQueryKey = key
@@ -81,6 +83,7 @@ internal class BrowseIndexPersistence(
     private suspend fun rebuild(collection: SyncedCollection) {
         cachedQueryKey = null
         cachedQuery = null
+        searchContents = null
         val coroutineContext = currentCoroutineContext()
         database.transaction {
             queries.clearBrowseQueryTerms()
@@ -197,28 +200,4 @@ private fun SyncedCollection.browseIndexEntry(card: SyncCard): BrowseIndexEntry?
         remoteDueAtMillis = card.dueDateOverrideMillis,
         remoteDueModifiedAtMillis = rfc3339ToEpochMillis(card.dueDateOverrideClientModifiedAt) ?: 0L,
     )
-}
-
-private fun String.toBrowseIndexTerms(): List<Pair<String, String>> = parseBrowseQuery(this).flatMap { term ->
-    when (term) {
-        is BrowseTerm.Text -> listOf("text" to term.value.lowercase())
-        is BrowseTerm.Deck -> listOf("deck" to term.value.lowercase())
-        is BrowseTerm.Tag -> listOf("tag" to term.value.lowercase())
-        is BrowseTerm.Notetype -> listOf("notetype" to term.value.lowercase())
-        is BrowseTerm.Flag -> when (term.value) {
-            "new", "learning", "review", "memorizing", "stable", "suspended" -> listOf("state" to term.value)
-            "due", "local", "waiting" -> listOf(term.value to term.value)
-            else -> emptyList()
-        }
-        is BrowseTerm.Created -> when (val filter = parseBrowseCreatedFilter(term.value)) {
-            BrowseCreatedFilter.Unknown -> listOf("created_unknown" to "")
-            is BrowseCreatedFilter.Range -> buildList {
-                if (filter.startMillis != Long.MIN_VALUE) add("created_min" to filter.startMillis.toString())
-                if (filter.endExclusiveMillis != Long.MAX_VALUE) {
-                    add("created_max" to filter.endExclusiveMillis.toString())
-                }
-            }
-            BrowseCreatedFilter.Invalid -> listOf("created_invalid" to "")
-        }
-    }
 }
