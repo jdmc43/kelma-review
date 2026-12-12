@@ -36,6 +36,18 @@ interface KelmaCollection {
     /** A media file's bytes, or null when the collection has no such file (or it hasn't downloaded yet). */
     fun readMedia(name: String): ByteArray?
 
+    /** A card's question and answer as the reviewer shows them, with its note type's CSS; null when it is gone. */
+    fun render(cardId: Long): KelmaRenderedCard?
+
+    /** What each answer (1 Forgot to 4 Quick) would do to a card now, as the answer buttons show it. */
+    fun nextReviews(cardId: Long): List<KelmaNextReview>
+
+    /** These cards' answers, oldest first. */
+    fun reviews(cardIds: List<Long>): List<KelmaReview>
+
+    /** Every answer after [afterMillis], oldest first. */
+    fun reviewsSince(afterMillis: Long): List<KelmaReview>
+
     /** Adds notes, as the Add screen does, and their cards. All are checked before any is added. */
     fun addNotes(notes: List<KelmaNewNote>): List<KelmaAddedNote>
 
@@ -57,8 +69,26 @@ interface KelmaCollection {
     /** Suspends or unsuspends cards. */
     fun setSuspended(ids: List<Long>, suspended: Boolean)
 
+    /** Answers a card (1 Forgot, 2 Slow, 3 Normal, 4 Quick), as the reviewer records an answer. */
+    fun answer(cardId: Long, answer: Int, takenMillis: Long)
+
+    /** Reset Card: each card starts again as new. */
+    fun reset(ids: List<Long>)
+
+    /** Set Due Date: each card is due [daysFromToday] days after today. */
+    fun setDueDate(ids: List<Long>, daysFromToday: Int)
+
+    /** Flags cards (0 removes the flag; 1 red to 7 purple). */
+    fun setFlag(ids: List<Long>, flag: Int)
+
+    /** Buries cards until tomorrow, or unburies them. */
+    fun setBuried(ids: List<Long>, buried: Boolean)
+
     /** Makes a deck (and its parents, for a name with `::`). */
     fun createDeck(name: String)
+
+    /** Deletes a deck, as its gear's Delete does. */
+    fun deleteDeck(name: String)
 
     /** Makes a note type, as the Note types screen does, and returns it as saved. */
     fun createNoteType(noteType: KelmaNewNoteType): KelmaNoteType
@@ -104,6 +134,30 @@ data class KelmaCardInfo(
     val reviews: Int,
     val lapses: Int,
     val modifiedAtMillis: Long,
+)
+
+/**
+ * A card's two sides as the reviewer shows them, and the CSS that styles them. The reviewer shows [answer] below the
+ * question, so it doesn't repeat the question (a template's `{{FrontSide}}`).
+ */
+data class KelmaRenderedCard(val question: String, val answer: String, val css: String)
+
+/** What an answer would do now: when the card would be due, and the interval that is. */
+data class KelmaNextReview(val answer: Int, val dueAtMillis: Long, val intervalDays: Int)
+
+/** One answer from a card's history. */
+data class KelmaReview(
+    /** When it was answered (ms since 1970), which is also its id. */
+    val id: Long,
+    val cardId: Long,
+    /** 1 Forgot, 2 Slow, 3 Normal, 4 Quick. */
+    val answer: Int,
+    val takenMillis: Long,
+    /** The interval it set and the one before, in days; 0 until KelmaSync knows them. */
+    val intervalDays: Int,
+    val previousIntervalDays: Int,
+    /** `learning`, `review`, `relearning`, `early` or `manual`; null when not yet known. */
+    val kind: String?,
 )
 
 /** A deck, by its full name (`Parent::Child`). */

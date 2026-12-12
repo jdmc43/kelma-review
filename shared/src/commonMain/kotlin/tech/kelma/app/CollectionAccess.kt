@@ -14,6 +14,8 @@ internal data class CollectionSnapshot(
     val cardLinks: Set<CardLink> = emptySet(),
     /** When each note last changed on this device, until the change syncs. */
     val noteChangedAtMillis: Map<String, Long> = emptyMap(),
+    /** Where the learner's study day starts, which answers' due days follow. */
+    val studyDayPolicy: AccountStudyDayPolicy = AccountStudyDayPolicy(),
 ) {
     fun optionsFor(deckName: String): DeckOptions =
         deckOptions.entries.firstOrNull { it.key.equals(deckName, ignoreCase = true) }?.value ?: defaultDeckOptions
@@ -27,6 +29,12 @@ internal data class CollectionReview(
     val cardOrd: Int,
     val reviewedAtMillis: Long,
     val rating: Rating,
+    val takenMillis: Long = 0,
+    /** The interval it set and the one before, in days, once KelmaSync knows them (Anki's history has them). */
+    val intervalDays: Int = 0,
+    val previousIntervalDays: Int = 0,
+    /** Anki's review kind (0 learning, 1 review, 2 relearning, 3 early, 4 manual), when known. */
+    val kind: Int? = null,
 )
 
 /**
@@ -64,6 +72,17 @@ internal interface CollectionAccess {
     suspend fun unburyCards(cardIds: List<Long>)
 
     suspend fun setFlags(flags: Map<Long, Int>)
+
+    /** Answers a card, as the reviewer records an answer. */
+    suspend fun answer(card: SyncCard, rating: Rating, takenMillis: Long)
+
+    /** Reset Card: each card starts again as new. */
+    suspend fun resetCards(cardIds: List<Long>)
+
+    /** Set Due Date: each card is due on the UTC day starting at [dueAtMillis]. */
+    suspend fun setDueDate(cardIds: List<Long>, dueAtMillis: Long)
+
+    suspend fun deleteDeck(name: String)
 
     /** Links or unlinks cards as prerequisites; returns the links that changed (refuses loops). */
     suspend fun setCardLinks(links: Collection<CardLink>, linked: Boolean): Set<CardLink>

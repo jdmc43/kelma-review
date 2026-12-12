@@ -42,11 +42,15 @@ internal class StoreCollectionAccess(
                 review.cardOrd,
                 review.reviewId,
                 Rating.entries.getOrElse(review.ease - 1) { Rating.Good },
+                takenMillis = review.takenMillis.toLong(),
+                intervalDays = review.interval,
+                previousIntervalDays = review.lastInterval,
+                kind = review.reviewKind,
             )
         }
         val confirmedIds = collection.reviews.keys
         val pending = store.loadLocalReviewExports().filter { it.reviewId !in confirmedIds }.map { review ->
-            CollectionReview(review.noteGuid, review.cardOrdinal, review.reviewId, review.rating)
+            CollectionReview(review.noteGuid, review.cardOrdinal, review.reviewId, review.rating, review.durationMillis)
         }
         confirmed + pending
     }
@@ -80,6 +84,16 @@ internal class StoreCollectionAccess(
     override suspend fun unburyCards(cardIds: List<Long>) = write { store.unburyCards(cardIds, now()); Unit }
 
     override suspend fun setFlags(flags: Map<Long, Int>) = write { store.setCardFlags(flags, now()) }
+
+    override suspend fun answer(card: SyncCard, rating: Rating, takenMillis: Long) =
+        write { store.recordReview(card, rating, now(), takenMillis); Unit }
+
+    override suspend fun resetCards(cardIds: List<Long>) = write { cardIds.forEach { store.resetCard(it, now()) } }
+
+    override suspend fun setDueDate(cardIds: List<Long>, dueAtMillis: Long) =
+        write { cardIds.forEach { store.setCardDueDate(it, dueAtMillis, now()) } }
+
+    override suspend fun deleteDeck(name: String) = write { store.deleteLocalDeck(name, now()); Unit }
 
     override suspend fun setCardLinks(links: Collection<CardLink>, linked: Boolean): Set<CardLink> = write {
         val before = store.loadLocalContent().cardLinks
@@ -144,5 +158,6 @@ internal fun collectionSnapshot(state: AppState): CollectionSnapshot {
         nowMillis = currentEpochMillis(),
         cardLinks = local.cardLinks,
         noteChangedAtMillis = local.noteChangedAtMillis,
+        studyDayPolicy = state.studyDayPolicy.value,
     )
 }
