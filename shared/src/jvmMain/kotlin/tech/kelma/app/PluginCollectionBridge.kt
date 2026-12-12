@@ -1,6 +1,7 @@
 package tech.kelma.app
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -8,19 +9,21 @@ import tech.kelma.plugin.KelmaAddedNote
 import tech.kelma.plugin.KelmaCardInfo
 import tech.kelma.plugin.KelmaCollection
 import tech.kelma.plugin.KelmaDeck
+import tech.kelma.plugin.KelmaDeckCounts
+import tech.kelma.plugin.KelmaDeckOptions
 import tech.kelma.plugin.KelmaNewNote
 import tech.kelma.plugin.KelmaNewNoteType
 import tech.kelma.plugin.KelmaNextReview
 import tech.kelma.plugin.KelmaNote
 import tech.kelma.plugin.KelmaNoteType
+import tech.kelma.plugin.KelmaNoteTypeEdit
 import tech.kelma.plugin.KelmaPluginException
 import tech.kelma.plugin.KelmaPluginException.Kind
+import tech.kelma.plugin.KelmaPreset
 import tech.kelma.plugin.KelmaRenderedCard
 import tech.kelma.plugin.KelmaReview
-import tech.kelma.plugin.KelmaTemplate
 import java.awt.EventQueue
 import kotlin.random.Random
-import kotlin.time.Instant
 
 /**
  * A plugin's call into Kelma: it needs the capability, and runs on the plugin's own thread (blocking it until done),
@@ -82,11 +85,42 @@ internal class PluginCollectionBridge(
     }
 
     override fun decks(): List<KelmaDeck> = read { access ->
-        val collection = access.snapshot().collection
-        (collection.deckNames + collection.cards.values.map(SyncCard::deckName))
-            .distinctBy(String::lowercase)
-            .sortedWith(String.CASE_INSENSITIVE_ORDER)
-            .map(::KelmaDeck)
+        val snapshot = access.snapshot()
+        snapshot.deckNames().map { KelmaDeck(it, snapshot.deckPresets.presetForDeck(it)?.id) }
+    }
+
+    override fun deckCounts(decks: List<String>): List<KelmaDeckCounts> = read { access ->
+        val snapshot = access.snapshot()
+        val known = snapshot.deckNames().associateBy(String::lowercase)
+        val names = decks.mapNotNull { known[it.lowercase()] }
+        val cards = snapshot.collection.cards.values.groupingBy { it.deckName.lowercase() }.eachCount()
+        snapshot.deckSummaries(names).map { deck ->
+            val own = cards[deck.name.lowercase()] ?: 0
+            KelmaDeckCounts(deck.name, deck.newCount, deck.learningCount, deck.dueCount, own)
+        }
+    }
+
+    override fun queue(deck: String): List<Long> = read { access ->
+        val snapshot = access.snapshot()
+        val name = snapshot.deckNames().firstOrNull { it.equals(deck, ignoreCase = true) }
+            ?: throw KelmaPluginException(Kind.NotFound, "There's no deck called $deck")
+        snapshot.deckSummaries(listOf(name), loadQueue = true).single().cards.map(ReviewCard::id)
+    }
+
+    override fun deckOptions(deck: String): KelmaDeckOptions = read { it.snapshot().optionsFor(deck).toKelma() }
+
+    override fun presets(): List<KelmaPreset> = read { access ->
+        val presets = access.snapshot().deckPresets
+        presets.presets.sortedBy { it.name.lowercase() }.map { it.toKelma(presets) }
+    }
+
+    override fun reviewedToday(): Int = read { access ->
+        val snapshot = access.snapshot()
+        access.answersByDay()[studyDayAt(snapshot.nowMillis, snapshot.studyDayPolicy)] ?: 0
+    }
+
+    override fun reviewedByDay(): Map<String, Int> = read { access ->
+        access.answersByDay().toSortedMap(reverseOrder()).mapKeys { LocalDate.fromEpochDays(it.key).toString() }
     }
 
     override fun noteTypes(): List<KelmaNoteType> = read { access ->
@@ -232,6 +266,32 @@ internal class PluginCollectionBridge(
 
     override fun deleteDeck(name: String) = write { it.deleteDeck(name) }
 
+    override fun saveDeckOptions(deck: String, options: KelmaDeckOptions) = write { access ->
+        access.saveDeckOptions(deck, access.snapshot().optionsFor(deck).with(options))
+    }
+
+    override fun createPreset(name: String, options: KelmaDeckOptions?): KelmaPreset = write { access ->
+        val defaults = access.snapshot().defaultDeckOptions
+        val id = access.createPreset(name, options?.let(defaults::with) ?: defaults)
+        access.snapshot().kelmaPreset(id)
+    }
+
+    override fun clonePreset(id: String, name: String): KelmaPreset = write { access ->
+        access.snapshot().preset(id)
+        val clone = access.clonePreset(id, name)
+        access.snapshot().kelmaPreset(clone)
+    }
+
+    override fun updatePreset(id: String, options: KelmaDeckOptions) = write { access ->
+        access.updatePreset(id, access.snapshot().preset(id).options.with(options))
+    }
+
+    override fun renamePreset(id: String, name: String) = write { access -> access.renamePreset(id, name) }
+
+    override fun deletePreset(id: String) = write { access -> access.deletePreset(id) }
+
+    override fun assignPreset(deck: String, id: String?) = write { access -> access.assignPreset(deck, id) }
+
     override fun createNoteType(noteType: KelmaNewNoteType): KelmaNoteType = write { access ->
         val collection = access.snapshot().collection
         if (collection.notetypes.values.any { it.name.trim().equals(noteType.name.trim(), ignoreCase = true) }) {
@@ -254,12 +314,45 @@ internal class PluginCollectionBridge(
         notetype.toKelma()
     }
 
+    override fun editNoteType(id: Long, edits: List<KelmaNoteTypeEdit>): KelmaNoteType = write { access ->
+        val notetypes = access.snapshot().collection.notetypes
+        val notetype = notetypes[id] ?: throw KelmaPluginException(Kind.NotFound, "There's no note type with id $id")
+        val others = notetypes.values.filter { it.notetypeId != id }.map(SyncNotetype::name)
+        val draft = edits.fold(NotetypeDraft.of(notetype)) { draft, edit -> draft.edited(edit, others) }
+        draft.problems().firstOrNull()?.let { throw KelmaPluginException(Kind.Invalid, it) }
+        val saved = draft.toNotetype { Random.nextLong(1, Long.MAX_VALUE) }
+        access.saveNotetype(saved, NotetypeFieldMap(draft.baseFieldCount, draft.fieldMap).takeIf { draft.fieldsMoved })
+        saved.toKelma()
+    }
+
     override fun storeMedia(name: String, bytes: ByteArray): String = write { access ->
         access.saveMedia(name, mimeTypeForFilename(name), bytes).filename
     }
 }
 
 private const val MaxDueDays = 36_500
+
+/** Every deck, in name order. */
+private fun CollectionSnapshot.deckNames(): List<String> =
+    (collection.deckNames + collection.cards.values.map(SyncCard::deckName))
+        .distinctBy(String::lowercase)
+        .sortedWith(String.CASE_INSENSITIVE_ORDER)
+
+private fun CollectionSnapshot.preset(id: String): DeckOptionsPreset =
+    deckPresets.presets.firstOrNull { it.id == id }
+        ?: throw KelmaPluginException(Kind.NotFound, "There's no preset $id")
+
+private fun CollectionSnapshot.kelmaPreset(id: String): KelmaPreset = preset(id).toKelma(deckPresets)
+
+/** How many answers (not Reset Card's or Set Due Date's entries) each study day has. */
+private suspend fun CollectionAccess.answersByDay(): Map<Long, Int> {
+    val policy = snapshot().studyDayPolicy
+    return reviews().filter { it.kind != ManualReviewKind }
+        .groupingBy { studyDayAt(it.reviewedAtMillis, policy) }
+        .eachCount()
+}
+
+private const val ManualReviewKind = 4
 
 /** Those of [ids] whose cards exist, in order. */
 private suspend fun CollectionAccess.existing(ids: List<Long>): List<Long> {
@@ -299,62 +392,3 @@ private suspend fun CollectionAccess.allRows(query: String): List<BrowseCardRow>
 }
 
 private const val SearchPageSize = 500 // the most Browse serves at once
-
-private fun SyncedCollection.fieldNames(note: SyncNote): List<String> =
-    notetypes[note.notetypeId]?.definition?.fieldNames(note.fields.size) ?: List(note.fields.size) { "Field ${it + 1}" }
-
-/** A note as plugins see it; it last changed when KelmaSync says, or later on this device ([changedHere]). */
-private fun SyncNote.toKelma(collection: SyncedCollection, cards: List<SyncCard>, changedHere: Long?): KelmaNote {
-    val names = collection.fieldNames(this)
-    val byName = LinkedHashMap<String, String>()
-    names.forEachIndexed { index, name -> byName[name] = fields.getOrElse(index) { "" } }
-    return KelmaNote(
-        guid = guid,
-        noteTypeId = notetypeId,
-        fields = byName,
-        tags = tags,
-        modifiedAtMillis = maxOf(timestampMillis(clientModifiedAt.ifBlank { modifiedAt }), changedHere ?: 0L),
-        cardIds = cards.sortedBy(SyncCard::ord).map(SyncCard::cardId),
-    )
-}
-
-private fun SyncCard.toKelma(snapshot: CollectionSnapshot): KelmaCardInfo {
-    val schedule = snapshot.schedules[cardId]
-    return KelmaCardInfo(
-        id = cardId,
-        noteGuid = noteGuid,
-        deck = deckName,
-        template = ord,
-        phase = schedule?.phase?.name?.lowercase() ?: "new",
-        suspended = studyState == CardStudyState.Suspended,
-        buried = cardId in snapshot.buriedCardIds,
-        flag = snapshot.cardFlags[cardId] ?: flag?.flag ?: 0,
-        dueAtMillis = snapshot.dueDateOverrides[cardId] ?: schedule?.dueAtMillis,
-        intervalDays = if (schedule?.phase == ReviewPhase.Review) schedule.scheduledDays else 0,
-        stability = schedule?.stability,
-        difficulty = schedule?.difficulty,
-        reviews = schedule?.repetitions ?: 0,
-        lapses = schedule?.lapses ?: 0,
-        // A card changes when it is edited, made on this device, or answered.
-        modifiedAtMillis = maxOf(
-            timestampMillis(clientModifiedAt.ifBlank { modifiedAt }.ifBlank { createdAt.orEmpty() }),
-            schedule?.lastReviewAtMillis ?: 0L,
-        ),
-    )
-}
-
-private fun SyncNotetype.toKelma(): KelmaNoteType {
-    val draft = NotetypeDraft.of(this)
-    return KelmaNoteType(
-        id = notetypeId,
-        name = name,
-        cloze = draft.cloze,
-        fields = draft.fields.map(DraftField::name),
-        templates = draft.templates.map { KelmaTemplate(it.name, it.front, it.back) },
-        css = draft.css,
-    )
-}
-
-/** A stored time as ms since 1970: KelmaSync's ISO 8601, or a number this device wrote; 0 when unknown. */
-internal fun timestampMillis(value: String): Long =
-    value.toLongOrNull() ?: runCatching { Instant.parse(value).toEpochMilliseconds() }.getOrDefault(0L)

@@ -27,6 +27,24 @@ interface KelmaCollection {
     /** Every deck, in name order. */
     fun decks(): List<KelmaDeck>
 
+    /** Each deck's counts for today, as the deck list shows them; a deck that doesn't exist is left out. */
+    fun deckCounts(decks: List<String>): List<KelmaDeckCounts>
+
+    /** The ids of the cards [deck] (with its subdecks) has to study today, in the order the reviewer shows them. */
+    fun queue(deck: String): List<Long>
+
+    /** The options [deck] is studied with: its preset's, or its own. */
+    fun deckOptions(deck: String): KelmaDeckOptions
+
+    /** Every deck options preset, in name order. */
+    fun presets(): List<KelmaPreset>
+
+    /** How many answers were given today; the learner's day starts at their day-start hour. */
+    fun reviewedToday(): Int
+
+    /** How many answers were given each day, newest first, by the day's ISO date (`2026-08-10`). */
+    fun reviewedByDay(): Map<String, Int>
+
     /** Every note type, in name order. */
     fun noteTypes(): List<KelmaNoteType>
 
@@ -90,8 +108,34 @@ interface KelmaCollection {
     /** Deletes a deck, as its gear's Delete does. */
     fun deleteDeck(name: String)
 
+    /** Saves [deck]'s options as the Options screen does: into its preset (every deck using it), or its own. */
+    fun saveDeckOptions(deck: String, options: KelmaDeckOptions)
+
+    /** Makes a preset, which no deck uses yet, with [options] or (null) the options a new deck gets. */
+    fun createPreset(name: String, options: KelmaDeckOptions?): KelmaPreset
+
+    /** Makes a preset with all of preset [id]'s options, including those plugins don't see. */
+    fun clonePreset(id: String, name: String): KelmaPreset
+
+    /** Changes a preset's options, for every deck that uses it. */
+    fun updatePreset(id: String, options: KelmaDeckOptions)
+
+    fun renamePreset(id: String, name: String)
+
+    /** Deletes a preset; the decks that used it keep its options as their own. */
+    fun deletePreset(id: String)
+
+    /** Has [deck] use preset [id], or its own options again (null). */
+    fun assignPreset(deck: String, id: String?)
+
     /** Makes a note type, as the Note types screen does, and returns it as saved. */
     fun createNoteType(noteType: KelmaNewNoteType): KelmaNoteType
+
+    /**
+     * Changes a note type as its editor does, and returns it as saved. The [edits] apply in order and save at once:
+     * all of them, or none when one breaks the editor's rules.
+     */
+    fun editNoteType(id: Long, edits: List<KelmaNoteTypeEdit>): KelmaNoteType
 
     /**
      * Adds a media file and returns the name it is saved under: [name], or a new one when the collection already
@@ -160,8 +204,8 @@ data class KelmaReview(
     val kind: String?,
 )
 
-/** A deck, by its full name (`Parent::Child`). */
-data class KelmaDeck(val name: String)
+/** A deck, by its full name (`Parent::Child`), and the id of the preset it uses (null: its own options). */
+data class KelmaDeck @JvmOverloads constructor(val name: String, val presetId: String? = null)
 
 /** A note type: its fields in order, its card templates, and their styling. */
 data class KelmaNoteType(
