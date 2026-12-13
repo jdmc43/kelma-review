@@ -8,6 +8,8 @@ import kotlinx.serialization.json.put
 import tech.kelma.app.NotetypeFormatting
 import tech.kelma.app.SyncNote
 import tech.kelma.app.SyncNotetype
+import tech.kelma.app.templatePosition
+import tech.kelma.app.templateOrdinals
 
 private val TemplateToken = Regex("""\{\{\s*([^{}]+?)\s*\}\}""")
 private val SpecialFields = setOf("FrontSide", "Tags", "Deck", "Subdeck", "Card", "CardFlag", "Type")
@@ -34,7 +36,7 @@ internal fun AssistantResolver.proposeEditNoteType(arguments: JsonObject): Assis
         updated[index] = JsonObject(
             updated[index] + listOfNotNull(front?.let { "qfmt" to JsonPrimitive(it) }, back?.let { "afmt" to JsonPrimitive(it) }),
         )
-        changedOrds += index
+        changedOrds += notetype.definition.templateOrdinals().getOrElse(index) { index }
     }
     val css = arguments.optString("css")
     if (changedOrds.isEmpty() && css == null) toolError("Give templates and/or css")
@@ -49,7 +51,8 @@ internal fun AssistantResolver.proposeEditNoteType(arguments: JsonObject): Assis
     val cards = sample?.let { (note, deck) ->
         ords.map { ord ->
             AssistantCardPreview(
-                "${notetype.templateNames().getOrElse(ord) { "Card ${ord + 1}" }}: ${note.fields.firstOrNull().orEmpty().truncated(40)}",
+                notetype.templateNames().getOrElse(notetype.definition.templatePosition(ord)) { "Card ${ord + 1}" } +
+                    ": " + note.fields.firstOrNull().orEmpty().truncated(40),
                 renderPreviewCard(note, notetype, ord, deck),
                 renderPreviewCard(note, after, ord, deck),
             )

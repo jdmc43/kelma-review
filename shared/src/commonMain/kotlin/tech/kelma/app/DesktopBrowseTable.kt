@@ -44,7 +44,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
+import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.isMetaPressed
+import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -104,8 +109,14 @@ internal fun DesktopBrowseResults(
                     DesktopBrowseHeader(columns, state.sorting, actions)
                     LazyColumn(Modifier.fillMaxSize().testTag("browse-list"), state = listState) {
                         items(state.rows, key = { it.cardId }) { row ->
-                            DesktopBrowseRow(row, columns, state.nowMillis, row.cardId == state.selected?.cardId) {
-                                actions.onSelect(row.cardId)
+                            val selected = row.cardId in state.selection
+                            DesktopBrowseRow(row, columns, state.nowMillis, selected) { modifiers ->
+                                when {
+                                    modifiers.isShiftPressed -> actions.onSelectMore(row.cardId, true)
+                                    modifiers.isMetaPressed || modifiers.isCtrlPressed ->
+                                        actions.onSelectMore(row.cardId, false)
+                                    else -> actions.onSelect(row.cardId)
+                                }
                             }
                         }
                         if (state.loadingMore) {
@@ -232,9 +243,11 @@ private fun DesktopBrowseRow(
     columns: List<BrowseColumn>,
     nowMillis: Long,
     selected: Boolean,
-    onClick: () -> Unit,
+    /** A click, with the keys held (⌘/Ctrl or Shift add to the selection). */
+    onClick: (PointerKeyboardModifiers) -> Unit,
 ) {
     val interactions = remember { MutableInteractionSource() }
+    val window = LocalWindowInfo.current
     val hovered by interactions.collectIsHoveredAsState()
     val accent = KelmaDesktopColors.Gold
     Row(
@@ -246,7 +259,7 @@ private fun DesktopBrowseRow(
             .hairline()
             .hoverable(interactions)
             .pointerHoverIcon(PointerIcon.Hand)
-            .clickable(interactionSource = interactions, indication = null, onClick = onClick)
+            .clickable(interactionSource = interactions, indication = null) { onClick(window.keyboardModifiers) }
             .padding(horizontal = TableInset)
             .testTag("browse-row-${row.cardId}"),
         verticalAlignment = Alignment.CenterVertically,

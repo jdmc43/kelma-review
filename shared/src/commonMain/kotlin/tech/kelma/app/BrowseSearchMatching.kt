@@ -102,8 +102,10 @@ internal fun SyncedCollection.searchContents(): Map<Long, BrowseSearchContent> {
             cardId = card.cardId,
             notetypeId = note.notetypeId,
             notetype = notetype?.name ?: "Basic",
-            template = card.ord,
-            templateName = templateNames.getOrElse(card.ord) { templateNames.firstOrNull().orEmpty() },
+            template = notetype?.definition?.templatePosition(card.ord) ?: card.ord,
+            templateName = templateNames.getOrElse(notetype?.definition?.templatePosition(card.ord) ?: card.ord) {
+                templateNames.firstOrNull().orEmpty()
+            },
             deck = card.deckName,
             tags = note.tags,
             fieldNames = fieldNames,

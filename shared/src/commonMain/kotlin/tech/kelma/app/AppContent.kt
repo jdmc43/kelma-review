@@ -63,6 +63,8 @@ internal fun AppContent(
     var pluginRendererAssignments by state.pluginRendererAssignments
     var pluginRenderedCards by state.pluginRenderedCards
     var studyStats by state.studyStats
+    // The open review's deck and its day so far (ReviewScreen's onDayDone), for the deck list when it ends.
+    var reviewedDay by remember { mutableStateOf<Pair<String, ReviewStreak>?>(null) }
     var collapsedDeckIds by state.collapsedDeckIds
     val nowMillis by state.nowMillis
     var selectedDeck by state.selectedDeck
@@ -306,17 +308,28 @@ internal fun AppContent(
     )
     val openAssistant = { destination = destination.navigate(CollectionNavigationAction.OpenAssistant) }
     val notetypeHost = remember(ProjectionIdentity(displayCollection), ProjectionIdentity(localContent.notetypeEdits)) {
-        NotetypeEditorHost(displayCollection, localContent.notetypeEdits.keys, store::loadDownloadedMedia) { notetype, fieldMap ->
-            try {
-                localContent = withContext(Dispatchers.Default) {
-                    store.contentEditor.saveNotetype(notetype, fieldMap = fieldMap)
-                    store.loadLocalContent()
-                }
-                null
-            } catch (exception: Exception) {
-                exception.message ?: "Could not save the note type"
+        suspend fun changeNotetypes(failure: String, change: () -> Unit): String? = try {
+            localContent = withContext(Dispatchers.Default) {
+                change()
+                store.loadLocalContent()
             }
+            null
+        } catch (exception: Exception) {
+            exception.message ?: failure
         }
+        NotetypeEditorHost(
+            displayCollection,
+            localContent.notetypeEdits.keys,
+            store::loadDownloadedMedia,
+            save = { notetype, fieldMap ->
+                changeNotetypes("Could not save the note type") {
+                    store.contentEditor.saveNotetype(notetype, fieldMap = fieldMap)
+                }
+            },
+            delete = { id ->
+                changeNotetypes("Could not delete the note type") { store.contentEditor.deleteNotetype(id) }
+            },
+        )
     }
     // One conversation for the Assistant screen and the reviewer's panel.
     val showAdvancedOptions = showsAdvancedOptions(onboarding?.state?.showAdvancedOptions ?: true, optionsSection)
@@ -466,8 +479,6 @@ internal fun AppContent(
                     onBrowse = openBrowse,
                     onOptions = openOptions,
                     onSync = openSync,
-                    onPlugins = openPlugins.takeIf { externalPluginsEnabled },
-                    onCommands = { showCommandPalette = true },
                 ),
             )
             destination == CollectionDestination.Add -> AddScreen(
@@ -490,6 +501,7 @@ internal fun AppContent(
                     val tab = if (cards) NotetypeTab.Cards else NotetypeTab.Fields
                     openNotetypes(NotetypeTarget(id, tab, CollectionNavigationAction.OpenAdd))
                 },
+                onNoteTypes = { openNotetypes(NotetypeTarget(null)) },
                 onAttach = { media ->
                     val saved = withContext(Dispatchers.Default) {
                         store.saveMediaAttachment(media.filename, media.mimeType, media.bytes)
@@ -596,7 +608,6 @@ internal fun AppContent(
                 onAdd = openAdd,
                 onBrowse = openBrowse,
                 onOptions = openOptions,
-                onNoteTypes = { openNotetypes(NotetypeTarget(null)) },
                 onCommands = { showCommandPalette = true },
                 onSync = openSync,
                 onInstall = {
@@ -662,7 +673,6 @@ internal fun AppContent(
                 onBrowse = openBrowse,
                 onSync = openSync,
                 onCommands = { showCommandPalette = true },
-                onNoteTypes = { openNotetypes(NotetypeTarget(null)) },
                 onPlugins = openPlugins.takeIf { externalPluginsEnabled },
                 onSave = { deckName, options ->
                     try {
@@ -709,7 +719,6 @@ internal fun AppContent(
                 onAdd = openAdd,
                 onSyncLog = openSync,
                 onSyncNow = requestSync,
-                onNoteTypes = { openNotetypes(NotetypeTarget(null)) },
                 onPlugins = openPlugins.takeIf { externalPluginsEnabled },
                 onSave = { deckName, options ->
                     try {
@@ -991,9 +1000,14 @@ internal fun AppContent(
                         ?.let { undoReview(it) }
                 },
                 onBack = {
+                    // The deck list shows this review's finished cards at once; the stats reload just after.
+                    reviewedDay?.let { (deck, day) -> studyStats = studyStats?.withDeckDay(deck, day) }
+                    reviewedDay = null
                     selectedDeck = null
                     desktopStudyStarted = false
                 },
+                today = studyStats?.deckStreaks?.get(activeDeck.id),
+                onDayDone = { day -> reviewedDay = activeDeck.id to day },
             )
             else -> DeckListScreen(
                 decks = visibleDecks,

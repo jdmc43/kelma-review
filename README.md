@@ -210,7 +210,7 @@ open-source release.
 Kelma Review keeps your collection on your device and works without an account. When you sign in, your collection
 syncs with the KelmaSync server you chose (kelma.tech unless you pick another). The assistant is off until you set it
 up; it sends only what a request needs, to the service you chose, and asks first. There are no ads and no third-party
-analytics. The full text is the [Kelma Review privacy policy](https://kelma.tech/review/privacy).
+analytics. The full text is the [Kelma Review privacy policy](https://kelmareview.net/privacy).
 
 ## Building from source
 
@@ -281,4 +281,4 @@ Free code signing provided by [SignPath.io](https://about.signpath.io/), certifi
 
 Every signed release is built from this repository by GitHub Actions and approved for signing by an approver.
 
-Privacy policy: Kelma Review sends data only to the sync server and account service the user signs in to (KelmaSync; kelma.tech unless another server is chosen). See the [Kelma Review privacy policy](https://kelma.tech/review/privacy).
+Privacy policy: Kelma Review sends data only to the sync server and account service the user signs in to (KelmaSync; kelma.tech unless another server is chosen). See the [Kelma Review privacy policy](https://kelmareview.net/privacy).

@@ -53,6 +53,24 @@ class AddScreenUiTest {
     }
 
     @Test
+    fun noteTypesOpenFromAddBesideTheAddButton() = runComposeUiTest {
+        var opened = 0
+        setContent {
+            KelmaTheme {
+                AddScreen(
+                    deckNames = listOf("French"),
+                    onBack = {},
+                    onSave = { Result.success(1) },
+                    onNoteTypes = { opened++ },
+                )
+            }
+        }
+        onNodeWithTag("add-note-types").assertIsDisplayed().assertTextContains("Note types")
+        onNodeWithTag("add-note-types").performClick()
+        waitUntil(timeoutMillis = 5_000) { opened == 1 }
+    }
+
+    @Test
     fun anyNoteTypeCanBeAddedIncludingCloze() = runComposeUiTest {
         val cloze = AddNotetype.of(NotetypePreset.Cloze.create("Cloze", emptySet(), 7))
         val saved = AtomicReference<NewNoteDraft?>(null)
@@ -170,6 +188,7 @@ class AddScreenUiTest {
         }
 
         onNodeWithText("TYPE").assertIsDisplayed()
+        onNodeWithTag("add-note-types").assertIsDisplayed().assertTextContains("Note types")
         onNodeWithTag("add-front").performTextInput("hola")
         onNodeWithTag("add-back").performTextInput("hello")
         onNodeWithTag("add-save").performClick()

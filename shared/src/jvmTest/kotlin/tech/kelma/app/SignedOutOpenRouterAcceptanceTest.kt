@@ -106,7 +106,7 @@ class SignedOutOpenRouterAcceptanceTest {
                 // The model's thinking streams in while it works, then folds above the reply.
                 waitUntil(timeoutMillis = 30_000) { onAllNodesWithTag("assistant-thought").fetchSemanticsNodes().isNotEmpty() }
                 shot("06b-thinking-live")
-                waitUntil(timeoutMillis = 30_000) { onAllNodesWithText("Apply").fetchSemanticsNodes().isNotEmpty() }
+                waitUntil(timeoutMillis = 30_000) { onAllNodesWithText("Approve").fetchSemanticsNodes().isNotEmpty() }
                 waitUntil(timeoutMillis = 30_000) { onAllNodesWithText("Thought for", substring = true).fetchSemanticsNodes().isNotEmpty() }
                 waitForIdle()
                 onNodeWithText("Sends your messages and only the cards it looks up to OpenRouter at 127.0.0.1", substring = true).assertExists()
@@ -118,7 +118,7 @@ class SignedOutOpenRouterAcceptanceTest {
                 shot("06c-info")
                 onNodeWithTag("assistant-pane-done").performClick()
                 waitForIdle()
-                onNodeWithText("Apply").performScrollTo().performClick()
+                onNodeWithText("Approve").performScrollTo().performClick()
                 waitUntil(timeoutMillis = 30_000) { onAllNodesWithText("Undo").fetchSemanticsNodes().isNotEmpty() }
                 waitForIdle()
                 shot("07-applied")
@@ -160,8 +160,8 @@ class SignedOutOpenRouterAcceptanceTest {
     private fun ComposeUiTest.reviewAddAPictureApplyAndUndo() {
         onNodeWithTag("assistant-input").performTextInput("Turn this list into cards: Baum - tree, Haus - house")
         onNodeWithTag("assistant-send").performClick()
-        waitUntil(timeoutMillis = 30_000) { onAllNodesWithText("Apply").fetchSemanticsNodes().isNotEmpty() }
-        onNodeWithText("Apply").performScrollTo().performClick()
+        waitUntil(timeoutMillis = 30_000) { onAllNodesWithText("Approve").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText("Approve").performScrollTo().performClick()
         waitUntil(timeoutMillis = 30_000) { onAllNodesWithText("Undo").fetchSemanticsNodes().isNotEmpty() }
 
         onAllNodesWithText("Decks").onFirst().performClick()
@@ -180,10 +180,10 @@ class SignedOutOpenRouterAcceptanceTest {
         shot("11-review-panel")
         onNodeWithTag("assistant-input").performTextInput("Add a picture")
         onNodeWithTag("assistant-send").performClick()
-        waitUntil(timeoutMillis = 30_000) { onAllNodesWithText("Apply").fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 30_000) { onAllNodesWithText("Approve").fetchSemanticsNodes().isNotEmpty() }
         waitUntil(timeoutMillis = 30_000) { onAllNodes(showsGeneratedPicture).fetchSemanticsNodes().size == 1 }
         shot("12-picture-proposal")
-        onNodeWithText("Apply").performScrollTo().performClick()
+        onNodeWithText("Approve").performScrollTo().performClick()
         // The current card re-renders with the picture next to the preview, without leaving the review.
         waitUntil(timeoutMillis = 30_000) { onAllNodes(showsGeneratedPicture).fetchSemanticsNodes().size == 2 }
         shot("13-card-shows-picture")

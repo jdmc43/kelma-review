@@ -246,7 +246,8 @@ open: note_types
 - **Basic (type in the answer)**: you type the back, then see what you got right.
 - **Image Occlusion**: cover parts of a picture; one card per covered area.
 
-**Options › Note types** shows and edits your note types.
+**Note types**, beside **Add** on the Add screen, shows and edits your note types. **Delete note type…**, under
+a type's fields, removes one no note uses (Kelma's built-in types stay).
 
 ## How do I change how my cards look?
 <!--
@@ -255,9 +256,12 @@ also: design, template, layout, font, size, style, css, html, front, back, appea
 open: note_types
 assistant: edit_note_type, set_formatting_rules
 -->
-Open **Options › Note types** and pick the note type. **Cards** arranges each side from blocks (no HTML needed;
+Open **Add › Note types** and pick the note type. **Cards** arranges each side from blocks (no HTML needed;
 raw HTML is under **Advanced**), **Fields** sets each field's typing, and **Styling** holds fonts, colours and
 formatting rules. A change applies to every note of that type.
+
+Each card of a note type makes one card per note. **+ Card** adds one (each note gets it when its front shows
+something), and **Remove this card** removes the open one with the cards it made.
 
 The assistant can change a note type's design for you; you see the card before and after.
 
@@ -268,7 +272,7 @@ also: color, gender, der die das, formatting rules, highlight, style by field, a
 assistant: set_formatting_rules, tag_notes
 -->
 Use a **formatting rule**: "when Gender is *der*, colour Word blue". Kelma Review writes the styling itself, and it
-works in Anki too. Find the rules under **Options › Note types › Styling**, or **Formatting** on a card in Browse.
+works in Anki too. Find the rules under **Add › Note types › Styling**, or **Formatting** on a card in Browse.
 
 If your notes have no Gender field, a rule can look at the start of the word ("der Hund"). Ask the assistant
 "colour der nouns blue, die red, das green": it prepares the rules and shows the cards before you apply them.
@@ -328,7 +332,8 @@ Each card has a stage: **Unreviewed** (`is:new`, blue), **In Review** (`is:learn
 of the last two.
 
 On desktop, **↑** and **↓** move through the cards, **Esc** closes the card and then clears the search, and
-**Ctrl/Cmd+F** goes back to the search.
+**Ctrl/Cmd+F** goes back to the search. **Ctrl/Cmd-click** adds a card to the selection and **Shift-click**
+selects a run of cards, for plugins that work on the selected cards.
 
 ## How do I create, rename or move decks?
 <!--

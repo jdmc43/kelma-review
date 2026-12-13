@@ -4,7 +4,9 @@ import tech.kelma.app.PluginCapability.NotesRead
 import tech.kelma.app.PluginCapability.NotesWrite
 import tech.kelma.app.assistant.AssistantFixture
 import tech.kelma.plugin.KelmaNoteTypeEdit.AddField
+import tech.kelma.plugin.KelmaNoteTypeEdit.AddTemplate
 import tech.kelma.plugin.KelmaNoteTypeEdit.DeleteField
+import tech.kelma.plugin.KelmaNoteTypeEdit.DeleteTemplate
 import tech.kelma.plugin.KelmaNoteTypeEdit.MoveField
 import tech.kelma.plugin.KelmaNoteTypeEdit.Rename
 import tech.kelma.plugin.KelmaNoteTypeEdit.RenameField
@@ -51,6 +53,20 @@ class PluginNoteTypeEditTest {
 
         collection.editNoteType(vocab.id, listOf(DeleteField("Plural")))
         assertEquals(listOf("Article", "Word", "English"), hund().keys.toList())
+    }
+
+    @Test
+    fun cardTemplatesAreAddedWithTheirCardsAndDeletedWithThem() {
+        val added = collection.editNoteType(vocab.id, listOf(AddTemplate("Reverse", "{{Meaning}}", "{{Word}}")))
+        assertEquals(listOf("Recognise", "Article", "Reverse"), added.templates.map { it.name })
+        assertEquals(3, collection.notes(listOf("note-hund")).single().cardIds.size)
+
+        val removed = collection.editNoteType(vocab.id, listOf(DeleteTemplate(1)))
+        assertEquals(listOf("Recognise", "Reverse"), removed.templates.map { it.name })
+        val cards = collection.cards(collection.notes(listOf("note-hund")).single().cardIds)
+        assertEquals(listOf(0, 1), cards.map { it.template }.sorted(), "templates count from 0 as they now stand")
+        assertKind(Kind.NotFound) { collection.editNoteType(vocab.id, listOf(DeleteTemplate(5))) }
+        assertKind(Kind.Invalid) { collection.editNoteType(vocab.id, listOf(DeleteTemplate(0), DeleteTemplate(0))) }
     }
 
     @Test

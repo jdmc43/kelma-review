@@ -32,9 +32,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-internal const val KelmaReviewPrivacyUrl = "https://kelma.tech/review/privacy"
-internal const val KelmaReviewTermsUrl = "https://kelma.tech/review/terms"
-internal const val KelmaReviewSupportUrl = "https://kelma.tech/review/support"
+internal const val KelmaReviewPrivacyUrl = "https://kelmareview.net/privacy"
+internal const val KelmaReviewTermsUrl = "https://kelmareview.net/terms"
+internal const val KelmaReviewSupportUrl = "https://kelmareview.net/support"
 internal const val KelmaReviewSourceUrl = "https://github.com/jdmc43/kelma-review"
 internal const val KelmaReviewLicenseUrl = "https://github.com/jdmc43/kelma-review/blob/main/LICENSE"
 internal const val KelmaReviewNoticesUrl =
