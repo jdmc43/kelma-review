@@ -104,8 +104,8 @@ follows the app's rules.
 - **Changing (`NotesWrite`):**
   - `addNotes` (all checked before any is added; missing decks are made), `updateNote` (only the fields named),
     `deleteNotes`, `addTags` and `removeTags` (ignoring case), `moveCards`, `setSuspended`.
-  - `createDeck`, `deleteDeck`; `createNoteType`, made as the Note types screen makes one; `storeMedia`, which
-    returns the name the file was saved under.
+  - `createDeck`, `deleteDeck`, `renameDeck` (with its subdecks, as the deck's gear does); `createNoteType`, made
+    as the Note types screen makes one; `storeMedia`, which returns the name the file was saved under.
   - `importFile(filename, bytes)` imports as Import does (Anki packages, Kelma's JSON, text); `deleteMedia(name)`
     deletes a file this device added that hasn't synced and no note uses (KelmaSync keeps synced media).
   - `editNoteType(id, edits)` changes a note type with its editor's operations: rename it, set its CSS or a card
