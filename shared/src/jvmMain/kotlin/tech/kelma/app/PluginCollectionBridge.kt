@@ -281,6 +281,8 @@ internal class PluginCollectionBridge(
 
     override fun deleteDeck(name: String) = write { it.deleteDeck(name) }
 
+    override fun renameDeck(from: String, to: String) = write { it.renameDeck(from, to) }
+
     override fun saveDeckOptions(deck: String, options: KelmaDeckOptions) = write { access ->
         access.saveDeckOptions(deck, access.snapshot().optionsFor(deck).with(options))
     }

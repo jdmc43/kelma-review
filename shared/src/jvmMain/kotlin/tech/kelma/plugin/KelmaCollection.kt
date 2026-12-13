@@ -111,6 +111,9 @@ interface KelmaCollection {
     /** Deletes a deck, as its gear's Delete does. */
     fun deleteDeck(name: String)
 
+    /** Renames a deck and its subdecks, as its gear's Rename does; their cards, options and history go with them. */
+    fun renameDeck(from: String, to: String)
+
     /** Saves [deck]'s options as the Options screen does: into its preset (every deck using it), or its own. */
     fun saveDeckOptions(deck: String, options: KelmaDeckOptions)
 

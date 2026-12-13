@@ -72,9 +72,13 @@ class PluginSchedulingApiTest {
         collection.setBuried(listOf(11L), false)
         assertFalse(collection.cards(listOf(11L)).single().buried)
 
-        collection.createDeck("Scratch")
-        collection.deleteDeck("Scratch")
-        assertFalse(KelmaDeck("Scratch") in collection.decks())
+        collection.createDeck("Scratch::Inside")
+        collection.renameDeck("Scratch", "Draft")
+        assertEquals(listOf("Draft", "Draft::Inside"), collection.decks().map(KelmaDeck::name).filter {
+            it.startsWith("Draft") || it.startsWith("Scratch")
+        })
+        collection.deleteDeck("Draft")
+        assertFalse(collection.decks().any { it.name.startsWith("Draft") })
     }
 
     @Test
@@ -83,6 +87,7 @@ class PluginSchedulingApiTest {
         assertKind(Kind.NotFound) { collection.answer(404L, answer = 1, takenMillis = 0L) }
         assertKind(Kind.Invalid) { collection.setDueDate(listOf(11L), daysFromToday = -1) }
         assertKind(Kind.Invalid) { collection.setFlag(listOf(11L), 9) }
+        assertKind(Kind.Invalid) { collection.renameDeck("Nowhere", "Somewhere") }
         val readOnly = PluginCollectionBridge(fixture.collection, setOf(NotesRead))
         assertEquals(4, readOnly.nextReviews(11L).size)
         assertKind(Kind.NotAllowed) { readOnly.answer(11L, 3, 0L) }
