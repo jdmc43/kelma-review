@@ -466,8 +466,6 @@ internal fun AppContent(
                     onBrowse = openBrowse,
                     onOptions = openOptions,
                     onSync = openSync,
-                    onPlugins = openPlugins.takeIf { externalPluginsEnabled },
-                    onCommands = { showCommandPalette = true },
                 ),
             )
             destination == CollectionDestination.Add -> AddScreen(
@@ -490,6 +488,7 @@ internal fun AppContent(
                     val tab = if (cards) NotetypeTab.Cards else NotetypeTab.Fields
                     openNotetypes(NotetypeTarget(id, tab, CollectionNavigationAction.OpenAdd))
                 },
+                onNoteTypes = { openNotetypes(NotetypeTarget(null)) },
                 onAttach = { media ->
                     val saved = withContext(Dispatchers.Default) {
                         store.saveMediaAttachment(media.filename, media.mimeType, media.bytes)
@@ -596,7 +595,6 @@ internal fun AppContent(
                 onAdd = openAdd,
                 onBrowse = openBrowse,
                 onOptions = openOptions,
-                onNoteTypes = { openNotetypes(NotetypeTarget(null)) },
                 onCommands = { showCommandPalette = true },
                 onSync = openSync,
                 onInstall = {
@@ -662,7 +660,6 @@ internal fun AppContent(
                 onBrowse = openBrowse,
                 onSync = openSync,
                 onCommands = { showCommandPalette = true },
-                onNoteTypes = { openNotetypes(NotetypeTarget(null)) },
                 onPlugins = openPlugins.takeIf { externalPluginsEnabled },
                 onSave = { deckName, options ->
                     try {
@@ -709,7 +706,6 @@ internal fun AppContent(
                 onAdd = openAdd,
                 onSyncLog = openSync,
                 onSyncNow = requestSync,
-                onNoteTypes = { openNotetypes(NotetypeTarget(null)) },
                 onPlugins = openPlugins.takeIf { externalPluginsEnabled },
                 onSave = { deckName, options ->
                     try {

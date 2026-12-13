@@ -51,16 +51,8 @@ internal fun DesktopNotetypesScreen(
                 onBrowse = { actions.requestLeave(navigation.onBrowse) },
                 onOptions = { actions.requestLeave(navigation.onOptions) },
                 syncing = syncing,
-                activeItem = "Options",
-            )
-            DesktopOptionsTabs(
-                OptionsPage.NoteTypes,
-                OptionsPages(
-                    onDecks = { actions.requestLeave(navigation.onOptions) },
-                    onNoteTypes = {},
-                    onPlugins = navigation.onPlugins?.let { open -> { actions.requestLeave(open) } },
-                    onCommands = navigation.onCommands,
-                ),
+                // Note types open from Add (beside its Add button).
+                activeItem = "Add",
             )
             Row(
                 Modifier.fillMaxSize().padding(start = 28.dp, end = 28.dp, top = 18.dp, bottom = 20.dp),

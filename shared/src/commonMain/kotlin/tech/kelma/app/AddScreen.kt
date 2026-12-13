@@ -32,6 +32,8 @@ fun AddScreen(
     onOptions: () -> Unit = {},
     /** Opens the note type's fields or card design (the Fields… and Cards… buttons). */
     onEditNotetype: (Long, Boolean) -> Unit = { _, _ -> },
+    /** All note types (the Note types screen's list), beside Add. */
+    onNoteTypes: () -> Unit = {},
     mediaPicker: MediaPicker? = null,
     onAttach: suspend (PickedMediaFile) -> String = { it.filename },
     /** Set when KelmaSync's storage is full: attached media then waits on this device. */
@@ -243,6 +245,7 @@ fun AddScreen(
         },
         onEditFields = { if (!saving) onEditNotetype(notetype.id, false) },
         onEditCards = { if (!saving) onEditNotetype(notetype.id, true) },
+        onNoteTypes = { if (!saving) onNoteTypes() },
     )
 
     if (isDesktopApp) {
