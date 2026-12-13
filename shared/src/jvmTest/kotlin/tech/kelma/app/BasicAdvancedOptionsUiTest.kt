@@ -56,7 +56,8 @@ class BasicAdvancedOptionsUiTest {
         for (hidden in listOf("Learning steps", "FSRS parameters", "PRESETS", "BURYING", "ACCOUNT STUDY DAY")) {
             onNodeWithText(hidden).assertDoesNotExist()
         }
-        onNodeWithTag("desktop-note-types").assertDoesNotExist()
+        // Note types are in Add, beside Add, in every mode.
+        onNodeWithText("Note types").assertDoesNotExist()
 
         onNodeWithTag("options-new-limit").performTextClearance()
         onNodeWithTag("options-new-limit").performTextInput("12")
@@ -68,7 +69,7 @@ class BasicAdvancedOptionsUiTest {
         waitForIdle()
         onNodeWithText("Learning steps").performScrollTo().assertIsDisplayed()
         onNodeWithText("PRESETS").performScrollTo().assertIsDisplayed()
-        onNodeWithTag("desktop-note-types").assertIsDisplayed()
+        onNodeWithText("Note types").assertDoesNotExist()
         onNodeWithText("Every option is shown.").performScrollTo().assertIsDisplayed()
     }
 
@@ -97,7 +98,7 @@ class BasicAdvancedOptionsUiTest {
         onNodeWithTag("mobile-options-new-limit").assertIsDisplayed()
         onNodeWithTag("mobile-options-retention").performScrollTo().assertIsDisplayed()
         onNodeWithText("Learning steps").assertDoesNotExist()
-        onNodeWithTag("mobile-note-types").assertDoesNotExist()
+        onNodeWithText("Note types").assertDoesNotExist()
         onNodeWithTag("mobile-options-autoplay").performScrollTo().performClick()
         onNodeWithTag("mobile-options-save").performScrollTo().performClick()
         waitUntil(timeoutMillis = 5_000) { saved.get() != null }
@@ -105,7 +106,7 @@ class BasicAdvancedOptionsUiTest {
 
         onNodeWithTag("options-show-advanced").performScrollTo().performClick()
         waitForIdle()
-        onNodeWithTag("mobile-note-types").assertIsDisplayed()
+        onNodeWithText("Note types").assertDoesNotExist()
         onNodeWithText("Learning steps").performScrollTo().assertIsDisplayed()
     }
 }

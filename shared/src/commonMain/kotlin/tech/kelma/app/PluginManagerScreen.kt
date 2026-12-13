@@ -71,8 +71,7 @@ internal fun PluginManagerScreen(
     onAssignRenderer: (PluginRendererScope, String, String) -> Unit,
     onRemoveRenderer: (PluginRendererScope, String) -> Unit,
     onLoadLogs: suspend (String) -> List<PluginLogEntry>,
-    /** Options' other tabs on desktop: Note types and the command palette. */
-    onNoteTypes: (() -> Unit)? = null,
+    /** The command palette (desktop Options' tabs). */
     onCommands: (() -> Unit)? = null,
 ) {
     if (isDesktopApp) {
@@ -89,7 +88,7 @@ internal fun PluginManagerScreen(
                 )
                 DesktopOptionsTabs(
                     OptionsPage.Plugins,
-                    OptionsPages(onOptions, onNoteTypes, onPlugins = {}, onCommands),
+                    OptionsPages(onOptions, onPlugins = {}, onCommands),
                 )
                 // The same column and title line as Deck options, so switching tabs doesn't move the page.
                 Box(Modifier.fillMaxSize().padding(horizontal = 28.dp), contentAlignment = Alignment.TopCenter) {
