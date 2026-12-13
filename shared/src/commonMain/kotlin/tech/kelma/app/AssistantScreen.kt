@@ -10,15 +10,15 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
@@ -32,7 +32,6 @@ import tech.kelma.app.assistant.AssistantCardContext
 import tech.kelma.app.assistant.AssistantConnection
 import tech.kelma.app.assistant.AssistantController
 import tech.kelma.app.assistant.AssistantDeviceSettings
-import tech.kelma.app.assistant.AssistantEntry
 import tech.kelma.app.assistant.AssistantError
 import tech.kelma.app.assistant.AssistantModelException
 import tech.kelma.app.assistant.AssistantProvider
@@ -71,7 +70,8 @@ internal class AssistantScreenModel(
     var pane by mutableStateOf<AssistantPane?>(null)
     var showConsent by mutableStateOf(false)
     var privacyExpanded by mutableStateOf(false)
-    var selectedProposalId by mutableStateOf<String?>(null)
+    /** The changes open in the changes modal (AssistantProposalGroup.kt), if any. */
+    var review by mutableStateOf<ProposalReview?>(null)
     private var sendAfterConsent = false
 
     /** The card on screen in the reviewer, published as the queue moves; null outside a review. */
@@ -84,7 +84,7 @@ internal class AssistantScreenModel(
 
     /** A dialog is open (on desktop it must not sit behind the review card's native browser). */
     val dialogOpen: Boolean
-        get() = pane != null || showConsent
+        get() = pane != null || showConsent || review != null
 
     fun detachCard() {
         detachedCardId = reviewCard?.cardId
@@ -130,14 +130,14 @@ internal class AssistantScreenModel(
     }
 
     fun newChat() {
-        selectedProposalId = null
+        review = null
         pane = null
         scope.launch { controller.session.reset() }
     }
 
     /** Reopens a saved chat from the history list. */
     fun openChat(id: String) {
-        selectedProposalId = null
+        review = null
         pane = null
         scope.launch { controller.openChat(id) }
     }
@@ -212,11 +212,6 @@ internal fun AssistantEffects(model: AssistantScreenModel, state: AssistantUiSta
     LaunchedEffect(model.controller) { model.controller.refresh() }
     LaunchedEffect(state.error) {
         if (state.error?.kind == AssistantModelException.Kind.ConsentRequired) model.showConsent = true
-    }
-    // The newest change opens in the desktop's proposal panel; places are buttons in the chat.
-    LaunchedEffect(state.proposals.size) {
-        state.entries.filterIsInstance<AssistantEntry.Proposal>().lastOrNull { state.proposals[it.proposalId]?.place == null }
-            ?.let { model.selectedProposalId = it.proposalId }
     }
 }
 
