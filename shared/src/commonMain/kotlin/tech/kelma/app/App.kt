@@ -254,7 +254,10 @@ fun App(externalPluginsEnabled: Boolean = true, onQuit: () -> Unit = {}) {
         }
     }
     // Stats are ready before Stats opens: loaded in the background once the collection is open, and again a moment
-    // after its cards or reviews change outside the reviewer (an import, a sync, the end of a review).
+    // after its cards or reviews change outside the reviewer (an import, a sync). Leaving the reviewer reloads them at
+    // once, from the collection as it is open, as the deck list's Done and Streak columns show them; the reviewed
+    // deck's Done already shows the review's finished cards meanwhile (studiedToday).
+    var reviewing by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(
         store,
         restored,
@@ -263,9 +266,16 @@ fun App(externalPluginsEnabled: Boolean = true, onQuit: () -> Unit = {}) {
         ProjectionIdentity(localReviews),
         selectedDeck?.id,
     ) {
-        if (!restored || selectedDeck != null) return@LaunchedEffect
-        delay(StatsRefreshDelayMillis)
-        studyStats = withContext(Dispatchers.Default) { store.loadStudyStats(nowMillis) }
+        if (!restored) return@LaunchedEffect
+        if (selectedDeck != null) {
+            reviewing = selectedDeck?.id
+            return@LaunchedEffect
+        }
+        val leftReview = reviewing != null
+        reviewing = null
+        if (!leftReview) delay(StatsRefreshDelayMillis)
+        val open = OpenCollection(collection.withLocalContent(localContent), localContent, localReviews)
+        studyStats = withContext(Dispatchers.Default) { store.loadStudyStats(nowMillis, open = open) }
     }
     LaunchedEffect(syncMessage, error) {
         if (syncMessage != null && error == null) {

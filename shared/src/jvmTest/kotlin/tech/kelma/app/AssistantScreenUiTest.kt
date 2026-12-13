@@ -92,7 +92,7 @@ class AssistantScreenUiTest {
         onNodeWithText("Searched notes: “deck:German” — 1 note").assertExists()
         onNodeWithText("Prepared: Edit 1 note").assertExists()
         save("desktop-proposal")
-        onNodeWithText("Apply").performClick()
+        onNodeWithText("Approve").performClick()
         waitUntil(timeoutMillis = 5_000) { fixture.snapshot().collection.notes.getValue("note-hund").fields[1] == "dog (m.)" }
         waitForIdle()
         onNodeWithText("Undo").performClick()

@@ -98,7 +98,7 @@ internal fun DeckDayDone(streak: ReviewStreak?, desktop: Boolean, deckId: String
 
 /** A ring that fills clockwise from the top with [share] (0 to 1) of the day. */
 @Composable
-private fun DayRing(share: Float, size: Dp, track: Color) {
+internal fun DayRing(share: Float, size: Dp, track: Color) {
     Canvas(Modifier.size(size)) {
         val stroke = 2.dp.toPx()
         val inset = Offset(stroke / 2, stroke / 2)

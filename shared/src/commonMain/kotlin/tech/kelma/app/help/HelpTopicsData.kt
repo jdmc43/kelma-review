@@ -1,7 +1,7 @@
 // Generated from docs/HELP.md by HelpTopicsFixtureTest; regenerate with KELMA_WRITE_HELP=1. Do not edit.
 package tech.kelma.app.help
 
-internal const val GeneratedHelpTopicsSha256 = "6723e315ea95f744a8b675d4a8996f8dd2d0c48340197cfb4b669f759b0ef9d0"
+internal const val GeneratedHelpTopicsSha256 = "5277573c585ad0bc5d58b29349629a7e6aa32c1d961a230ad0d9c635d0fab64e"
 
 internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
@@ -151,7 +151,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "note-types",
         question = "Which note type should I use?",
-        text = "- **Basic**: a front and a back.\n- **Basic (and reversed card)**: two cards, front → back and back → front; good for vocabulary both ways.\n- **Cloze**: hide parts of a sentence with `{{c1::…}}`; one card per hidden part.\n- **Basic (type in the answer)**: you type the back, then see what you got right.\n- **Image Occlusion**: cover parts of a picture; one card per covered area.\n\n**Options › Note types** shows and edits your note types.",
+        text = "- **Basic**: a front and a back.\n- **Basic (and reversed card)**: two cards, front → back and back → front; good for vocabulary both ways.\n- **Cloze**: hide parts of a sentence with `{{c1::…}}`; one card per hidden part.\n- **Basic (type in the answer)**: you type the back, then see what you got right.\n- **Image Occlusion**: cover parts of a picture; one card per covered area.\n\n**Note types**, beside **Add** on the Add screen, shows and edits your note types. **Delete note type…**, under a type's fields, removes one no note uses (Kelma's built-in types stay).",
         also = listOf("basic", "reversed", "reverse", "both directions", "cloze", "type answer", "typing", "image occlusion", "card type", "both ways", "fill in the blank"),
         settings = emptyList(),
         opens = listOf("note_types"),
@@ -160,7 +160,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "card-look",
         question = "How do I change how my cards look?",
-        text = "Open **Options › Note types** and pick the note type. **Cards** arranges each side from blocks (no HTML needed; raw HTML is under **Advanced**), **Fields** sets each field's typing, and **Styling** holds fonts, colours and formatting rules. A change applies to every note of that type.\n\nThe assistant can change a note type's design for you; you see the card before and after.",
+        text = "Open **Add › Note types** and pick the note type. **Cards** arranges each side from blocks (no HTML needed; raw HTML is under **Advanced**), **Fields** sets each field's typing, and **Styling** holds fonts, colours and formatting rules. A change applies to every note of that type.\n\nEach card of a note type makes one card per note. **+ Card** adds one (each note gets it when its front shows something), and **Remove this card** removes the open one with the cards it made.\n\nThe assistant can change a note type's design for you; you see the card before and after.",
         also = listOf("design", "template", "layout", "font", "size", "style", "css", "html", "front", "back", "appearance of cards"),
         settings = emptyList(),
         opens = listOf("note_types"),
@@ -169,7 +169,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "colour-by-gender",
         question = "How do I colour my German nouns by gender?",
-        text = "Use a **formatting rule**: \"when Gender is *der*, colour Word blue\". Kelma Review writes the styling itself, and it works in Anki too. Find the rules under **Options › Note types › Styling**, or **Formatting** on a card in Browse.\n\nIf your notes have no Gender field, a rule can look at the start of the word (\"der Hund\"). Ask the assistant \"colour der nouns blue, die red, das green\": it prepares the rules and shows the cards before you apply them.",
+        text = "Use a **formatting rule**: \"when Gender is *der*, colour Word blue\". Kelma Review writes the styling itself, and it works in Anki too. Find the rules under **Add › Note types › Styling**, or **Formatting** on a card in Browse.\n\nIf your notes have no Gender field, a rule can look at the start of the word (\"der Hund\"). Ask the assistant \"colour der nouns blue, die red, das green\": it prepares the rules and shows the cards before you apply them.",
         also = listOf("color", "gender", "der die das", "formatting rules", "highlight", "style by field", "articles", "colour words"),
         settings = emptyList(),
         opens = emptyList(),
@@ -205,7 +205,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "find-cards",
         question = "How do I find cards?",
-        text = "Open **Browse** and type a search. It reads Anki's search syntax:\n\n- Words must all appear: `dog cat`. Use `or` for either, `-` to leave out and parentheses to group; `*` stands for any text and `_` for one letter.\n- **Word:dog** finds notes whose Word field is \"dog\" (`Word:*dog*` contains it).\n- **deck:Name**, **tag:x**, **note:TypeName**, **card:2**, **flag:1**, **is:due**, **is:suspended**, **is:waiting**, **added:7** (the last seven days) or **created:2026-12-01**. Quote names with spaces: `deck:\"French verbs\"`.\n\nThe filters beside the list (on phones, the chips under the search) add these for you.\n\nEach card has a stage: **Unreviewed** (`is:new`, blue), **In Review** (`is:learn`, orange), **Memorizing** (`is:memorizing`, violet: under 21 days between reviews) and **Stable** (`is:stable`, green). `is:review` finds both of the last two.\n\nOn desktop, **↑** and **↓** move through the cards, **Esc** closes the card and then clears the search, and **Ctrl/Cmd+F** goes back to the search.",
+        text = "Open **Browse** and type a search. It reads Anki's search syntax:\n\n- Words must all appear: `dog cat`. Use `or` for either, `-` to leave out and parentheses to group; `*` stands for any text and `_` for one letter.\n- **Word:dog** finds notes whose Word field is \"dog\" (`Word:*dog*` contains it).\n- **deck:Name**, **tag:x**, **note:TypeName**, **card:2**, **flag:1**, **is:due**, **is:suspended**, **is:waiting**, **added:7** (the last seven days) or **created:2026-12-01**. Quote names with spaces: `deck:\"French verbs\"`.\n\nThe filters beside the list (on phones, the chips under the search) add these for you.\n\nEach card has a stage: **Unreviewed** (`is:new`, blue), **In Review** (`is:learn`, orange), **Memorizing** (`is:memorizing`, violet: under 21 days between reviews) and **Stable** (`is:stable`, green). `is:review` finds both of the last two.\n\nOn desktop, **↑** and **↓** move through the cards, **Esc** closes the card and then clears the search, and **Ctrl/Cmd+F** goes back to the search. **Ctrl/Cmd-click** adds a card to the selection and **Shift-click** selects a run of cards, for plugins that work on the selected cards.",
         also = listOf("search", "browse", "filter", "query", "look up", "find note", "anki search", "or", "wildcard", "field"),
         settings = emptyList(),
         opens = listOf("browse"),

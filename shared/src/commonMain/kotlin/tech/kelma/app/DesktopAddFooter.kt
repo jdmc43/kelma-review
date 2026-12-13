@@ -63,6 +63,9 @@ internal fun DesktopAddFooter(state: AddUiState, actions: AddActions, onHelp: ()
                 Spacer(Modifier.weight(1f))
                 DesktopHistoryMenu(state.history)
                 DesktopFooterButton("Close") { actions.onBack() }
+                DesktopFooterButton("Note types", modifier = Modifier.testTag("add-note-types")) {
+                    actions.onNoteTypes()
+                }
                 Spacer(Modifier.width(10.dp))
                 DesktopGoldButton(
                     label = if (state.saving) "Adding…" else "Add",
@@ -104,9 +107,14 @@ private fun DesktopHistoryMenu(history: List<String>) {
 }
 
 @Composable
-private fun DesktopFooterButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+private fun DesktopFooterButton(
+    label: String,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .padding(horizontal = 4.dp)
             .height(38.dp)
             .then(if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand).clickable(onClick = onClick) else Modifier),

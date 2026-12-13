@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -66,9 +67,16 @@ fun ReviewScreen(
     onBack: () -> Unit,
     clock: () -> Long = ::currentEpochMillis,
     desktopLayout: Boolean = isDesktopApp,
+    /** The deck's day as the deck list showed it when the review began (its Done column), if known. */
+    today: ReviewStreak? = null,
+    /** The deck's day as it stands, with this review's finished cards: for the deck list the moment the review ends. */
+    onDayDone: (ReviewStreak) -> Unit = {},
 ) {
     // Keyed on the policy's values, not the object: a reloaded snapshot (after an undo, for example) carries
     // an equal but new policy, and Compose compares unstable keys by instance, which restarted the session.
+    // The deck's day when this review began, kept for the whole review: its finished cards are added to it as they go,
+    // so stats reloaded meanwhile (they may hold some of this review's answers already) can't count them twice.
+    val dayAtStart = remember(deck.id, studyDayPolicy.timezoneId, studyDayPolicy.dayStartHour) { today }
     var session by remember(deck.id, studyDayPolicy.timezoneId, studyDayPolicy.dayStartHour) {
         mutableStateOf(
             ReviewSession.start(
@@ -331,12 +339,19 @@ fun ReviewScreen(
         }
     }
     val guidedReview = rememberGuidedReview(session.moment(canUndo, editing = editTarget != null), assistantPanel?.let { it::open })
+    val reportDay by rememberUpdatedState(onDayDone)
+    LaunchedEffect(dayAtStart, session.finishedCount) {
+        dayAtStart?.let { day ->
+            reportDay(day.copy(todayCardsDone = minOf(day.todayCards, day.todayCardsDone + session.finishedCount)))
+        }
+    }
     val answerTimer = AnswerTimerSpec(
         answerClock.startedAtMillis,
         options.maximumAnswerSeconds * 1_000L,
         roundStartedAt.takeIf { KelmaReviewRoundTimerState.enabled },
         session.finishedCount.takeIf { KelmaReviewFinishedCountState.enabled },
         answerClock.pausedAtMillis,
+        liveDayShare(dayAtStart, session.finishedCount),
     )
     // Dialogs must not sit behind the desktop card's native browser view.
     val dialogOpen = showUndoConfirmation || assistantPanel?.assistant?.model?.dialogOpen == true

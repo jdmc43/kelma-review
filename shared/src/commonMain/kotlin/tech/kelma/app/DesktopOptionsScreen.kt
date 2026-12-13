@@ -50,7 +50,6 @@ internal fun DesktopOptionsScreen(
     onBrowse: () -> Unit,
     onSync: () -> Unit,
     onCommands: () -> Unit = {},
-    onNoteTypes: () -> Unit = {},
     onPlugins: (() -> Unit)? = null,
     onSave: suspend (String, DeckOptions) -> String?,
     onApplyAccountProfile: suspend (DeckOptions, Boolean) -> String? = { _, _ -> null },
@@ -89,7 +88,7 @@ internal fun DesktopOptionsScreen(
             )
             DesktopOptionsTabs(
                 OptionsPage.Decks,
-                OptionsPages(onDecks = {}, onNoteTypes = onNoteTypes.takeIf { showAdvanced }, onPlugins, onCommands),
+                OptionsPages(onDecks = {}, onPlugins, onCommands),
             )
             if (selectedDeck.isBlank()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

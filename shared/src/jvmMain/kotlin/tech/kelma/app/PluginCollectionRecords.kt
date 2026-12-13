@@ -28,17 +28,22 @@ internal fun SyncNote.toKelma(collection: SyncedCollection, cards: List<SyncCard
     )
 }
 
+/** The card's flag as Browse shows it: this device's change, else KelmaSync's. */
+internal fun SyncCard.flagIn(snapshot: CollectionSnapshot): Int = snapshot.cardFlags[cardId] ?: flag?.flag ?: 0
+
 internal fun SyncCard.toKelma(snapshot: CollectionSnapshot): KelmaCardInfo {
     val schedule = snapshot.schedules[cardId]
     return KelmaCardInfo(
         id = cardId,
         noteGuid = noteGuid,
         deck = deckName,
-        template = ord,
+        // Its template as the note type now lists them (a removed template leaves a gap in the cards' numbers).
+        template = snapshot.collection.notes[noteGuid]?.let { snapshot.collection.notetypes[it.notetypeId] }
+            ?.definition?.templatePosition(ord) ?: ord,
         phase = schedule?.phase?.name?.lowercase() ?: "new",
         suspended = studyState == CardStudyState.Suspended,
         buried = cardId in snapshot.buriedCardIds,
-        flag = snapshot.cardFlags[cardId] ?: flag?.flag ?: 0,
+        flag = flagIn(snapshot),
         dueAtMillis = snapshot.dueDateOverrides[cardId] ?: schedule?.dueAtMillis,
         intervalDays = if (schedule?.phase == ReviewPhase.Review) schedule.scheduledDays else 0,
         stability = schedule?.stability,

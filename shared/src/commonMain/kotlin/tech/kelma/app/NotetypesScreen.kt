@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 internal data class NotetypeTarget(
     val notetypeId: Long?,
     val tab: NotetypeTab = NotetypeTab.Cards,
-    val returnTo: CollectionNavigationAction = CollectionNavigationAction.OpenOptions,
+    val returnTo: CollectionNavigationAction = CollectionNavigationAction.OpenAdd,
 )
 
 /** The app navigation the Note types screen offers. */
@@ -35,9 +35,6 @@ internal class NotetypesNavigation(
     val onBrowse: () -> Unit,
     val onOptions: () -> Unit,
     val onSync: () -> Unit,
-    /** Options' other tabs (desktop): Plugins when plugins are on, and the command palette. */
-    val onPlugins: (() -> Unit)? = null,
-    val onCommands: (() -> Unit)? = null,
 )
 
 /** The screen's dialogs and writes, shared by the desktop and phone layouts. */
@@ -45,6 +42,8 @@ internal class NotetypesScreenActions(
     val requestOpen: (Long) -> Unit,
     val requestNew: () -> Unit,
     val requestSave: () -> Unit,
+    /** Delete the open note type (null for Kelma's built-in ones, which stay). */
+    val requestDelete: (() -> Unit)?,
     val requestLeave: (() -> Unit) -> Unit,
     /** True while a dialog covers the screen (desktop then previews without the native browser). */
     val dialogOpen: Boolean,
@@ -64,6 +63,8 @@ internal fun NotetypesScreen(host: NotetypeEditorHost, target: NotetypeTarget, s
     var creating by remember { mutableStateOf(false) }
     var reviewing by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
+    var confirmingDelete by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf<(() -> Unit)?>(null) }
     LaunchedEffect(target) {
         host.initial(target)?.takeIf { it.notetypeId != model.draft?.id }?.let { model.open(it, target.tab) }
@@ -73,8 +74,9 @@ internal fun NotetypesScreen(host: NotetypeEditorHost, target: NotetypeTarget, s
         requestOpen = { id -> guarded { host.notetype(id)?.let { model.open(it) } } },
         requestNew = { guarded { creating = true } },
         requestSave = { reviewing = true },
+        requestDelete = model.draft?.id?.takeUnless(::isBuiltInNotetype)?.let { { confirmingDelete = true } },
         requestLeave = ::guarded,
-        dialogOpen = creating || reviewing || leaving != null,
+        dialogOpen = creating || reviewing || confirmingDelete || leaving != null,
     )
 
     if (isDesktopApp) DesktopNotetypesScreen(model, host, actions, syncing, navigation) else MobileNotetypesScreen(model, host, actions, navigation)
@@ -109,6 +111,19 @@ internal fun NotetypesScreen(host: NotetypeEditorHost, target: NotetypeTarget, s
             }
         }
     }
+    val open = model.draft
+    if (confirmingDelete && open != null) {
+        val notes = host.noteCount(open.id)
+        DeleteNotetypeDialog(open.name, notes, palette, deleting, onDismiss = { confirmingDelete = false }) {
+            deleting = true
+            scope.launch {
+                val error = host.delete(open.id)
+                deleting = false
+                confirmingDelete = false
+                if (error == null) model.close() else model.say(error, error = true)
+            }
+        }
+    }
     leaving?.let { action ->
         AlertDialog(
             onDismissRequest = { leaving = null },
@@ -120,6 +135,15 @@ internal fun NotetypesScreen(host: NotetypeEditorHost, target: NotetypeTarget, s
             },
             dismissButton = { TextButton(onClick = { leaving = null }) { Text("Keep editing", color = palette.secondary) } },
         )
+    }
+}
+
+/** Below the fields: delete the note type (not shown for Kelma's built-in ones). */
+@Composable
+internal fun DeleteNotetypeButton(actions: NotetypesScreenActions, palette: DesignerPalette) {
+    val delete = actions.requestDelete ?: return
+    TextButton(onClick = delete, modifier = Modifier.testTag("notetype-delete")) {
+        Text("Delete note type…", color = palette.bad)
     }
 }
 

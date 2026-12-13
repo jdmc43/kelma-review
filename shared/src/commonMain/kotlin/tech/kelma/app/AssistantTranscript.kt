@@ -68,7 +68,8 @@ internal fun AssistantTranscript(
     listState: LazyListState,
     modifier: Modifier = Modifier,
     empty: @Composable () -> Unit,
-    proposal: @Composable (String) -> Unit,
+    /** Proposals made one after another, shown together (AssistantProposalGroup). */
+    proposals: @Composable (List<String>) -> Unit,
 ) {
     LaunchedEffect(state.entries.size, state.chatId) {
         if (state.entries.isNotEmpty()) listState.animateScrollToItem(state.entries.size - 1)
@@ -85,13 +86,25 @@ internal fun AssistantTranscript(
         contentPadding = PaddingValues(vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        items(state.entries, key = AssistantEntry::key) { entry ->
-            when (entry) {
+        items(transcriptItems(state.entries), key = { it.first().key }) { run ->
+            when (val entry = run.first()) {
                 is AssistantEntry.User -> UserMessage(entry, palette)
                 is AssistantEntry.Work -> AssistantWorkView(entry, expanded[entry.key], { expanded[entry.key] = !(expanded[entry.key] ?: entry.live) }, palette)
                 is AssistantEntry.Reply -> Text(assistantMarkdown(entry.text), color = palette.text, fontSize = 15.sp, lineHeight = 22.sp)
-                is AssistantEntry.Proposal -> proposal(entry.proposalId)
+                is AssistantEntry.Proposal -> proposals(run.map { (it as AssistantEntry.Proposal).proposalId })
             }
+        }
+    }
+}
+
+/** The transcript's items: each entry alone, except proposals made one after another, which go together. */
+internal fun transcriptItems(entries: List<AssistantEntry>): List<List<AssistantEntry>> = buildList {
+    entries.forEach { entry ->
+        val last = lastOrNull()
+        if (entry is AssistantEntry.Proposal && last?.first() is AssistantEntry.Proposal) {
+            set(size - 1, last + entry)
+        } else {
+            add(listOf(entry))
         }
     }
 }

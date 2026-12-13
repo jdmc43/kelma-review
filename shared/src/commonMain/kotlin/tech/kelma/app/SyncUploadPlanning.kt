@@ -121,7 +121,16 @@ internal fun buildSyncUploadPlan(
     val decks = deckRows.map { row ->
         buildDeckUpload(row, raw, displayed, rawCardsByNote, local.deckOptions)
     }
-    return SyncUploadPlan(reviews = reviews, notes = notes, decks = decks)
+    return SyncUploadPlan(reviews = reviews, notes = notes, decks = decks, orphanCards = orphanCards(raw, displayed))
+}
+
+/** KelmaSync's cards of templates removed from their note type (on this device or another), by note type. */
+private fun orphanCards(raw: SyncedCollection, displayed: SyncedCollection): Map<Long, List<Long>> {
+    val removed = displayed.notetypes.removedTemplateOrdinalsByType()
+    return raw.cards.values.mapNotNull { card ->
+        val notetypeId = displayed.notes[card.noteGuid]?.notetypeId ?: return@mapNotNull null
+        (notetypeId to card.cardId).takeIf { removed[notetypeId]?.contains(card.ord) == true }
+    }.groupBy({ it.first }, { it.second })
 }
 
 private fun buildDeckUpload(

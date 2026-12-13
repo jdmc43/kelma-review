@@ -63,4 +63,6 @@ class AddActions(
     /** Opens the note type's fields (Fields…) or its card design (Cards…) on the Note types screen. */
     val onEditFields: () -> Unit = {},
     val onEditCards: () -> Unit = {},
+    /** Opens the Note types screen's list (the Note types button beside Add). */
+    val onNoteTypes: () -> Unit = {},
 )

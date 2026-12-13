@@ -92,6 +92,9 @@ internal interface CollectionAccess {
     /** Saves a note type as its editor does; [fieldMap] moves notes' contents when fields were added, moved or cut. */
     suspend fun saveNotetype(notetype: SyncNotetype, fieldMap: NotetypeFieldMap? = null)
 
+    /** Deletes a note type no note uses, as the Note types screen does. */
+    suspend fun deleteNotetype(notetypeId: Long)
+
     suspend fun createDeck(name: String)
 
     suspend fun renameDeck(from: String, to: String)
@@ -125,6 +128,9 @@ internal interface CollectionAccess {
 
     /** Answers a card, as the reviewer records an answer. */
     suspend fun answer(card: SyncCard, rating: Rating, takenMillis: Long)
+
+    /** Undoes the newest answer in [deckName], as the reviewer's Undo does; false when there's none to undo. */
+    suspend fun undoLastAnswer(deckName: String): Boolean
 
     /** Reset Card: each card starts again as new. */
     suspend fun resetCards(cardIds: List<Long>)

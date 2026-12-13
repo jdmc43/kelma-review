@@ -86,6 +86,7 @@ def check_source(check_xcode: bool) -> None:
         "https://kelma.tech/signup",
         "https://kelma.tech/signin?reset=1",
         "https://kelma.tech/review/account-deletion",
+        "https://kelmareview.net/delete-account",
     ):
         if external_account_url in sign_in_screen + account_controls:
             fail("Account credentials or deletion still leave the app")

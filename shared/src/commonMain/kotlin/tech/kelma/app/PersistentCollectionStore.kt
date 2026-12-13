@@ -150,6 +150,7 @@ class PersistentCollectionStore(
                     queries.clearLocalCards()
                     queries.clearLocalNotes()
                     queries.clearLocalNotetypes()
+                    queries.clearLocalNotetypeDeletions()
                     queries.clearLocalDecks()
                     queries.clearLocalDeckOptions()
                     queries.clearLocalMedia()
@@ -790,6 +791,7 @@ class PersistentCollectionStore(
             queries.clearLocalDeckSync()
             queries.clearLocalCardMoves()
             queries.clearLocalNotetypeEdits()
+            queries.clearLocalNotetypeDeletions()
             schedulerProfiles.clearAccount()
             studyDayPolicies.clearAccount()
             schedulerOptimizer.clear()
@@ -1070,14 +1072,23 @@ class PersistentCollectionStore(
         }
     }
 
-    /** The stats of [deckName] (else all decks), with its review streak; for all decks, each deck's streak too. */
-    fun loadStudyStats(nowMillis: Long = currentEpochMillis(), deckName: String? = null): StudyStats {
-        val local = loadLocalContent()
+    /**
+     * The stats of [deckName] (else all decks), with its review streak; for all decks, each deck's streak too.
+     * [open] is the collection as the app holds it (displayed, with this device's content and reviews); passing it
+     * spares reading and replaying it again, the larger part of the time.
+     */
+    fun loadStudyStats(
+        nowMillis: Long = currentEpochMillis(),
+        deckName: String? = null,
+        open: OpenCollection? = null,
+    ): StudyStats {
+        val local = open?.local ?: loadLocalContent()
         // Only card projections are needed here; loadStudyStatsReviews reads the history separately,
         // so avoid parsing the entire revlog through the full collection load.
-        val collection = loadDownloadedCollection(queries, json, includeReviews = false).withLocalContent(local)
+        val collection = open?.collection
+            ?: loadDownloadedCollection(queries, json, includeReviews = false).withLocalContent(local)
         val policy = studyDayPolicies.load()
-        val reviews = loadLocalReviewSnapshot(queries, nowMillis, policy)
+        val reviews = open?.reviews ?: loadLocalReviewSnapshot(queries, nowMillis, policy)
         val history = readReviewDayHistory(database, json, collection, local, reviews, policy, nowMillis)
         val deckNames = collection.deckNames.flatMapTo(mutableSetOf(), ::deckHierarchyNames)
         return calculateStudyStats(
@@ -1095,3 +1106,10 @@ class PersistentCollectionStore(
     }
 
 }
+
+/** The collection as the app holds it: displayed (downloaded plus this device's content), that content, and reviews. */
+data class OpenCollection(
+    val collection: SyncedCollection,
+    val local: LocalContentSnapshot,
+    val reviews: LocalReviewSnapshot,
+)

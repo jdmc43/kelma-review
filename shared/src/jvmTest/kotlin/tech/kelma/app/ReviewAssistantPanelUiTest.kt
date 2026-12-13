@@ -154,15 +154,20 @@ class ReviewAssistantPanelUiTest {
         assertTrue("Prepared: Add a picture to Meaning of “Hund”" in world.controller.session.state.value.toolSteps)
         val file = world.media.lastStagedName()
         save("desktop-panel-proposal")
+        // The change's details, with its card preview, are in the changes modal.
+        onNodeWithTag("assistant-review-changes").performClick()
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription(file).fetchSemanticsNodes().size == 1 } // the preview only
 
-        onNodeWithText("Apply").performClick()
+        onNodeWithTag("assistant-change-accept").performClick()
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription(file).fetchSemanticsNodes().size == 2 }
-        onNodeWithText("This card · Hund").assertExists()
         save("desktop-panel-applied")
-        // The proposal's Undo; the reviewer's own Undo stays in its place, greyed, with no review to undo.
-        onNode(hasText("Undo") and isEnabled()).performClick()
+        onNodeWithTag("assistant-changes-close").performClick()
+        // The card.
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription(file).fetchSemanticsNodes().size == 1 }
+        onNodeWithText("This card · Hund").assertExists()
+        // The change's Undo; the reviewer's own Undo stays in its place, greyed, with no review to undo.
+        onNode(hasText("Undo") and isEnabled()).performClick()
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription(file).fetchSemanticsNodes().size == 0 }
         assertEquals("dog", world.collection().notes.getValue("note-hund").fields[1])
     }
 
