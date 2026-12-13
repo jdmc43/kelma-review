@@ -90,8 +90,18 @@ internal suspend fun CollectionAccess.apply(change: AssistantChange): AssistantC
         AssistantChange.SetCardLinks(changed.toList(), !change.linked).takeIf { changed.isNotEmpty() }
     }
     is AssistantChange.UpdateNotes -> {
-        updateNotes(change.after)
-        AssistantChange.UpdateNotes(before = change.after, after = change.before)
+        // Only what the change changes is written, onto each note as it is now: changes prepared together (each
+        // from the note as it was) can then be applied one after another without one undoing another.
+        val notes = snapshot().collection.notes
+        val current = change.before.map { before ->
+            notes[before.noteGuid]?.let { NoteContent(it.guid, it.fields, it.tags) } ?: before
+        }
+        val merged = current.zip(change.after).map { (now, after) ->
+            val before = change.before.first { it.noteGuid == now.noteGuid }
+            now.withChanges(before, after)
+        }
+        updateNotes(merged)
+        AssistantChange.UpdateNotes(before = merged, after = current)
     }
     is AssistantChange.UpdateNotetype -> {
         saveNotetype(change.after)
@@ -170,3 +180,16 @@ private fun List<DraftLink>.expand(created: List<tech.kelma.app.CreatedNote>): L
     }
     return flatMap { link -> keys(link.prerequisite).flatMap { p -> keys(link.dependent).map { d -> CardLink(p, d) } } }
 }
+
+/** This note with the fields and tags that differ between [before] and [after] changed as they do. */
+internal fun NoteContent.withChanges(before: NoteContent, after: NoteContent): NoteContent {
+    val changedFields = fields.mapIndexed { index, field ->
+        val was = before.fields.getOrNull(index)
+        val becomes = after.fields.getOrNull(index)
+        if (becomes != null && was != becomes) becomes else field
+    }
+    val added = after.tags.filterNot { it in before.tags }
+    val removed = before.tags.filterNot { it in after.tags }.toSet()
+    return copy(fields = changedFields, tags = (tags.filterNot { it in removed } + added).distinct())
+}
+

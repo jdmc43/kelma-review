@@ -137,7 +137,7 @@ class AssistantChatHeaderUiTest {
         onNodeWithTag("assistant-model-chip").assertTextContains("other-model", substring = true)
 
         // The chat is saved; a new chat is empty; reopening shows the proposal as it ended.
-        onNodeWithText("Apply").performClick()
+        onNodeWithText("Approve").performClick()
         waitUntil(timeoutMillis = 5_000) { controller.session.state.value.proposals.values.single().status == AssistantProposal.Status.Applied }
         val chatId = controller.session.state.value.chatId.orEmpty()
         onNodeWithText("New chat").performClick()
