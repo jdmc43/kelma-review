@@ -111,8 +111,9 @@ follows the app's rules.
   - `importFile(filename, bytes)` imports as Import does (Anki packages, Kelma's JSON, text); `deleteMedia(name)`
     deletes a file this device added that hasn't synced and no note uses (KelmaSync keeps synced media).
   - `editNoteType(id, edits)` changes a note type with its editor's operations: rename it, set its CSS or a card
-    template, and add, rename, move or delete fields. Notes' contents move with their fields; a renamed field is
-    renamed in the templates. The edits save together, or not at all when one breaks the editor's rules.
+    template, add or delete card templates, and add, rename, move or delete fields. Notes' contents move with their
+    fields; a renamed field is renamed in the templates. A new template makes its cards; a deleted one's cards go.
+    The edits save together, or not at all when one breaks the editor's rules.
   - `saveDeckOptions(deck, options)` saves as the Options screen does: into the deck's preset, or its own options.
     `createPreset`, `clonePreset` (with every option, including those plugins don't see), `updatePreset`,
     `renamePreset`, `deletePreset` (its decks keep its options) and `assignPreset(deck, id or null)`. Options

@@ -31,6 +31,27 @@ class NotetypesScreenUiTest {
     private val navigation = NotetypesNavigation({}, {}, {}, {}, {}, {})
 
     @Test
+    fun cardsAreAddedNamedAndRemovedThenSavedAfterTheReview() = runComposeUiTest {
+        setContent { KelmaTheme { NotetypesScreen(host(), NotetypeTarget(VocabTypeId), syncing = false, navigation) } }
+
+        onNodeWithTag("designer-add-template").performClick()
+        onNodeWithTag("designer-template-name").performTextClearance()
+        onNodeWithTag("designer-template-name").performTextInput("Reverse")
+        onNodeWithText("Article").performClick()
+        onNodeWithTag("designer-remove-template").performClick()
+        onNodeWithTag("notetype-save").performClick()
+        onNodeWithText("• Adds the card Reverse: a card for each note it shows something for.").assertIsDisplayed()
+        onNodeWithText("• Removes the card Article and deletes the card it made, with its scheduling.")
+            .assertIsDisplayed()
+        onNodeWithTag("notetype-save-confirm").performClick()
+
+        waitUntil(timeoutMillis = 5_000) { saves.isNotEmpty() }
+        val saved = saves.single().first
+        assertEquals(listOf("Recognise", "Reverse"), NotetypeDraft.of(saved).templates.map { it.name })
+        assertEquals(listOf(0, 2), saved.definition.templateOrdinals())
+    }
+
+    @Test
     fun aNoteTypeNoNoteUsesIsDeletedAfterAskingAndOneInUseSaysSo() = runComposeUiTest {
         val deleted = CopyOnWriteArrayList<Long>()
         val collection = downloaded().withLocalContent(LocalContentSnapshot())

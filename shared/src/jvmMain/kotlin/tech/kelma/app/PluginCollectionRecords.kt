@@ -37,7 +37,9 @@ internal fun SyncCard.toKelma(snapshot: CollectionSnapshot): KelmaCardInfo {
         id = cardId,
         noteGuid = noteGuid,
         deck = deckName,
-        template = ord,
+        // Its template as the note type now lists them (a removed template leaves a gap in the cards' numbers).
+        template = snapshot.collection.notes[noteGuid]?.let { snapshot.collection.notetypes[it.notetypeId] }
+            ?.definition?.templatePosition(ord) ?: ord,
         phase = schedule?.phase?.name?.lowercase() ?: "new",
         suspended = studyState == CardStudyState.Suspended,
         buried = cardId in snapshot.buriedCardIds,

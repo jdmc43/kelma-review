@@ -53,6 +53,12 @@ internal class NotetypeEditorHost(
 
     fun noteCount(id: Long): Int = collection.notes.values.count { it.notetypeId == id }
 
+    /** How many cards template [ord] of type [id] has made (the warning when it's removed). */
+    fun cardCount(id: Long, ord: Int): Int {
+        val notes = collection.notes.values.filter { it.notetypeId == id }.mapTo(HashSet(), SyncNote::guid)
+        return collection.cards.values.count { it.noteGuid in notes && it.ord == ord }
+    }
+
     fun deckOf(note: SyncNote): String = collection.cards.values.firstOrNull { it.noteGuid == note.guid }?.deckName.orEmpty()
 }
 
@@ -133,6 +139,21 @@ internal class NotetypeEditorModel {
         templateIndex = index
         selectedBlock = null
     }
+
+    /** A new card template, a copy of the one open, which opens. */
+    fun addTemplate() {
+        val before = draft?.templates?.size ?: return
+        edit { it.addTemplate(templateIndex) }
+        if ((draft?.templates?.size ?: 0) > before) selectTemplate(before)
+    }
+
+    fun removeTemplate() {
+        edit { it.removeTemplate(templateIndex) }
+        templateIndex = templateIndex.coerceAtMost((draft?.templates?.size ?: 1) - 1)
+        selectedBlock = null
+    }
+
+    fun renameTemplate(name: String) = edit { it.renameTemplate(templateIndex, name) }
 
     fun selectSide(side: TemplateSide) {
         this.side = side
