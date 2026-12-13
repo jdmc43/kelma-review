@@ -7,6 +7,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -66,6 +68,39 @@ class ReviewFinishedCountUiTest {
         val done = onNodeWithText("1 done").assertIsDisplayed().getUnclippedBoundsInRoot()
         val card = onNodeWithTag("review-answer-timer").assertIsDisplayed().getUnclippedBoundsInRoot()
         assertTrue(done.right < card.left)
+    }
+
+    @Test
+    fun theDecksDayDoneSitsBesideTheCountAndFillsAsCardsAreFinished() = runComposeUiTest {
+        val cards = listOf(ReviewCard(1, "first front", "first back"), ReviewCard(2, "second front", "second back"))
+        val reported = mutableListOf<ReviewStreak>()
+        setContent {
+            KelmaTheme {
+                ReviewScreen(
+                    deck = DeckSummary("Done", "Done", cards, 2, 0, 0),
+                    syncing = false,
+                    canUndo = false,
+                    options = DeckOptions(autoplayAudio = false),
+                    onSync = {},
+                    onCardReviewed = { cardId, _, _ -> tomorrow(cardId) },
+                    onUndo = { null },
+                    onBack = {},
+                    today = ReviewStreak(todayCards = 10, todayCardsDone = 3),
+                    onDayDone = { reported += it },
+                )
+            }
+        }
+        val done = onNodeWithText("0 done").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val day = onNodeWithTag("review-day-done").assertIsDisplayed().getUnclippedBoundsInRoot()
+        onNodeWithContentDescription("30% of today done").assertIsDisplayed()
+        assertTrue(done.right < day.left, "the day's share right after the count")
+        onRoot().performKeyInput { keyDown(Key.Spacebar); keyUp(Key.Spacebar) }
+        waitForIdle()
+        onRoot().performKeyInput { keyDown(Key.Three); keyUp(Key.Three) }
+        waitUntil(timeoutMillis = 5_000) {
+            onAllNodesWithContentDescription("40% of today done").fetchSemanticsNodes().size == 1
+        }
+        assertEquals(4, reported.last().todayCardsDone, "the deck list gets the day as it stands")
     }
 
     @Test
