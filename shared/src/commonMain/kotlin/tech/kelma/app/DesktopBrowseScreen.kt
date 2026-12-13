@@ -156,6 +156,14 @@ private fun DesktopBrowseDetail(
             }
             return@Column
         }
+        if (state.selection.count > 1) {
+            Text(
+                "${state.selection.count} cards selected · showing this one",
+                color = KelmaDesktopColors.TextMuted,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(bottom = 8.dp).testTag("browse-selection-count"),
+            )
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 deckTrail(row.deck),

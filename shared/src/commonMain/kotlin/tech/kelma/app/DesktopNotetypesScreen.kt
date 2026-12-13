@@ -140,7 +140,10 @@ private fun DesktopNotetypeEditor(
             Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (model.tab != NotetypeTab.Fields) TemplatePicker(model, palette)
                 when (model.tab) {
-                    NotetypeTab.Fields -> NotetypeFieldsEditor(model, host, palette)
+                    NotetypeTab.Fields -> {
+                        NotetypeFieldsEditor(model, host, palette)
+                        DeleteNotetypeButton(actions, palette)
+                    }
                     NotetypeTab.Cards -> TemplateDesignPane(model, palette)
                     NotetypeTab.Styling -> {
                         FormattingPane(model, host, palette)

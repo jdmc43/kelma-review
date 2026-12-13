@@ -42,6 +42,9 @@ interface KelmaCollection {
     /** How many answers were given today; the learner's day starts at their day-start hour. */
     fun reviewedToday(): Int
 
+    /** The learner's study day now: its date, and when it began and the next begins (at their day-start hour). */
+    fun studyDay(): KelmaStudyDay
+
     /** How many answers were given each day, newest first, by the day's ISO date (`2026-08-10`). */
     fun reviewedByDay(): Map<String, Int>
 
@@ -143,6 +146,17 @@ interface KelmaCollection {
      */
     fun editNoteType(id: Long, edits: List<KelmaNoteTypeEdit>): KelmaNoteType
 
+    /** Deletes a note type no note uses, as the Note types screen does; Kelma's built-in ones stay. */
+    fun deleteNoteType(id: Long)
+
+    /**
+     * Undoes the newest change there is to undo: this plugin's last change to notes, tags, cards, decks, deck
+     * options or note types (not deletions, imports, presets or due dates, which clear what came before), or an
+     * answer given since the plugin started. Returns what was undone ("Answer", "Edit note", …), or null when
+     * there's nothing to undo.
+     */
+    fun undo(): String?
+
     /**
      * Adds a media file and returns the name it is saved under: [name], or a new one when the collection already
      * has a different file called [name].
@@ -222,6 +236,9 @@ data class KelmaReview(
 /** A deck, by its full name (`Parent::Child`), and the id of the preset it uses (null: its own options). */
 data class KelmaDeck @JvmOverloads constructor(val name: String, val presetId: String? = null)
 
+/** A study day: its ISO date (`2026-08-10`), and when it began and the next begins (ms since 1970). */
+data class KelmaStudyDay(val date: String, val startedAtMillis: Long, val nextDayAtMillis: Long)
+
 /** A note type: its fields in order, its card templates, and their styling. */
 data class KelmaNoteType(
     val id: Long,
@@ -257,75 +274,6 @@ data class KelmaNewNoteType @JvmOverloads constructor(
     val css: String = "",
     val cloze: Boolean = false,
 )
-
-/**
- * Kelma's screens (capability `Screens`). Each call does what the app's own buttons and keys do there, and returns
- * at once; the screen follows a moment later.
- */
-interface KelmaScreens {
-    /** Browse, showing what [query] finds. */
-    fun browse(query: String)
-
-    /** The Add screen, filled in with [note]; the learner checks it and adds it. */
-    fun add(note: KelmaNewNote)
-
-    /** The screen showing, as plugin commands name it: `decks`, `deck-overview`, `review`, `add`, `browse`, … */
-    fun current(): String
-
-    /** The card selected in Browse (null: none); also null when Browse isn't showing. */
-    fun browseSelection(): Long?
-
-    /** Selects a card in Browse, as clicking its row does; false when Browse isn't showing. */
-    fun selectInBrowse(cardId: Long): Boolean
-
-    /**
-     * Fills in the Add screen showing: the deck and note type, and the fields and tags given, which replace the
-     * screen's or ([append]) are added to them. False when the Add screen isn't showing.
-     */
-    fun fillAdd(note: KelmaNewNote, append: Boolean): Boolean
-
-    /** A note's editor: Browse, showing the note with its first card selected. */
-    fun editNote(guid: String)
-
-    /** The deck list. */
-    fun deckList()
-
-    /** A deck's overview (phones, which have none, study it); false when there's no such deck. */
-    fun deckOverview(deck: String): Boolean
-
-    /** Studies a deck; false when there's no such deck. */
-    fun study(deck: String): Boolean
-
-    /** The reviewer as it shows now, or null when it isn't showing. */
-    fun reviewer(): KelmaReviewerState?
-
-    /** In the reviewer, the card's question again; false when the reviewer shows no card. */
-    fun showQuestion(): Boolean
-
-    /** In the reviewer, the card's answer, as Show Answer does; false when the reviewer shows no card. */
-    fun showAnswer(): Boolean
-
-    /** In the reviewer, answers the card (1 Forgot to 4 Quick) as its button does; false unless its answer shows. */
-    fun answer(answer: Int): Boolean
-
-    /** In the reviewer, times the card from now; false when the reviewer shows no card. */
-    fun restartTimer(): Boolean
-
-    /** In the reviewer, plays the side's audio again; false when the reviewer shows no card. */
-    fun replayAudio(): Boolean
-
-    /** In the reviewer, Undo (which asks first when the learner chose so); false when there's nothing to undo. */
-    fun undo(): Boolean
-
-    /** The import dialog for the file at [path], or (null) the file chooser, as Import does. */
-    fun importFile(path: String?)
-
-    /** Quits Kelma Review. */
-    fun quit()
-}
-
-/** The reviewer: its deck, the card it shows (null while it waits or when done), and whether the answer shows. */
-data class KelmaReviewerState(val deck: String, val cardId: Long?, val answerShown: Boolean, val canUndo: Boolean)
 
 /**
  * The plugin's own small store, kept with Kelma Review and deleted when the plugin is uninstalled. Values are

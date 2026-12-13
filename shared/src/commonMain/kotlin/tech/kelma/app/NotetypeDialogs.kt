@@ -186,3 +186,56 @@ internal fun SaveNotetypeDialog(
         dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text("Keep editing", color = palette.secondary) } },
     )
 }
+
+/** Whether a note type is one of Kelma's own, which every collection keeps. */
+internal fun isBuiltInNotetype(id: Long): Boolean = id in NotetypeCatalog.definitions
+
+/**
+ * Deleting a note type: only one no note uses, so nothing is lost but the type itself. It goes from every device
+ * with the next sync.
+ */
+@Composable
+internal fun DeleteNotetypeDialog(
+    name: String,
+    noteCount: Int,
+    palette: DesignerPalette,
+    deleting: Boolean,
+    onDismiss: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val used = noteCount > 0
+    AlertDialog(
+        onDismissRequest = { if (!deleting) onDismiss() },
+        containerColor = palette.surface,
+        title = {
+            Text(if (used) "$name is in use" else "Delete $name?", color = palette.text, fontWeight = FontWeight.Bold)
+        },
+        text = {
+            Text(
+                if (used) {
+                    "${if (noteCount == 1) "A note uses" else "$noteCount notes use"} this note type. Delete them in " +
+                        "Browse first (search note:\"$name\"); then the note type can go."
+                } else {
+                    "No notes use it. It's deleted on this device now, and on your other devices when you sync."
+                },
+                color = palette.secondary,
+            )
+        },
+        confirmButton = {
+            if (used) {
+                TextButton(onClick = onDismiss) { Text("OK", color = palette.accent, fontWeight = FontWeight.Bold) }
+            } else {
+                TextButton(
+                    onClick = onDelete,
+                    enabled = !deleting,
+                    modifier = Modifier.testTag("notetype-delete-confirm"),
+                ) {
+                    Text(if (deleting) "Deleting…" else "Delete", color = palette.bad, fontWeight = FontWeight.Bold)
+                }
+            }
+        },
+        dismissButton = {
+            if (!used) TextButton(onClick = onDismiss, enabled = !deleting) { Text("Keep", color = palette.secondary) }
+        },
+    )
+}

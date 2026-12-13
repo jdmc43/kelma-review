@@ -27,10 +27,19 @@ internal class PluginScreensBridge(
 
     override fun current(): String = screens { it.shown.value.screen }
 
-    override fun browseSelection(): Long? = screens { it.shown.value.browseSelection }
+    override fun browseSelection(): Long? = screens { it.shown.value.browseSelection.firstOrNull() }
 
-    override fun selectInBrowse(cardId: Long): Boolean = screens { ui ->
-        showing(ui, "browse").also { if (it) ui.browseSelectRequest.value = cardId }
+    override fun browseSelectedCards(): List<Long> = screens { it.shown.value.browseSelection }
+
+    override fun selectInBrowse(cardId: Long): Boolean = selectInBrowse(listOf(cardId))
+
+    override fun selectInBrowse(cardIds: List<Long>): Boolean = screens { ui ->
+        showing(ui, "browse").also { if (it) ui.browseSelectRequest.value = cardIds }
+    }
+
+    override fun sortBrowse(column: String, ascending: Boolean): Boolean = screens { ui ->
+        val field = BrowseColumnNames[column.lowercase()] ?: return@screens false
+        showing(ui, "browse").also { if (it) ui.browseSortRequest.value = BrowseSorting(field, ascending) }
     }
 
     override fun fillAdd(note: KelmaNewNote, append: Boolean): Boolean = screens { ui ->
@@ -38,11 +47,15 @@ internal class PluginScreensBridge(
         showing(ui, "add").also { if (it) ui.request(PluginRequest.FillAdd(prefill)) }
     }
 
+    override fun addDraft(): KelmaNewNote? = screens { ui ->
+        ui.shown.value.addDraft?.let { KelmaNewNote(it.deck, it.notetypeId, it.fields, it.tags) }
+    }
+
     override fun editNote(guid: String) = screens { ui ->
         val card = open().snapshot().collection.cards.values.filter { it.noteGuid == guid }.minByOrNull(SyncCard::ord)
             ?: throw KelmaPluginException(Kind.NotFound, "There's no note $guid")
         ui.open(AppPlace.Browse("cid:${card.cardId}"))
-        ui.browseSelectRequest.value = card.cardId
+        ui.browseSelectRequest.value = listOf(card.cardId)
     }
 
     override fun deckList() = screens { it.request(PluginRequest.OpenDeck(null)) }
@@ -117,6 +130,17 @@ internal class PluginScreensBridge(
     private fun open(): CollectionAccess =
         collection ?: throw KelmaPluginException(Kind.Unavailable, "No collection is open")
 }
+
+/** Browse's columns by the names plugins sort with. */
+private val BrowseColumnNames = mapOf(
+    "question" to BrowseSort.Question,
+    "answer" to BrowseSort.Answer,
+    "deck" to BrowseSort.Deck,
+    "stage" to BrowseSort.State,
+    "due" to BrowseSort.Due,
+    "added" to BrowseSort.Created,
+    "tags" to BrowseSort.Tags,
+)
 
 /** How long the reviewer gets to show what a plugin asked for before the call returns anyway. */
 private const val ReviewerSettleMillis = 2_000L

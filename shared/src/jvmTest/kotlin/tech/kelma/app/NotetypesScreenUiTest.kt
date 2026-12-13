@@ -1,6 +1,7 @@
 package tech.kelma.app
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -28,6 +29,31 @@ class NotetypesScreenUiTest {
     }
 
     private val navigation = NotetypesNavigation({}, {}, {}, {}, {}, {})
+
+    @Test
+    fun aNoteTypeNoNoteUsesIsDeletedAfterAskingAndOneInUseSaysSo() = runComposeUiTest {
+        val deleted = CopyOnWriteArrayList<Long>()
+        val collection = downloaded().withLocalContent(LocalContentSnapshot())
+        val delete: suspend (Long) -> String? = { id -> deleted += id; null }
+        val host = NotetypeEditorHost(collection, emptySet(), { null }, delete = delete) { _, _ -> null }
+        setContent { KelmaTheme { NotetypesScreen(host, NotetypeTarget(VocabTypeId), syncing = false, navigation) } }
+
+        onNodeWithTag("notetype-tab-Fields").performClick()
+        onNodeWithTag("notetype-delete").performScrollTo().performClick()
+        onNodeWithText("Vocab is in use").assertIsDisplayed()
+        onNodeWithText("OK").performClick()
+        onNodeWithTag("notetype-row-$ClozeTypeId").performClick()
+        onNodeWithTag("notetype-delete").performScrollTo().performClick()
+        onNodeWithText("Delete Cloze?").assertIsDisplayed()
+        onNodeWithTag("notetype-delete-confirm").performClick()
+
+        waitUntil(timeoutMillis = 5_000) { deleted.isNotEmpty() }
+        assertEquals(listOf(ClozeTypeId), deleted.toList())
+        waitForIdle()
+        onNodeWithText("Choose a note type, or make a new one.").assertIsDisplayed()
+        onNodeWithTag("notetype-row-${NotetypeCatalog.BasicId}").performClick()
+        onAllNodesWithTag("notetype-delete").assertCountEquals(0)
+    }
 
     @Test
     fun styleAFieldWithButtonsAndSaveAfterTheReview() = runComposeUiTest {
@@ -127,7 +153,8 @@ class NotetypesScreenUiTest {
     @Test
     fun phonesGoFromTheListToOneNoteType() = runComposeUiTest {
         val model = NotetypeEditorModel()
-        val actions = NotetypesScreenActions({ id -> host().notetype(id)?.let(model::open) }, {}, {}, { it() }, dialogOpen = false)
+        val open: (Long) -> Unit = { id -> host().notetype(id)?.let(model::open) }
+        val actions = NotetypesScreenActions(open, {}, {}, null, { it() }, dialogOpen = false)
         setContent { KelmaTheme { MobileNotetypesScreen(model, host(), actions, navigation) } }
 
         onNodeWithText("Note types").assertIsDisplayed()

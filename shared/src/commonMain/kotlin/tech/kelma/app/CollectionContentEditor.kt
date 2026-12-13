@@ -33,6 +33,7 @@ internal class CollectionContentEditor(
     private val stringList = ListSerializer(String.serializer())
     private val cardMoves = LocalCardMovePersistence(database)
     private val notetypeEdits = LocalNotetypeEditPersistence(database, json)
+    private val notetypeDeletions = LocalNotetypeDeletionPersistence(database.kelmaQueries)
 
     /** Adds every note or none. [newGuid] is injectable so tests stay deterministic. */
     fun addNotes(
@@ -101,6 +102,29 @@ internal class CollectionContentEditor(
                 val displayed = raw.withLocalContent(loadLocalContent())
                 queries.rewriteNotesOfType(json, notetype.notetypeId, displayed, nowMillis) { moved.apply(it.fields) }
             }
+        }
+    }
+
+    /**
+     * Deletes a note type no note uses: it disappears at once, and the next sync deletes it on KelmaSync (so on
+     * every device). Kelma's built-in note types stay. An edit of it waiting to upload goes with it.
+     */
+    fun deleteNotetype(notetypeId: Long, nowMillis: Long = currentEpochMillis()) {
+        require(notetypeId !in NotetypeCatalog.definitions) { "Kelma's built-in note types can't be deleted" }
+        val displayed = loadCollection().withLocalContent(loadLocalContent())
+        val notetype = requireNotNull(displayed.notetypes[notetypeId]) {
+            "This note type is no longer in the collection"
+        }
+        val notes = displayed.notes.values.count { it.notetypeId == notetypeId }
+        require(notes == 0) {
+            "${notetype.name} can't be deleted while ${if (notes == 1) "a note uses" else "$notes notes use"} it"
+        }
+        database.transaction {
+            queries.deleteLocalNotetypeEdit(notetypeId)
+            queries.deleteLocalNotetype(notetypeId)
+            queries.insertLocalNotetypeDeletion(notetypeId, nowMillis)
+            queries.deletePluginRendererAssignment(PluginRendererScope.NoteType.storageName, notetypeId.toString())
+            queries.markBrowseIndexDirty()
         }
     }
 

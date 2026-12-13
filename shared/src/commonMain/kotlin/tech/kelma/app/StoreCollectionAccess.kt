@@ -66,6 +66,9 @@ internal class StoreCollectionAccess(
     override suspend fun saveNotetype(notetype: SyncNotetype, fieldMap: NotetypeFieldMap?) =
         write { store.contentEditor.saveNotetype(notetype, now(), fieldMap) }
 
+    override suspend fun deleteNotetype(notetypeId: Long) =
+        write { store.contentEditor.deleteNotetype(notetypeId, now()) }
+
     override suspend fun createDeck(name: String) = write { store.createLocalDeck(name, now()); Unit }
 
     override suspend fun renameDeck(from: String, to: String) = write { store.renameLocalDeck(from, to, now()); Unit }
@@ -101,6 +104,9 @@ internal class StoreCollectionAccess(
 
     override suspend fun answer(card: SyncCard, rating: Rating, takenMillis: Long) =
         write { store.recordReview(card, rating, now(), takenMillis); Unit }
+
+    override suspend fun undoLastAnswer(deckName: String): Boolean =
+        write { store.undoLastReview(deckName, now()) != null }
 
     override suspend fun resetCards(cardIds: List<Long>) = write { cardIds.forEach { store.resetCard(it, now()) } }
 

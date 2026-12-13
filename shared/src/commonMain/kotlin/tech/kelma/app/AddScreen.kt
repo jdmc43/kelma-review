@@ -87,6 +87,14 @@ fun AddScreen(
         }
         onPrefilled()
     }
+    PluginAddHook(
+        PluginAddDraft(
+            deck = deckName,
+            notetypeId = notetype.id,
+            fields = fields.associate { it.name to it.value.text },
+            tags = (tags + tagInput.split(TagSeparators).map(String::trim).filter(String::isNotEmpty)).distinct(),
+        ),
+    )
     var saving by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var messageIsError by remember { mutableStateOf(false) }

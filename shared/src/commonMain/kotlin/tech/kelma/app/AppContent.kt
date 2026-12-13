@@ -308,17 +308,28 @@ internal fun AppContent(
     )
     val openAssistant = { destination = destination.navigate(CollectionNavigationAction.OpenAssistant) }
     val notetypeHost = remember(ProjectionIdentity(displayCollection), ProjectionIdentity(localContent.notetypeEdits)) {
-        NotetypeEditorHost(displayCollection, localContent.notetypeEdits.keys, store::loadDownloadedMedia) { notetype, fieldMap ->
-            try {
-                localContent = withContext(Dispatchers.Default) {
-                    store.contentEditor.saveNotetype(notetype, fieldMap = fieldMap)
-                    store.loadLocalContent()
-                }
-                null
-            } catch (exception: Exception) {
-                exception.message ?: "Could not save the note type"
+        suspend fun changeNotetypes(failure: String, change: () -> Unit): String? = try {
+            localContent = withContext(Dispatchers.Default) {
+                change()
+                store.loadLocalContent()
             }
+            null
+        } catch (exception: Exception) {
+            exception.message ?: failure
         }
+        NotetypeEditorHost(
+            displayCollection,
+            localContent.notetypeEdits.keys,
+            store::loadDownloadedMedia,
+            save = { notetype, fieldMap ->
+                changeNotetypes("Could not save the note type") {
+                    store.contentEditor.saveNotetype(notetype, fieldMap = fieldMap)
+                }
+            },
+            delete = { id ->
+                changeNotetypes("Could not delete the note type") { store.contentEditor.deleteNotetype(id) }
+            },
+        )
     }
     // One conversation for the Assistant screen and the reviewer's panel.
     val showAdvancedOptions = showsAdvancedOptions(onboarding?.state?.showAdvancedOptions ?: true, optionsSection)

@@ -64,6 +64,8 @@ data class LocalContentSnapshot(
     val cardMoves: Map<String, String> = emptyMap(),
     /** Note types whose templates or styling were edited on this device. */
     val notetypeEdits: Map<Long, SyncNotetype> = emptyMap(),
+    /** Note types deleted on this device, until KelmaSync confirms it. */
+    val notetypeDeletions: Set<Long> = emptySet(),
     /** Card prerequisites: KelmaSync's links with this device's pending link changes (ReviewFrontier.kt). */
     val cardLinks: Set<CardLink> = emptySet(),
     /** When each note last changed on this device (ms), until the change syncs. */
@@ -112,7 +114,8 @@ fun SyncedCollection.withLocalContent(local: LocalContentSnapshot): SyncedCollec
         media = downloaded.media + local.media.mapValues { (_, attachment) ->
             SyncMediaFile(attachment.filename, attachment.modifiedAtMillis.toString(), attachment.bytes)
         },
-        notetypes = NotetypeCatalog.definitions + downloaded.notetypes + local.notetypes + local.notetypeEdits,
+        notetypes = (NotetypeCatalog.definitions + downloaded.notetypes + local.notetypes + local.notetypeEdits)
+            .filterKeys { it !in local.notetypeDeletions },
         deckNames = downloaded.deckNames + local.deckNames + local.cards.values.map(SyncCard::deckName) +
             local.cardMoves.values,
     )
