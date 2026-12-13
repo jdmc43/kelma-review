@@ -155,6 +155,7 @@ internal fun DesktopReviewFooter(
             answerTimer?.let {
                 RoundStatus(
                     spec = it,
+                    desktop = true,
                     color = KelmaDesktopColors.TextPrimary,
                     fontSize = 15.sp,
                     modifier = Modifier.align(Alignment.CenterStart).padding(start = 24.dp),
@@ -262,16 +263,27 @@ internal fun DesktopReviewFooter(
     }
 }
 
-/** The round timer and the finished-cards count, each shown when its option is on. */
+/** The round timer and the finished-cards count (the deck's day done beside it), each shown when its option is on. */
 @Composable
-private fun RoundStatus(spec: AnswerTimerSpec, color: Color, fontSize: TextUnit, modifier: Modifier = Modifier) {
+private fun RoundStatus(
+    spec: AnswerTimerSpec,
+    desktop: Boolean,
+    color: Color,
+    fontSize: TextUnit,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         spec.roundStartedAtMillis?.let { ReviewRoundTimer(startedAtMillis = it, color = color, fontSize = fontSize) }
-        spec.finishedCards?.let { ReviewFinishedCount(count = it, color = color, fontSize = fontSize) }
+        spec.finishedCards?.let { finished ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                ReviewFinishedCount(count = finished, color = color, fontSize = fontSize)
+                spec.dayShare?.let { ReviewDayDone(share = it, desktop = desktop, fontSize = fontSize) }
+            }
+        }
     }
 }
 
@@ -302,7 +314,7 @@ internal fun MobileReviewControls(
         answerTimer?.let {
             // The review round's time and finished cards on the left, the current card's time on the right.
             Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                RoundStatus(spec = it, color = KelmaColors.TextPrimary, fontSize = 16.sp)
+                RoundStatus(spec = it, desktop = false, color = KelmaColors.TextPrimary, fontSize = 16.sp)
                 Spacer(Modifier.weight(1f))
                 ReviewAnswerTimer(
                     startedAtMillis = it.startedAtMillis,
