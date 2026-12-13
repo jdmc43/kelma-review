@@ -20,6 +20,7 @@ interface MediaPicker {
 expect fun rememberMediaPicker(): MediaPicker
 
 internal fun mimeTypeForFilename(filename: String): String = when (filename.substringAfterLast('.', "").lowercase()) {
+    "png" -> "image/png"
     "jpg", "jpeg" -> "image/jpeg"
     "gif" -> "image/gif"
     "webp" -> "image/webp"

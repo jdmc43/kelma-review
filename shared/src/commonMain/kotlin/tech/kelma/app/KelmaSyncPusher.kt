@@ -39,6 +39,14 @@ internal class KelmaSyncPusher(
         // Notes rewritten for moved fields never reach KelmaSync before their note type does.
         val waiting = plan.notetypesHoldingNotes - uploadedNotetypeEdits.mapTo(mutableSetOf()) { it.notetypeId }
         val notes = uploadNotes(token, plan.notes.filter { it.body?.notetypeId !in waiting }, conflicts, onProgress)
+        // After the notes, so a note deleted with its note type is gone from KelmaSync first.
+        if (plan.notetypeDeletions.isNotEmpty()) {
+            deleteRequests(token, listOf(BatchDeleteRequest(notetypes = plan.notetypeDeletions)))
+        }
+        // A removed template's cards go once KelmaSync has the note type without it (not while its edit conflicts).
+        val refused = plan.notetypeEdits.map { it.notetypeId } - uploadedNotetypeEdits.map { it.notetypeId }.toSet()
+        val orphans = plan.orphanCards.filterKeys { it !in refused }.values.flatten()
+        if (orphans.isNotEmpty()) deleteRequests(token, listOf(BatchDeleteRequest(cards = orphans)))
         val uploadableMarks = plan.noteMarks.filter { !it.requiresNoteUpload || it.guid in notes.uploadedGuids }
         val uploadedNoteMarks = uploadNoteMarks(token, uploadableMarks, onProgress)
         val decks = prepareDecks(token, plan.decks, conflicts, onProgress)
@@ -85,6 +93,7 @@ internal class KelmaSyncPusher(
             conflicts = conflicts,
             uploadedCardMoves = plan.cardMoves.filter { it.cardId in uploadedCardIds },
             uploadedNotetypeEdits = uploadedNotetypeEdits,
+            uploadedNotetypeDeletions = plan.notetypeDeletions,
         )
     }
 

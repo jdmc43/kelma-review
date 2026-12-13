@@ -37,7 +37,8 @@ internal data class ReviewAnswerClock(val startedAtMillis: Long, val pausedAtMil
 /**
  * When the current card appeared (and when its timer was paused for the assistant), the most a review
  * records (the deck's maximum answer time), when this review round began (the reviewer was opened; null
- * hides the round timer), and how many cards this round finished for today (null hides that count).
+ * hides the round timer), how many cards this round finished for today (null hides that count), and how
+ * much of the deck's day is done (the deck list's Done column; null when the day holds nothing).
  */
 internal data class AnswerTimerSpec(
     val startedAtMillis: Long,
@@ -45,6 +46,7 @@ internal data class AnswerTimerSpec(
     val roundStartedAtMillis: Long? = null,
     val finishedCards: Int? = null,
     val pausedAtMillis: Long? = null,
+    val dayShare: Float? = null,
 )
 
 /**

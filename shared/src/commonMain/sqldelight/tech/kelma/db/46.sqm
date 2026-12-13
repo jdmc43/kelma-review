@@ -1,0 +1,6 @@
+-- Note types deleted on this device, until KelmaSync has deleted them too and a pull confirms it.
+CREATE TABLE local_notetype_deletions (
+    notetype_id INTEGER NOT NULL PRIMARY KEY,
+    deleted_at_ms INTEGER NOT NULL,
+    upload_state TEXT NOT NULL DEFAULT 'pending' CHECK (upload_state IN ('pending', 'uploaded'))
+);

@@ -118,6 +118,7 @@ private fun MobileNotetypeEditor(model: NotetypeEditorModel, host: NotetypeEdito
                 modifier = Modifier.fillMaxWidth().testTag("notetype-name"),
             )
             NotetypeFieldsEditor(model, host, palette)
+            DeleteNotetypeButton(actions, palette)
         }
         NotetypeTab.Cards -> {
             TemplatePicker(model, palette)

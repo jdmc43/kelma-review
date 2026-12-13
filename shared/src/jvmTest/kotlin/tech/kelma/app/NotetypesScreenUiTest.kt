@@ -1,6 +1,7 @@
 package tech.kelma.app
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -28,6 +29,52 @@ class NotetypesScreenUiTest {
     }
 
     private val navigation = NotetypesNavigation({}, {}, {}, {}, {}, {})
+
+    @Test
+    fun cardsAreAddedNamedAndRemovedThenSavedAfterTheReview() = runComposeUiTest {
+        setContent { KelmaTheme { NotetypesScreen(host(), NotetypeTarget(VocabTypeId), syncing = false, navigation) } }
+
+        onNodeWithTag("designer-add-template").performClick()
+        onNodeWithTag("designer-template-name").performTextClearance()
+        onNodeWithTag("designer-template-name").performTextInput("Reverse")
+        onNodeWithText("Article").performClick()
+        onNodeWithTag("designer-remove-template").performClick()
+        onNodeWithTag("notetype-save").performClick()
+        onNodeWithText("• Adds the card Reverse: a card for each note it shows something for.").assertIsDisplayed()
+        onNodeWithText("• Removes the card Article and deletes the card it made, with its scheduling.")
+            .assertIsDisplayed()
+        onNodeWithTag("notetype-save-confirm").performClick()
+
+        waitUntil(timeoutMillis = 5_000) { saves.isNotEmpty() }
+        val saved = saves.single().first
+        assertEquals(listOf("Recognise", "Reverse"), NotetypeDraft.of(saved).templates.map { it.name })
+        assertEquals(listOf(0, 2), saved.definition.templateOrdinals())
+    }
+
+    @Test
+    fun aNoteTypeNoNoteUsesIsDeletedAfterAskingAndOneInUseSaysSo() = runComposeUiTest {
+        val deleted = CopyOnWriteArrayList<Long>()
+        val collection = downloaded().withLocalContent(LocalContentSnapshot())
+        val delete: suspend (Long) -> String? = { id -> deleted += id; null }
+        val host = NotetypeEditorHost(collection, emptySet(), { null }, delete = delete) { _, _ -> null }
+        setContent { KelmaTheme { NotetypesScreen(host, NotetypeTarget(VocabTypeId), syncing = false, navigation) } }
+
+        onNodeWithTag("notetype-tab-Fields").performClick()
+        onNodeWithTag("notetype-delete").performScrollTo().performClick()
+        onNodeWithText("Vocab is in use").assertIsDisplayed()
+        onNodeWithText("OK").performClick()
+        onNodeWithTag("notetype-row-$ClozeTypeId").performClick()
+        onNodeWithTag("notetype-delete").performScrollTo().performClick()
+        onNodeWithText("Delete Cloze?").assertIsDisplayed()
+        onNodeWithTag("notetype-delete-confirm").performClick()
+
+        waitUntil(timeoutMillis = 5_000) { deleted.isNotEmpty() }
+        assertEquals(listOf(ClozeTypeId), deleted.toList())
+        waitForIdle()
+        onNodeWithText("Choose a note type, or make a new one.").assertIsDisplayed()
+        onNodeWithTag("notetype-row-${NotetypeCatalog.BasicId}").performClick()
+        onAllNodesWithTag("notetype-delete").assertCountEquals(0)
+    }
 
     @Test
     fun styleAFieldWithButtonsAndSaveAfterTheReview() = runComposeUiTest {
@@ -127,7 +174,8 @@ class NotetypesScreenUiTest {
     @Test
     fun phonesGoFromTheListToOneNoteType() = runComposeUiTest {
         val model = NotetypeEditorModel()
-        val actions = NotetypesScreenActions({ id -> host().notetype(id)?.let(model::open) }, {}, {}, { it() }, dialogOpen = false)
+        val open: (Long) -> Unit = { id -> host().notetype(id)?.let(model::open) }
+        val actions = NotetypesScreenActions(open, {}, {}, null, { it() }, dialogOpen = false)
         setContent { KelmaTheme { MobileNotetypesScreen(model, host(), actions, navigation) } }
 
         onNodeWithText("Note types").assertIsDisplayed()

@@ -109,4 +109,26 @@ class NotetypeDraftTest {
         assertEquals(NotetypeFieldMap(3, listOf(0, 2)), map.then(next))
         assertTrue(NotetypeFieldMap(3, listOf(2, 1, 0)).then(NotetypeFieldMap(3, listOf(2, 1, 0))).isIdentity)
     }
+
+    @Test
+    fun cardTemplatesAreAddedAndRemovedKeepingTheirCardNumbers() {
+        val draft = NotetypeDraft.of(vocabulary)
+        val added = draft.addTemplate(0)
+        assertEquals(listOf("Card 1", "Card 2", "Card 3"), added.templates.map { it.name })
+        assertEquals(draft.templates[0].front, added.templates[2].front, "a copy of the open template")
+        val saved = added.removeTemplate(0).toNotetype { 1L }
+        assertEquals(listOf(1, 2), saved.definition.templateOrdinals(), "the others keep their numbers")
+        assertEquals(setOf(0), saved.definition.removedTemplateOrdinals(), "its cards go")
+        assertEquals(1, saved.definition.templatePosition(2))
+        val again = NotetypeDraft.of(saved).removeTemplate(1).addTemplate(0).toNotetype { 1L }
+        assertEquals(listOf(1, 3), again.definition.templateOrdinals(), "a removed template's number isn't reused")
+        assertEquals(setOf(0, 2), again.definition.removedTemplateOrdinals())
+        assertFailsWith<IllegalArgumentException> { NotetypeDraft.of(saved).removeTemplate(1).removeTemplate(0) }
+        assertEquals(
+            listOf("Two cards are called card 2."),
+            draft.renameTemplate(0, " card 2 ").problems(),
+        )
+        val cloze = NotetypeDraft.of(NotetypePreset.Cloze.create("Cloze", emptySet(), 1L))
+        assertFailsWith<IllegalArgumentException> { cloze.addTemplate(0) }
+    }
 }

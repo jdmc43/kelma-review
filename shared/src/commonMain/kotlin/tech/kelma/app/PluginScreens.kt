@@ -23,8 +23,10 @@ internal val LocalPluginUi = staticCompositionLocalOf<PluginUi?> { null }
 /** What the app shows plugins now. [screen] is named as plugin commands name it (`decks`, `review`, `add`, …). */
 internal data class PluginShown(
     val screen: String = "decks",
-    /** Browse's selected card, while Browse shows. */
-    val browseSelection: Long? = null,
+    /** Browse's selected cards while Browse shows: the one it shows first. */
+    val browseSelection: List<Long> = emptyList(),
+    /** The Add screen's note as it stands, while it shows. */
+    val addDraft: PluginAddDraft? = null,
     val reviewer: PluginReviewerView? = null,
     /** The accounts on this device, as the account menu lists them, and the one open. */
     val accounts: List<LocalAccountChoice> = emptyList(),
@@ -37,6 +39,14 @@ internal data class PluginReviewerView(
     val cardId: Long?,
     val answerShown: Boolean,
     val canUndo: Boolean,
+)
+
+/** The Add screen's note: its deck, note type, fields by name and tags. */
+internal data class PluginAddDraft(
+    val deck: String,
+    val notetypeId: Long,
+    val fields: Map<String, String>,
+    val tags: List<String>,
 )
 
 /** What plugins ask of the app beyond opening places. */
@@ -74,19 +84,37 @@ internal sealed interface PluginRequest {
     }
 }
 
-/** Browse tells plugins its selected card, and selects the card a plugin asks for (as a click on its row would). */
+/**
+ * Browse tells plugins its selected cards, and selects (as clicks on their rows would) and sorts (as a click on a
+ * column title would) as a plugin asks.
+ */
 @Composable
-internal fun PluginBrowseHook(selectedCardId: Long?, select: (Long) -> Unit) {
+internal fun PluginBrowseHook(selected: List<Long>, select: (List<Long>) -> Unit, sort: (BrowseSorting) -> Unit) {
     val ui = LocalPluginUi.current ?: return
     val currentSelect by rememberUpdatedState(select)
-    SideEffect { ui.shown.update { it.copy(browseSelection = selectedCardId) } }
-    DisposableEffect(ui) { onDispose { ui.shown.update { it.copy(browseSelection = null) } } }
+    val currentSort by rememberUpdatedState(sort)
+    SideEffect { ui.shown.update { it.copy(browseSelection = selected) } }
+    DisposableEffect(ui) { onDispose { ui.shown.update { it.copy(browseSelection = emptyList()) } } }
     LaunchedEffect(ui) {
-        ui.browseSelectRequest.filterNotNull().collect { cardId ->
-            currentSelect(cardId)
+        ui.browseSelectRequest.filterNotNull().collect { cards ->
+            currentSelect(cards)
             ui.browseSelectRequest.value = null
         }
     }
+    LaunchedEffect(ui) {
+        ui.browseSortRequest.filterNotNull().collect { sorting ->
+            currentSort(sorting)
+            ui.browseSortRequest.value = null
+        }
+    }
+}
+
+/** The Add screen tells plugins its note as it stands. */
+@Composable
+internal fun PluginAddHook(draft: PluginAddDraft) {
+    val ui = LocalPluginUi.current ?: return
+    SideEffect { ui.shown.update { it.copy(addDraft = draft) } }
+    DisposableEffect(ui) { onDispose { ui.shown.update { it.copy(addDraft = null) } } }
 }
 
 /** The reviewer tells plugins what it shows, and carries out their requests with its own controls. */

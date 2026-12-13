@@ -36,6 +36,7 @@ internal fun MobileAssistantScreen(
 ) {
     val palette = assistantPalette(desktop = false)
     val listState = rememberLazyListState()
+    val proposals = AssistantProposalViews(model, state, palette, desktop = false)
     val pane = model.pane
     Scaffold(
         containerColor = palette.background,
@@ -83,18 +84,7 @@ internal fun MobileAssistantScreen(
                 listState = listState,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 empty = { AssistantEmptyState(model, settings, connection, palette) },
-                proposal = { id ->
-                    state.proposals[id]?.let { proposal ->
-                        AssistantProposalView(
-                            proposal = proposal,
-                            canUndo = state.undoableProposalId == proposal.id,
-                            palette = palette,
-                            desktop = false,
-                            actions = model.actions,
-                            loadMedia = model.loadMedia,
-                        )
-                    }
-                },
+                proposals = { ids -> proposals.Group(ids) },
             )
             AssistantInput(
                 text = model.input,
@@ -109,6 +99,7 @@ internal fun MobileAssistantScreen(
             )
         }
     }
+    proposals.Dialog()
 }
 
 @Composable

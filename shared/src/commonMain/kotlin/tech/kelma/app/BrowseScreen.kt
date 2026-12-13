@@ -49,6 +49,8 @@ internal data class BrowseUiState(
     val query: TextFieldValue,
     val sorting: BrowseSorting,
     val selected: BrowseCardRow?,
+    /** Every selected card (desktop: ⌘/Ctrl- or Shift-click), with [selected] the one shown. */
+    val selection: BrowseSelection = BrowseSelection(selected?.cardId),
     val selectedCard: ReviewCard?,
     val selectedEdit: BrowseEditTarget?,
     val decks: List<Pair<String, Int>>,
@@ -69,6 +71,8 @@ internal data class BrowseActions(
     val onSelectDeck: (String?) -> Unit,
     val onSort: (BrowseSort) -> Unit,
     val onSelect: (Long?) -> Unit,
+    /** ⌘/Ctrl-click ([range] false) or Shift-click ([range]) on a row. */
+    val onSelectMore: (cardId: Long, range: Boolean) -> Unit = { cardId, _ -> onSelect(cardId) },
     val onLoadMore: () -> Unit,
     val onBack: () -> Unit,
     val onDecks: () -> Unit,
@@ -106,7 +110,7 @@ fun BrowseScreen(
         mutableStateOf(TextFieldValue(initialQuery, TextRange(initialQuery.length)))
     }
     var sorting by remember { mutableStateOf(BrowseSorting()) }
-    var selectedId by remember { mutableStateOf<Long?>(null) }
+    var selection by remember { mutableStateOf(BrowseSelection()) }
 
     val projection = rememberBrowseProjection(
         collection = collection,
@@ -116,8 +120,13 @@ fun BrowseScreen(
         sorting = sorting,
         nowMillis = nowMillis,
     )
-    val selected = selectedId?.let { id -> projection.rows.firstOrNull { it.cardId == id } }
-    PluginBrowseHook(selected?.cardId) { selectedId = it }
+    val rowIds = projection.rows.map(BrowseCardRow::cardId)
+    val selected = selection.focused?.let { id -> projection.rows.firstOrNull { it.cardId == id } }
+    PluginBrowseHook(
+        selected = if (selected == null) emptyList() else selection.cards(rowIds),
+        select = { cards -> selection = BrowseSelection.of(cards) },
+        sort = { sorting = it },
+    )
     // Cards from reviewCard() carry media references without bytes; hydrate them
     // off the composition thread so the preview can decode images (the reviewer
     // hydrates the same way). Without this, browse renders "could not be decoded".
@@ -155,6 +164,7 @@ fun BrowseScreen(
         query = query,
         sorting = sorting,
         selected = selected,
+        selection = selection,
         selectedCard = selectedCard,
         selectedEdit = selectedEdit,
         decks = browseDecks,
@@ -181,7 +191,10 @@ fun BrowseScreen(
                 BrowseSorting(field, ascending = true)
             }
         },
-        onSelect = { selectedId = it },
+        onSelect = { selection = BrowseSelection(it) },
+        onSelectMore = { cardId, range ->
+            selection = if (range) selection.ranged(cardId, rowIds) else selection.toggled(cardId)
+        },
         onLoadMore = projection.onLoadMore,
         onBack = onBack,
         onDecks = onDecks,

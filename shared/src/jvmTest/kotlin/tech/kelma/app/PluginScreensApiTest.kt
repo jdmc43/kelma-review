@@ -47,12 +47,21 @@ class PluginScreensApiTest {
         val note = KelmaNewNote("German", VocabTypeId, mapOf("Word" to "Katze"))
         assertEquals(emptyList(), requests { assertFalse(screens.fillAdd(note, append = true)) })
 
-        ui.shown.value = PluginShown(screen = "browse", browseSelection = 12L)
+        ui.shown.value = PluginShown(screen = "browse", browseSelection = listOf(12L, 11L))
         assertEquals(12L, screens.browseSelection())
+        assertEquals(listOf(12L, 11L), screens.browseSelectedCards())
         assertTrue(screens.selectInBrowse(11L))
-        assertEquals(11L, ui.browseSelectRequest.value, "kept until Browse selects it")
+        assertEquals(listOf(11L), ui.browseSelectRequest.value, "kept until Browse selects it")
+        assertTrue(screens.selectInBrowse(listOf(12L, 11L)))
+        assertEquals(listOf(12L, 11L), ui.browseSelectRequest.value)
+        assertTrue(screens.sortBrowse("due", ascending = false))
+        assertEquals(BrowseSorting(BrowseSort.Due, ascending = false), ui.browseSortRequest.value)
+        assertFalse(screens.sortBrowse("colour", ascending = true))
+        assertNull(screens.addDraft())
 
-        ui.shown.value = PluginShown(screen = "add")
+        val draft = PluginAddDraft("German", VocabTypeId, mapOf("Word" to "Hund"), listOf("a"))
+        ui.shown.value = PluginShown(screen = "add", addDraft = draft)
+        assertEquals(KelmaNewNote("German", VocabTypeId, mapOf("Word" to "Hund"), listOf("a")), screens.addDraft())
         val filled = requests { assertTrue(screens.fillAdd(note, append = true)) }.single() as PluginRequest.FillAdd
         assertEquals(mapOf("Word" to "Katze"), filled.note.fields)
         assertTrue(filled.note.append)
@@ -64,7 +73,7 @@ class PluginScreensApiTest {
         val place = async(start = CoroutineStart.UNDISPATCHED) { ui.places.first() }
         screens.editNote("note-hund")
         assertEquals(AppPlace.Browse("cid:11"), place.await())
-        assertEquals(11L, ui.browseSelectRequest.value)
+        assertEquals(listOf(11L), ui.browseSelectRequest.value)
         assertKind(Kind.NotFound) { screens.editNote("no-such-note") }
     }
 

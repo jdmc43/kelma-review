@@ -88,8 +88,12 @@ internal class AnkiExportMapper(
         }
         val cardRows = selectedCards.mapIndexed { index, card ->
             val schedule = schedules[card.cardId] ?: schedulesFromReviews[card.cardId]?.after
+            val notetypeId = collection.notes[card.noteGuid]?.notetypeId
+            val notetype = notetypeId?.let { collection.notetypes[it] ?: NotetypeCatalog.definitions[it] }
             mapCard(
                 card = card,
+                // Anki numbers templates from 0 without gaps; a removed template leaves one in Kelma.
+                ordinal = notetype?.definition?.templatePosition(card.ord) ?: card.ord,
                 ankiCardId = cardIds.getValue(card.cardId),
                 noteId = noteIds.getValue(card.noteGuid),
                 deckId = deckIds.getValue(card.deckName),
@@ -202,6 +206,7 @@ internal class AnkiExportMapper(
 
     private fun mapCard(
         card: SyncCard,
+        ordinal: Int,
         ankiCardId: Long,
         noteId: Long,
         deckId: Long,
@@ -235,7 +240,7 @@ internal class AnkiExportMapper(
             id = ankiCardId,
             noteId = noteId,
             deckId = deckId,
-            ordinal = card.ord,
+            ordinal = ordinal,
             modifiedAtSeconds = modifiedAtSeconds,
             type = type,
             queue = queue,
