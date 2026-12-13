@@ -27,6 +27,8 @@ internal class NotetypeEditorHost(
     val collection: SyncedCollection,
     val unsyncedNotetypeIds: Set<Long>,
     val loadMedia: (String) -> ByteArray?,
+    /** Deletes a note type no note uses; returns an error message or null. */
+    val delete: suspend (Long) -> String? = { "Note types can't be deleted here" },
     /** Saves a note type (moving notes' fields as [NotetypeFieldMap] says); returns an error message or null. */
     val save: suspend (SyncNotetype, NotetypeFieldMap?) -> String?,
 ) {

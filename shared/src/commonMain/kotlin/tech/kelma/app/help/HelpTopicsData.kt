@@ -1,7 +1,7 @@
 // Generated from docs/HELP.md by HelpTopicsFixtureTest; regenerate with KELMA_WRITE_HELP=1. Do not edit.
 package tech.kelma.app.help
 
-internal const val GeneratedHelpTopicsSha256 = "2e7e22493213fd2ab25ca7220400dab14911e62ca0830f1071b6536ef9a282e8"
+internal const val GeneratedHelpTopicsSha256 = "73794f0ab279ce12bf66efa97bb9aa3b0ada33c1de2ccab4a22edcec4a2f35f8"
 
 internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
@@ -151,7 +151,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "note-types",
         question = "Which note type should I use?",
-        text = "- **Basic**: a front and a back.\n- **Basic (and reversed card)**: two cards, front → back and back → front; good for vocabulary both ways.\n- **Cloze**: hide parts of a sentence with `{{c1::…}}`; one card per hidden part.\n- **Basic (type in the answer)**: you type the back, then see what you got right.\n- **Image Occlusion**: cover parts of a picture; one card per covered area.\n\n**Note types**, beside **Add** on the Add screen, shows and edits your note types.",
+        text = "- **Basic**: a front and a back.\n- **Basic (and reversed card)**: two cards, front → back and back → front; good for vocabulary both ways.\n- **Cloze**: hide parts of a sentence with `{{c1::…}}`; one card per hidden part.\n- **Basic (type in the answer)**: you type the back, then see what you got right.\n- **Image Occlusion**: cover parts of a picture; one card per covered area.\n\n**Note types**, beside **Add** on the Add screen, shows and edits your note types. **Delete note type…**, under a type's fields, removes one no note uses (Kelma's built-in types stay).",
         also = listOf("basic", "reversed", "reverse", "both directions", "cloze", "type answer", "typing", "image occlusion", "card type", "both ways", "fill in the blank"),
         settings = emptyList(),
         opens = listOf("note_types"),
@@ -205,7 +205,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "find-cards",
         question = "How do I find cards?",
-        text = "Open **Browse** and type a search. It reads Anki's search syntax:\n\n- Words must all appear: `dog cat`. Use `or` for either, `-` to leave out and parentheses to group; `*` stands for any text and `_` for one letter.\n- **Word:dog** finds notes whose Word field is \"dog\" (`Word:*dog*` contains it).\n- **deck:Name**, **tag:x**, **note:TypeName**, **card:2**, **flag:1**, **is:due**, **is:suspended**, **is:waiting**, **added:7** (the last seven days) or **created:2026-12-01**. Quote names with spaces: `deck:\"French verbs\"`.\n\nThe filters beside the list (on phones, the chips under the search) add these for you.\n\nEach card has a stage: **Unreviewed** (`is:new`, blue), **In Review** (`is:learn`, orange), **Memorizing** (`is:memorizing`, violet: under 21 days between reviews) and **Stable** (`is:stable`, green). `is:review` finds both of the last two.\n\nOn desktop, **↑** and **↓** move through the cards, **Esc** closes the card and then clears the search, and **Ctrl/Cmd+F** goes back to the search.",
+        text = "Open **Browse** and type a search. It reads Anki's search syntax:\n\n- Words must all appear: `dog cat`. Use `or` for either, `-` to leave out and parentheses to group; `*` stands for any text and `_` for one letter.\n- **Word:dog** finds notes whose Word field is \"dog\" (`Word:*dog*` contains it).\n- **deck:Name**, **tag:x**, **note:TypeName**, **card:2**, **flag:1**, **is:due**, **is:suspended**, **is:waiting**, **added:7** (the last seven days) or **created:2026-12-01**. Quote names with spaces: `deck:\"French verbs\"`.\n\nThe filters beside the list (on phones, the chips under the search) add these for you.\n\nEach card has a stage: **Unreviewed** (`is:new`, blue), **In Review** (`is:learn`, orange), **Memorizing** (`is:memorizing`, violet: under 21 days between reviews) and **Stable** (`is:stable`, green). `is:review` finds both of the last two.\n\nOn desktop, **↑** and **↓** move through the cards, **Esc** closes the card and then clears the search, and **Ctrl/Cmd+F** goes back to the search. **Ctrl/Cmd-click** adds a card to the selection and **Shift-click** selects a run of cards, for plugins that work on the selected cards.",
         also = listOf("search", "browse", "filter", "query", "look up", "find note", "anki search", "or", "wildcard", "field"),
         settings = emptyList(),
         opens = listOf("browse"),

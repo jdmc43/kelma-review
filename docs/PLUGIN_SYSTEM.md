@@ -96,7 +96,8 @@ follows the app's rules.
     buttons show it.
   - `reviews(cardIds)` and `reviewsSince(millis)` give the answers in a card's history: when, which answer, how
     long it took, and the intervals once KelmaSync knows them.
-  - `reviewedToday()` and `reviewedByDay()` count answers by the learner's study day.
+  - `reviewedToday()` and `reviewedByDay()` count answers by the learner's study day; `studyDay()` gives today's
+    date and when it began and the next begins (the learner's day-start hour).
   - `deckCounts(decks)` gives today's new, learning and review counts as the deck list shows them, and each deck's
     own number of cards. `queue(deck)` gives today's cards in the order the reviewer shows them.
   - `deckOptions(deck)` gives the options a deck is studied with; `presets()` gives each preset with its options
@@ -105,7 +106,8 @@ follows the app's rules.
   - `addNotes` (all checked before any is added; missing decks are made), `updateNote` (only the fields named),
     `deleteNotes`, `addTags` and `removeTags` (ignoring case), `moveCards`, `setSuspended`.
   - `createDeck`, `deleteDeck`, `renameDeck` (with its subdecks, as the deck's gear does); `createNoteType`, made
-    as the Note types screen makes one; `storeMedia`, which returns the name the file was saved under.
+    as the Note types screen makes one, and `deleteNoteType` (one no note uses; not Kelma's built-in ones);
+    `storeMedia`, which returns the name the file was saved under.
   - `importFile(filename, bytes)` imports as Import does (Anki packages, Kelma's JSON, text); `deleteMedia(name)`
     deletes a file this device added that hasn't synced and no note uses (KelmaSync keeps synced media).
   - `editNoteType(id, edits)` changes a note type with its editor's operations: rename it, set its CSS or a card
@@ -117,13 +119,19 @@ follows the app's rules.
     plugins don't see, such as FSRS parameters and card order, stay as they are.
   - `answer(cardId, answer, takenMillis)` records an answer as the reviewer does; `reset` (Reset Card),
     `setDueDate(ids, daysFromToday)` (Set Due Date, counted from today's study day), `setFlag` and `setBuried`.
+  - `undo()` takes back the newest of the plugin's own changes (notes, tags, moves, flags, suspending, burying,
+    deck renames and options, note type edits that don't move fields; `PluginUndo.kt`, with the assistant's
+    inverses) and answers given since the plugin started. Deletions, imports, presets, resets and due dates can't
+    be undone, and end what Undo reaches. It returns what it undid ("Edit note", "Answer"), or null.
 - **Screens (`Screens`):** each call does what the app's own buttons and keys do, and returns at once.
   - `browse(query)`; `add(note)`, which fills in the Add screen for the learner to check and add; `deckList()`,
     `deckOverview(deck)`, `study(deck)`; `editNote(guid)` (Browse, with the note's first card selected);
     `importFile(path or null)` (the import dialog for that file, or the file chooser); `quit()`.
-  - `current()` names the screen showing, as plugin commands do. While Browse shows, `browseSelection()` and
-    `selectInBrowse(cardId)`; while the Add screen shows, `fillAdd(note, append)` replaces (or adds to) the fields
-    and tags given and keeps the rest.
+  - `current()` names the screen showing, as plugin commands do. While Browse shows, `browseSelection()` (the card
+    it shows), `browseSelectedCards()` (every card selected with ⌘/Ctrl- or Shift-click, the shown one first),
+    `selectInBrowse(cardId or cardIds)` and `sortBrowse(column, ascending)`; while the Add screen shows,
+    `addDraft()` gives its note as it stands, and `fillAdd(note, append)` replaces (or adds to) the fields and tags
+    given and keeps the rest.
   - While the reviewer shows, `reviewer()` gives its deck, card and side, and `showQuestion()`, `showAnswer()`,
     `answer(1–4)` (once the answer shows), `restartTimer()`, `replayAudio()` and `undo()` (which asks first when
     the learner chose so) work its own controls. Each returns false when the reviewer can't do it now.

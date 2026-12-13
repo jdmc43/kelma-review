@@ -246,7 +246,8 @@ open: note_types
 - **Basic (type in the answer)**: you type the back, then see what you got right.
 - **Image Occlusion**: cover parts of a picture; one card per covered area.
 
-**Note types**, beside **Add** on the Add screen, shows and edits your note types.
+**Note types**, beside **Add** on the Add screen, shows and edits your note types. **Delete note type…**, under
+a type's fields, removes one no note uses (Kelma's built-in types stay).
 
 ## How do I change how my cards look?
 <!--
@@ -328,7 +329,8 @@ Each card has a stage: **Unreviewed** (`is:new`, blue), **In Review** (`is:learn
 of the last two.
 
 On desktop, **↑** and **↓** move through the cards, **Esc** closes the card and then clears the search, and
-**Ctrl/Cmd+F** goes back to the search.
+**Ctrl/Cmd+F** goes back to the search. **Ctrl/Cmd-click** adds a card to the selection and **Shift-click**
+selects a run of cards, for plugins that work on the selected cards.
 
 ## How do I create, rename or move decks?
 <!--

@@ -6,7 +6,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import tech.kelma.plugin.KelmaNewNote
@@ -103,11 +108,18 @@ class PluginScreensUiTest {
                 }
             }
         }
-        waitUntil(timeoutMillis = 5_000) { ui.shown.value.browseSelection == null }
+        waitUntil(timeoutMillis = 5_000) { ui.shown.value.browseSelection.isEmpty() }
         assertTrue(screens.selectInBrowse(2L))
         waitUntil(timeoutMillis = 5_000) { screens.browseSelection() == 2L }
         onNodeWithTag("browse-row-1", useUnmergedTree = true).performClick()
         waitUntil(timeoutMillis = 5_000) { screens.browseSelection() == 1L }
+
+        assertTrue(screens.selectInBrowse(listOf(2L, 1L)))
+        waitUntil(timeoutMillis = 5_000) { screens.browseSelectedCards() == listOf(2L, 1L) }
+        onNodeWithText("2 cards selected · showing this one").assertIsDisplayed()
+        assertTrue(screens.sortBrowse("deck", ascending = false))
+        waitUntil(timeoutMillis = 5_000) { ui.browseSortRequest.value == null }
+        onNodeWithTag("browse-list").onChildren()[0].assert(hasTestTag("browse-row-2"))
     }
 
     @Test
@@ -117,20 +129,26 @@ class PluginScreensUiTest {
             AddPrefill("Travel", NotetypeCatalog.BasicId, mapOf("Front" to "bon", "Back" to "good"), listOf("a")),
         )
         setContent {
-            KelmaTheme {
-                AddScreen(
-                    deckNames = listOf("French", "Travel"),
-                    prefill = prefill,
-                    onPrefilled = { prefill = null },
-                    onBack = {},
-                    onSave = { draft ->
-                        saved.set(draft)
-                        Result.success(1)
-                    },
-                )
+            CompositionLocalProvider(LocalPluginUi provides ui) {
+                KelmaTheme {
+                    AddScreen(
+                        deckNames = listOf("French", "Travel"),
+                        prefill = prefill,
+                        onPrefilled = { prefill = null },
+                        onBack = {},
+                        onSave = { draft ->
+                            saved.set(draft)
+                            Result.success(1)
+                        },
+                    )
+                }
             }
         }
         waitUntil(timeoutMillis = 5_000) { prefill == null }
+        waitUntil(timeoutMillis = 5_000) { screens.addDraft()?.fields?.get("Front") == "bon" }
+        val fields = mapOf("Front" to "bon", "Back" to "good")
+        val shown = KelmaNewNote("Travel", NotetypeCatalog.BasicId, fields, listOf("a"))
+        assertEquals(shown, screens.addDraft())
         val more = KelmaNewNote("Travel", NotetypeCatalog.BasicId, mapOf("Front" to "jour"), listOf("b"))
         prefill = AddPrefill(more.deck, more.noteTypeId, more.fields, more.tags, newNote = false, append = true)
         waitUntil(timeoutMillis = 5_000) { prefill == null }

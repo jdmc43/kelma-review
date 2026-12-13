@@ -331,6 +331,8 @@ data class SyncUploadPlan(
     val schedulerProfile: SchedulerProfileCandidate? = null,
     val cardMoves: List<PendingCardMoveUpload> = emptyList(),
     val notetypeEdits: List<PendingNotetypeEditUpload> = emptyList(),
+    /** Note types deleted on this device. */
+    val notetypeDeletions: List<Long> = emptyList(),
     /** Note types whose edit moved fields: their notes upload only once KelmaSync accepted the note type. */
     val notetypesHoldingNotes: Set<Long> = emptySet(),
     val cardLinks: List<PendingCardLinkUpload> = emptyList(),
@@ -338,7 +340,7 @@ data class SyncUploadPlan(
     val isEmpty: Boolean
         get() = reviews.isEmpty() && reviewRetractions.isEmpty() && noteMarks.isEmpty() && cardFlags.isEmpty() && cardStudyStates.isEmpty() && cardScheduleResets.isEmpty() &&
             cardDueDates.isEmpty() && notes.isEmpty() && decks.isEmpty() && media.isEmpty() && schedulerProfile == null &&
-            cardMoves.isEmpty() && notetypeEdits.isEmpty() && cardLinks.isEmpty()
+            cardMoves.isEmpty() && notetypeEdits.isEmpty() && notetypeDeletions.isEmpty() && cardLinks.isEmpty()
 }
 
 data class SyncUploadConflict(
@@ -362,6 +364,7 @@ data class SyncPushResult(
     val conflicts: List<SyncUploadConflict> = emptyList(),
     val uploadedCardMoves: List<PendingCardMoveUpload> = emptyList(),
     val uploadedNotetypeEdits: List<PendingNotetypeEditUpload> = emptyList(),
+    val uploadedNotetypeDeletions: List<Long> = emptyList(),
     /** KelmaSync refused new media: the account's storage is full. The files wait on this device. */
     val storageFull: KelmaStorageFull? = null,
     val uploadedCardLinkIntentIds: Set<String> = emptySet(),
@@ -371,7 +374,8 @@ data class SyncPushResult(
     val uploadedCount: Int
         get() = uploadedReviewIds.size + uploadedReviewRetractionIntentIds.size + uploadedNoteMarkIntentIds.size + uploadedCardFlagIntentIds.size + uploadedCardStudyKeys.size + uploadedCardResetKeys.size +
             uploadedCardDueDateKeys.size + uploadedNoteGuids.size + uploadedDeckSources.size + uploadedMediaFilenames.size +
-            uploadedCardMoves.size + uploadedNotetypeEdits.size + uploadedCardLinkIntentIds.size +
+            uploadedCardMoves.size + uploadedNotetypeEdits.size + uploadedNotetypeDeletions.size +
+            uploadedCardLinkIntentIds.size +
             if (acknowledgedSchedulerProfile == null) 0 else 1
 }
 
@@ -391,6 +395,7 @@ internal fun SyncPushResult.mergedWith(other: SyncPushResult): SyncPushResult = 
     conflicts = conflicts + other.conflicts,
     uploadedCardMoves = uploadedCardMoves + other.uploadedCardMoves,
     uploadedNotetypeEdits = uploadedNotetypeEdits + other.uploadedNotetypeEdits,
+    uploadedNotetypeDeletions = uploadedNotetypeDeletions + other.uploadedNotetypeDeletions,
     storageFull = other.storageFull ?: storageFull,
     uploadedCardLinkIntentIds = uploadedCardLinkIntentIds + other.uploadedCardLinkIntentIds,
     refusedCardLinks = refusedCardLinks + other.refusedCardLinks,

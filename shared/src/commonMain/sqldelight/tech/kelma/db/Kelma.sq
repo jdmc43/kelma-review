@@ -921,6 +921,9 @@ VALUES (?, ?, ?, ?);
 clearLocalNotetypes:
 DELETE FROM local_notetypes;
 
+deleteLocalNotetype:
+DELETE FROM local_notetypes WHERE notetype_id = :notetypeId;
+
 selectLocalNotes:
 SELECT guid, notetype_id, fields_json, tags_json, created_at_ms
 FROM local_notes;
@@ -2046,6 +2049,13 @@ CREATE TABLE local_card_moves (
     PRIMARY KEY (note_guid, card_ord)
 );
 
+-- Note types deleted on this device, until KelmaSync has deleted them too and a pull confirms it.
+CREATE TABLE local_notetype_deletions (
+    notetype_id INTEGER NOT NULL PRIMARY KEY,
+    deleted_at_ms INTEGER NOT NULL,
+    upload_state TEXT NOT NULL DEFAULT 'pending' CHECK (upload_state IN ('pending', 'uploaded'))
+);
+
 CREATE TABLE local_notetype_edits (
     notetype_id INTEGER NOT NULL PRIMARY KEY,
     name TEXT NOT NULL,
@@ -2123,11 +2133,29 @@ DELETE FROM local_notetype_edits WHERE notetype_id = :notetypeId;
 clearLocalNotetypeEdits:
 DELETE FROM local_notetype_edits;
 
+selectLocalNotetypeDeletions:
+SELECT notetype_id, upload_state FROM local_notetype_deletions;
+
+insertLocalNotetypeDeletion:
+INSERT OR REPLACE INTO local_notetype_deletions(notetype_id, deleted_at_ms, upload_state)
+VALUES (:notetypeId, :deletedAt, 'pending');
+
+markLocalNotetypeDeletionUploaded:
+UPDATE local_notetype_deletions SET upload_state = 'uploaded' WHERE notetype_id = :notetypeId;
+
+deleteUploadedLocalNotetypeDeletions:
+DELETE FROM local_notetype_deletions WHERE upload_state = 'uploaded';
+
+clearLocalNotetypeDeletions:
+DELETE FROM local_notetype_deletions;
+
 countUploadedContentEdits:
 SELECT count(*) FROM (
     SELECT note_guid FROM local_card_moves WHERE upload_state = 'uploaded'
     UNION ALL
     SELECT notetype_id FROM local_notetype_edits WHERE upload_state = 'uploaded'
+    UNION ALL
+    SELECT notetype_id FROM local_notetype_deletions WHERE upload_state = 'uploaded'
 );
 
 -- Card prerequisites (ReviewFrontier.kt). KelmaSync's link rows (one per pair ever linked; linked = 0 keeps a
