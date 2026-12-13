@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 internal data class NotetypeTarget(
     val notetypeId: Long?,
     val tab: NotetypeTab = NotetypeTab.Cards,
-    val returnTo: CollectionNavigationAction = CollectionNavigationAction.OpenOptions,
+    val returnTo: CollectionNavigationAction = CollectionNavigationAction.OpenAdd,
 )
 
 /** The app navigation the Note types screen offers. */
@@ -35,9 +35,6 @@ internal class NotetypesNavigation(
     val onBrowse: () -> Unit,
     val onOptions: () -> Unit,
     val onSync: () -> Unit,
-    /** Options' other tabs (desktop): Plugins when plugins are on, and the command palette. */
-    val onPlugins: (() -> Unit)? = null,
-    val onCommands: (() -> Unit)? = null,
 )
 
 /** The screen's dialogs and writes, shared by the desktop and phone layouts. */

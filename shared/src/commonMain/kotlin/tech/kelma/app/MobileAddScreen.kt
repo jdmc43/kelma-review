@@ -36,6 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -143,6 +144,9 @@ private fun MobileAddHeader(
 ) {
     var menu by remember { mutableStateOf(false) }
     MobileTopBar("Add card") {
+        TextButton(onClick = actions.onNoteTypes, modifier = Modifier.testTag("add-note-types")) {
+            Text("Note types", color = KelmaColors.GoldSoft, fontWeight = FontWeight.SemiBold)
+        }
         MobileSyncButton(syncing = false, onSync = actions.onSync)
         Box {
             IconButton(onClick = { menu = true }) {

@@ -36,17 +36,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** The parts of desktop Options, each its own page under the same tabs. */
+/** The parts of desktop Options, each its own page under the same tabs. Note types are in Add, beside Add. */
 internal enum class OptionsPage(val label: String, val testTag: String) {
     Decks("Deck options", "desktop-deck-options"),
-    NoteTypes("Note types", "desktop-note-types"),
     Plugins("Plugins", "desktop-plugin-manager"),
 }
 
-/** Where each Options tab goes; a page that isn't offered (plugins off, Note types in Basic) has none. */
+/** Where each Options tab goes; a page that isn't offered (plugins off) has none. */
 internal class OptionsPages(
     val onDecks: () -> Unit,
-    val onNoteTypes: (() -> Unit)?,
     val onPlugins: (() -> Unit)?,
     val onCommands: (() -> Unit)?,
 )
@@ -69,7 +67,6 @@ internal fun DesktopOptionsTabs(current: OptionsPage, pages: OptionsPages) {
     ) {
         Row(Modifier.align(Alignment.Center).fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             OptionsTab(OptionsPage.Decks, current, pages.onDecks)
-            pages.onNoteTypes?.let { OptionsTab(OptionsPage.NoteTypes, current, it) }
             pages.onPlugins?.let { OptionsTab(OptionsPage.Plugins, current, it) }
         }
         pages.onCommands?.let { open ->
