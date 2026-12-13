@@ -176,7 +176,11 @@ internal class SyncOutboxPersistence(
                 )
             }
         }
-        buildSyncUploadPlan(raw, local, reviews, notes, decks).copy(
+        val plan = buildSyncUploadPlan(raw, local, reviews, notes, decks)
+        // A note type whose edit conflicts keeps its templates on KelmaSync until the learner resolves it.
+        val conflicted = notetypeEdits.load().filter { it.uploadState == "conflict" }.map { it.notetype.notetypeId }
+        plan.copy(
+            orphanCards = plan.orphanCards - conflicted.toSet(),
             reviewRetractions = reviewRetractions,
             noteMarks = noteMarks,
             cardFlags = cardFlags,

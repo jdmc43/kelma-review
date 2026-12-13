@@ -102,10 +102,17 @@ fun SyncedCollection.withLocalContent(local: LocalContentSnapshot): SyncedCollec
     val visibleNotes = contentNotes.mapValues { (guid, note) ->
         local.noteMarks[guid]?.let { intent -> note.copy(tags = note.tags.withMarked(intent.marked)) } ?: note
     }
+    val notetypes = (NotetypeCatalog.definitions + downloaded.notetypes + local.notetypes + local.notetypeEdits)
+        .filterKeys { it !in local.notetypeDeletions }
+    val removed = notetypes.removedTemplateOrdinalsByType()
     return downloaded.copy(
         notes = visibleNotes,
         cards = (downloaded.cards.withCardMoves(local.cardMoves) + local.cards)
             .filterValues { it.noteGuid !in local.deletedNoteGuids }
+            // A removed template's cards go with it (and from KelmaSync with the next sync).
+            .filterValues { card ->
+                visibleNotes[card.noteGuid]?.let { removed[it.notetypeId] }?.contains(card.ord) != true
+            }
             .mapValues { (_, card) ->
                 local.cardStudyStates[cardStudyKey(card.noteGuid, card.ord)]?.let { state ->
                     card.copy(studyState = state)
@@ -114,12 +121,17 @@ fun SyncedCollection.withLocalContent(local: LocalContentSnapshot): SyncedCollec
         media = downloaded.media + local.media.mapValues { (_, attachment) ->
             SyncMediaFile(attachment.filename, attachment.modifiedAtMillis.toString(), attachment.bytes)
         },
-        notetypes = (NotetypeCatalog.definitions + downloaded.notetypes + local.notetypes + local.notetypeEdits)
-            .filterKeys { it !in local.notetypeDeletions },
+        notetypes = notetypes,
         deckNames = downloaded.deckNames + local.deckNames + local.cards.values.map(SyncCard::deckName) +
             local.cardMoves.values,
     )
 }
+
+/** The ordinals of the templates removed from each note type (types with none have no entry). */
+internal fun Map<Long, SyncNotetype>.removedTemplateOrdinalsByType(): Map<Long, Set<Int>> =
+    mapNotNull { (id, notetype) ->
+        notetype.definition.removedTemplateOrdinals().takeIf { it.isNotEmpty() }?.let { id to it }
+    }.toMap()
 
 private fun List<String>.withMarked(marked: Boolean): List<String> =
     filterNot { it.trim().equals("marked", ignoreCase = true) }.let { if (marked) it + "marked" else it }

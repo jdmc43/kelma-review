@@ -333,6 +333,8 @@ data class SyncUploadPlan(
     val notetypeEdits: List<PendingNotetypeEditUpload> = emptyList(),
     /** Note types deleted on this device. */
     val notetypeDeletions: List<Long> = emptyList(),
+    /** KelmaSync's cards of templates their note type no longer has, by note type. */
+    val orphanCards: Map<Long, List<Long>> = emptyMap(),
     /** Note types whose edit moved fields: their notes upload only once KelmaSync accepted the note type. */
     val notetypesHoldingNotes: Set<Long> = emptySet(),
     val cardLinks: List<PendingCardLinkUpload> = emptyList(),
@@ -340,7 +342,8 @@ data class SyncUploadPlan(
     val isEmpty: Boolean
         get() = reviews.isEmpty() && reviewRetractions.isEmpty() && noteMarks.isEmpty() && cardFlags.isEmpty() && cardStudyStates.isEmpty() && cardScheduleResets.isEmpty() &&
             cardDueDates.isEmpty() && notes.isEmpty() && decks.isEmpty() && media.isEmpty() && schedulerProfile == null &&
-            cardMoves.isEmpty() && notetypeEdits.isEmpty() && notetypeDeletions.isEmpty() && cardLinks.isEmpty()
+            cardMoves.isEmpty() && notetypeEdits.isEmpty() && notetypeDeletions.isEmpty() && orphanCards.isEmpty() &&
+            cardLinks.isEmpty()
 }
 
 data class SyncUploadConflict(

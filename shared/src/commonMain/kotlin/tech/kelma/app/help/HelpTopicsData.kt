@@ -1,7 +1,7 @@
 // Generated from docs/HELP.md by HelpTopicsFixtureTest; regenerate with KELMA_WRITE_HELP=1. Do not edit.
 package tech.kelma.app.help
 
-internal const val GeneratedHelpTopicsSha256 = "73794f0ab279ce12bf66efa97bb9aa3b0ada33c1de2ccab4a22edcec4a2f35f8"
+internal const val GeneratedHelpTopicsSha256 = "5277573c585ad0bc5d58b29349629a7e6aa32c1d961a230ad0d9c635d0fab64e"
 
 internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
@@ -160,7 +160,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "card-look",
         question = "How do I change how my cards look?",
-        text = "Open **Add › Note types** and pick the note type. **Cards** arranges each side from blocks (no HTML needed; raw HTML is under **Advanced**), **Fields** sets each field's typing, and **Styling** holds fonts, colours and formatting rules. A change applies to every note of that type.\n\nThe assistant can change a note type's design for you; you see the card before and after.",
+        text = "Open **Add › Note types** and pick the note type. **Cards** arranges each side from blocks (no HTML needed; raw HTML is under **Advanced**), **Fields** sets each field's typing, and **Styling** holds fonts, colours and formatting rules. A change applies to every note of that type.\n\nEach card of a note type makes one card per note. **+ Card** adds one (each note gets it when its front shows something), and **Remove this card** removes the open one with the cards it made.\n\nThe assistant can change a note type's design for you; you see the card before and after.",
         also = listOf("design", "template", "layout", "font", "size", "style", "css", "html", "front", "back", "appearance of cards"),
         settings = emptyList(),
         opens = listOf("note_types"),

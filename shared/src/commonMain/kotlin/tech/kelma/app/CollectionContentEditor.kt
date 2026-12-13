@@ -89,12 +89,16 @@ internal class CollectionContentEditor(
     /**
      * Saves a note type's new version; its formatting rules are compiled into the templates and CSS on the way.
      * When [fieldMap] moves fields, every note of the type is rewritten in the same transaction, and those notes
-     * wait for the note type on upload.
+     * wait for the note type on upload. Templates added or removed add or remove their cards
+     * ([NotetypeTemplateCards]).
      */
     fun saveNotetype(notetype: SyncNotetype, nowMillis: Long = currentEpochMillis(), fieldMap: NotetypeFieldMap? = null) {
         require(notetype.name.isNotBlank()) { "A note type needs a name" }
-        val compiled = notetype.copy(definition = NotetypeFormatting.compile(notetype.definition))
         val raw = loadCollection()
+        val local = loadLocalContent()
+        val before = raw.withLocalContent(local)
+        val previous = before.notetypes[notetype.notetypeId]
+        val compiled = notetype.copy(definition = NotetypeFormatting.compile(notetype.definition))
         val moved = fieldMap?.takeUnless(NotetypeFieldMap::isIdentity)
         database.transaction {
             notetypeEdits.save(compiled, raw, nowMillis, moved)
@@ -102,6 +106,8 @@ internal class CollectionContentEditor(
                 val displayed = raw.withLocalContent(loadLocalContent())
                 queries.rewriteNotesOfType(json, notetype.notetypeId, displayed, nowMillis) { moved.apply(it.fields) }
             }
+            val after = raw.withLocalContent(loadLocalContent())
+            NotetypeTemplateCards.follow(queries, previous, compiled, after, local, nowMillis)
         }
     }
 

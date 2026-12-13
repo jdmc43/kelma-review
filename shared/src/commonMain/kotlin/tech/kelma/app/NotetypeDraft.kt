@@ -14,7 +14,18 @@ data class DraftField(val name: String, val baseIndex: Int?, val config: JsonObj
     val preventDeletion: Boolean get() = (config["preventDeletion"] as? JsonPrimitive)?.booleanOrNull == true
 }
 
-data class DraftTemplate(val name: String, val front: String, val back: String, val config: JsonObject = JsonObject(emptyMap()))
+/**
+ * A card template of a [NotetypeDraft]. Its cards are numbered by its [ord], which it keeps when another template is
+ * removed; a new template has none until it's saved.
+ */
+data class DraftTemplate(
+    val name: String,
+    val front: String,
+    val back: String,
+    val config: JsonObject = JsonObject(emptyMap()),
+) {
+    val ord: Int? get() = (config["ord"] as? JsonPrimitive)?.intOrNull
+}
 
 /**
  * A note type being edited: name, fields, card templates and styling. Keys Kelma doesn't edit (in the
@@ -47,6 +58,36 @@ data class NotetypeDraft(
 
     fun withTemplate(index: Int, template: DraftTemplate): NotetypeDraft =
         copy(templates = templates.mapIndexed { i, old -> if (i == index) template else old })
+
+    /**
+     * A new card template, a copy of template [from] named [name] (or the next "Card N"): each note gets a card of
+     * it when it shows something for the note. Cloze note types have one template.
+     */
+    fun addTemplate(from: Int, name: String? = null): NotetypeDraft {
+        require(!cloze) { "A cloze note type has one card template; each cloze deletion makes a card." }
+        val source = templates[from]
+        val chosen = name ?: generateSequence(templates.size + 1) { it + 1 }.map { "Card $it" }
+            .first { candidate -> templates.none { it.name.equals(candidate, ignoreCase = true) } }
+        val clean = checkedTemplateName(chosen, except = null)
+        return copy(templates = templates + DraftTemplate(clean, source.front, source.back))
+    }
+
+    /** Template [index] renamed; a blank or repeated name is a [problems] until it's changed. */
+    fun renameTemplate(index: Int, name: String): NotetypeDraft =
+        withTemplate(index, templates[index].copy(name = name))
+
+    /** Why template [index] can't be removed, or null when it can. */
+    fun removeTemplateBlocker(index: Int): String? = when {
+        templates.size == 1 -> "A note type needs at least one card template."
+        cloze -> "A cloze note type has one card template."
+        else -> null
+    }
+
+    /** Template [index] removed: its cards are deleted when the note type is saved. */
+    fun removeTemplate(index: Int): NotetypeDraft {
+        removeTemplateBlocker(index)?.let { throw IllegalArgumentException(it) }
+        return copy(templates = templates.filterIndexed { i, _ -> i != index })
+    }
 
     fun addField(name: String): NotetypeDraft {
         val clean = checkedFieldName(name, except = null)
@@ -118,6 +159,9 @@ data class NotetypeDraft(
     /** Problems that would make cards fail; saving is refused while there are any. */
     fun problems(): List<String> = buildList {
         if (name.isBlank()) add("Give the note type a name.")
+        if (templates.any { it.name.isBlank() }) add("Give every card a name.")
+        templates.groupBy { it.name.trim().lowercase() }.values.filter { it.size > 1 && it[0].name.isNotBlank() }
+            .forEach { add("Two cards are called ${it[0].name.trim()}.") }
         templates.forEach { template ->
             val front = template.front
             val names = fields.map(DraftField::name).toSet()
@@ -141,11 +185,11 @@ data class NotetypeDraft(
             put(
                 "tmpls",
                 JsonArray(
-                    templates.mapIndexed { index, template ->
+                    templates.withOrdinals().map { (template, ord) ->
                         JsonObject(
                             template.config + mapOf(
-                                "name" to JsonPrimitive(template.name),
-                                "ord" to JsonPrimitive(index),
+                                "name" to JsonPrimitive(template.name.trim()),
+                                "ord" to JsonPrimitive(ord),
                                 "qfmt" to JsonPrimitive(template.front),
                                 "afmt" to JsonPrimitive(template.back),
                             ),
@@ -153,6 +197,9 @@ data class NotetypeDraft(
                     },
                 ),
             )
+            removedOrdinals().takeIf { it.isNotEmpty() }?.let { removed ->
+                put(RemovedTemplatesKey, JsonArray(removed.map(::JsonPrimitive)))
+            }
             put("css", JsonPrimitive(CardPalette.ensureNightCss(css, templates.flatMap { listOf(it.front, it.back) })))
             put("sortf", JsonPrimitive(fields.indexOfFirst { it.baseIndex == sortField }.coerceAtLeast(0)))
             if ("name" in definition) put("name", JsonPrimitive(name))
@@ -163,6 +210,29 @@ data class NotetypeDraft(
     private fun DraftField.json(index: Int, newFieldId: () -> Long): JsonObject {
         val withId = if ((config["id"] as? JsonPrimitive)?.longOrNull != null) config else config + ("id" to JsonPrimitive(newFieldId()))
         return JsonObject(withId + mapOf("name" to JsonPrimitive(name), "ord" to JsonPrimitive(index)))
+    }
+
+    /** The ordinals of every template removed so far, before and in this draft. */
+    private fun removedOrdinals(): List<Int> {
+        val kept = templates.mapNotNull(DraftTemplate::ord).toSet()
+        return (definition.removedTemplateOrdinals() + definition.templateOrdinals()).filter { it !in kept }.sorted()
+    }
+
+    /** Each template with its ordinal: its own, or (new) the next after any it had or has, so none is reused. */
+    private fun List<DraftTemplate>.withOrdinals(): List<Pair<DraftTemplate, Int>> {
+        val known = mapNotNull(DraftTemplate::ord) + definition.templateOrdinals() +
+            definition.removedTemplateOrdinals()
+        var next = (known.maxOrNull() ?: -1) + 1
+        return map { template -> template to (template.ord ?: next++) }
+    }
+
+    private fun checkedTemplateName(name: String, except: Int?): String {
+        val clean = name.trim()
+        require(clean.isNotEmpty()) { "A card template needs a name." }
+        require(templates.withIndex().none { (i, t) -> i != except && t.name.equals(clean, ignoreCase = true) }) {
+            "There is already a card template called $clean."
+        }
+        return clean
     }
 
     private fun checkedFieldName(name: String, except: Int?): String {

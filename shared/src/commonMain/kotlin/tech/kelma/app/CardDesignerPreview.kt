@@ -87,7 +87,11 @@ internal fun CardDesignerPreview(
 internal fun previewCard(draft: NotetypeDraft, note: SyncNote, templateIndex: Int, host: NotetypeEditorHost): ReviewCard {
     // Rendered as it will be saved: with the formatting rules compiled in.
     val notetype = draft.toNotetype { 0L }.let { it.copy(definition = NotetypeFormatting.compile(it.definition)) }
-    val ord = if (draft.cloze) (clozeNumbers(note.fields).minOrNull() ?: 1) - 1 else templateIndex
+    val ord = if (draft.cloze) {
+        (clozeNumbers(note.fields).minOrNull() ?: 1) - 1
+    } else {
+        notetype.definition.templateOrdinals().getOrElse(templateIndex) { templateIndex }
+    }
     val deck = host.deckOf(note)
     return CardTemplateRenderer.render(SyncCard(PreviewCardId - ord, note.guid, deck, ord), note, notetype, host.collection.media)
 }

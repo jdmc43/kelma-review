@@ -108,7 +108,12 @@ internal fun uniqueName(base: String, existing: Set<String>): String {
 }
 
 /** What saving will change, in words; the screen shows it before anything is written. */
-internal fun notetypeChanges(original: NotetypeDraft, draft: NotetypeDraft, noteCount: Int): List<String> = buildList {
+internal fun notetypeChanges(
+    original: NotetypeDraft,
+    draft: NotetypeDraft,
+    noteCount: Int,
+    removedCards: (Int) -> Int = { 0 },
+): List<String> = buildList {
     if (original.name != draft.name) add("Renames the note type to ${draft.name.trim()}.")
     val added = draft.fields.filter { it.baseIndex == null }.map(DraftField::name)
     val kept = draft.fields.mapNotNull(DraftField::baseIndex).toSet()
@@ -120,10 +125,24 @@ internal fun notetypeChanges(original: NotetypeDraft, draft: NotetypeDraft, note
     if (deleted.isNotEmpty()) add("Deletes ${deleted.joinToString()} and what notes have in it.")
     if (renamed.isNotEmpty()) add("Renames ${renamed.joinToString()}.")
     if (draft.fieldsMoved) add("Moves the fields of $noteCount ${if (noteCount == 1) "note" else "notes"} to the new order.")
-    draft.templates.forEachIndexed { index, template ->
-        val before = original.templates.getOrNull(index) ?: return@forEachIndexed
+    draft.templates.forEach { template ->
+        val before = original.templates.firstOrNull { it.ord != null && it.ord == template.ord }
+        if (before == null) {
+            add("Adds the card ${template.name}: a card for each note it shows something for.")
+            return@forEach
+        }
+        if (before.name != template.name) add("Renames the card ${before.name} to ${template.name}.")
         val sides = listOfNotNull("front".takeIf { before.front != template.front }, "back".takeIf { before.back != template.back })
         if (sides.isNotEmpty()) add("Changes the ${sides.joinToString(" and ")} of ${template.name}.")
+    }
+    original.templates.filter { old -> draft.templates.none { it.ord == old.ord } }.forEach { removed ->
+        val cards = removedCards(removed.ord ?: -1)
+        val made = if (cards == 1) {
+            "the card it made, with its scheduling"
+        } else {
+            "the $cards cards it made, with their scheduling"
+        }
+        add("Removes the card ${removed.name} and deletes $made.")
     }
     if (original.css != draft.css) add("Changes the styling (CSS).")
     if (original.definition.formattingRules() != draft.definition.formattingRules()) {
@@ -158,7 +177,8 @@ internal fun SaveNotetypeDialog(
         draft.templates.indices.take(3).map { index ->
             AssistantCardPreview(
                 draft.templates[index].name,
-                original.templates.getOrNull(index)?.let { previewCard(original, note, index, host) },
+                original.templates.indexOfFirst { it.ord != null && it.ord == draft.templates[index].ord }
+                    .takeIf { it >= 0 }?.let { previewCard(original, note, it, host) },
                 previewCard(draft, after, index, host),
                 answerSide = model.side == TemplateSide.Back,
             )
@@ -171,7 +191,9 @@ internal fun SaveNotetypeDialog(
         text = {
             Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 problems.forEach { Text(it, color = palette.bad, fontSize = 13.sp) }
-                notetypeChanges(original, draft, host.noteCount(draft.id)).forEach { Text("• $it", color = palette.secondary, fontSize = 13.sp) }
+                notetypeChanges(original, draft, host.noteCount(draft.id)) { host.cardCount(draft.id, it) }.forEach {
+                    Text("• $it", color = palette.secondary, fontSize = 13.sp)
+                }
                 if (previews.isNotEmpty()) {
                     AssistantCardPreviewPanel(previews, assistantPalette(palette.desktop), palette.desktop, host.loadMedia, showRichPreview = !palette.desktop)
                 }

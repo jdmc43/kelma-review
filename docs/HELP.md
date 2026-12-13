@@ -260,6 +260,9 @@ Open **Add › Note types** and pick the note type. **Cards** arranges each side
 raw HTML is under **Advanced**), **Fields** sets each field's typing, and **Styling** holds fonts, colours and
 formatting rules. A change applies to every note of that type.
 
+Each card of a note type makes one card per note. **+ Card** adds one (each note gets it when its front shows
+something), and **Remove this card** removes the open one with the cards it made.
+
 The assistant can change a note type's design for you; you see the card before and after.
 
 ## How do I colour my German nouns by gender?
