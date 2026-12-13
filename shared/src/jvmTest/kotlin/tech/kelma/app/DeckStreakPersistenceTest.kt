@@ -57,6 +57,11 @@ class DeckStreakPersistenceTest {
 
         store.recordReview(newToday, Rating.Good, now, 3_000)
         val after = store.loadStudyStats(now)
+        // The app passes the collection it holds open, which spares reading and replaying it again.
+        val state = store.load(now)
+        val displayed = state.collection.withLocalContent(state.localContent)
+        val open = OpenCollection(displayed, state.localContent, state.localReviews)
+        assertEquals(after, store.loadStudyStats(now, open = open))
         assertEquals(4, after.deckStreaks.getValue("French").current)
         assertEquals(true, after.deckStreaks.getValue("French").todayDone)
         assertEquals(after.deckStreaks["French"], store.loadStudyStats(now, "French").streak)

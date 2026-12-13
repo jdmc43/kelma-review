@@ -14,6 +14,7 @@ internal class SyncOutboxPersistence(
     private val queries = database.kelmaQueries
     private val cardMoves = LocalCardMovePersistence(database)
     private val notetypeEdits = LocalNotetypeEditPersistence(database, json)
+    private val notetypeDeletions = LocalNotetypeDeletionPersistence(database.kelmaQueries)
     private val cardLinkStore = CardLinkPersistence(queries)
 
     fun prepare(): SyncUploadPlan = database.transactionWithResult {
@@ -175,7 +176,11 @@ internal class SyncOutboxPersistence(
                 )
             }
         }
-        buildSyncUploadPlan(raw, local, reviews, notes, decks).copy(
+        val plan = buildSyncUploadPlan(raw, local, reviews, notes, decks)
+        // A note type whose edit conflicts keeps its templates on KelmaSync until the learner resolves it.
+        val conflicted = notetypeEdits.load().filter { it.uploadState == "conflict" }.map { it.notetype.notetypeId }
+        plan.copy(
+            orphanCards = plan.orphanCards - conflicted.toSet(),
             reviewRetractions = reviewRetractions,
             noteMarks = noteMarks,
             cardFlags = cardFlags,
@@ -187,6 +192,7 @@ internal class SyncOutboxPersistence(
             }.executeAsList(),
             cardMoves = cardMoves.pendingUploads(raw, displayed, local),
             notetypeEdits = notetypeEdits.pendingUploads(),
+            notetypeDeletions = notetypeDeletions.pendingUploads(),
             notetypesHoldingNotes = notetypeEdits.notetypesHoldingNotes(),
             cardLinks = cardLinks,
         )
@@ -215,6 +221,7 @@ internal class SyncOutboxPersistence(
             result.uploadedMediaFilenames.forEach(queries::markLocalMediaUploaded)
             cardMoves.markUploaded(result.uploadedCardMoves)
             notetypeEdits.markUploaded(result.uploadedNotetypeEdits)
+            notetypeDeletions.markUploaded(result.uploadedNotetypeDeletions)
             cardLinkStore.markUploaded(result.uploadedCardLinkIntentIds)
             cardLinkStore.drop(result.refusedCardLinks.map(RefusedCardLink::intentId))
             result.conflicts.forEach { conflict ->
@@ -363,6 +370,7 @@ internal class SyncOutboxPersistence(
         reconcileCardFlags(queries, downloadedCollection, loadLocalContent())
         cardMoves.reconcile(downloadedCollection)
         notetypeEdits.reconcile(downloadedCollection)
+        notetypeDeletions.reconcile()
         queries.reconcileUploadedLocalReviews()
         queries.retryUnconfirmedLocalReviews()
         queries.reconcileUploadedLocalNoteCards()

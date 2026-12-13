@@ -34,6 +34,16 @@ internal fun NotetypeDraft.edited(edit: KelmaNoteTypeEdit, otherNames: Collectio
         is KelmaNoteTypeEdit.RenameField -> renameField(field(edit.from), edit.to)
         is KelmaNoteTypeEdit.MoveField -> moveField(field(edit.name), position(edit.position))
         is KelmaNoteTypeEdit.DeleteField -> deleteField(field(edit.name))
+        is KelmaNoteTypeEdit.AddTemplate -> addTemplate(0, edit.name).let { added ->
+            val index = added.templates.lastIndex
+            added.withTemplate(index, added.templates[index].copy(front = edit.front, back = edit.back))
+        }
+        is KelmaNoteTypeEdit.DeleteTemplate -> {
+            if (edit.index !in templates.indices) {
+                throw KelmaPluginException(Kind.NotFound, "$name has no card template ${edit.index}")
+            }
+            removeTemplate(edit.index)
+        }
     }
 
 private fun NotetypeDraft.field(name: String): Int = fields.indexOfFirst { it.name == name }.takeIf { it >= 0 }

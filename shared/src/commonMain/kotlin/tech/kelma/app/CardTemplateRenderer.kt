@@ -137,6 +137,22 @@ internal fun JsonObject.templateOrdinals(): List<Int> =
         runCatching { element.jsonObject }.getOrNull()?.let { it.int("ord") ?: index }
     }
 
+/**
+ * Where the template of a card with [ordinal] stands among the templates. A template keeps its ordinal when one
+ * before it is removed, so ordinals can skip; a cloze note type's cards all use its one template.
+ */
+internal fun JsonObject.templatePosition(ordinal: Int): Int =
+    if (isClozeDefinition()) 0 else templateOrdinals().indexOf(ordinal).takeIf { it >= 0 } ?: ordinal
+
+/**
+ * Where a note type lists the ordinals of templates removed in Kelma, which no new template takes: their cards are
+ * gone, and go from KelmaSync with the next sync. Only Kelma's own removals count, so no other card is hidden.
+ */
+internal const val RemovedTemplatesKey = "kelmaRemovedTemplates"
+
+internal fun JsonObject.removedTemplateOrdinals(): Set<Int> =
+    array(RemovedTemplatesKey).mapNotNull { runCatching { it.jsonPrimitive.content.toInt() }.getOrNull() }.toSet()
+
 /** Cloze numbers (1-based) used anywhere in [fields]. */
 internal fun clozeNumbers(fields: List<String>): Set<Int> =
     fields.flatMap { field -> ClozeToken.findAll(field).mapNotNull { it.groupValues[1].toIntOrNull() } }

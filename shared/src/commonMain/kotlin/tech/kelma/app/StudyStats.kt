@@ -98,3 +98,14 @@ internal fun formatStudyDuration(millis: Long): String {
     val minutes = totalMinutes % 60
     return if (hours == 0L) "${minutes}m" else "${hours}h ${minutes}m"
 }
+
+/**
+ * These stats with [deck]'s day as a review that just ended left it ([day]: today's cards done so far), until they
+ * are reloaded: the deck list's Done column shows it at once. Never fewer done than the stats had.
+ */
+internal fun StudyStats.withDeckDay(deck: String, day: ReviewStreak): StudyStats {
+    val known = deckStreaks[deck] ?: return this
+    val done = maxOf(known.todayCardsDone, minOf(known.todayCards, day.todayCardsDone))
+    return copy(deckStreaks = deckStreaks + (deck to known.copy(todayCardsDone = done)))
+}
+

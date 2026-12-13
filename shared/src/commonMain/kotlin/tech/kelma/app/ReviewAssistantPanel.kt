@@ -34,15 +34,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -211,6 +211,7 @@ private fun ColumnScope.PanelConversation(panel: ReviewAssistantPanelState, desk
     val connection by model.controller.connection.collectAsState()
     val palette = assistantPalette(desktop)
     val listState = rememberLazyListState()
+    val proposals = AssistantProposalViews(model, state, palette, desktop)
     AssistantEffects(model, state)
     LaunchedEffect(panel.focusRequests) { if (desktop && panel.focusRequests > 0) panel.inputFocus.requestFocus() }
     // Phones: the panel covers the card, so the header names it.
@@ -236,19 +237,7 @@ private fun ColumnScope.PanelConversation(panel: ReviewAssistantPanelState, desk
         listState = listState,
         modifier = Modifier.weight(1f).fillMaxWidth(),
         empty = { AssistantEmptyState(model, settings, connection, palette, compact = true) },
-        proposal = { id ->
-            state.proposals[id]?.let { proposal ->
-                AssistantProposalView(
-                    proposal = proposal,
-                    canUndo = state.undoableProposalId == proposal.id,
-                    palette = palette,
-                    desktop = desktop,
-                    actions = model.actions,
-                    loadMedia = model.loadMedia,
-                    richPreview = !desktop,
-                )
-            }
-        },
+        proposals = { ids -> proposals.Group(ids) },
     )
     AssistantInput(
         text = model.input,
@@ -263,6 +252,7 @@ private fun ColumnScope.PanelConversation(panel: ReviewAssistantPanelState, desk
     )
     if (desktop) DesktopAssistantPaneDialog(model, state, settings, connection, palette)
     AssistantConsentDialog(model, connection)
+    proposals.Dialog()
 }
 
 /** "Assistant" (phones: and the card it covers) with How do I…?, Chats, New chat, Expand and Close. */

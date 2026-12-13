@@ -12,6 +12,7 @@ import tech.kelma.app.asPlainCardText
 import tech.kelma.app.fieldNames
 import tech.kelma.app.formatDueDate
 import tech.kelma.app.normalizeDeckName
+import tech.kelma.app.templatePosition
 
 internal const val MaxSelectedCards = 5_000
 private const val MaxScannedCards = 20_000
@@ -69,7 +70,7 @@ internal class AssistantResolver(
     }
 
     fun templateName(notetype: SyncNotetype?, ord: Int): String =
-        notetype?.templateNames()?.getOrNull(ord) ?: "Card ${ord + 1}"
+        notetype?.templateNames()?.getOrNull(notetype.definition.templatePosition(ord)) ?: "Card ${ord + 1}"
 
     /** Cards chosen by a selector object: exactly one of note_ids, card_ids or query (+ field filter). */
     suspend fun selectCards(selector: JsonObject): List<SyncCard> {

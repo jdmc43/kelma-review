@@ -38,8 +38,11 @@ internal class PluginUi {
     val requests: SharedFlow<PluginRequest> = otherRequests
     val shown = MutableStateFlow(PluginShown())
 
-    /** A card for Browse to select, kept until Browse shows and selects it. */
-    val browseSelectRequest = MutableStateFlow<Long?>(null)
+    /** Cards for Browse to select (it shows the first), kept until Browse shows and selects them. */
+    val browseSelectRequest = MutableStateFlow<List<Long>?>(null)
+
+    /** A sort for Browse, kept until Browse shows and sorts by it. */
+    val browseSortRequest = MutableStateFlow<BrowseSorting?>(null)
 
     fun open(place: AppPlace) {
         placeRequests.tryEmit(place)

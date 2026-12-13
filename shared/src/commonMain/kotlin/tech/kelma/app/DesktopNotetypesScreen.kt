@@ -2,6 +2,7 @@ package tech.kelma.app
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -140,7 +141,10 @@ private fun DesktopNotetypeEditor(
             Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (model.tab != NotetypeTab.Fields) TemplatePicker(model, palette)
                 when (model.tab) {
-                    NotetypeTab.Fields -> NotetypeFieldsEditor(model, host, palette)
+                    NotetypeTab.Fields -> {
+                        NotetypeFieldsEditor(model, host, palette)
+                        DeleteNotetypeButton(actions, palette)
+                    }
                     NotetypeTab.Cards -> TemplateDesignPane(model, palette)
                     NotetypeTab.Styling -> {
                         FormattingPane(model, host, palette)
@@ -157,15 +161,39 @@ private fun DesktopNotetypeEditor(
     }
 }
 
-/** Card template chips and the Front/Back switch. */
+/**
+ * The card templates (each makes a card of every note it shows something for): pick one, add one, name or remove
+ * the one open; then the Front/Back switch. A cloze note type has its one template.
+ */
 @Composable
 internal fun TemplatePicker(model: NotetypeEditorModel, palette: DesignerPalette) {
     val draft = model.draft ?: return
+    val template = model.template ?: return
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (draft.templates.size > 1) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                draft.templates.forEachIndexed { index, template ->
-                    DesignerChip(template.name, model.templateIndex == index, palette) { model.selectTemplate(index) }
+        if (!draft.cloze) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                draft.templates.forEachIndexed { index, each ->
+                    DesignerChip(each.name, model.templateIndex == index, palette) { model.selectTemplate(index) }
+                }
+                DesignerChip("+ Card", false, palette, modifier = Modifier.testTag("designer-add-template")) {
+                    model.addTemplate()
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = template.name,
+                    onValueChange = model::renameTemplate,
+                    label = { Text("Card name") },
+                    singleLine = true,
+                    modifier = Modifier.width(240.dp).testTag("designer-template-name"),
+                )
+                if (draft.templates.size > 1) {
+                    TextButton(
+                        onClick = model::removeTemplate,
+                        modifier = Modifier.testTag("designer-remove-template"),
+                    ) {
+                        Text("Remove this card", color = palette.bad)
+                    }
                 }
             }
         }
