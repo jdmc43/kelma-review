@@ -51,6 +51,15 @@ class PersistentCollectionStore(
     internal val contentEditor = CollectionContentEditor(database, json, ::loadCollection, ::loadLocalContent)
     /** Onboarding steps, tips seen and other values shared by the account's clients (AccountPreferences.kt). */
     internal val preferences = AccountPreferencesStore(database)
+    internal val words = tech.kelma.app.words.WordStore(database)
+    private val wordsVersionFlow = kotlinx.coroutines.flow.MutableStateFlow(0L)
+
+    /** Bumped whenever the learner's words change here or arrive from KelmaSync (the Words view reloads). */
+    internal val wordsVersion: kotlinx.coroutines.flow.StateFlow<Long> = wordsVersionFlow
+
+    internal fun wordsChanged() {
+        wordsVersionFlow.value += 1
+    }
     private val cardLinks = CardLinkPersistence(queries)
 
     fun load(
@@ -137,6 +146,7 @@ class PersistentCollectionStore(
             database.transaction {
                 val existingAccount = existing?.let { it.endpoint to it.username }
                 if (existingAccount != null && existingAccount != (auth.endpoint to auth.username)) {
+                    words.clear()
                     queries.clearLocalSchedules()
                     queries.clearLocalCardFlags()
                     queries.clearLocalCardFlagIntents()
@@ -756,6 +766,7 @@ class PersistentCollectionStore(
         database.transaction {
             collectionWriter.clear()
             queries.clearLocalSchedules()
+            words.clearDownloaded()
         }
         mediaAttachments.clearCache()
         return load(nowMillis)
@@ -765,6 +776,7 @@ class PersistentCollectionStore(
         forgetSyncToken()
         database.transaction {
             queries.clearAuth()
+            words.clear()
             collectionWriter.clear()
             queries.clearLocalSchedules()
             queries.clearLocalCardFlags()

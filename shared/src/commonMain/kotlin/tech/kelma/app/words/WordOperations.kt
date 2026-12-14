@@ -26,13 +26,15 @@ internal data class WordOperation(
 
 internal val LinkHows = setOf("card-maker", "linker", "import", "auto", "migration")
 internal val MeaningSources = setOf("you", "kelma")
-private const val MaxText = 500
+// KelmaSync's limits, in UTF-8 bytes as it counts them (300 bytes: about 150 Arabic letters).
+private const val MaxText = 300
 private const val MaxMeaning = 2000
 private const val MaxForms = 200
+private const val MaxPos = 40
 
 private fun text(value: String?, max: Int = MaxText): Boolean {
     val clean = value?.trim().orEmpty()
-    return clean.isNotEmpty() && clean.length <= max && clean.none { it == '\u0000' || it == '\n' || it == '\r' }
+    return clean.isNotEmpty() && clean.encodeToByteArray().size <= max && clean.none { it == '\u0000' || it == '\n' || it == '\r' }
 }
 
 /** Why KelmaSync would refuse an operation ("" when it is fine): the same rules as its validateWordOperation. */
@@ -45,7 +47,7 @@ internal fun WordOperation.error(): String {
         "link" -> if (text(note) && how in LinkHows && dated) "" else "link needs a note, how and at"
         "unlink" -> if (text(note)) "" else "unlink needs a note"
         "addForm", "removeForm", "clearForm" -> if (text(form)) "" else "$op needs a form"
-        "addLemma" -> if (lemma.startsWith("user:") && text(headword) && (pos?.length ?: 0) <= 40 &&
+        "addLemma" -> if (lemma.startsWith("user:") && text(headword) && (pos?.encodeToByteArray()?.size ?: 0) <= MaxPos &&
             (forms?.size ?: 0) <= MaxForms && forms.orEmpty().all { text(it) }
         ) "" else "addLemma needs a user: lemma and a headword"
         "removeLemma" -> if (lemma.startsWith("user:")) "" else "removeLemma needs a user: lemma"
