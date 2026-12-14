@@ -11,7 +11,10 @@ internal fun interface NoteLookup {
     fun note(guid: String): Pair<Triple<String, String, String>, List<WordNoteCard>>?
 }
 
-/** A word in full: its row, the lexicon's entry, its forms as a table, its notes, and (Arabic script) what else its plain spelling can be. */
+/**
+ * A word in full: its row, the lexicon's entry, its forms as a table, its notes, (Arabic script) what else its plain
+ * spelling can be, and its headword's and forms' romanizations (a language written in another script).
+ */
 internal data class WordDetail(
     val row: WordRow,
     val entry: LemmaEntry?,
@@ -19,6 +22,7 @@ internal data class WordDetail(
     val notes: List<WordNote>,
     val mark: WordMark?,
     val plainAlso: List<LemmaHit>,
+    val romanizations: LemmaRomanizations = LemmaRomanizations(null, emptyMap()),
 )
 
 internal fun wordDetail(row: WordRow, net: WordNet, data: WordData, notes: NoteLookup): WordDetail {
@@ -31,7 +35,12 @@ internal fun wordDetail(row: WordRow, net: WordNet, data: WordData, notes: NoteL
     // Written without vowels, the headword can also be these words (Arabic script: other lemmas under its key).
     val plain = stripArabicMarks(row.headword)
     val plainAlso = if (plain != row.headword) learner.lookup(plain).filter { it.id != row.id && it.via == "" } else emptyList()
-    return WordDetail(row, entry, formsTable(entry?.forms.orEmpty(), entry?.spelling ?: row.headword, entry?.pos ?: row.pos), linkedNotes, data.marks.firstOrNull { it.lemma == row.id }, plainAlso)
+    val headword = entry?.spelling ?: row.headword
+    val forms = entry?.forms.orEmpty()
+    return WordDetail(
+        row, entry, formsTable(forms, headword, entry?.pos ?: row.pos), linkedNotes, data.marks.firstOrNull { it.lemma == row.id },
+        plainAlso, romanizationsOf(headword, forms, net.language),
+    )
 }
 
 /** A lemma the learner doesn't have yet, as a row (to open it from Next to learn or a search). */

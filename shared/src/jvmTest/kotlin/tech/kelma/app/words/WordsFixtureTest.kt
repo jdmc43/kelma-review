@@ -145,8 +145,28 @@ class WordsFixtureTest {
     }
 
     @Test
+    fun romanization() {
+        cases("romanize").forEach { case ->
+            val language = case.getValue("language").jsonPrimitive.content
+            val text = case.getValue("text").jsonPrimitive.content
+            assertEquals(case["roman"].text(), romanize(text, language), "$language $text")
+        }
+        // A lemma: Darija's own Latin spellings by their tags, the rest by the rules.
+        val kla = listOf(
+            LemmaForm("kla", listOf("latin")), LemmaForm("klit", listOf("past first-person singular latin")),
+            LemmaForm("كليت", listOf("past first-person singular")), LemmaForm("كلاو", listOf("past third-person plural")),
+        )
+        val romanized = romanizationsOf("كْلَا", kla, "ary")
+        assertEquals("kla", romanized.headword)
+        assertEquals("klit", romanized.of("كليت"))
+        assertEquals("klaw", romanized.of("كلاو"))
+        assertEquals(null, romanized.of("klit"))
+        assertEquals(null, romanizationsOf("Haus", emptyList(), "de").headword)
+    }
+
+    @Test
     fun theFixturesAreAllHere() {
-        listOf("keys", "spellings", "stages", "states", "resolve", "nets", "ops").forEach { name ->
+        listOf("keys", "spellings", "stages", "states", "resolve", "nets", "ops", "romanize").forEach { name ->
             assertTrue((fixture(name)["cases"] as? JsonArray)?.isNotEmpty() == true || name == "nets", name)
         }
     }

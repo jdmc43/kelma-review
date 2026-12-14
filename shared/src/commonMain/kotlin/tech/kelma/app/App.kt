@@ -41,10 +41,13 @@ fun App(externalPluginsEnabled: Boolean = true, onQuit: () -> Unit = {}) {
         KelmaReviewRoundTimerState.save = accountRegistry::setShowReviewRoundTimer
         KelmaReviewFinishedCountState.enabled = accountRegistry.showReviewFinishedCount()
         KelmaReviewFinishedCountState.save = accountRegistry::setShowReviewFinishedCount
+        KelmaWordScriptsState.scripts = accountRegistry.wordScripts()
+        KelmaWordScriptsState.save = accountRegistry::setWordScript
         onDispose {
             KelmaColorSchemeState.save = null
             KelmaReviewRoundTimerState.save = null
             KelmaReviewFinishedCountState.save = null
+            KelmaWordScriptsState.save = null
         }
     }
     var databaseName by remember { mutableStateOf(accountRegistry.activeDatabaseName()) }

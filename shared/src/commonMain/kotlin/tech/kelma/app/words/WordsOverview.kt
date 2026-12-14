@@ -126,17 +126,29 @@ private fun nextToLearn(net: WordNet, states: Map<String, LemmaState>, count: In
 
 /**
  * The rows a filter, a search and a sort show. A search finds a word by any form ("Häusern" finds Haus; plain
- * شرب finds شْرَب), and by the start of its headword or meaning.
+ * شرب finds شْرَب), by the start of its headword or meaning, and in a language written in another script by its
+ * romanization ([romanOf]: "kitab" finds كِتَاب).
  */
-internal fun WordsOverview.visible(filter: WordFilter, sort: WordSort, query: String, net: WordNet): List<WordRow> {
+internal fun WordsOverview.visible(
+    filter: WordFilter,
+    sort: WordSort,
+    query: String,
+    net: WordNet,
+    romanOf: ((WordRow) -> String?)? = null,
+): List<WordRow> {
     val text = query.trim()
     val found = if (text.isEmpty()) null else net.lookup(text).map { it.id }.toSet()
     val key = net.keyOf(text)
+    val folded = foldRoman(text)
+    val byRoman = { row: WordRow ->
+        val roman = romanOf?.invoke(row)?.let(::foldRoman)
+        roman != null && folded.isNotEmpty() && (roman.startsWith(folded) || (folded.length >= 3 && folded in roman))
+    }
     val shown = rows.filter { row ->
         val inFilter = if (text.isEmpty()) row.matches(filter) else filter == WordFilter.All || row.matches(filter)
         inFilter && (
             found == null || row.id in found || net.keyOf(row.headword).startsWith(key) ||
-                row.meaning.lowercase().contains(text.lowercase())
+                row.meaning.lowercase().contains(text.lowercase()) || byRoman(row)
             )
     }
     return when (sort) {

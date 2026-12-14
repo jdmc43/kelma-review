@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tech.kelma.app.words.WordFilter
+import tech.kelma.app.words.ShownText
 import tech.kelma.app.words.WordRow
 import tech.kelma.app.words.WordSort
 import tech.kelma.app.words.WordStage
@@ -172,6 +173,7 @@ private fun SearchAndSort(view: WordsView, colors: WordsColors) {
             view.query, view.onQuery, singleLine = true, placeholder = { Text("Search a word or any of its forms", maxLines = 1) },
             modifier = Modifier.weight(1f).testTag("words-search"),
         )
+        WordScriptMenu(view, colors, 15)
         Box {
             TextButton(onClick = { sortMenu = true }) { Text("${view.sort.label} ▾", color = colors.primary) }
             DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
@@ -195,13 +197,15 @@ private fun WordsTable(view: WordsView, colors: WordsColors, modifier: Modifier)
             Text(if (view.query.isBlank()) "No words here yet." else "No word of yours matches.", color = colors.muted, modifier = Modifier.padding(16.dp))
         }
         LazyColumn(Modifier.fillMaxSize()) {
-            items(view.rows, key = { it.id }) { row -> WordTableRow(row, row.id == view.detail?.row?.id, colors) { view.onSelect(row) } }
+            items(view.rows, key = { it.id }) { row ->
+                WordTableRow(row, view.display.headword(row.id, row.headword), row.id == view.detail?.row?.id, colors) { view.onSelect(row) }
+            }
         }
     }
 }
 
 @Composable
-private fun WordTableRow(row: WordRow, selected: Boolean, colors: WordsColors, onClick: () -> Unit) {
+private fun WordTableRow(row: WordRow, shown: ShownText, selected: Boolean, colors: WordsColors, onClick: () -> Unit) {
     Column {
         Row(
             Modifier.fillMaxWidth().background(if (selected) colors.raised else colors.background).clickable(onClick = onClick)
@@ -210,7 +214,7 @@ private fun WordTableRow(row: WordRow, selected: Boolean, colors: WordsColors, o
         ) {
             Row(Modifier.weight(1.2f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StageDot(row.stage, colors)
-                Text(row.headword, color = colors.primary, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                ShownWord(shown, colors, 16)
             }
             Text(
                 if (row.stage == WordStage.Ignored) "ignored" else row.meaning, color = if (row.stage == WordStage.Ignored) colors.muted else colors.secondary,
@@ -235,7 +239,7 @@ private fun NextToLearn(view: WordsView, colors: WordsColors) {
                 modifier = Modifier.clickable { view.onSelect(lemmaRow(entry)) },
             ) {
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(entry.spelling, color = colors.primary, fontSize = 14.sp, maxLines = 1)
+                    ShownWord(view.display.headword(entry.id, entry.spelling), colors, 14)
                     Text("#${formatCount(entry.rank)}", color = colors.muted, fontSize = 13.sp, maxLines = 1)
                 }
             }
@@ -253,7 +257,7 @@ private fun WordDetailPanel(view: WordsView, colors: WordsColors, width: Dp) {
             return@Column
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            WordDetailSections(detail, view.state.language.orEmpty(), colors, desktop = true, view.nowMillis, actions)
+            WordDetailSections(detail, view.state.language.orEmpty(), colors, desktop = true, view.nowMillis, actions, view.display)
         }
         Spacer(Modifier.height(12.dp))
         WordActionRow(detail, actions, Modifier.fillMaxWidth())

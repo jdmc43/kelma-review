@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.sp
 import tech.kelma.app.words.NoteHit
 import tech.kelma.app.words.StateSource
 import tech.kelma.app.words.WordDetail
+import tech.kelma.app.words.romanize
+import tech.kelma.app.words.WordDisplay
 import tech.kelma.app.words.WordNote
 import tech.kelma.app.words.WordStage
 import tech.kelma.app.words.lexiconLanguage
@@ -53,13 +55,15 @@ internal class WordDetailActions(
     val makeCard: () -> Unit,
 )
 
-/** The headword, what it is (part of speech, rank), and its meaning (editable). */
+/** The headword (Hybrid: its romanization under it), what it is (part of speech, rank), and its meaning (editable). */
 @Composable
-internal fun WordHeader(detail: WordDetail, language: String, colors: WordsColors, desktop: Boolean, onMeaning: (String) -> Unit) {
+internal fun WordHeader(detail: WordDetail, language: String, colors: WordsColors, desktop: Boolean, display: WordDisplay, onMeaning: (String) -> Unit) {
     val row = detail.row
     val english = lexiconLanguage(language)?.english ?: language
+    val shown = display.show(row.headword, detail.romanizations.headword)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(row.headword, color = colors.primary, fontSize = if (desktop) 34.sp else 32.sp, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("word-headword"))
+        Text(shown.text, color = colors.primary, fontSize = if (desktop) 34.sp else 32.sp, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("word-headword"))
+        shown.roman?.let { Text(it, color = colors.secondary, fontSize = if (desktop) 20.sp else 18.sp, modifier = Modifier.testTag("word-roman")) }
         val facts = listOfNotNull(
             row.pos.ifBlank { null },
             if (row.rank > 0) "#${formatCount(row.rank)} in everyday $english" else "your own word",
@@ -88,11 +92,14 @@ private fun MeaningEditor(meaning: String, colors: WordsColors, onSave: (String)
     }
 }
 
-/** Arabic script: what the headword can also be when written without vowels. */
+/** Arabic script: what the headword can also be when written without vowels (romanized as the script setting says). */
 @Composable
-internal fun PlainSpellingNote(detail: WordDetail, colors: WordsColors) {
+internal fun PlainSpellingNote(detail: WordDetail, colors: WordsColors, display: WordDisplay) {
     if (detail.plainAlso.isEmpty()) return
-    val others = detail.plainAlso.take(3).joinToString(", ") { it.lemmaSpelling ?: it.lemma }
+    val others = detail.plainAlso.take(3).joinToString(", ") { hit ->
+        val spelling = hit.lemmaSpelling ?: hit.lemma
+        display.show(spelling, romanize(spelling, display.language)).let { if (it.roman != null) "${it.text} (${it.roman})" else it.text }
+    }
     Surface(color = CardStage.InReview.color.copy(alpha = 0.12f), shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, CardStage.InReview.color.copy(alpha = 0.4f))) {
         Text(
             "Written without vowels, ${stripArabicMarks(detail.row.headword)} can also be $others. On a vowelled card Kelma tells them apart.",
@@ -200,12 +207,22 @@ private fun LinkCardDialog(detail: WordDetail, actions: WordDetailActions, onDis
 
 /** Every section of a word's detail, top to bottom (the phone's screen; the desktop panel uses the same parts). */
 @Composable
-internal fun WordDetailSections(detail: WordDetail, language: String, colors: WordsColors, desktop: Boolean, nowMillis: Long, actions: WordDetailActions) {
+internal fun WordDetailSections(
+    detail: WordDetail,
+    language: String,
+    colors: WordsColors,
+    desktop: Boolean,
+    nowMillis: Long,
+    actions: WordDetailActions,
+    display: WordDisplay = WordDisplay.Plain,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(if (desktop) 18.dp else 20.dp)) {
-        WordHeader(detail, language, colors, desktop, actions.setMeaning)
-        PlainSpellingNote(detail, colors)
+        WordHeader(detail, language, colors, desktop, display, actions.setMeaning)
+        PlainSpellingNote(detail, colors, display)
         WordStateSection(detail, colors, desktop, nowMillis, actions.unlink)
-        WordFormsSection(detail.forms, colors, desktop)
+        WordFormsSection(detail.forms, colors, desktop, display) { form ->
+            detail.romanizations.of(form) ?: detail.romanizations.headword.takeIf { form == detail.row.headword }
+        }
         Spacer(Modifier.height(4.dp).width(1.dp))
     }
 }

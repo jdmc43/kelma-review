@@ -81,7 +81,8 @@ internal fun formsTable(forms: List<LemmaForm>, headword: String = "", pos: Stri
     val tagged = forms.flatMap { form -> form.tags.map { TaggedForm(form.form, tagWords(it)) } }
     // A form with a pronoun joined by a hyphen (French parle-lui, parlez-vous) is no cell either.
     val joined = { form: String -> '-' in form && '-' !in headword }
-    val usable = tagged.filter { it.tags.forCells() && !it.tags.withPronoun() && !joined(it.form) }
+    // Darija's Latin spellings (klit beside كليت) are the forms' romanizations, not forms of their own.
+    val usable = tagged.filter { it.tags.forCells() && !it.tags.withPronoun() && !joined(it.form) && "latin" !in it.tags }
     // Whether the lexicon gives the headword's own cells (else it goes first in its citation cell).
     val ownCells = forms.any { it.form == headword && it.tags.isNotEmpty() }
     val parts = pos.split(' ').toSet()
@@ -111,7 +112,7 @@ internal fun formsTable(forms: List<LemmaForm>, headword: String = "", pos: Stri
     return FormsTable(grids, others)
 }
 
-private fun unlisted(tags: Set<String>, kind: WordKind): Boolean = tags.withPronoun() ||
+private fun unlisted(tags: Set<String>, kind: WordKind): Boolean = tags.withPronoun() || "latin" in tags ||
     (kind == WordKind.Verb && "participle" in tags && tags.inflected()) ||
     (kind == WordKind.Adjective && tags.any { it in Degrees } && tags.inflected())
 

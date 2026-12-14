@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tech.kelma.app.words.WordFilter
 import tech.kelma.app.words.WordRow
+import tech.kelma.app.words.ShownText
 import tech.kelma.app.words.WordSort
 import tech.kelma.app.words.lemmaRow
 
@@ -62,7 +63,7 @@ internal fun WordsMobile(view: WordsView, navigation: WordsNavigation) {
             },
         ) { padding ->
             Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)) {
-                WordDetailSections(detail, view.state.language.orEmpty(), colors, desktop = false, view.nowMillis, actions)
+                WordDetailSections(detail, view.state.language.orEmpty(), colors, desktop = false, view.nowMillis, actions, view.display)
             }
         }
         return
@@ -118,7 +119,7 @@ private fun WordsList(view: WordsView, colors: WordsColors, padding: PaddingValu
             }
             item(key = "filters") { FilterChips(view, colors) }
             item(key = "sort") { SortLine(view, colors) }
-            items(view.rows, key = { it.id }) { row -> MobileWordRow(row, colors) { view.onSelect(row) } }
+            items(view.rows, key = { it.id }) { row -> MobileWordRow(row, view.display.headword(row.id, row.headword), colors) { view.onSelect(row) } }
             item(key = "next") { MobileNextToLearn(view, colors) }
         }
     }
@@ -167,21 +168,25 @@ private fun FilterChips(view: WordsView, colors: WordsColors) {
 @Composable
 private fun SortLine(view: WordsView, colors: WordsColors) {
     var open by remember { mutableStateOf(false) }
-    Box(Modifier.padding(vertical = 6.dp)) {
-        Text(view.sort.label, color = colors.secondary, fontSize = 13.sp, modifier = Modifier.clickable { open = true }.padding(vertical = 6.dp))
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            WordSort.entries.forEach { sort -> DropdownMenuItem(text = { Text(sort.label) }, onClick = { open = false; view.onSort(sort) }) }
+    // The sort, and (a language written in another script) how its words are written.
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.padding(vertical = 6.dp).weight(1f)) {
+            Text(view.sort.label, color = colors.secondary, fontSize = 13.sp, modifier = Modifier.clickable { open = true }.padding(vertical = 6.dp))
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                WordSort.entries.forEach { sort -> DropdownMenuItem(text = { Text(sort.label) }, onClick = { open = false; view.onSort(sort) }) }
+            }
         }
+        WordScriptMenu(view, colors, 13)
     }
 }
 
 @Composable
-private fun MobileWordRow(row: WordRow, colors: WordsColors, onClick: () -> Unit) {
+private fun MobileWordRow(row: WordRow, shown: ShownText, colors: WordsColors, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).testTag("words-row")) {
         Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.Top) {
             Box(Modifier.padding(top = 7.dp, end = 14.dp)) { StageDot(row.stage, colors) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(row.headword, color = colors.primary, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                ShownWord(shown, colors, 18)
                 if (row.meaning.isNotBlank()) Text(row.meaning, color = colors.secondary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -202,7 +207,7 @@ private fun MobileNextToLearn(view: WordsView, colors: WordsColors) {
         Text("The most common words you don't have yet.", color = colors.secondary, fontSize = 13.sp)
         next.forEach { entry ->
             Row(Modifier.fillMaxWidth().clickable { view.onSelect(lemmaRow(entry)) }.padding(vertical = 8.dp)) {
-                Text(entry.spelling, color = colors.primary, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                ShownWord(view.display.headword(entry.id, entry.spelling), colors, 16, Modifier.weight(1f))
                 Text("#${formatCount(entry.rank)}", color = colors.muted, fontSize = 13.sp)
             }
         }

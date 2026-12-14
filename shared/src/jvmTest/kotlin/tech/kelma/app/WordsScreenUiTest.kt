@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -81,6 +82,59 @@ class WordsScreenUiTest {
     }
 
     private val navigation = WordsNavigation({}, {}, {}, {}, {}, syncing = false)
+
+    // A Russian word list: a language written in another script (its words romanized as the learner chooses).
+    private val russianNet = """{"language":"ru","rules":{"stress":true},"tags":["","first-person present singular","present second-person singular",
+        "present singular third-person","first-person plural present","plural present second-person","plural present third-person","infinitive"],
+        "lemmas":[["читать","verb",900,[["читать",[7]],["чита́ю",[1]],["чита́ешь",[2]],["чита́ет",[3]],["чита́ем",[4]],["чита́ете",[5]],["чита́ют",[6]]],"w"],
+                  ["дом","noun",800,[],"w"]]}"""
+
+    private fun russianController(): WordsController {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        KelmaDatabase.Schema.create(driver)
+        val store = WordStore(KelmaDatabase(driver))
+        store.addLanguage("ru", 1)
+        store.record(listOf(WordOperation("00000000-0000-4000-8000-000000000001", "mark", "ru", "ru:читать", state = "stable", at = 1)), 1)
+        val net = gzip(russianNet)
+        val controller = WordsController(store, WordLexicon({ null }, { _, _ -> }, { net }), CoroutineScope(SupervisorJob() + Dispatchers.Default), { 1_000 }, {})
+        controller.update(SyncedCollection(), emptyMap())
+        return controller
+    }
+
+    @Test
+    fun aLanguageInAnotherScriptAsWrittenHybridOrRomanizedOnly() = runDesktopComposeUiTest(1440, 900) {
+        val saved = mutableListOf<Pair<String, String>>()
+        KelmaWordScriptsState.scripts = emptyMap()
+        KelmaWordScriptsState.save = { language, key -> saved += language to key }
+        val controller = russianController()
+        setContent {
+            CompositionLocalProvider(LocalOpenWords provides {}) {
+                KelmaTheme { WordsScreen(controller, navigation, nowMillis = 0, desktop = true) { _, _ -> } }
+            }
+        }
+        waitUntil(timeoutMillis = 10_000) { controller.state.value.overview != null }
+        onNodeWithText("читать").assertIsDisplayed()
+        onNodeWithTag("words-script").assertIsDisplayed()
+        onNodeWithTag("words-script").performClick()
+        onNodeWithTag("words-script-hybrid").performClick()
+        waitForIdle()
+        onNodeWithText("chitatʹ").assertIsDisplayed()
+        onNodeWithText("читать").performClick()
+        waitForIdle()
+        onNodeWithTag("word-roman").assertIsDisplayed()
+        onNodeWithText("chitáyu").assertExists()
+        onNodeWithText("чита́ю").assertExists()
+        save("words-desktop-hybrid")
+        onNodeWithTag("words-script").performClick()
+        onNodeWithTag("words-script-romanized").performClick()
+        waitForIdle()
+        onAllNodesWithText("читать").assertCountEquals(0)
+        onNodeWithText("chitáyu").assertExists()
+        save("words-desktop-romanized")
+        assertEquals(listOf("ru" to "hybrid", "ru" to "romanized"), saved)
+        KelmaWordScriptsState.save = null
+        KelmaWordScriptsState.scripts = emptyMap()
+    }
 
     private fun androidx.compose.ui.test.SemanticsNodeInteractionsProvider.save(name: String) {
         val dir = System.getenv("WORDS_SHOTS") ?: return

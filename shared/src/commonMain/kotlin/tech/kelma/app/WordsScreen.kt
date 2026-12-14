@@ -9,6 +9,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import tech.kelma.app.words.DeckLinkReport
 import tech.kelma.app.words.WordDetail
+import tech.kelma.app.words.WordDisplay
+import tech.kelma.app.words.WordScript
 import tech.kelma.app.words.WordFilter
 import tech.kelma.app.words.WordRow
 import tech.kelma.app.words.WordSort
@@ -45,6 +47,9 @@ internal class WordsView(
     val actions: WordDetailActions?,
     val decks: () -> List<String>,
     val linkDeck: suspend (String?) -> DeckLinkReport?,
+    /** The language's script setting applied to its words (Original, Hybrid, Romanized only). */
+    val display: WordDisplay = WordDisplay.Plain,
+    val onScript: (WordScript) -> Unit = {},
 )
 
 /**
@@ -68,8 +73,12 @@ internal fun WordsScreen(
     LaunchedEffect(state.language) { selected = null }
     val overview = state.overview
     val net = state.net
-    val rows = remember(overview, filter, sort, query, net) {
-        if (overview == null || net == null) emptyList() else overview.visible(filter, sort, query, net)
+    // A language written in another script: as written, hybrid or romanized only (this device's choice).
+    val script = KelmaWordScriptsState.of(state.language.orEmpty())
+    val display = remember(state.language, script, net) { WordDisplay(state.language.orEmpty(), script, net) }
+    val rows = remember(overview, filter, sort, query, net, display) {
+        val romanOf = if (display.romanizes) { row: WordRow -> display.headwordRoman(row.id, row.headword) } else null
+        if (overview == null || net == null) emptyList() else overview.visible(filter, sort, query, net, romanOf)
     }
     // A chosen word as it is now (its state changes with a mark or a review).
     val current = selected?.let { chosen ->
@@ -92,6 +101,7 @@ internal fun WordsScreen(
         onFilter = { filter = it }, onSort = { sort = it }, onQuery = { query = it }, onSelect = { selected = it },
         onLanguage = controller::select, onAddLanguage = controller::addLanguage, onRetry = controller::reload, actions = actions,
         decks = controller::deckNames, linkDeck = { deck -> controller.linkDeckCards(deck) },
+        display = display, onScript = { chosen -> KelmaWordScriptsState.choose(state.language.orEmpty(), chosen) },
     )
     if (desktop) WordsDesktop(view, navigation) else WordsMobile(view, navigation)
 }
