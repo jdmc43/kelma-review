@@ -194,6 +194,9 @@ internal fun AppContent(
     val openOptions = actions.openOptions
     val openPlugins = actions.openPlugins
     val openStats = actions.openStats
+    val openWords = actions.openWords
+    val wordsHost = rememberWordsHost(store, scope)
+    LaunchedEffect(destination) { if (destination != CollectionDestination.Add) wordsHost.cancelMaking() }
     val openSync = actions.openSync
     val assignPreset = actions.assignPreset
     val createPreset = actions.createPreset
@@ -377,6 +380,7 @@ internal fun AppContent(
     }
     CompositionLocalProvider(
         LocalOpenStats provides openStats,
+        LocalOpenWords provides openWords,
         LocalBrowsePageLoader provides browsePageLoader,
         LocalBrowseFirstPages provides browseFirstPages,
         LocalOpenAssistant provides openAssistant,
@@ -516,6 +520,8 @@ internal fun AppContent(
                             store.contentEditor.addNotes(listOf(draft)).single() to store.loadLocalContent()
                         }
                         localContent = content
+                        // A card made from Words teaches its word.
+                        wordsHost.noteAdded(created.noteGuid)
                         created.cardIds.size
                     }
                 },
@@ -578,6 +584,15 @@ internal fun AppContent(
                         }
                     }
                 },
+            )
+            destination == CollectionDestination.Words -> WordsDestination(
+                host = wordsHost,
+                store = store,
+                collection = displayCollection,
+                schedules = localReviews.schedules,
+                nowMillis = nowMillis,
+                navigation = WordsNavigation(openDecks, openAdd, openBrowse, openOptions, if (isDesktopApp) openSync else requestSync, working),
+                onOpenPlace = { place -> placeNavigator.open(place) },
             )
             destination == CollectionDestination.Stats -> StatsScreen(
                 stats = studyStats,

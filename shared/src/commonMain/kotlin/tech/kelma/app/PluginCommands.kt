@@ -58,6 +58,7 @@ internal fun CollectionDestination.pluginScreenName(): String = when (this) {
     CollectionDestination.Options -> "options"
     CollectionDestination.Plugins -> "plugins"
     CollectionDestination.Stats -> "stats"
+    CollectionDestination.Words -> "words"
     CollectionDestination.Sync -> "sync"
     CollectionDestination.Assistant -> "assistant"
     CollectionDestination.NoteTypes -> "note-types"
