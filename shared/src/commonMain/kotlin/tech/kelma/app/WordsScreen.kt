@@ -54,6 +54,7 @@ internal fun WordsScreen(
     controller: WordsController,
     navigation: WordsNavigation,
     nowMillis: Long,
+    desktop: Boolean = isDesktopApp,
     onMakeCard: (WordDetail, String) -> Unit,
 ) {
     val state by controller.state.collectAsState()
@@ -88,5 +89,5 @@ internal fun WordsScreen(
         onFilter = { filter = it }, onSort = { sort = it }, onQuery = { query = it }, onSelect = { selected = it },
         onLanguage = controller::select, onAddLanguage = controller::addLanguage, onRetry = controller::reload, actions = actions,
     )
-    if (isDesktopApp) WordsDesktop(view, navigation) else WordsMobile(view, navigation)
+    if (desktop) WordsDesktop(view, navigation) else WordsMobile(view, navigation)
 }

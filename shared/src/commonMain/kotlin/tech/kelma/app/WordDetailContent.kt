@@ -191,7 +191,7 @@ internal fun WordActionRow(detail: WordDetail, actions: WordDetailActions, modif
     var linking by remember { mutableStateOf(false) }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.weight(1f)) {
-            OutlinedButton(onClick = { markMenu = true }, modifier = Modifier.fillMaxWidth().testTag("word-mark")) { Text("Mark ▾") }
+            OutlinedButton(onClick = { markMenu = true }, contentPadding = ActionPadding, modifier = Modifier.fillMaxWidth().testTag("word-mark")) { ActionText("Mark ▾") }
             DropdownMenu(expanded = markMenu, onDismissRequest = { markMenu = false }) {
                 (WordStage.Stages + WordStage.Ignored).forEach { stage ->
                     DropdownMenuItem(text = { Text(stage.label) }, onClick = { markMenu = false; actions.mark(stage) })
@@ -201,11 +201,16 @@ internal fun WordActionRow(detail: WordDetail, actions: WordDetailActions, modif
                 }
             }
         }
-        OutlinedButton(onClick = { linking = true }, modifier = Modifier.weight(1f).testTag("word-link")) { Text("Link a card") }
-        OutlinedButton(onClick = actions.makeCard, modifier = Modifier.weight(1f).testTag("word-make-card")) { Text("Make a card") }
+        OutlinedButton(onClick = { linking = true }, contentPadding = ActionPadding, modifier = Modifier.weight(1f).testTag("word-link")) { ActionText("Link a card") }
+        OutlinedButton(onClick = actions.makeCard, contentPadding = ActionPadding, modifier = Modifier.weight(1f).testTag("word-make-card")) { ActionText("Make a card") }
     }
     if (linking) LinkCardDialog(detail, actions) { linking = false }
 }
+
+private val ActionPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+
+@Composable
+private fun ActionText(text: String) = Text(text, maxLines = 1, fontSize = 15.sp)
 
 @Composable
 private fun LinkCardDialog(detail: WordDetail, actions: WordDetailActions, onDismiss: () -> Unit) {

@@ -44,7 +44,10 @@ class WordsOverviewTest {
     fun coverageCountsKnownWordsByFrequencyAndSaysHowManyMakeTheNextPercent() {
         val overview = wordsOverview("de", net, data)
         // Known: ich 400 + Katze (ignored) 40 + Haus (memorizing) 100 = 540 of 1000 → 54%; sein (300) makes it 84 ≥ 55.
-        assertEquals(WordCoverage(54, 55, 1), overview.coverage)
+        assertEquals(WordCoverage(54, 55, 1, 0.54), overview.coverage)
+        assertEquals("54%", overview.coverage?.label)
+        assertEquals("0.4%", WordCoverage(0, 1, 30, 0.0042).label)
+        assertEquals("3%", WordCoverage(3, 4, 30, 0.03).label)
         assertEquals(listOf("de:sein", "de:gehen", "de:blicken"), overview.nextToLearn.map { it.id })
     }
 

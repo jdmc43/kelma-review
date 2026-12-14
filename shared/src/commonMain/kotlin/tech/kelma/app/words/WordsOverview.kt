@@ -39,7 +39,11 @@ internal enum class WordSort(val label: String) {
  * How much of a language's everyday speech the learner's words make up, from the lexicon's subtitle frequencies:
  * [percent] now, and how many of the most common words they don't have would make it [nextPercent].
  */
-internal data class WordCoverage(val percent: Int, val nextPercent: Int, val wordsToNext: Int)
+internal data class WordCoverage(val percent: Int, val nextPercent: Int, val wordsToNext: Int, val share: Double = percent / 100.0) {
+    /** "89%", or with one decimal under 10% ("0.4%": a beginner's first words count). */
+    val label: String
+        get() = if (share * 100 >= 10) "$percent%" else "${(kotlin.math.floor(share * 1000) / 10)}%".replace(".0%", "%")
+}
 
 internal data class WordsOverview(
     val language: String,
@@ -103,7 +107,8 @@ private fun coverage(net: WordNet, states: Map<String, LemmaState>): WordCoverag
     if (total <= 0) return null
     val known = lemmas.filter { states[it.id]?.state in KnownStages }.sumOf { it.count.toLong() }
     val percent = (known * 100 / total).toInt()
-    if (percent >= 99) return WordCoverage(percent, percent, 0)
+    val share = known.toDouble() / total
+    if (percent >= 99) return WordCoverage(percent, percent, 0, share)
     val target = (percent + 1) * total / 100
     var reached = known
     var words = 0
@@ -113,7 +118,7 @@ private fun coverage(net: WordNet, states: Map<String, LemmaState>): WordCoverag
         reached += lemma.count
         words++
     }
-    return WordCoverage(percent, percent + 1, words)
+    return WordCoverage(percent, percent + 1, words, share)
 }
 
 private fun nextToLearn(net: WordNet, states: Map<String, LemmaState>, count: Int): List<LemmaEntry> =

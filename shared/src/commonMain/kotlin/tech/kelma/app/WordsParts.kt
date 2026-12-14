@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -112,7 +113,7 @@ internal fun WordStageBar(overview: WordsOverview, colors: WordsColors, height: 
 /** "312 Stable · 540 Memorizing · …" with the stage dots. */
 @Composable
 internal fun WordStageLegend(overview: WordsOverview, colors: WordsColors, fontSize: Int) {
-    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         listOf(WordStage.Stable, WordStage.Memorizing, WordStage.InReview, WordStage.Unreviewed).forEach { stage ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 StageDot(stage, colors)
@@ -128,13 +129,14 @@ internal fun formatCount(value: Int): String = value.toString().reversed().chunk
 @Composable
 internal fun WordCoverageCard(coverage: WordCoverage, language: String, colors: WordsColors, desktop: Boolean) {
     val english = lexiconLanguage(language)?.english ?: language
-    Surface(color = colors.surface, shape = RoundedCornerShape(if (desktop) 14.dp else 18.dp), modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(if (desktop) 18.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Desktop: a card of its own; phones: a row of the summary card.
+    Surface(color = if (desktop) colors.surface else colors.surface.copy(alpha = 0f), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(if (desktop) 18.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
             CoverageRing(coverage.percent, colors, if (desktop) 44.dp else 38.dp)
             Spacer(Modifier.width(16.dp))
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    "You know ${coverage.percent}% of the words in everyday $english speech.",
+                    "You know ${coverage.label} of the words in everyday $english speech.",
                     color = colors.primary, fontWeight = FontWeight.Bold, fontSize = if (desktop) 15.sp else 14.sp,
                 )
                 val more = if (coverage.wordsToNext == 0) "" else

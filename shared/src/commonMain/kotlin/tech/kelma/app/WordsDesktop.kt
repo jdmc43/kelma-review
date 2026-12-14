@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -69,7 +70,7 @@ internal fun WordsDesktop(view: WordsView, navigation: WordsNavigation) {
 private fun WordsSidebar(view: WordsView, colors: WordsColors) {
     var adding by remember { mutableStateOf(false) }
     val overview = view.state.overview
-    Column(Modifier.width(240.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.width(220.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SidebarHeading("Languages", colors)
         view.state.languages.forEach { language ->
             SidebarItem(language.name, formatCount(language.words), language.code == view.state.language, colors, Modifier.testTag("words-language-${language.code}")) {
@@ -157,7 +158,7 @@ private fun SearchAndSort(view: WordsView, colors: WordsColors) {
     var sortMenu by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(
-            view.query, view.onQuery, singleLine = true, placeholder = { Text("Search a word or any of its forms") },
+            view.query, view.onQuery, singleLine = true, placeholder = { Text("Search a word or any of its forms", maxLines = 1) },
             modifier = Modifier.weight(1f).testTag("words-search"),
         )
         Box {
@@ -215,16 +216,16 @@ private fun WordTableRow(row: WordRow, selected: Boolean, colors: WordsColors, o
 private fun NextToLearn(view: WordsView, colors: WordsColors) {
     val next = view.state.overview?.nextToLearn.orEmpty()
     if (next.isEmpty()) return
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Next to learn", color = colors.primary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        next.take(5).forEach { entry ->
+    Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Next to learn", color = colors.primary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        next.take(8).forEach { entry ->
             Surface(
                 color = colors.background, shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, colors.border),
                 modifier = Modifier.clickable { view.onSelect(lemmaRow(entry)) },
             ) {
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(entry.spelling, color = colors.primary, fontSize = 14.sp)
-                    Text("#${formatCount(entry.rank)}", color = colors.muted, fontSize = 13.sp)
+                    Text(entry.spelling, color = colors.primary, fontSize = 14.sp, maxLines = 1)
+                    Text("#${formatCount(entry.rank)}", color = colors.muted, fontSize = 13.sp, maxLines = 1)
                 }
             }
         }
@@ -235,7 +236,7 @@ private fun NextToLearn(view: WordsView, colors: WordsColors) {
 private fun WordDetailPanel(view: WordsView, colors: WordsColors) {
     val detail = view.detail
     val actions = view.actions
-    Column(Modifier.width(420.dp).fillMaxHeight().padding(24.dp)) {
+    Column(Modifier.width(380.dp).fillMaxHeight().padding(24.dp)) {
         if (detail == null || actions == null) {
             Text("Choose a word to see its forms, its cards and why it has its state.", color = colors.muted, fontSize = 14.sp)
             return@Column

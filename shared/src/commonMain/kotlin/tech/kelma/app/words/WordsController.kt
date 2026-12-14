@@ -86,7 +86,9 @@ internal class WordsController(
             .filter { lexiconLanguage(it) != null }.distinct()
         return codes.map { code ->
             val data = store.effective(code)
-            val count = lemmaStates(data.copy(cards = wordCards(collection, schedules, data.links.map { it.note }.toSet()))).size
+            // (As "All words" counts: ignored words aside.)
+            val count = lemmaStates(data.copy(cards = wordCards(collection, schedules, data.links.map { it.note }.toSet())))
+                .count { it.value.state != WordStage.Ignored }
             WordsLanguageItem(code, lexiconLanguage(code)?.name ?: code, count)
         }.sortedWith(compareByDescending<WordsLanguageItem> { it.words }.thenBy { LexiconLanguages.indexOfFirst { l -> l.code == it.code } })
     }

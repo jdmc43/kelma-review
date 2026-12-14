@@ -1,0 +1,128 @@
+package tech.kelma.app
+
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.runDesktopComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Box
+import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import tech.kelma.app.words.WordLexicon
+import tech.kelma.app.words.WordOperation
+import tech.kelma.app.words.WordStore
+import tech.kelma.app.words.WordsController
+import tech.kelma.db.KelmaDatabase
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.zip.GZIPOutputStream
+import javax.imageio.ImageIO
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The Words view on desktop and phones, over a real store and word list. WORDS_SHOTS=<dir> saves pictures. */
+@OptIn(ExperimentalTestApi::class)
+class WordsScreenUiTest {
+    private val netJson = """{"language":"de","rules":{},"tags":["","dative plural","plural","nominative singular","genitive singular","dative singular","accusative singular","nominative plural","genitive plural","accusative plural"],
+        "lemmas":[["ich","pron",4000,[],"w"],["sein","verb",3000,[],"w"],["gehen","verb",1500,[],"w"],["wirklich","adv",900,[],"w"],
+                  ["Haus","noun",800,[["Haus",[3,5,6]],["Hauses",[4]],["Häuser",[7,8,9]],["Häusern",[1]]],"w"],
+                  ["schön","adj",700,[],"w"],["Freund","noun",600,[],"w"],["warten","verb",500,[],"w"],["Freiheit","noun",300,[],"w"],["Risiko","noun",200,[],"w"]]}"""
+
+    private fun gzip(text: String) = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(text.toByteArray()) } }.toByteArray()
+
+    private fun controller(): WordsController {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        KelmaDatabase.Schema.create(driver)
+        val store = WordStore(KelmaDatabase(driver))
+        var id = 0
+        fun op(kind: String, lemma: String, state: String? = null, note: String? = null, meaning: String? = null) =
+            WordOperation("00000000-0000-4000-8000-%012d".format(++id), kind, "de", lemma, state = state, at = id.toLong(), note = note,
+                how = note?.let { "card-maker" }, meaning = meaning, source = meaning?.let { "you" })
+        store.addLanguage("de", 1)
+        store.record(
+            listOf(
+                op("mark", "de:ich", "stable"), op("mark", "de:sein", "stable"), op("mark", "de:gehen", "stable"),
+                op("mark", "de:wirklich", "memorizing"), op("link", "de:Haus", note = "n1"), op("mark", "de:schön", "memorizing"),
+                op("mark", "de:warten", "unreviewed"), op("mark", "de:Freund", "ignored"),
+                op("setMeaning", "de:ich", meaning = "I"), op("setMeaning", "de:Haus", meaning = "house, home"), op("setMeaning", "de:gehen", meaning = "to go"),
+            ),
+            1,
+        )
+        val net = gzip(netJson)
+        val lexicon = WordLexicon({ null }, { _, _ -> }, { net })
+        val controller = WordsController(store, lexicon, CoroutineScope(SupervisorJob() + Dispatchers.Default), { 1_000 }, {})
+        val collection = SyncedCollection(
+            notes = mapOf("n1" to SyncNote("n1", fields = listOf("Haus", "house"))),
+            cards = mapOf(7L to SyncCard(7, "n1", "Deutsch")),
+        )
+        controller.update(collection, mapOf(7L to LocalCardSchedule(7, ReviewPhase.Review, 9e12.toLong(), 1.0, 5.0, 9, 3, 0, 500)))
+        return controller
+    }
+
+    private val navigation = WordsNavigation({}, {}, {}, {}, {}, syncing = false)
+
+    private fun androidx.compose.ui.test.SemanticsNodeInteractionsProvider.save(name: String) {
+        val dir = System.getenv("WORDS_SHOTS") ?: return
+        ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", File(dir, "$name.png"))
+    }
+
+    @Test
+    fun desktopShowsTheWordsCoverageAndAWordInFull() = runDesktopComposeUiTest(1440, 900) {
+        val controller = controller()
+        var made: String? = null
+        setContent {
+            CompositionLocalProvider(LocalOpenWords provides {}) {
+                KelmaTheme { WordsScreen(controller, navigation, nowMillis = 0, desktop = true) { detail, _ -> made = detail.row.headword } }
+            }
+        }
+        waitUntil(timeoutMillis = 10_000) { controller.state.value.overview != null }
+        onNodeWithText("You know", substring = true).assertIsDisplayed()
+        onNodeWithText("Next to learn").assertIsDisplayed()
+        onNodeWithText("Deutsch").assertIsDisplayed()
+        save("words-desktop-list")
+        onNodeWithTag("words-search").performTextInput("Häusern")
+        waitForIdle()
+        onNodeWithText("house, home").performClick()
+        waitForIdle()
+        onNodeWithTag("word-headword").assertIsDisplayed()
+        onNodeWithText("· from 1 card").assertIsDisplayed()
+        onNodeWithText("Haus → house").assertIsDisplayed()
+        onNodeWithText("Dative").assertIsDisplayed()
+        save("words-desktop")
+        onNodeWithTag("word-make-card").performClick()
+        assertEquals("Haus", made)
+        onNodeWithTag("word-mark").performClick()
+        onAllNodesWithText("Ignored").onLast().performClick()
+        waitUntil(timeoutMillis = 10_000) { controller.state.value.overview?.byId?.get("de:Haus")?.stage == tech.kelma.app.words.WordStage.Ignored }
+    }
+
+    @Test
+    fun phonesShowTheListThenAWordFullScreen() = runComposeUiTest {
+        val controller = controller()
+        setContent { KelmaTheme { Box(Modifier.size(400.dp, 860.dp)) { WordsScreen(controller, navigation, nowMillis = 0, desktop = false) { _, _ -> } } } }
+        waitUntil(timeoutMillis = 10_000) { controller.state.value.overview != null }
+        onNodeWithText("Deutsch ▾").assertIsDisplayed()
+        onNodeWithText("You know", substring = true).assertIsDisplayed()
+        save("words-phone-list")
+        onAllNodesWithTag("words-row")[0].performClick()
+        waitForIdle()
+        onNodeWithTag("word-headword").assertIsDisplayed()
+        onNodeWithTag("word-link").assertIsDisplayed()
+        save("words-phone-word")
+    }
+}

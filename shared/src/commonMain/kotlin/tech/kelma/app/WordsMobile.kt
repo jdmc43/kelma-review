@@ -132,7 +132,10 @@ private fun WordsSummary(view: WordsView, colors: WordsColors) {
             }
             WordStageBar(overview, colors, 6.dp)
             WordStageLegend(overview, colors, 12)
-            overview.coverage?.let { WordCoverageCard(it, overview.language, colors, desktop = false) }
+            overview.coverage?.let {
+                HorizontalDivider(color = colors.border)
+                WordCoverageCard(it, overview.language, colors, desktop = false)
+            }
         }
     }
 }

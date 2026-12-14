@@ -6,6 +6,7 @@ import kotlinx.coroutines.sync.withLock
 import okio.Buffer
 import okio.GzipSource
 import okio.buffer
+import okio.use
 
 /** The Kelma lexicon's version these rules were tested with (@kelma/words' LEXICON_VERSION). */
 internal const val LexiconVersion = "v2026.12.14"
