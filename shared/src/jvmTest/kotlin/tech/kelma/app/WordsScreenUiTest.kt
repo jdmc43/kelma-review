@@ -10,6 +10,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.isRoot
@@ -38,8 +39,13 @@ import kotlin.test.assertEquals
 /** The Words view on desktop and phones, over a real store and word list. WORDS_SHOTS=<dir> saves pictures. */
 @OptIn(ExperimentalTestApi::class)
 class WordsScreenUiTest {
-    private val netJson = """{"language":"de","rules":{},"tags":["","dative plural","plural","nominative singular","genitive singular","dative singular","accusative singular","nominative plural","genitive plural","accusative plural"],
-        "lemmas":[["ich","pron",4000,[],"w"],["sein","verb",3000,[],"w"],["gehen","verb",1500,[],"w"],["wirklich","adv",900,[],"w"],
+    private val netJson = """{"language":"de","rules":{},"tags":["","dative plural","plural","nominative singular","genitive singular","dative singular","accusative singular","nominative plural","genitive plural","accusative plural",
+          "first-person present singular","present second-person singular","present singular third-person","first-person plural present","plural present second-person","plural present third-person",
+          "first-person preterite singular","preterite second-person singular","preterite singular third-person","first-person plural preterite","plural preterite second-person","plural preterite third-person",
+          "participle past","participle present","infinitive"],
+        "lemmas":[["ich","pron",4000,[],"w"],["sein","verb",3000,[],"w"],
+                  ["gehen","verb",1500,[["gehen",[24,13,15]],["gehe",[10]],["gehst",[11]],["geht",[12,14]],["ging",[16,18]],["gingst",[17]],["gingen",[19,21]],["gingt",[20]],["gegangen",[22]],["gehend",[23]]],"w"],
+                  ["wirklich","adv",900,[],"w"],
                   ["Haus","noun",800,[["Haus",[3,5,6]],["Hauses",[4]],["Häuser",[7,8,9]],["Häusern",[1]]],"w"],
                   ["schön","adj",700,[],"w"],["Freund","noun",600,[],"w"],["warten","verb",500,[],"w"],["Freiheit","noun",300,[],"w"],["Risiko","noun",200,[],"w"]]}"""
 
@@ -133,5 +139,16 @@ class WordsScreenUiTest {
         onNodeWithTag("word-headword").assertIsDisplayed()
         onNodeWithTag("word-link").assertIsDisplayed()
         save("words-phone-word")
+        // A verb's forms on a phone: persons by tense, then its infinitive and participles.
+        onNodeWithContentDescription("Back to words").performClick()
+        waitForIdle()
+        onAllNodesWithTag("words-row")[2].performClick()
+        waitForIdle()
+        onNodeWithText("Preterite").assertExists()
+        onNodeWithText("2nd sg.").assertExists()
+        onNodeWithText("gingst").assertExists()
+        onNodeWithText("Past participle").assertExists()
+        onNodeWithText("gegangen").assertExists()
+        save("words-phone-forms")
     }
 }

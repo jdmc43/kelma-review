@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -37,7 +35,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import tech.kelma.app.words.FormsTable
 import tech.kelma.app.words.NoteHit
 import tech.kelma.app.words.StateSource
 import tech.kelma.app.words.WordDetail
@@ -142,43 +139,6 @@ private fun WordNoteCard(note: WordNote, colors: WordsColors, desktop: Boolean, 
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(text = { Text("This card doesn't teach this word") }, onClick = { menu = false; onUnlink(note.guid) })
-            }
-        }
-    }
-}
-
-/** The forms as a table (cases × number, persons × tense), and the forms that fit no cell. */
-@Composable
-internal fun WordFormsSection(forms: FormsTable, colors: WordsColors, desktop: Boolean) {
-    if (forms.isEmpty) return
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Forms", color = colors.secondary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        if (forms.rows.isNotEmpty()) {
-            Surface(color = colors.surface, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, colors.border)) {
-                Column {
-                    Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                        Spacer(Modifier.weight(1f))
-                        forms.columns.forEach { Text(it, color = colors.secondary, fontSize = 13.sp, modifier = Modifier.weight(1f)) }
-                    }
-                    forms.rows.forEach { row ->
-                        HorizontalDivider(color = colors.border)
-                        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                            Text(row.label, color = colors.secondary, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                            row.cells.forEach { cell ->
-                                Text(cell.joinToString(" · ").ifEmpty { "—" }, color = colors.primary, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        if (forms.others.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                forms.others.take(if (desktop) 24 else 16).forEach { form ->
-                    Surface(color = colors.surface, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, colors.border)) {
-                        Text(form.form, color = colors.primary, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
-                    }
-                }
             }
         }
     }

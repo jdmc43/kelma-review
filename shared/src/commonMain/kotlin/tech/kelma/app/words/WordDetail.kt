@@ -31,7 +31,7 @@ internal fun wordDetail(row: WordRow, net: WordNet, data: WordData, notes: NoteL
     // Written without vowels, the headword can also be these words (Arabic script: other lemmas under its key).
     val plain = stripArabicMarks(row.headword)
     val plainAlso = if (plain != row.headword) learner.lookup(plain).filter { it.id != row.id && it.via == "" } else emptyList()
-    return WordDetail(row, entry, formsTable(entry?.forms.orEmpty()), linkedNotes, data.marks.firstOrNull { it.lemma == row.id }, plainAlso)
+    return WordDetail(row, entry, formsTable(entry?.forms.orEmpty(), entry?.spelling ?: row.headword, entry?.pos ?: row.pos), linkedNotes, data.marks.firstOrNull { it.lemma == row.id }, plainAlso)
 }
 
 /** A lemma the learner doesn't have yet, as a row (to open it from Next to learn or a search). */

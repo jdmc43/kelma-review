@@ -64,19 +64,20 @@ class WordsOverviewTest {
 
     @Test
     fun aNounsFormsAsCasesByNumberAndAVerbsAsPersonsByTense() {
-        val haus = formsTable(net.lemma("de:Haus")!!.forms)
-        assertEquals(listOf("Singular", "Plural"), haus.columns)
-        assertEquals(listOf("Nominative", "Accusative", "Genitive", "Dative"), haus.rows.map { it.label })
-        assertEquals(listOf(listOf("Haus"), listOf("Häuser")), haus.rows.first().cells)
-        assertEquals(listOf(listOf("Haus"), listOf("Häusern")), haus.rows.last().cells)
+        val haus = net.lemma("de:Haus")!!.let { formsTable(it.forms, it.spelling, it.pos) }
+        val table = haus.grids.single()
+        assertEquals(listOf("Singular", "Plural"), table.columns)
+        assertEquals(listOf("Nominative", "Accusative", "Genitive", "Dative"), table.rows.map { it.label })
+        assertEquals(listOf(listOf("Haus"), listOf("Häuser")), table.rows.first().cells)
+        assertEquals(listOf(listOf("Haus"), listOf("Häusern")), table.rows.last().cells)
         assertTrue(haus.others.isEmpty())
-        val sein = formsTable(net.lemma("de:sein")!!.forms)
-        assertEquals(listOf("Present", "Past"), sein.columns)
-        assertEquals("1st sg.", sein.rows.first().label)
-        assertEquals(listOf(listOf("bin"), listOf("war")), sein.rows.first().cells)
-        val katze = formsTable(net.lemma("de:Katze")!!.forms)
-        assertEquals(listOf("Plural"), katze.columns)
-        assertEquals(listOf(listOf("Katzen")), katze.rows.single().cells)
+        val sein = net.lemma("de:sein")!!.let { formsTable(it.forms, it.spelling, it.pos) }
+        assertEquals(listOf("Present", "Past"), sein.grids.first().columns)
+        assertEquals("1st sg.", sein.grids.first().rows.first().label)
+        assertEquals(listOf(listOf("bin"), listOf("war")), sein.grids.first().rows.first().cells)
+        val katze = net.lemma("de:Katze")!!.let { formsTable(it.forms, it.spelling, it.pos) }
+        assertEquals(listOf("Singular", "Plural"), katze.grids.single().columns)
+        assertEquals(listOf(listOf("Katze"), listOf("Katzen")), katze.grids.single().rows.single().cells, "the headword in its cell")
     }
 
     @Test

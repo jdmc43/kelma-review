@@ -66,7 +66,11 @@ class WordsKelmaSyncAcceptanceTest {
         val http = defaultHttpClient()
         val lexicon = WordLexicon({ null }, { _, _ -> }, { url -> http.get(url).readRawBytes() })
         val net = lexicon.net("de")
-        assertEquals(5, net.formsOf("Haus").size, "v2026.12.14: Haus's real forms, no diminutives")
+        assertEquals(
+            listOf("Haus", "Hauses", "Häuser", "Hause", "Häusern", "Hauß"),
+            net.formsOf("Haus").map { it.form },
+            "v2026.12.14-3: Haus's whole table (its own cells first), no diminutives",
+        )
         assertTrue(net.isName("John"), "John is a name")
         val overview = wordsOverview("de", net, store.effective("de"))
         assertEquals(WordStage.Memorizing, overview.byId["de:Haus"]?.stage)

@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tech.kelma.app.words.WordFilter
@@ -55,12 +57,16 @@ internal fun WordsDesktop(view: WordsView, navigation: WordsNavigation) {
         Column(Modifier.safeContentPadding()) {
             DesktopTopToolbar(navigation.onDecks, navigation.onSync, navigation.onAdd, navigation.onBrowse, navigation.onOptions, navigation.syncing, "Words")
             HorizontalDivider(color = colors.border)
-            Row(Modifier.fillMaxSize()) {
-                WordsSidebar(view, colors)
-                VerticalDivider(color = colors.border)
-                Box(Modifier.weight(1f).fillMaxHeight()) { WordsCenter(view, colors) }
-                VerticalDivider(color = colors.border)
-                WordDetailPanel(view, colors)
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                // The word's panel grows with the window (a whole verb's or adjective's table fits on a wide one).
+                val detailWidth = (maxWidth * 0.34f).coerceIn(380.dp, 480.dp)
+                Row(Modifier.fillMaxSize()) {
+                    WordsSidebar(view, colors)
+                    VerticalDivider(color = colors.border)
+                    Box(Modifier.weight(1f).fillMaxHeight()) { WordsCenter(view, colors) }
+                    VerticalDivider(color = colors.border)
+                    WordDetailPanel(view, colors, detailWidth)
+                }
             }
         }
     }
@@ -238,10 +244,10 @@ private fun NextToLearn(view: WordsView, colors: WordsColors) {
 }
 
 @Composable
-private fun WordDetailPanel(view: WordsView, colors: WordsColors) {
+private fun WordDetailPanel(view: WordsView, colors: WordsColors, width: Dp) {
     val detail = view.detail
     val actions = view.actions
-    Column(Modifier.width(380.dp).fillMaxHeight().padding(24.dp)) {
+    Column(Modifier.width(width).fillMaxHeight().padding(24.dp)) {
         if (detail == null || actions == null) {
             Text("Choose a word to see its forms, its cards and why it has its state.", color = colors.muted, fontSize = 14.sp)
             return@Column
