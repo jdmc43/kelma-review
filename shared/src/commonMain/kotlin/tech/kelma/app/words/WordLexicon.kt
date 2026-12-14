@@ -9,7 +9,7 @@ import okio.buffer
 import okio.use
 
 /** The Kelma lexicon's version these rules were tested with (@kelma/words' LEXICON_VERSION). */
-internal const val LexiconVersion = "v2026.12.14-5"
+internal const val LexiconVersion = "v2026.12.14-6"
 
 /** Where servers and apps download a net: the lexicon's GitHub release (CC BY-SA 4.0). */
 internal fun lexiconReleaseUrl(code: String, version: String = LexiconVersion): String =
