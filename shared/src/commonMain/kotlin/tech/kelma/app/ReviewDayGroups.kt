@@ -13,8 +13,9 @@ internal data class ReviewDayRow(
     val newDone: Long = 0,
     val reviews: Long = 0,
     val scheduleChanged: Boolean = false,
-    /** Cards answered that day still in a learning step due that day (ReviewDays.kt's steps). */
+    /** Due and new cards answered that day still in a learning step due that day (ReviewDays.kt's steps). */
     val steps: Long = 0,
+    val newSteps: Long = 0,
 )
 
 /** Decks count only while they are reviewed: answered in the 14 days up to the day. */
@@ -39,12 +40,14 @@ internal fun ReviewDays.rows(roots: Collection<String>, limitsOn: (String, Long)
         var newDone = 0L
         var reviews = 0L
         var steps = 0L
+        var newSteps = 0L
         trees.forEach { tree ->
             tree.decks.values.forEach { days ->
                 done += days.done[at]
                 newDone += days.newDone[at]
                 reviews += days.answers[at]
                 steps += days.steps[at]
+                newSteps += days.newSteps[at]
                 if (days.reviewedBy(at)) due += days.due[at]
             }
             val allotted = tree.allot(tree.root, at) { deck -> limitsOn(deck, day) }
@@ -52,7 +55,7 @@ internal fun ReviewDays.rows(roots: Collection<String>, limitsOn: (String, Long)
             served += allotted.due
         }
         if (served > 0 || newServed > 0 || reviews > 0 || done > 0 || newDone > 0) {
-            ReviewDayRow(day, due, served, done, newServed, newDone, reviews, day in scheduleChanged, steps)
+            ReviewDayRow(day, due, served, done, newServed, newDone, reviews, day in scheduleChanged, steps, newSteps)
         } else {
             null
         }

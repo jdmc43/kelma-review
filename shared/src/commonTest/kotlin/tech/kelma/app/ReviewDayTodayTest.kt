@@ -4,8 +4,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Today as the reviewer counts it (Kelma Review's own rule, not KelmaSync's: a day over counts a card done once
- * answered): a card still in a learning step due today, failed or new and started, isn't done yet.
+ * Today as the reviewer counts it: a card still in a learning step due today, failed or new and started, isn't done
+ * yet; a day over counts it once answered. KelmaSync's TestReviewDaysTodayLearningSteps (review_days_test.go) has the
+ * same history and numbers.
  */
 class ReviewDayTodayTest {
     private val today = 1_000L

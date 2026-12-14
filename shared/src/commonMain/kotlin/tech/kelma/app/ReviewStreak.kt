@@ -43,9 +43,10 @@ data class ReviewStreak(
 internal fun ReviewDayRow?.dayCards(today: Boolean = false): Pair<Long, Long> {
     val served = (this?.served ?: 0).coerceAtLeast(0)
     val newServed = (this?.newServed ?: 0).coerceAtLeast(0)
-    val answered = (this?.done ?: 0).coerceIn(0, served) + (this?.newDone ?: 0).coerceIn(0, newServed)
-    val done = if (today) (answered - (this?.steps ?: 0)).coerceAtLeast(0) else answered
-    return (served + newServed) to done
+    // As KelmaSync's summary gives today's done and new_done: without the cards still in a step, then capped.
+    val done = (this?.done ?: 0) - if (today) this?.steps ?: 0 else 0
+    val newDone = (this?.newDone ?: 0) - if (today) this?.newSteps ?: 0 else 0
+    return (served + newServed) to done.coerceIn(0, served) + newDone.coerceIn(0, newServed)
 }
 
 /** One study day of a deck (or decks), as Kelma Review serves it: ReviewDayRow from ReviewDayGroups.kt. */
