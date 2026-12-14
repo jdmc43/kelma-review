@@ -11,6 +11,12 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
+/** Romanian's clitic pronouns, joined to a verb by a hyphen (s-a, l-am, mi-a): the word is the verb (net.mjs). */
+private val RomanianClitics = setOf(
+    "s", "se", "m", "mă", "ma", "mi", "t", "te", "ți", "ti", "l", "îl", "il", "le", "i", "îi", "ii", "v", "vă", "va", "vi",
+    "n", "ne", "ni", "o", "și", "si", "lor", "li",
+)
+
 /** How often a link from each source is right: Wiktionary, the Darija Open Dataset, AI (net.mjs). */
 private val SourceReliability = mapOf('w' to 0.97, 'd' to 0.95, 'a' to 0.9)
 
@@ -109,10 +115,20 @@ internal class LemmaNet private constructor(
             for (base in arabicBases(word).drop(1)) exact[base]?.let { return shape(it, base, "clitics") }
         }
         if ('-' in key) {
-            val parts = key.split('-').filter { it.length > 1 }.sortedByDescending { it.length }
-            for (part in parts) (exact[part] ?: folded?.get(foldKey(part)))?.let { return shape(it, part, "part") }
+            for (part in hyphenParts(key)) (exact[part] ?: folded?.get(foldKey(part)))?.let { return shape(it, part, "part") }
         }
         return emptyList()
+    }
+
+    /**
+     * A hyphenated word's parts to look up, the likeliest first: the longer ones; in Romanian, a verb's one-letter
+     * form too (s-a: a, of avea), after the parts that aren't clitics.
+     */
+    private fun hyphenParts(key: String): List<String> {
+        val parts = key.split('-').filter { it.isNotEmpty() }
+        if (!rules.romanian) return parts.filter { it.length > 1 }.sortedByDescending { it.length }
+        val verbs = parts.filter { it !in RomanianClitics }.sortedByDescending { it.length }
+        return verbs + parts.filter { it.length > 1 && it in RomanianClitics }
     }
 
     private class Row(val hit: NetHit, val marks: String, val factor: Double, val spelling: String)
