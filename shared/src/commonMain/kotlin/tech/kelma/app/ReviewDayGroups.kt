@@ -13,6 +13,9 @@ internal data class ReviewDayRow(
     val newDone: Long = 0,
     val reviews: Long = 0,
     val scheduleChanged: Boolean = false,
+    /** Due and new cards answered that day still in a learning step due that day (ReviewDays.kt's steps). */
+    val steps: Long = 0,
+    val newSteps: Long = 0,
 )
 
 /** Decks count only while they are reviewed: answered in the 14 days up to the day. */
@@ -36,11 +39,15 @@ internal fun ReviewDays.rows(roots: Collection<String>, limitsOn: (String, Long)
         var newServed = 0L
         var newDone = 0L
         var reviews = 0L
+        var steps = 0L
+        var newSteps = 0L
         trees.forEach { tree ->
             tree.decks.values.forEach { days ->
                 done += days.done[at]
                 newDone += days.newDone[at]
                 reviews += days.answers[at]
+                steps += days.steps[at]
+                newSteps += days.newSteps[at]
                 if (days.reviewedBy(at)) due += days.due[at]
             }
             val allotted = tree.allot(tree.root, at) { deck -> limitsOn(deck, day) }
@@ -48,7 +55,7 @@ internal fun ReviewDays.rows(roots: Collection<String>, limitsOn: (String, Long)
             served += allotted.due
         }
         if (served > 0 || newServed > 0 || reviews > 0 || done > 0 || newDone > 0) {
-            ReviewDayRow(day, due, served, done, newServed, newDone, reviews, day in scheduleChanged)
+            ReviewDayRow(day, due, served, done, newServed, newDone, reviews, day in scheduleChanged, steps, newSteps)
         } else {
             null
         }
@@ -88,7 +95,7 @@ private fun DeckReviewDays.reviewedBy(slot: Int): Boolean =
 internal fun ReviewDays.streak(roots: Collection<String>, limitsOn: (String, Long) -> DailyLimits): ReviewStreak {
     val byDay = rows(roots, limitsOn).associateBy(ReviewDayRow::day)
     val firstDay = byDay.values.filter { (it.reviews > 0 || it.done > 0) && it.day <= today }.minOfOrNull { it.day }
-    val (cards, done) = byDay[today].dayCards
+    val (cards, done) = byDay[today].dayCards(today = true)
     return runReviewStreak(today, firstDay) { day -> byDay[day].streakDay(day, today) }
         .copy(todayCards = cards.toInt(), todayCardsDone = done.toInt())
 }

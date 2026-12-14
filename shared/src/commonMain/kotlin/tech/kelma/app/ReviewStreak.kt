@@ -3,8 +3,9 @@ package tech.kelma.app
 /**
  * The review streak: Kelma's blue flame, as Kelma Immersion and kelma.tech show it (their streak engine,
  * services/progress-streak.js, with services/progress.js's review rule). A day counts when the whole day Kelma
- * Review serves is done: its new cards and its due cards. A day with nothing to review rests: it neither counts nor
- * breaks the streak. A missed day uses a freeze when there is one: one to start, one more for every 7 days that
+ * Review serves is done: its new cards and its due cards. Today, as the reviewer counts it, a card still in a learning
+ * step due today (failed, or new and started) isn't done yet; a day over counts it once answered, as KelmaSync does. A
+ * day with nothing to review rests: it neither counts nor breaks the streak. A missed day uses a freeze when there is one: one to start, one more for every 7 days that
  * count, at most 2 held. A short day Kelma's own schedule change made (ReviewDays.kt) rests too.
  *
  * Kelma Review works it out on the device from the review history, so it needs no account and no connection; the
@@ -34,18 +35,23 @@ data class ReviewStreak(
     val todayShare: Float? get() = if (todayCards > 0) todayCardsDone.toFloat() / todayCards else null
 }
 
-/** A day's cards (new and due, as served) and how many of them are done, each kind up to what was served. */
-internal val ReviewDayRow?.dayCards: Pair<Long, Long>
-    get() {
-        val served = (this?.served ?: 0).coerceAtLeast(0)
-        val newServed = (this?.newServed ?: 0).coerceAtLeast(0)
-        val done = (this?.done ?: 0).coerceIn(0, served) + (this?.newDone ?: 0).coerceIn(0, newServed)
-        return (served + newServed) to done
-    }
+/**
+ * A day's cards (new and due, as served) and how many of them are done, each kind up to what was served. [today]:
+ * as the reviewer counts the day still under way, a card in a learning step due today (failed, or new and started)
+ * isn't done yet; a day over counts a card done once answered, as KelmaSync's summary does.
+ */
+internal fun ReviewDayRow?.dayCards(today: Boolean = false): Pair<Long, Long> {
+    val served = (this?.served ?: 0).coerceAtLeast(0)
+    val newServed = (this?.newServed ?: 0).coerceAtLeast(0)
+    // As KelmaSync's summary gives today's done and new_done: without the cards still in a step, then capped.
+    val done = (this?.done ?: 0) - if (today) this?.steps ?: 0 else 0
+    val newDone = (this?.newDone ?: 0) - if (today) this?.newSteps ?: 0 else 0
+    return (served + newServed) to done.coerceIn(0, served) + newDone.coerceIn(0, newServed)
+}
 
 /** One study day of a deck (or decks), as Kelma Review serves it: ReviewDayRow from ReviewDayGroups.kt. */
 internal fun ReviewDayRow?.streakDay(day: Long, today: Long): StreakDay {
-    val (total, done) = dayCards
+    val (total, done) = dayCards(today = day == today)
     if (total <= 0) return StreakDay.Rest
     return when {
         done >= total -> StreakDay.Met
