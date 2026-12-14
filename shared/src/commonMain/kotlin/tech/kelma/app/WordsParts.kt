@@ -24,6 +24,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
+import tech.kelma.app.words.DeckLinkReport
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -197,4 +204,47 @@ internal fun WordsMessage(title: String, detail: String, colors: WordsColors, ac
             action?.let { (label, onClick) -> TextButton(onClick = onClick) { Text(label) } }
         }
     }
+}
+
+/** Link my cards: a deck (or every deck), then its cards linked to the words they teach, and what that did. */
+@Composable
+internal fun LinkDeckCardsDialog(decks: List<String>, link: suspend (String?) -> DeckLinkReport?, onDismiss: () -> Unit) {
+    var deck by remember { mutableStateOf<String?>(decks.firstOrNull()) }
+    var report by remember { mutableStateOf<DeckLinkReport?>(null) }
+    var working by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    AlertDialog(
+        onDismissRequest = { if (!working) onDismiss() },
+        title = { Text("Link my cards to their words") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Each card whose word the word list knows well is linked to it, so the word takes the card's stage. Cards already linked stay as they are.")
+                LazyColumn(Modifier.height(220.dp)) {
+                    items(listOf<String?>(null) + decks, key = { it ?: "" }) { name ->
+                        Row(Modifier.fillMaxWidth().clickable { deck = name }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.RadioButton(selected = deck == name, onClick = { deck = name })
+                            Text(name?.let(::deckTrail) ?: "Every deck")
+                        }
+                    }
+                }
+                report?.let {
+                    Text(
+                        (if (it.linked == 1) "Linked 1 card to its word · " else "Linked ${formatCount(it.linked)} cards to their words · ") +
+                            "${formatCount(it.alreadyLinked)} already linked · ${formatCount(it.notPlaced)} the word list couldn't place.",
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !working, onClick = {
+                working = true
+                scope.launch {
+                    report = link(deck)
+                    working = false
+                }
+            }) { Text(if (working) "Linking…" else "Link") }
+        },
+        dismissButton = { TextButton(enabled = !working, onClick = onDismiss) { Text(if (report == null) "Cancel" else "Done") } },
+    )
 }

@@ -78,6 +78,7 @@ internal fun WordsMobile(view: WordsView, navigation: WordsNavigation) {
 private fun LanguageMenu(view: WordsView, colors: WordsColors) {
     var open by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
+    var linking by remember { mutableStateOf(false) }
     val current = view.state.languages.firstOrNull { it.code == view.state.language }
     Box {
         TextButton(onClick = { open = true }, modifier = Modifier.testTag("words-language")) {
@@ -88,9 +89,11 @@ private fun LanguageMenu(view: WordsView, colors: WordsColors) {
                 DropdownMenuItem(text = { Text("${language.name}  ${formatCount(language.words)}") }, onClick = { open = false; view.onLanguage(language.code) })
             }
             DropdownMenuItem(text = { Text("Add a language…") }, onClick = { open = false; adding = true })
+            if (view.state.net != null) DropdownMenuItem(text = { Text("Link my cards…") }, onClick = { open = false; linking = true })
         }
     }
     if (adding) AddWordLanguageDialog(view.state.languages.map { it.code }.toSet(), { adding = false }) { code -> adding = false; view.onAddLanguage(code) }
+    if (linking) LinkDeckCardsDialog(view.decks(), view.linkDeck) { linking = false }
 }
 
 @Composable

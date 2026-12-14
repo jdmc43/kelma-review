@@ -122,3 +122,30 @@ class WordsControllerTest {
         assertNull(setup.controller.state.value.overview)
     }
 }
+
+class DeckLinkingTest {
+    @Test
+    fun aDecksCardsAreLinkedToTheWordsTheyTeach() {
+        val net = LemmaNet.parse("""{"language":"de","rules":{},"tags":["","plural"],"lemmas":[["Haus","noun",100,[["Häuser",[1]]],"w"],["gehen","verb",50,[],"w"],["Katze","noun",10,[],"w"]]}""")
+        val collection = SyncedCollection(
+            notes = mapOf(
+                "n1" to SyncNote("n1", fields = listOf("<b>Häuser</b>", "houses")),
+                "n2" to SyncNote("n2", fields = listOf("Ein ganz langer Satz ohne Wort", "a sentence")),
+                "n3" to SyncNote("n3", fields = listOf("gehen", "to go")),
+                "n4" to SyncNote("n4", fields = listOf("Katze", "cat")),
+                "n5" to SyncNote("n5", fields = listOf("Haus", "house")),
+            ),
+            cards = mapOf(
+                1L to SyncCard(1, "n1", "Deutsch"), 2L to SyncCard(2, "n2", "Deutsch::Sätze"), 3L to SyncCard(3, "n3", "Deutsch"),
+                4L to SyncCard(4, "n4", "Deutsch"), 5L to SyncCard(5, "n5", "Spanisch"),
+            ),
+        )
+        val data = WordData(links = listOf(WordLink("de:gehen", "n3", "linker", 1)), marks = listOf(WordMark("de:Katze", "ignored", 1)))
+        var id = 0
+        val (operations, report) = deckLinkOperations(collection, "Deutsch", "de", net, data, 9) { "id-${++id}" }
+        assertEquals(listOf("de:Haus" to "n1"), operations.map { it.lemma to it.note }, "a form finds its lemma; the subdeck's sentence isn't placed")
+        assertEquals("auto", operations.single().how)
+        assertEquals(DeckLinkReport(linked = 1, alreadyLinked = 1, notPlaced = 2), report, "gehen already linked; the sentence and the ignored Katze left")
+        assertEquals(2, deckLinkOperations(collection, null, "de", net, data, 9) { "x" }.second.linked, "every deck: Haus in Spanisch too")
+    }
+}

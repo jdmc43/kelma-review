@@ -12,7 +12,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runDesktopComposeUiTest
@@ -67,8 +67,8 @@ class WordsScreenUiTest {
         val lexicon = WordLexicon({ null }, { _, _ -> }, { net })
         val controller = WordsController(store, lexicon, CoroutineScope(SupervisorJob() + Dispatchers.Default), { 1_000 }, {})
         val collection = SyncedCollection(
-            notes = mapOf("n1" to SyncNote("n1", fields = listOf("Haus", "house"))),
-            cards = mapOf(7L to SyncCard(7, "n1", "Deutsch")),
+            notes = mapOf("n1" to SyncNote("n1", fields = listOf("Haus", "house")), "n2" to SyncNote("n2", fields = listOf("schön", "beautiful"))),
+            cards = mapOf(7L to SyncCard(7, "n1", "Deutsch"), 8L to SyncCard(8, "n2", "Deutsch")),
         )
         controller.update(collection, mapOf(7L to LocalCardSchedule(7, ReviewPhase.Review, 9e12.toLong(), 1.0, 5.0, 9, 3, 0, 500)))
         return controller
@@ -78,7 +78,8 @@ class WordsScreenUiTest {
 
     private fun androidx.compose.ui.test.SemanticsNodeInteractionsProvider.save(name: String) {
         val dir = System.getenv("WORDS_SHOTS") ?: return
-        ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", File(dir, "$name.png"))
+        // (The topmost root: a dialog when one is open.)
+        ImageIO.write(onAllNodes(isRoot()).onLast().captureToImage().toAwtImage(), "png", File(dir, "$name.png"))
     }
 
     @Test
@@ -109,6 +110,14 @@ class WordsScreenUiTest {
         onNodeWithTag("word-mark").performClick()
         onAllNodesWithText("Ignored").onLast().performClick()
         waitUntil(timeoutMillis = 10_000) { controller.state.value.overview?.byId?.get("de:Haus")?.stage == tech.kelma.app.words.WordStage.Ignored }
+        // Link my cards: the deck's other card (schön) linked by the word list; Haus's already was.
+        onNodeWithTag("words-link-cards").performClick()
+        onAllNodesWithText("Deutsch").onLast().performClick()
+        onNodeWithText("Link").performClick()
+        waitUntil(timeoutMillis = 10_000) { controller.state.value.data.links.any { it.lemma == "de:schön" && it.how == "auto" } }
+        onNodeWithText("Linked 1 card to its word", substring = true).assertIsDisplayed()
+        assertEquals(controller.state.value.overview?.count(tech.kelma.app.words.WordFilter.All), controller.state.value.languages.single().words, "the language's count follows (as All words counts)")
+        save("words-desktop-link")
     }
 
     @Test

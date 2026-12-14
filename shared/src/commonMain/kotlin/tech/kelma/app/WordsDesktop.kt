@@ -69,6 +69,7 @@ internal fun WordsDesktop(view: WordsView, navigation: WordsNavigation) {
 @Composable
 private fun WordsSidebar(view: WordsView, colors: WordsColors) {
     var adding by remember { mutableStateOf(false) }
+    var linking by remember { mutableStateOf(false) }
     val overview = view.state.overview
     Column(Modifier.width(220.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SidebarHeading("Languages", colors)
@@ -78,6 +79,9 @@ private fun WordsSidebar(view: WordsView, colors: WordsColors) {
             }
         }
         TextButton(onClick = { adding = true }) { Text("+ Add a language", color = colors.secondary) }
+        if (view.state.net != null) {
+            TextButton(onClick = { linking = true }, modifier = Modifier.testTag("words-link-cards")) { Text("Link my cards…", color = colors.secondary) }
+        }
         if (overview != null) {
             Spacer(Modifier.height(12.dp))
             SidebarHeading("Words", colors)
@@ -97,6 +101,7 @@ private fun WordsSidebar(view: WordsView, colors: WordsColors) {
         }
     }
     if (adding) AddWordLanguageDialog(view.state.languages.map { it.code }.toSet(), { adding = false }) { code -> adding = false; view.onAddLanguage(code) }
+    if (linking) LinkDeckCardsDialog(view.decks(), view.linkDeck) { linking = false }
 }
 
 @Composable

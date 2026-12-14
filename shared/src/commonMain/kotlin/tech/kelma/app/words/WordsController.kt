@@ -122,11 +122,17 @@ internal class WordsController(
         scope.launch {
             withContext(worker) { store.record(operations, clock()) }
             onChanged()
-            val code = mutableState.value.language ?: return@launch
-            val net = mutableState.value.net ?: return@launch
-            val (data, overview) = withContext(worker) { compute(code, net) }
-            mutableState.value = mutableState.value.copy(data = data, overview = overview)
+            refreshAfterChange()
         }
+    }
+
+    // After the learner's change: the language's words, and every language's count (as All words counts).
+    private suspend fun refreshAfterChange() {
+        val code = mutableState.value.language ?: return
+        val net = mutableState.value.net ?: return
+        val (data, overview) = withContext(worker) { compute(code, net) }
+        val languages = withContext(worker) { languages() }
+        mutableState.value = mutableState.value.copy(data = data, overview = overview, languages = languages)
     }
 
     private fun operation(op: String, lemma: String, language: String = mutableState.value.language.orEmpty()) =
@@ -149,6 +155,25 @@ internal class WordsController(
     fun link(lemma: String, note: String, linked: Boolean = true) = record(
         listOf(if (linked) operation("link", lemma).copy(note = note, how = "linker", at = clock()) else operation("unlink", lemma).copy(note = note)),
     )
+
+    /** The decks of the collection, for Link my cards. */
+    fun deckNames(): List<String> = collection.cards.values.map { it.deckName }.distinct().sorted()
+
+    /** Links a deck's cards (null: every deck's) to the words they teach, by the lexicon (Link my cards). */
+    suspend fun linkDeckCards(deck: String?): DeckLinkReport? {
+        val current = mutableState.value
+        val code = current.language ?: return null
+        val net = current.net ?: return null
+        val (operations, report) = withContext(worker) {
+            deckLinkOperations(collection, deck, code, net, store.effective(code), clock(), ::randomUuidString)
+        }
+        if (operations.isNotEmpty()) {
+            withContext(worker) { store.record(operations, clock()) }
+            onChanged()
+            refreshAfterChange()
+        }
+        return report
+    }
 
     /** A word in full, from what is loaded (cheap: no I/O). */
     fun detail(row: WordRow): WordDetail? {

@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import tech.kelma.app.words.DeckLinkReport
 import tech.kelma.app.words.WordDetail
 import tech.kelma.app.words.WordFilter
 import tech.kelma.app.words.WordRow
@@ -42,6 +43,8 @@ internal class WordsView(
     val onAddLanguage: (String) -> Unit,
     val onRetry: () -> Unit,
     val actions: WordDetailActions?,
+    val decks: () -> List<String>,
+    val linkDeck: suspend (String?) -> DeckLinkReport?,
 )
 
 /**
@@ -88,6 +91,7 @@ internal fun WordsScreen(
         state = state, filter = filter, sort = sort, query = query, rows = rows, detail = detail, nowMillis = nowMillis,
         onFilter = { filter = it }, onSort = { sort = it }, onQuery = { query = it }, onSelect = { selected = it },
         onLanguage = controller::select, onAddLanguage = controller::addLanguage, onRetry = controller::reload, actions = actions,
+        decks = controller::deckNames, linkDeck = { deck -> controller.linkDeckCards(deck) },
     )
     if (desktop) WordsDesktop(view, navigation) else WordsMobile(view, navigation)
 }
