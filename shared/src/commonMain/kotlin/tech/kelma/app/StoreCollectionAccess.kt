@@ -3,6 +3,11 @@ package tech.kelma.app
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import tech.kelma.app.words.WordData
+import tech.kelma.app.words.WordOperation
+import tech.kelma.app.words.WordOperationResult
+import tech.kelma.app.words.error
+import tech.kelma.app.words.wordCards
 
 /**
  * [CollectionAccess] over the app's store. [snapshot] reads the in-memory app state (cheap);
@@ -149,6 +154,26 @@ internal class StoreCollectionAccess(
 
     private fun interchange(): CollectionInterchangeService =
         checkNotNull(interchange) { "Importing and exporting aren't available here" }
+
+    override suspend fun wordLanguages(): List<String> = withContext(dispatcher) {
+        (store.words.cursors().keys + store.words.addedLanguages() + store.words.pending().map { it.language }).distinct().sorted()
+    }
+
+    override suspend fun words(language: String): WordData = withContext(dispatcher) {
+        val snapshot = currentSnapshot()
+        val data = store.words.effective(language)
+        data.copy(cards = wordCards(snapshot.collection, snapshot.schedules, data.links.map { it.note }.toSet()))
+    }
+
+    override suspend fun wordOperations(operations: List<WordOperation>): List<WordOperationResult> {
+        val results = withContext(dispatcher) {
+            val accepted = operations.filter { it.error().isEmpty() }
+            store.words.record(accepted, now())
+            operations.map { op -> op.error().let { error -> WordOperationResult(op.id, applied = error.isEmpty(), error = error) } }
+        }
+        if (results.any { it.applied }) store.wordsChanged()
+        return results
+    }
 
     private suspend fun <T> write(operation: () -> T): T {
         val (result, content, reviews) = withContext(dispatcher) {

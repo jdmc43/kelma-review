@@ -76,6 +76,20 @@ internal data class CollectionReview(
 internal interface CollectionAccess {
     suspend fun snapshot(): CollectionSnapshot
 
+    /** The learner's word languages (lexicon codes): those KelmaSync has words in, pulled before, or added here. */
+    suspend fun wordLanguages(): List<String> = emptyList()
+
+    /**
+     * A language's words in force (KelmaSync's with this device's operations on top) and the cards of the notes they
+     * link to, as this device schedules them (WordStore.kt).
+     */
+    suspend fun words(language: String): tech.kelma.app.words.WordData = tech.kelma.app.words.WordData()
+
+    /** Records word operations, sent to KelmaSync at the next sync; each one's result (a refused one says why). */
+    suspend fun wordOperations(
+        operations: List<tech.kelma.app.words.WordOperation>,
+    ): List<tech.kelma.app.words.WordOperationResult> = emptyList()
+
     /** Cards matching a Kelma search query, in a stable order. */
     suspend fun search(query: String, offset: Int, limit: Int): CollectionSearchPage
 

@@ -24,6 +24,9 @@ import tech.kelma.plugin.KelmaPreset
 import tech.kelma.plugin.KelmaRenderedCard
 import tech.kelma.plugin.KelmaReview
 import tech.kelma.plugin.KelmaStudyDay
+import tech.kelma.plugin.KelmaWordOperation
+import tech.kelma.plugin.KelmaWordResult
+import tech.kelma.plugin.KelmaWords
 import tech.kelma.app.assistant.AssistantChange
 import tech.kelma.app.assistant.CardMove
 import tech.kelma.app.assistant.StudyStateChange
@@ -84,6 +87,13 @@ internal class PluginCollectionBridge(
     }
 
     override fun undo(): String? = write { access -> undo.undo(access) }
+
+    override fun wordLanguages(): List<String> = read { it.wordLanguages() }
+
+    override fun words(language: String): KelmaWords = read { it.words(language).toKelma(language) }
+
+    override fun wordOperations(operations: List<KelmaWordOperation>): List<KelmaWordResult> =
+        write { access -> access.wordOperations(operations.map { it.toWordOperation() }).map { it.toKelma() } }
 
     private fun open(): CollectionAccess =
         access ?: throw KelmaPluginException(Kind.Unavailable, "No collection is open")

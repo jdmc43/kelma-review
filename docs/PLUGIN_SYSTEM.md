@@ -102,6 +102,11 @@ follows the app's rules.
     own number of cards. `queue(deck)` gives today's cards in the order the reviewer shows them.
   - `deckOptions(deck)` gives the options a deck is studied with; `presets()` gives each preset with its options
     and decks. `decks()` names each deck's preset.
+- **Words (`NotesRead` to read, `NotesWrite` to change):** `wordLanguages()` lists the languages the learner has
+  words in (lexicon codes); `words(language)` gives them as Words keeps them: marks, links to notes, form
+  corrections, the learner's own words, meanings, and the linked notes' cards as this device schedules them;
+  `wordOperations(operations)` records KelmaSync's word operations (mark, link, corrections, own words, meanings),
+  shown at once and sent at the next sync, and refuses one KelmaSync would refuse, saying why.
 - **Changing (`NotesWrite`):**
   - `addNotes` (all checked before any is added; missing decks are made), `updateNote` (only the fields named),
     `deleteNotes`, `addTags` and `removeTags` (ignoring case), `moveCards`, `setSuspended`.
