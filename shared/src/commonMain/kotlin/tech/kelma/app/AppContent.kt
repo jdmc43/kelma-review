@@ -381,6 +381,7 @@ internal fun AppContent(
     CompositionLocalProvider(
         LocalOpenStats provides openStats,
         LocalOpenWords provides openWords,
+        LocalNoteWords provides rememberNoteWords(store),
         LocalBrowsePageLoader provides browsePageLoader,
         LocalBrowseFirstPages provides browseFirstPages,
         LocalOpenAssistant provides openAssistant,

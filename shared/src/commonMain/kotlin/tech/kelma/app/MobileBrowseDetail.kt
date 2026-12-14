@@ -137,6 +137,10 @@ internal fun MobileBrowseDetail(
                 FactDivider()
                 Fact("Added", browseDayLabel(added, state.nowMillis), browseFullDate(added))
             }
+            LocalNoteWords.current[row.noteGuid]?.let { words ->
+                FactDivider()
+                Fact("Teaches", words.joinToString(" · "))
+            }
             FactDivider()
             Fact("Note type", row.notetype)
             FactDivider()

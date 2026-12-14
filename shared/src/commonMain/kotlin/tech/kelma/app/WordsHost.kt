@@ -5,7 +5,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import io.ktor.client.request.get
 import io.ktor.client.statement.readRawBytes
 import io.ktor.http.isSuccess
@@ -87,4 +90,30 @@ internal fun WordsDestination(
     val version by store.wordsVersion.collectAsState()
     LaunchedEffect(host, collection, schedules, version) { host.controller.update(collection, schedules) }
     WordsScreen(host.controller, navigation, nowMillis) { detail, language -> onOpenPlace(host.makeCard(detail, language)) }
+}
+
+/** The words each note teaches (note guid → headwords), for Browse's "Teaches" (empty: none known). */
+internal val LocalNoteWords = staticCompositionLocalOf<Map<String, List<String>>> { emptyMap() }
+
+/** A lemma id's headword: `de:Haus` → Haus, `ar:أَنَّ:conj` → أَنَّ, `user:de:moin` → moin. */
+internal fun headwordOfLemmaId(id: String): String {
+    val parts = id.split(':')
+    return if (parts.firstOrNull() == "user") parts.drop(2).joinToString(":") else parts.getOrNull(1) ?: id
+}
+
+/** The words each note teaches, read again whenever the learner's words change (never on the UI thread). */
+@Composable
+internal fun rememberNoteWords(store: PersistentCollectionStore): Map<String, List<String>> {
+    val version by store.wordsVersion.collectAsState()
+    var noteWords by remember(store) { mutableStateOf<Map<String, List<String>>>(emptyMap()) }
+    LaunchedEffect(store, version) {
+        noteWords = withContext(Dispatchers.Default) {
+            val words = store.words
+            val languages = (words.cursors().keys + words.addedLanguages() + words.pending().map { it.language }).distinct()
+            languages.flatMap { words.effective(it).links }
+                .groupBy({ it.note }, { headwordOfLemmaId(it.lemma) })
+                .mapValues { (_, heads) -> heads.distinct() }
+        }
+    }
+    return noteWords
 }
