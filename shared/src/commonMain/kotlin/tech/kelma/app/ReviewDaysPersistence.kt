@@ -10,6 +10,11 @@ private const val MillisPerUtcDay = 86_400_000L
 internal class ReviewDayHistory(private val days: ReviewDays, private val limits: DeckLimitDays) {
     /** The review streak of [roots] (decks with their subdecks; every top-level deck for the whole collection). */
     fun streak(roots: Collection<String>): ReviewStreak = days.streak(roots, limits::on)
+
+    /** The study days of [roots] as the streak counts them (ReviewDayGroups.kt). */
+    fun rows(roots: Collection<String>): List<ReviewDayRow> = days.rows(roots, limits::on)
+
+    val today: Long get() = days.today
 }
 
 /**
@@ -26,9 +31,33 @@ internal fun readReviewDayHistory(
     policy: AccountStudyDayPolicy,
     nowMillis: Long,
 ): ReviewDayHistory {
-    val queries = database.kelmaQueries
     val dayOf = { millis: Long -> studyDayAt(millis, policy) }
     val today = dayOf(nowMillis)
+    val all = reviewDayCards(database, json, collection, local, reviews, policy, nowMillis)
+    val from = today - ReviewDaysWindow
+    val deckOn = { deck: String -> collection.effectiveDeckOptions(deck, local.deckOptions).usePrerequisites }
+    val gates = ReviewDayGates.of(all, local.cardLinks, from, today, deckOn)
+    val days = reviewDays(all, today, dayOf, schedulerChanges(database, json), gates::waits)
+    val limits = DeckLimitDays.noted(database, today) { deck ->
+        val options = collection.effectiveDeckOptions(deck, local.deckOptions)
+        DailyLimits(options.newCardsPerDay, options.maximumReviewsPerDay)
+    }
+    limits.note(collection.deckNames + days.decks.keys)
+    return ReviewDayHistory(days, limits)
+}
+
+/** Every card of the collection's history with its events and how Kelma Review has it now, deleted ones too. */
+internal fun reviewDayCards(
+    database: KelmaDatabase,
+    json: Json,
+    collection: SyncedCollection,
+    local: LocalContentSnapshot,
+    reviews: LocalReviewSnapshot,
+    policy: AccountStudyDayPolicy,
+    nowMillis: Long,
+): List<ReviewDayCard> {
+    val queries = database.kelmaQueries
+    val dayOf = { millis: Long -> studyDayAt(millis, policy) }
     val events = loadReviewDayEvents(database, json, local.deckOverrides, dayOf)
     val dueDates = loadEffectiveDueDates(queries)
     val resets = queries.selectLocalCardResets { _, _, cardId, _, clientModifiedAt, _ -> cardId to clientModifiedAt }
@@ -68,17 +97,7 @@ internal fun readReviewDayHistory(
     val deleted = events.filterKeys { it !in existing }.map { (key, history) ->
         ReviewDayCard(key, history.last().deck, history, createdDay = history.first().day, deleted = true)
     }
-    val all = cards + deleted
-    val from = today - ReviewDaysWindow
-    val deckOn = { deck: String -> collection.effectiveDeckOptions(deck, local.deckOptions).usePrerequisites }
-    val gates = ReviewDayGates.of(all, local.cardLinks, from, today, deckOn)
-    val days = reviewDays(all, today, dayOf, schedulerChanges(database, json), gates::waits)
-    val limits = DeckLimitDays.noted(database, today) { deck ->
-        val options = collection.effectiveDeckOptions(deck, local.deckOptions)
-        DailyLimits(options.newCardsPerDay, options.maximumReviewsPerDay)
-    }
-    limits.note(collection.deckNames + days.decks.keys)
-    return ReviewDayHistory(days, limits)
+    return cards + deleted
 }
 
 /** Each card's events, oldest first: KelmaSync's revlog without undone answers, then this device's unsynced ones. */
@@ -129,12 +148,17 @@ private fun loadReviewDayEvents(
     return (synced + pending).groupBy({ it.first }, { it.second }).mapValues { (_, list) -> list.sortedBy { it.at } }
 }
 
-/** When the scheduler's settings changed (re-dating the cards), oldest first: not the first settings. */
+/**
+ * When the scheduler's settings changed (re-dating the cards), oldest first. The first settings are a change too:
+ * before them the cards had Kelma's default scheduler (a switch to FSRS-7 re-dates every card), as KelmaSync counts
+ * every profile it activates.
+ */
 private fun schedulerChanges(database: KelmaDatabase, json: Json): List<Long> {
     val versions = database.kelmaQueries.selectLocalSchedulerProfileVersions { settings, createdAt ->
         runCatching { json.decodeFromString<SchedulerProfileSettings>(settings) }.getOrNull() to createdAt
     }.executeAsList()
-    return versions.zipWithNext().filter { (before, after) -> before.first != after.first }.map { it.second.second }
+    val changed = versions.zipWithNext().filter { (before, after) -> before.first != after.first }.map { it.second.second }
+    return listOfNotNull(versions.firstOrNull()?.second) + changed
 }
 
 private fun SyncCard.suspendedAtMillis(): Long? =

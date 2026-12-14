@@ -73,6 +73,8 @@ internal class DeckReviewDays(size: Int) {
     val newAvailable = LongArray(size)
     val newDone = LongArray(size)
     val answers = LongArray(size)
+    /** Answered that day and still in a learning step due that same day (as the day ended; today: now). */
+    val steps = LongArray(size)
 }
 
 internal class ReviewDays(
@@ -181,6 +183,11 @@ private class ReviewDaysBuilder(
             }
         }
         val states = dayStates(card)
+        // Left in a learning step due the same day: the reviewer still has it that day (a failed card, a new one).
+        if (!gone) {
+            states.filter { it.answer && it.pending && it.dueDay == it.day && inWindow(it.day) }
+                .forEach { days.steps[slot(it.day)]++ }
+        }
         if (isNew && !gone) days.newRange(card.key, newStart, today, null)
         states.forEachIndexed { index, state -> addDue(card, days, states, index, cut, gone) }
         if (gone) addGoneDay(card, days, states, isNew, newStart, startedDay)
