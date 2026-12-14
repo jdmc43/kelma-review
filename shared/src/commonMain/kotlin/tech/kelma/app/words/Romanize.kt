@@ -12,6 +12,15 @@ import tech.kelma.app.normalizeNfd
  */
 internal val RomanizedLanguages = listOf("ru", "uk", "el", "ar", "ary")
 
+/** Every language a word can be romanized in by rules (RomanizeScripts.kt adds Korean, the Indic scripts…). */
+internal val RuleLanguages = RomanizedLanguages + ScriptLanguages
+
+/** Languages romanized from their net's readings (@kelma/words' reading.mjs): their dictionaries'. */
+internal val ReadingLanguages = listOf("zh", "yue", "ja", "he", "fa", "ur", "th")
+
+/** Every language a word can be romanized in. */
+internal val RomanLanguages = (RuleLanguages + ReadingLanguages).distinct()
+
 private const val Acute = '\u0301'
 
 internal fun romanize(text: String, language: String): String? {
@@ -23,7 +32,8 @@ internal fun romanize(text: String, language: String): String? {
         "el" -> romanizeGreek(word)
         "ar" -> romanizeArabic(word, darija = false)
         "ary" -> romanizeArabic(word, darija = true)
-        else -> null
+        // Letters the rules can't read (Japanese kanji: their reading is a word list's): none.
+        else -> romanizeScript(word, language)?.takeUnless(::hasUnreadLetter)?.let(::normalizeNfc)?.ifEmpty { null }
     }
 }
 
@@ -33,12 +43,19 @@ internal data class LemmaRomanizations(val headword: String?, val forms: Map<Str
 }
 
 /**
- * A lemma's headword and forms romanized. Darija: a form the Darija Open Dataset spells in Latin letters too (the
- * same tags with `latin`: كليت and klit) has that spelling, the headword the Latin one tagged `latin` alone; every
- * other form, the rules. The Latin spellings themselves aren't romanized.
+ * A lemma's headword and forms romanized. A language romanized from its dictionary (Chinese, Japanese, Hebrew…): the
+ * net's readings, else the rules. Darija: a form the Darija Open Dataset spells in Latin letters too (the same tags
+ * with `latin`: كليت and klit) has that spelling, the headword the Latin one tagged `latin` alone; every other form,
+ * the rules. The Latin spellings themselves aren't romanized.
  */
-internal fun romanizationsOf(headword: String, forms: List<LemmaForm>, language: String): LemmaRomanizations {
-    if (language !in RomanizedLanguages) return LemmaRomanizations(null, emptyMap())
+internal fun romanizationsOf(headword: String, forms: List<LemmaForm>, language: String, net: WordNet? = null): LemmaRomanizations {
+    if (net != null && language !in RomanizedLanguages) {
+        val reading = { word: String -> net.romanOf(word) ?: romanize(word, language) }
+        val result = linkedMapOf<String, String>()
+        for (form in forms) if (form.form !in result) reading(form.form)?.let { result[form.form] = it }
+        return LemmaRomanizations(reading(headword), result)
+    }
+    if (language !in RuleLanguages) return LemmaRomanizations(null, emptyMap())
     val tagSet = { tags: String -> tags.split(' ').filter { it.isNotBlank() }.distinct().sorted().joinToString(" ") }
     val latin = { text: String -> text.any { it in 'a'..'z' || it in 'A'..'Z' } }
     val latinByTags = mutableMapOf<String, String>()

@@ -58,4 +58,30 @@ class WordScriptTest {
         assertEquals("kitab", foldRoman("kitāb"))
         assertEquals("ashshams", foldRoman("ash-shams"))
     }
+
+    @Test
+    fun languagesReadFromTheirDictionaries() {
+        // Chinese, Japanese, Hebrew…: the net's readings (@kelma/words reading.test.mjs, the same nets).
+        val chinese = LemmaNet.parse(
+            """{"language":"zh","rules":{"unspaced":true},"tags":["","traditional"],
+               "lemmas":[["我们","",500,[["我們",[1]]],"c"]],"roman":{"我们":"wǒmen","我們":"wǒmen"}}""",
+        )
+        assertEquals("wǒmen", chinese.romanOf("我們"))
+        assertEquals(ShownText("我们", "wǒmen"), WordDisplay("zh", WordScript.Hybrid, chinese).headword("zh:我们", "我们"))
+        val entry = checkNotNull(chinese.lemma("zh:我们"))
+        assertEquals("wǒmen", romanizationsOf(entry.spelling, entry.forms, "zh", chinese).of("我們"))
+        // Japanese kana by the rules where the net has no reading.
+        val japanese = LemmaNet.parse("""{"language":"ja","rules":{"unspaced":true},"tags":[""],"lemmas":[["私","pron",9,[],"w"]],"roman":{"私":"watashi"}}""")
+        assertEquals(ShownText("watashi"), WordDisplay("ja", WordScript.Romanized, japanese).headword("ja:私", "私"))
+        assertEquals("taberu", romanizationsOf("たべる", emptyList(), "ja", japanese).headword)
+        // Hebrew without its points, Persian with Arabic's letters: found by their keys.
+        val hebrew = LemmaNet.parse("""{"language":"he","rules":{"marks":true},"tags":[""],"lemmas":[["כלב","noun",9,[["כְּלָבִים",[0]]],"w"]],"roman":{"כלב":"kélev","כלבים":"klavím"}}""")
+        assertEquals("klavím", hebrew.romanOf("כְּלָבִים"))
+        val persian = LemmaNet.parse("""{"language":"fa","rules":{"persian":true},"tags":[""],"lemmas":[["نمی","particle",9,[],"w"]],"roman":{"نمی":"nemi"}}""")
+        assertEquals("nemi", persian.romanOf("نمي"))
+        assertEquals("نمیخواهم", wordKey("نمي\u200cخواهم", LexiconRules(persian = true)))
+        // A rule language (Korean) needs no net.
+        assertEquals(true, WordDisplay("ko", WordScript.Hybrid, null).romanizes)
+        assertEquals(ShownText("서울", "seoul"), WordDisplay("ko", WordScript.Hybrid, null).headword("user:ko:서울", "서울"))
+    }
 }

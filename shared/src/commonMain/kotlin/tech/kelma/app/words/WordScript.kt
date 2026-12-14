@@ -2,7 +2,7 @@ package tech.kelma.app.words
 
 import tech.kelma.app.normalizeNfd
 
-/** How Words shows a language written in another script than Latin (Russian, Greek, Arabic…). */
+/** How Words shows a language written in another script than Latin (Russian, Greek, Arabic, Chinese…). */
 internal enum class WordScript(val key: String, val label: String) {
     Original("original", "Original script"),
     Hybrid("hybrid", "Hybrid"),
@@ -24,7 +24,7 @@ internal data class ShownText(val text: String, val roman: String? = null)
  */
 internal class WordDisplay(val language: String, val script: WordScript, private val net: WordNet?) {
     /** Whether the language is written in another script (the setting applies). */
-    val romanizes: Boolean = language in RomanizedLanguages
+    val romanizes: Boolean = language in RomanLanguages
     private val active = romanizes && script != WordScript.Original
     private val headwords = mutableMapOf<String, String?>()
 
@@ -40,7 +40,7 @@ internal class WordDisplay(val language: String, val script: WordScript, private
         return headwords.getOrPut(id) {
             val entry = net?.lemma(id)
             val latin = if (language == "ary") entry?.forms?.filter { form -> form.tags.any { "latin" in it.split(' ') } } else null
-            romanizationsOf(entry?.spelling ?: headword, latin.orEmpty(), language).headword
+            romanizationsOf(entry?.spelling ?: headword, latin.orEmpty(), language, net).headword
         }
     }
 

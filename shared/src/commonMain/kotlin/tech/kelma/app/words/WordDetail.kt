@@ -39,7 +39,7 @@ internal fun wordDetail(row: WordRow, net: WordNet, data: WordData, notes: NoteL
     val forms = entry?.forms.orEmpty()
     return WordDetail(
         row, entry, formsTable(forms, headword, entry?.pos ?: row.pos), linkedNotes, data.marks.firstOrNull { it.lemma == row.id },
-        plainAlso, romanizationsOf(headword, forms, net.language),
+        plainAlso, romanizationsOf(headword, forms, net.language, net),
     )
 }
 

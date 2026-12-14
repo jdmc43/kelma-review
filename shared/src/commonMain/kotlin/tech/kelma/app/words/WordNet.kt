@@ -54,6 +54,9 @@ internal interface WordNet {
 
     /** The word's most likely lemma ("" when the net doesn't know it). */
     fun lemmaOf(word: String): String = lookup(word).firstOrNull()?.lemma.orEmpty()
+
+    /** A word's reading from the net (Chinese, Japanese, Hebrew…), or null: the rules read it, or nothing does. */
+    fun romanOf(word: String): String? = null
 }
 
 /** Rounded to two decimals as JavaScript's Math.round does (half up), so every port gives the same numbers. */
@@ -81,4 +84,5 @@ internal class BasedNet(private val dialect: LemmaNet, private val base: WordNet
     override fun formsOf(word: String): List<LemmaForm> = dialect.formsOf(word).ifEmpty { base.formsOf(word) }
     override fun lemma(id: String): LemmaEntry? = dialect.lemma(id) ?: base.lemma(id)
     override fun byFrequency(): List<LemmaEntry> = dialect.byFrequency()
+    override fun romanOf(word: String): String? = dialect.romanOf(word) ?: base.romanOf(word)
 }

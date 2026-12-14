@@ -69,7 +69,7 @@ class WordsKelmaSyncAcceptanceTest {
         assertEquals(
             listOf("Haus", "Hauses", "Häuser", "Hause", "Häusern", "Hauß"),
             net.formsOf("Haus").map { it.form },
-            "v2026.12.14-3: Haus's whole table (its own cells first), no diminutives",
+            "since v2026.12.14-3: Haus's whole table (its own cells first), no diminutives",
         )
         assertTrue(net.isName("John"), "John is a name")
         val overview = wordsOverview("de", net, store.effective("de"))

@@ -60,6 +60,7 @@ internal class LemmaNet private constructor(
     private val names: Set<String>,
     private val lemmas: List<NetLemma>,
     val baseConfidence: Double?,
+    private val readings: Map<String, String> = emptyMap(),
 ) : WordNet {
     private val byId: Map<String, NetLemma>
     private val exact = LinkedHashMap<String, MutableList<NetHit>>()
@@ -90,6 +91,7 @@ internal class LemmaNet private constructor(
 
     override val lemmaCount: Int get() = lemmas.size
     override fun keyOf(word: String): String = wordKey(word, rules)
+    override fun romanOf(word: String): String? = readings[keyOf(word)]
     override fun isName(word: String): Boolean = keyOf(word) in names
 
     private fun put(map: MutableMap<String, MutableList<NetHit>>, key: String, lemma: NetLemma, tagIds: List<Int>?, sources: String?, written: String) {
@@ -209,7 +211,9 @@ internal class LemmaNet private constructor(
         fun fromJson(json: JsonObject): LemmaNet {
             val rulesJson = json["rules"] as? JsonObject
             fun rule(name: String) = (rulesJson?.get(name))?.jsonPrimitive?.booleanOrNull == true
-            val rules = LexiconRules(rule("arabic"), rule("stress"), rule("romanian"), rule("fold"))
+            val rules = LexiconRules(
+                rule("arabic"), rule("stress"), rule("romanian"), rule("fold"), rule("marks"), rule("persian"), rule("unspaced"),
+            )
             val keyOf = { word: String -> wordKey(word, rules) }
             val lemmas = (json["lemmas"] as? JsonArray).orEmpty().mapIndexed { index, row -> lemmaOf(index, row.jsonArray, keyOf) }
             return LemmaNet(
@@ -219,6 +223,8 @@ internal class LemmaNet private constructor(
                 names = (json["names"] as? JsonArray).orEmpty().map { it.jsonPrimitive.content }.toSet(),
                 lemmas = lemmas,
                 baseConfidence = (json["base"] as? JsonObject)?.get("confidence")?.jsonPrimitive?.doubleOrNull,
+                // A written word's reading (Chinese, Japanese, Hebrew…: languages whose letters don't give the sound).
+                readings = (json["roman"] as? JsonObject).orEmpty().mapValues { it.value.jsonPrimitive.content },
             )
         }
 
