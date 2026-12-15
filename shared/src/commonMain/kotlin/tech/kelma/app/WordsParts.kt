@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -147,7 +148,7 @@ internal fun WordCoverageCard(coverage: WordCoverage, language: String, colors: 
                     color = colors.primary, fontWeight = FontWeight.Bold, fontSize = if (desktop) 15.sp else 14.sp,
                 )
                 val more = if (coverage.wordsToNext == 0) "" else
-                    "${formatCount(coverage.wordsToNext)} more common word${if (coverage.wordsToNext == 1) "" else "s"} and it's ${coverage.nextPercent}%. "
+                    "${formatCount(coverage.wordsToNext)} more common lemma${if (coverage.wordsToNext == 1) "" else "s"} and it's ${coverage.nextPercent}%. "
                 Text(more + "Counted from the words said in $english films and series.", color = colors.secondary, fontSize = 13.sp)
             }
         }
@@ -212,13 +213,14 @@ internal fun LinkDeckCardsDialog(decks: List<String>, link: suspend (String?) ->
     var deck by remember { mutableStateOf<String?>(decks.firstOrNull()) }
     var report by remember { mutableStateOf<DeckLinkReport?>(null) }
     var working by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     AlertDialog(
         onDismissRequest = { if (!working) onDismiss() },
-        title = { Text("Link my cards to their words") },
+        title = { Text("Link my cards to their lemmas") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Each card whose word the word list knows well is linked to it, so the word takes the card's stage. Cards already linked stay as they are.")
+                Text("Each card whose word the lemma list places with confidence is linked to that lemma, so the lemma takes the card's stage. Cards already linked stay as they are.")
                 LazyColumn(Modifier.height(220.dp)) {
                     items(listOf<String?>(null) + decks, key = { it ?: "" }) { name ->
                         Row(Modifier.fillMaxWidth().clickable { deck = name }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -227,10 +229,11 @@ internal fun LinkDeckCardsDialog(decks: List<String>, link: suspend (String?) ->
                         }
                     }
                 }
+                failed?.let { Text("The cards couldn't be linked ($it). Try again.", color = MaterialTheme.colorScheme.error) }
                 report?.let {
                     Text(
-                        (if (it.linked == 1) "Linked 1 card to its word · " else "Linked ${formatCount(it.linked)} cards to their words · ") +
-                            "${formatCount(it.alreadyLinked)} already linked · ${formatCount(it.notPlaced)} the word list couldn't place.",
+                        (if (it.linked == 1) "Linked 1 card to its lemma · " else "Linked ${formatCount(it.linked)} cards to their lemmas · ") +
+                            "${formatCount(it.alreadyLinked)} already linked · ${formatCount(it.notPlaced)} the lemma list couldn't place.",
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -239,9 +242,17 @@ internal fun LinkDeckCardsDialog(decks: List<String>, link: suspend (String?) ->
         confirmButton = {
             TextButton(enabled = !working, onClick = {
                 working = true
+                failed = null
                 scope.launch {
-                    report = link(deck)
-                    working = false
+                    try {
+                        report = link(deck)
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        failed = failure.message ?: "database error"
+                    } finally {
+                        working = false
+                    }
                 }
             }) { Text(if (working) "Linking…" else "Link") }
         },

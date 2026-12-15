@@ -66,7 +66,7 @@ internal fun WordHeader(detail: WordDetail, language: String, colors: WordsColor
         shown.roman?.let { Text(it, color = colors.secondary, fontSize = if (desktop) 20.sp else 18.sp, modifier = Modifier.testTag("word-roman")) }
         val facts = listOfNotNull(
             row.pos.ifBlank { null },
-            if (row.rank > 0) "#${formatCount(row.rank)} in everyday $english" else "your own word",
+            if (row.rank > 0) "#${formatCount(row.rank)} in everyday $english" else "your own lemma",
         )
         Text(facts.joinToString(" · "), color = colors.secondary, fontSize = 14.sp)
         MeaningEditor(row.meaning, colors, onMeaning)
@@ -115,7 +115,7 @@ internal fun WordStateSection(detail: WordDetail, colors: WordsColors, desktop: 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StageDot(row.stage, colors, 9.dp)
-            Text(row.stage?.label ?: "Not one of your words yet", color = colors.primary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(row.stage?.label ?: "Not one of your lemmas yet", color = colors.primary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             val why = when {
                 row.stage == null -> ""
                 row.from == StateSource.Mark -> "· marked by you"
@@ -145,7 +145,7 @@ private fun WordNoteCard(note: WordNote, colors: WordsColors, desktop: Boolean, 
                 }
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text("This card doesn't teach this word") }, onClick = { menu = false; onUnlink(note.guid) })
+                DropdownMenuItem(text = { Text("This card doesn't teach this lemma") }, onClick = { menu = false; onUnlink(note.guid) })
             }
         }
     }

@@ -222,6 +222,11 @@ ON local_review_events(study_day);
 CREATE INDEX local_review_events_note_card_idx
 ON local_review_events(note_guid, card_ord);
 
+-- Saving KelmaSync's acknowledgements marks each uploaded review by its review id: without this index every
+-- mark read the whole table (51,688 imported reviews took hours, holding the write lock).
+CREATE INDEX local_review_events_review_id_idx
+ON local_review_events(review_id);
+
 CREATE TABLE local_review_retraction_outbox (
     review_id INTEGER NOT NULL PRIMARY KEY,
     intent_id TEXT NOT NULL UNIQUE,

@@ -18,7 +18,7 @@ private val RomanianClitics = setOf(
 )
 
 /** How often a link from each source is right: Wiktionary, the Darija Open Dataset, AI (net.mjs). */
-private val SourceReliability = mapOf('w' to 0.97, 'd' to 0.95, 'a' to 0.9)
+internal val SourceReliability = mapOf('w' to 0.97, 'd' to 0.95, 'a' to 0.9)
 
 /** How a word was found: as written, ё as е, without diacritics, without clitics, by a hyphenated word's part. */
 private val PathFactor = mapOf("" to 1.0, "alternate" to 0.97, "folded" to 0.85, "clitics" to 0.85, "part" to 0.75)
@@ -27,7 +27,7 @@ private val PathFactor = mapOf("" to 1.0, "alternate" to 0.97, "folded" to 0.85,
 private val MarksFactor = mapOf("exact" to 1.0, "compatible" to 1.0, "plain" to 0.9, "conflict" to 0.3)
 private val MarksOrder = listOf("exact", "compatible", "plain", "conflict")
 
-private fun reliability(sources: String?): Double =
+internal fun reliability(sources: String?): Double =
     (sources?.ifEmpty { null } ?: "w").maxOfOrNull { SourceReliability[it] ?: 0.8 }?.coerceAtLeast(0.0) ?: 0.0
 
 internal class NetLemma(
@@ -36,6 +36,7 @@ internal class NetLemma(
     val key: String,
     val pos: String,
     val count: Int,
+    /** Its forms when the net is in memory (a net in a database reads them when asked: [NetIndex.formsOf]). */
     val forms: List<NetForm>,
     val sources: String?,
     val spelling: String,
@@ -51,77 +52,36 @@ internal class NetHit(val lemma: NetLemma, var tags: List<Int>?, var reliability
 /**
  * A lexicon net (`kelma-lemma-net` v1, the Kelma lexicon's per-language files): which lemmas a written word can
  * be and how sure that is, a lemma's forms, and the frequent names. The same rules as @kelma/words' net.mjs,
- * checked against its fixtures.
+ * checked against its fixtures, over an index: the net's JSON in memory ([MemoryNetIndex]), or its SQLite file
+ * ([SqlNetIndex]), where a word is looked up instead of every form being held in memory.
  */
-internal class LemmaNet private constructor(
-    override val language: String,
-    private val rules: LexiconRules,
-    private val tags: List<String>,
-    private val names: Set<String>,
-    private val lemmas: List<NetLemma>,
-    val baseConfidence: Double?,
-    private val readings: Map<String, String> = emptyMap(),
-) : WordNet {
-    private val byId: Map<String, NetLemma>
-    private val exact = LinkedHashMap<String, MutableList<NetHit>>()
-    private val folded: LinkedHashMap<String, MutableList<NetHit>>? = if (rules.fold) LinkedHashMap() else null
-    private val ranked: List<LemmaEntry> by lazy {
-        lemmas.sortedWith(compareByDescending<NetLemma> { it.count }.thenBy { it.index })
-            .mapIndexed { index, lemma -> entryOf(lemma, index + 1) }
-    }
-    private val rankById: Map<String, Int> by lazy { ranked.associate { it.id to it.rank } }
+internal class LemmaNet(private val index: NetIndex) : WordNet {
+    override val language: String get() = index.language
+    private val rules: LexiconRules get() = index.rules
+    private val tags: List<String> get() = index.tags
+    val baseConfidence: Double? get() = index.baseConfidence
 
-    init {
-        val spellingCount = lemmas.groupingBy { it.spelling }.eachCount()
-        lemmas.forEach { lemma ->
-            val shared = (spellingCount[lemma.spelling] ?: 0) > 1
-            lemma.id = "$language:${lemma.spelling}" + if (shared) ":${lemma.pos.split(' ').first()}" else ""
-        }
-        byId = lemmas.associateBy { it.id }
-        lemmas.forEach { lemma ->
-            put(exact, lemma.key, lemma, null, lemma.sources, lemma.spelling)
-            folded?.let { put(it, foldKey(lemma.key), lemma, null, lemma.sources, lemma.spelling) }
-            lemma.forms.forEach { form ->
-                val key = keyOf(form.form)
-                put(exact, key, lemma, if (key == lemma.key) null else form.tagIds, form.sources ?: "w", form.form)
-                folded?.let { put(it, foldKey(key), lemma, form.tagIds, form.sources ?: "w", form.form) }
-            }
-        }
-    }
-
-    override val lemmaCount: Int get() = lemmas.size
+    override val lemmaCount: Int get() = index.lemmaCount
     override fun keyOf(word: String): String = wordKey(word, rules)
-    override fun romanOf(word: String): String? = readings[keyOf(word)]
-    override fun isName(word: String): Boolean = keyOf(word) in names
-
-    private fun put(map: MutableMap<String, MutableList<NetHit>>, key: String, lemma: NetLemma, tagIds: List<Int>?, sources: String?, written: String) {
-        if (key.isEmpty()) return
-        val list = map.getOrPut(key) { mutableListOf() }
-        val had = list.firstOrNull { it.lemma === lemma }
-        if (had == null) {
-            list += NetHit(lemma, tagIds, reliability(sources), mutableListOf(written))
-            return
-        }
-        if (tagIds != null && had.tags != null) had.tags = (had.tags.orEmpty() + tagIds).distinct()
-        had.reliability = maxOf(had.reliability, reliability(sources))
-        if (written !in had.spellings) had.spellings += written
-    }
+    override fun romanOf(word: String): String? = index.reading(keyOf(word))
+    override fun isName(word: String): Boolean = index.isName(keyOf(word))
 
     override fun lookup(word: String): List<LemmaHit> {
         val key = keyOf(word)
         if (key.isEmpty()) return emptyList()
-        exact[key]?.let { return shape(it, key, "", word) }
-        alternateKey(key, rules).takeIf { it.isNotEmpty() }?.let { exact[it] }?.let { return shape(it, key, "alternate", word) }
-        folded?.get(foldKey(key))?.let { return shape(it, key, "folded") }
+        index.exact(key)?.let { return shape(it, key, "", word) }
+        alternateKey(key, rules).takeIf { it.isNotEmpty() }?.let { index.exact(it) }?.let { return shape(it, key, "alternate", word) }
+        if (rules.fold) index.folded(foldKey(key))?.let { return shape(it, key, "folded") }
         if (rules.arabic) {
-            for (base in arabicBases(word).drop(1)) exact[base]?.let { return shape(it, base, "clitics") }
+            for (base in arabicBases(word).drop(1)) index.exact(base)?.let { return shape(it, base, "clitics") }
         }
         if ('-' in key) {
-            for (part in hyphenParts(key)) (exact[part] ?: folded?.get(foldKey(part)))?.let { return shape(it, part, "part") }
+            for (part in hyphenParts(key)) {
+                (index.exact(part) ?: if (rules.fold) index.folded(foldKey(part)) else null)?.let { return shape(it, part, "part") }
+            }
         }
         return emptyList()
     }
-
     /**
      * A hyphenated word's parts to look up, the likeliest first: the longer ones; in Romanian, a verb's one-letter
      * form too (s-a: a, of avea), after the parts that aren't clitics.
@@ -138,7 +98,7 @@ internal class LemmaNet private constructor(
     // The word itself as a lemma first, then the lemmas it is a form of, most frequent first; the confidence as
     // net.mjs's shape: reliability × path × (Arabic script) marks × the lemma's share by frequency.
     private fun shape(hits: List<NetHit>, key: String, via: String, written: String = ""): List<LemmaHit> {
-        var rows = hits.map { Row(it, "", 1.0, it.spellings.first()) }
+        var rows = hits.map { Row(it, "", 1.0, it.spellings.firstOrNull() ?: it.lemma.spelling) }
         if (rules.arabic) {
             val marked = (via == "" || via == "alternate") && arabicAnnotated(written)
             rows = rows.map { row -> if (marked) compareMarks(row, written) else Row(row.hit, "plain", 1.0, row.spelling) }
@@ -179,23 +139,23 @@ internal class LemmaNet private constructor(
         return Row(row.hit, best, MarksFactor[best] ?: 1.0, spelling)
     }
 
-    override fun formsOf(word: String): List<LemmaForm> {
-        val key = keyOf(word)
-        return lemmas.filter { it.key == key }.flatMap { lemma -> lemma.forms.map { LemmaForm(it.form, tagNames(it.tagIds)) } }
+    override fun formsOf(word: String): List<LemmaForm> =
+        index.lemmasWithKey(keyOf(word)).flatMap { lemma -> index.formsOf(lemma).map { LemmaForm(it.form, tagNames(it.tagIds)) } }
+
+    override fun lemma(id: String): LemmaEntry? = index.lemmaById(id)?.let { lemma ->
+        LemmaEntry(
+            id = lemma.id,
+            lemma = lemma.word,
+            pos = lemma.pos,
+            spelling = lemma.spelling,
+            count = lemma.count,
+            rank = index.rankOf(lemma),
+            forms = index.formsOf(lemma).map { LemmaForm(it.form, tagNames(it.tagIds)) },
+        )
     }
 
-    override fun lemma(id: String): LemmaEntry? = byId[id]?.let { entryOf(it, rankById[id] ?: 0) }
-    override fun byFrequency(): List<LemmaEntry> = ranked
-
-    private fun entryOf(lemma: NetLemma, rank: Int) = LemmaEntry(
-        id = lemma.id,
-        lemma = lemma.word,
-        pos = lemma.pos,
-        spelling = lemma.spelling,
-        count = lemma.count,
-        rank = rank,
-        forms = lemma.forms.map { LemmaForm(it.form, tagNames(it.tagIds)) },
-    )
+    /** The lemmas, most frequent first, with their ranks (without their forms: [lemma] has them). */
+    override fun byFrequency(): List<LemmaEntry> = index.byFrequency()
 
     private fun tagNames(ids: List<Int>): List<String> = ids.mapNotNull { tags.getOrNull(it)?.ifEmpty { null } }
 
@@ -217,14 +177,16 @@ internal class LemmaNet private constructor(
             val keyOf = { word: String -> wordKey(word, rules) }
             val lemmas = (json["lemmas"] as? JsonArray).orEmpty().mapIndexed { index, row -> lemmaOf(index, row.jsonArray, keyOf) }
             return LemmaNet(
-                language = json["language"]?.jsonPrimitive?.content.orEmpty(),
-                rules = rules,
-                tags = (json["tags"] as? JsonArray).orEmpty().map { it.jsonPrimitive.content },
-                names = (json["names"] as? JsonArray).orEmpty().map { it.jsonPrimitive.content }.toSet(),
-                lemmas = lemmas,
-                baseConfidence = (json["base"] as? JsonObject)?.get("confidence")?.jsonPrimitive?.doubleOrNull,
-                // A written word's reading (Chinese, Japanese, Hebrew…: languages whose letters don't give the sound).
-                readings = (json["roman"] as? JsonObject).orEmpty().mapValues { it.value.jsonPrimitive.content },
+                MemoryNetIndex(
+                    language = json["language"]?.jsonPrimitive?.content.orEmpty(),
+                    rules = rules,
+                    tags = (json["tags"] as? JsonArray).orEmpty().map { it.jsonPrimitive.content },
+                    names = (json["names"] as? JsonArray).orEmpty().map { it.jsonPrimitive.content }.toSet(),
+                    lemmas = lemmas,
+                    baseConfidence = (json["base"] as? JsonObject)?.get("confidence")?.jsonPrimitive?.doubleOrNull,
+                    // A written word's reading (Chinese, Japanese, Hebrew…: languages whose letters don't give the sound).
+                    readings = (json["roman"] as? JsonObject).orEmpty().mapValues { it.value.jsonPrimitive.content },
+                ),
             )
         }
 

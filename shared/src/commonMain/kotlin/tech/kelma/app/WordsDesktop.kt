@@ -56,7 +56,7 @@ internal fun WordsDesktop(view: WordsView, navigation: WordsNavigation) {
     val colors = WordsColors.of(desktop = true)
     Surface(Modifier.fillMaxSize(), color = colors.background) {
         Column(Modifier.safeContentPadding()) {
-            DesktopTopToolbar(navigation.onDecks, navigation.onSync, navigation.onAdd, navigation.onBrowse, navigation.onOptions, navigation.syncing, "Words")
+            DesktopTopToolbar(navigation.onDecks, navigation.onSync, navigation.onAdd, navigation.onBrowse, navigation.onOptions, navigation.syncing, "Lemmas")
             HorizontalDivider(color = colors.border)
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 // The word's panel grows with the window (a whole verb's or adjective's table fits on a wide one).
@@ -91,7 +91,7 @@ private fun WordsSidebar(view: WordsView, colors: WordsColors) {
         }
         if (overview != null) {
             Spacer(Modifier.height(12.dp))
-            SidebarHeading("Words", colors)
+            SidebarHeading("Lemmas", colors)
             WordFilter.entries.forEach { filter ->
                 val stage = when (filter) {
                     WordFilter.Stable -> WordStage.Stable
@@ -143,16 +143,16 @@ private fun WordsCenter(view: WordsView, colors: WordsColors) {
     val overview = state.overview
     when {
         state.languages.isEmpty() && !state.loading -> WordsMessage(
-            "No words yet",
-            "Add the language you're learning: Kelma links your cards to its words and shows how much of it you know.",
+            "No lemmas yet",
+            "Add the language you're learning: Kelma links your cards to its lemmas and shows how much of it you know.",
             colors,
         )
-        state.error != null -> WordsMessage("The words couldn't load", state.error, colors, "Try again" to view.onRetry)
-        overview == null -> WordsMessage("Reading your words…", "The first time, Kelma downloads the language's word list (about 1 MB).", colors, busy = true)
+        state.error != null -> WordsMessage("The lemmas couldn't load", state.error, colors, "Try again" to view.onRetry)
+        overview == null -> WordsMessage("Reading your lemmas…", "The first time, Kelma downloads the language's lemma list (1–15 MB).", colors, busy = true)
         else -> Column(Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(formatCount(overview.count(WordFilter.All)), color = colors.primary, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-                Text("  words", color = colors.secondary, fontSize = 18.sp, modifier = Modifier.padding(bottom = 5.dp))
+                Text(if (overview.count(WordFilter.All) == 1) "  lemma" else "  lemmas", color = colors.secondary, fontSize = 18.sp, modifier = Modifier.padding(bottom = 5.dp))
                 Spacer(Modifier.weight(1f))
                 WordStageLegend(overview, colors, 14)
             }
@@ -170,7 +170,7 @@ private fun SearchAndSort(view: WordsView, colors: WordsColors) {
     var sortMenu by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(
-            view.query, view.onQuery, singleLine = true, placeholder = { Text("Search a word or any of its forms", maxLines = 1) },
+            view.query, view.onQuery, singleLine = true, placeholder = { Text("Search a lemma or any of its forms", maxLines = 1) },
             modifier = Modifier.weight(1f).testTag("words-search"),
         )
         WordScriptMenu(view, colors, 15)
@@ -187,14 +187,14 @@ private fun SearchAndSort(view: WordsView, colors: WordsColors) {
 private fun WordsTable(view: WordsView, colors: WordsColors, modifier: Modifier) {
     Column(modifier) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-            Text("Word", color = colors.secondary, fontSize = 14.sp, modifier = Modifier.weight(1.2f))
+            Text("Lemma", color = colors.secondary, fontSize = 14.sp, modifier = Modifier.weight(1.2f))
             Text("Meaning", color = colors.secondary, fontSize = 14.sp, modifier = Modifier.weight(1.4f))
             Text("Cards", color = colors.secondary, fontSize = 14.sp, modifier = Modifier.width(56.dp))
             Text("Common", color = colors.secondary, fontSize = 14.sp, modifier = Modifier.width(72.dp))
         }
         HorizontalDivider(color = colors.border)
         if (view.rows.isEmpty()) {
-            Text(if (view.query.isBlank()) "No words here yet." else "No word of yours matches.", color = colors.muted, modifier = Modifier.padding(16.dp))
+            Text(if (view.query.isBlank()) "No lemmas here yet." else "None of your lemmas matches.", color = colors.muted, modifier = Modifier.padding(16.dp))
         }
         LazyColumn(Modifier.fillMaxSize()) {
             items(view.rows, key = { it.id }) { row ->
@@ -253,7 +253,7 @@ private fun WordDetailPanel(view: WordsView, colors: WordsColors, width: Dp) {
     val actions = view.actions
     Column(Modifier.width(width).fillMaxHeight().padding(24.dp)) {
         if (detail == null || actions == null) {
-            Text("Choose a word to see its forms, its cards and why it has its state.", color = colors.muted, fontSize = 14.sp)
+            Text("Choose a lemma to see its forms, its cards and why it has its state.", color = colors.muted, fontSize = 14.sp)
             return@Column
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
