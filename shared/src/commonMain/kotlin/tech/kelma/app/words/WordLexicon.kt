@@ -1,5 +1,6 @@
 package tech.kelma.app.words
 
+import app.cash.sqldelight.db.SqlDriver
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -14,6 +15,10 @@ internal const val LexiconVersion = "v2026.12.14-6"
 /** Where servers and apps download a net: the lexicon's GitHub release (CC BY-SA 4.0). */
 internal fun lexiconReleaseUrl(code: String, version: String = LexiconVersion): String =
     "https://github.com/jdmc43/kelma-lexicon/releases/download/$version/$code.json.gz"
+
+/** A net's SQLite file in the release (gzipped): the app looks words up in it instead of holding the net in memory. */
+internal fun lexiconDatabaseUrl(code: String, version: String = LexiconVersion): String =
+    "https://github.com/jdmc43/kelma-lexicon/releases/download/$version/$code.sqlite.gz"
 
 /** A language with a lexicon net: its code (KelmaSync's language), its own name, and a dialect's base. */
 internal data class LexiconLanguage(val code: String, val name: String, val english: String, val base: String? = null)
@@ -51,23 +56,40 @@ internal fun lexiconLanguage(code: String): LexiconLanguage? = LexiconLanguages.
 /** Gzipped bytes as text (a net file). */
 internal fun gunzipText(bytes: ByteArray): String = GzipSource(Buffer().write(bytes)).buffer().use { it.readUtf8() }
 
+/** Gzipped bytes unzipped (a net's database). */
+internal fun gunzipBytes(bytes: ByteArray): ByteArray = GzipSource(Buffer().write(bytes)).buffer().use { it.readByteArray() }
+
 /**
- * The lexicon's nets on this device: each read once from the cache, else downloaded once and cached (so the Words
- * view works offline after), then kept in memory; a dialect's with its base language's behind it.
+ * The lexicon's nets on this device: each downloaded once and cached (so the Words view works offline after); a
+ * dialect's with its base language's behind it. With [pathOf] and [openDatabase] (the app), a net is its SQLite file,
+ * opened where the cache keeps it, and a word is looked up in it (50–150 MB a language held as JSON; a phone can't);
+ * without them (tests), the JSON net is read into memory.
  */
 internal class WordLexicon(
     private val read: (String) -> ByteArray?,
     private val write: (String, ByteArray) -> Unit,
     private val download: suspend (String) -> ByteArray,
     private val version: String = LexiconVersion,
+    private val pathOf: ((String) -> String?)? = null,
+    private val openDatabase: ((String) -> SqlDriver)? = null,
 ) {
     private val mutex = Mutex()
     private val loaded = mutableMapOf<String, CompletableDeferred<LemmaNet>>()
+    private val inDatabase get() = pathOf != null && openDatabase != null
 
-    private fun fileName(code: String) = "lexicon-$version-$code.json.gz"
+    private fun fileName(code: String) = if (inDatabase) "lexicon-$version-$code.sqlite" else "lexicon-$version-$code.json.gz"
 
     /** Whether a language's net is on this device already (no download needed). */
-    fun cached(code: String): Boolean = read(fileName(code)) != null
+    fun cached(code: String): Boolean = if (inDatabase) pathOf?.invoke(fileName(code)) != null else read(fileName(code)) != null
+
+    private suspend fun fromDatabase(code: String): LemmaNet {
+        val name = fileName(code)
+        val path = pathOf?.invoke(name) ?: run {
+            write(name, gunzipBytes(download(lexiconDatabaseUrl(code, version))))
+            pathOf?.invoke(name)
+        } ?: error("The $code word list couldn't be kept on this device")
+        return LemmaNet(SqlNetIndex(requireNotNull(openDatabase)(path)))
+    }
 
     private suspend fun own(code: String): LemmaNet {
         val (deferred, mine) = mutex.withLock {
@@ -75,6 +97,7 @@ internal class WordLexicon(
         }
         if (!mine) return deferred.await()
         try {
+            if (inDatabase) return fromDatabase(code).also(deferred::complete)
             val bytes = read(fileName(code)) ?: download(lexiconReleaseUrl(code, version)).also { write(fileName(code), it) }
             return LemmaNet.parse(gunzipText(bytes)).also(deferred::complete)
         } catch (failure: Exception) {

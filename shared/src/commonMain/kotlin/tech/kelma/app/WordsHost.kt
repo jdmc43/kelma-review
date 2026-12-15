@@ -62,6 +62,7 @@ internal class WordsHost(
 @Composable
 internal fun rememberWordsHost(store: PersistentCollectionStore, scope: CoroutineScope): WordsHost {
     val cache = rememberMediaCache("kelma-lexicon")
+    val openDatabase = tech.kelma.app.words.rememberNetDatabaseOpener()
     val http = remember { defaultHttpClient() }
     DisposableEffect(http) { onDispose { http.close() } }
     return remember(store, cache) {
@@ -73,6 +74,9 @@ internal fun rememberWordsHost(store: PersistentCollectionStore, scope: Coroutin
                 if (!response.status.isSuccess()) throw KelmaSyncException("the server answered ${response.status.value}")
                 response.readRawBytes()
             },
+            // Each net is its SQLite file in the cache, looked up in place (no language held in memory).
+            pathOf = cache::pathOf,
+            openDatabase = openDatabase,
         )
         WordsHost(WordsController(store.words, lexicon, scope, ::currentEpochMillis, onChanged = {}), store, scope)
     }

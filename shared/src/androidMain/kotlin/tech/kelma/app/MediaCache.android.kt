@@ -38,5 +38,7 @@ private class AndroidMediaCache(context: Context, namespace: String) : MediaCach
         directory.listFiles()?.forEach(File::delete)
     }
 
+    override fun pathOf(filename: String): String? = file(filename).takeIf(File::isFile)?.absolutePath
+
     private fun file(filename: String): File = File(directory, mediaCacheKey(filename))
 }

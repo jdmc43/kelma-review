@@ -8,6 +8,9 @@ interface MediaCache {
     fun write(filename: String, bytes: ByteArray)
     fun delete(filename: String)
     fun clear()
+
+    /** Where a file is kept on this device (null: not there, or not kept as a file), for files opened in place. */
+    fun pathOf(filename: String): String? = null
 }
 
 internal object NoOpMediaCache : MediaCache {
