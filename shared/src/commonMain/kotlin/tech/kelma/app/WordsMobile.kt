@@ -107,7 +107,7 @@ private fun WordsList(view: WordsView, colors: WordsColors, padding: PaddingValu
         }
         state.error != null -> Box(Modifier.padding(padding)) { WordsMessage("The lemmas couldn't load", state.error, colors, "Try again" to view.onRetry) }
         overview == null -> Box(Modifier.padding(padding)) {
-            WordsMessage("Reading your lemmas…", "The first time, Kelma downloads the language's lemma list.", colors, busy = true)
+            WordsMessage("Reading your lemmas…", "The first time, Kelma downloads the language's lemma list (1–15 MB).", colors, busy = true)
         }
         else -> LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)) {
             item(key = "summary") { WordsSummary(view, colors) }

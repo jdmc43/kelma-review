@@ -83,7 +83,8 @@ private class IosMediaCache(private val directory: String) : MediaCache {
         }
     }
 
-    override fun pathOf(filename: String): String? = path(filename).takeIf { NSFileManager.defaultManager.fileExistsAtPath(it) }
+    // (The directory is made when the cache is.)
+    override fun pathFor(filename: String): String = path(filename)
 
     private fun path(filename: String): String = "$directory/${mediaCacheKey(filename)}"
 }

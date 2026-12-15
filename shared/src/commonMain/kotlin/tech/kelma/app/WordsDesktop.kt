@@ -148,7 +148,7 @@ private fun WordsCenter(view: WordsView, colors: WordsColors) {
             colors,
         )
         state.error != null -> WordsMessage("The lemmas couldn't load", state.error, colors, "Try again" to view.onRetry)
-        overview == null -> WordsMessage("Reading your lemmas…", "The first time, Kelma downloads the language's lemma list (1–4 MB).", colors, busy = true)
+        overview == null -> WordsMessage("Reading your lemmas…", "The first time, Kelma downloads the language's lemma list (1–15 MB).", colors, busy = true)
         else -> Column(Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(formatCount(overview.count(WordFilter.All)), color = colors.primary, fontSize = 34.sp, fontWeight = FontWeight.Bold)

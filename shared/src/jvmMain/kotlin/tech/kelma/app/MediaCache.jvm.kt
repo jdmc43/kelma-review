@@ -41,7 +41,7 @@ internal class JvmMediaCache(private val directory: File) : MediaCache {
         directory.listFiles()?.forEach(File::delete)
     }
 
-    override fun pathOf(filename: String): String? = file(filename).takeIf(File::isFile)?.absolutePath
+    override fun pathFor(filename: String): String = directory.also(File::mkdirs).let { file(filename).absolutePath }
 
     private fun file(filename: String): File = File(directory, mediaCacheKey(filename))
 }

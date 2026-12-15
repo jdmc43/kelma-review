@@ -9,8 +9,11 @@ interface MediaCache {
     fun delete(filename: String)
     fun clear()
 
-    /** Where a file is kept on this device (null: not there, or not kept as a file), for files opened in place. */
-    fun pathOf(filename: String): String? = null
+    /**
+     * The file a name is kept in on this device, there yet or not (null: not kept as files), for files written and
+     * opened in place (a lexicon net's database). Its directory exists.
+     */
+    fun pathFor(filename: String): String? = null
 }
 
 internal object NoOpMediaCache : MediaCache {
