@@ -103,6 +103,8 @@ class KelmaSyncClient(
     private val pusher = KelmaSyncPusher(baseUrl, http)
     private val puller = KelmaSyncPuller(baseUrl, http, mediaCache)
     private val rwkv = KelmaSyncRwkvApi(baseUrl, http)
+    /** KelmaSync's word endpoints (capability `words_v1`). */
+    internal val wordSync: tech.kelma.app.words.WordSyncApi = KelmaSyncWordApi(baseUrl, http)
 
     override suspend fun login(username: String, password: String): LoginResponse {
         val response = http.post("$baseUrl/v2/auth/login") {

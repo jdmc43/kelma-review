@@ -16,6 +16,7 @@ internal data class AppContentActions(
     val openOptions: () -> Unit,
     val openPlugins: () -> Unit,
     val openStats: () -> Unit,
+    val openWords: () -> Unit,
     val openSync: () -> Unit,
     val assignPreset: suspend (String, String?) -> String?,
     val createPreset: suspend (String, String, DeckOptions) -> String?,

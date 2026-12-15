@@ -32,6 +32,8 @@ private data class LocalAccountRegistryState(
     val assistant: AssistantDeviceSettings? = null,
     // This device's answer to "How do you want to start?" (StartChoice.key); null until asked.
     val startChoice: String? = null,
+    // How Words shows each language written in another script (language code → WordScript.key).
+    val wordScripts: Map<String, String> = emptyMap(),
 )
 
 internal interface LocalAccountRegistryStorage {
@@ -143,6 +145,15 @@ internal class LocalAccountRegistry(
     fun setStartChoice(choice: StartChoice) {
         if (state.startChoice == choice.key) return
         state = state.copy(startChoice = choice.key)
+        persist()
+    }
+
+    /** How Words shows each language written in another script on this device (language → WordScript.key). */
+    fun wordScripts(): Map<String, String> = state.wordScripts
+
+    fun setWordScript(language: String, key: String) {
+        if (state.wordScripts[language] == key) return
+        state = state.copy(wordScripts = state.wordScripts + (language to key))
         persist()
     }
 

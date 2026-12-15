@@ -1,0 +1,63 @@
+-- A learner's words (docs/WORDS.md): KelmaSync's word rows per language as last pulled, each language's
+-- cursor, this device's word operations until a pull shows them, and the languages added on this device.
+
+CREATE TABLE sync_word_marks (
+    language TEXT NOT NULL,
+    lemma TEXT NOT NULL,
+    state TEXT NOT NULL,
+    marked_at_ms INTEGER NOT NULL,
+    PRIMARY KEY (language, lemma)
+);
+
+CREATE TABLE sync_word_links (
+    language TEXT NOT NULL,
+    lemma TEXT NOT NULL,
+    note_guid TEXT NOT NULL,
+    how TEXT NOT NULL,
+    linked_at_ms INTEGER NOT NULL,
+    PRIMARY KEY (language, lemma, note_guid)
+);
+
+CREATE TABLE sync_word_forms (
+    language TEXT NOT NULL,
+    form TEXT NOT NULL,
+    lemma TEXT NOT NULL,
+    action TEXT NOT NULL CHECK (action IN ('add', 'remove')),
+    PRIMARY KEY (language, form, lemma)
+);
+
+CREATE TABLE sync_user_lemmas (
+    language TEXT NOT NULL,
+    lemma TEXT NOT NULL,
+    headword TEXT NOT NULL,
+    pos TEXT NOT NULL,
+    forms_json TEXT NOT NULL,
+    PRIMARY KEY (language, lemma)
+);
+
+CREATE TABLE sync_word_meanings (
+    language TEXT NOT NULL,
+    lemma TEXT NOT NULL,
+    meaning TEXT NOT NULL,
+    source TEXT NOT NULL,
+    PRIMARY KEY (language, lemma)
+);
+
+CREATE TABLE word_sync_state (
+    language TEXT NOT NULL PRIMARY KEY,
+    cursor TEXT NOT NULL
+);
+
+CREATE TABLE local_word_operations (
+    sequence INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    operation_id TEXT NOT NULL UNIQUE,
+    language TEXT NOT NULL,
+    body_json TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    upload_state TEXT NOT NULL DEFAULT 'pending' CHECK (upload_state IN ('pending', 'uploaded'))
+);
+
+CREATE TABLE word_languages (
+    language TEXT NOT NULL PRIMARY KEY,
+    added_at_ms INTEGER NOT NULL
+);

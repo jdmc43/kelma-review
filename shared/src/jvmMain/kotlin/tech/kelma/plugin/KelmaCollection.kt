@@ -171,6 +171,18 @@ interface KelmaCollection {
 
     /** Imports a file as Import does: an Anki package (`.apkg`, `.colpkg`), Kelma's JSON, or text (by [filename]). */
     fun importFile(filename: String, bytes: ByteArray): KelmaImported
+
+    /** The languages the learner has words in (Words), as lexicon codes (`de`, `ary`). */
+    fun wordLanguages(): List<String>
+
+    /** A language's words (Words): marks, links, corrections, own words, meanings, and the linked notes' cards. */
+    fun words(language: String): KelmaWords
+
+    /**
+     * Records the learner's word operations as Words does: shown at once, sent to KelmaSync at the next sync. An
+     * operation KelmaSync would refuse is refused here, with why.
+     */
+    fun wordOperations(operations: List<KelmaWordOperation>): List<KelmaWordResult>
 }
 
 /** A note: its fields by name (in the note type's order) and tags. */

@@ -144,6 +144,29 @@ class BrowseScreenUiTest {
     }
 
     @Test
+    fun aNotesWordsShowAsWhatItTeaches() = runComposeUiTest {
+        val noteGuid = collection.cards.getValue(2L).noteGuid
+        setContent {
+            androidx.compose.runtime.CompositionLocalProvider(LocalNoteWords provides mapOf(noteGuid to listOf("Haus", "gehen"))) {
+                KelmaTheme {
+                    BrowseScreen(
+                        collection = collection, schedules = emptyMap(), nowMillis = 1_704_067_200_000L, syncing = false,
+                        onBack = {}, onDecks = {}, onSync = {}, onAdd = {}, onStudyDeck = {}, onSaveEdit = { null }, onDeleteNote = {},
+                    )
+                }
+            }
+        }
+        onNodeWithTag("browse-row-2").performClick()
+        onNodeWithText("Teaches").assertIsDisplayed()
+        onNodeWithText("Haus · gehen").assertIsDisplayed()
+        onNodeWithTag("browse-row-1").performClick()
+        onAllNodesWithText("Teaches").assertCountEquals(0)
+        kotlin.test.assertEquals("Haus", headwordOfLemmaId("de:Haus"))
+        kotlin.test.assertEquals("أَنَّ", headwordOfLemmaId("ar:أَنَّ:conj"))
+        kotlin.test.assertEquals("moin", headwordOfLemmaId("user:de:moin"))
+    }
+
+    @Test
     fun deckGearBrowseEntryStartsWithThatDeckFilter() = runComposeUiTest {
         setContent {
             KelmaTheme {

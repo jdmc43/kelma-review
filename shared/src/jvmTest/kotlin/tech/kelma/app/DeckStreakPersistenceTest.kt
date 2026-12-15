@@ -55,21 +55,62 @@ class DeckStreakPersistenceTest {
         // All decks: the three days, each finished.
         assertEquals(3, before.streak.current)
 
+        // Today's new card started: in its learning steps, today isn't done yet (the reviewer still has it).
         store.recordReview(newToday, Rating.Good, now, 3_000)
-        val after = store.loadStudyStats(now)
+        val started = store.loadStudyStats(now).deckStreaks.getValue("French")
+        assertEquals(false, started.todayDone)
+        assertEquals(0, started.todayCardsDone)
+        assertEquals(3, started.current)
+        // Out of today's steps: today counts.
+        store.recordReview(newToday, Rating.Easy, now + 60_000, 3_000)
+        val after = store.loadStudyStats(now + 60_000)
         // The app passes the collection it holds open, which spares reading and replaying it again.
-        val state = store.load(now)
+        val state = store.load(now + 60_000)
         val displayed = state.collection.withLocalContent(state.localContent)
         val open = OpenCollection(displayed, state.localContent, state.localReviews)
-        assertEquals(after, store.loadStudyStats(now, open = open))
+        assertEquals(after, store.loadStudyStats(now + 60_000, open = open))
         assertEquals(4, after.deckStreaks.getValue("French").current)
         assertEquals(true, after.deckStreaks.getValue("French").todayDone)
-        assertEquals(after.deckStreaks["French"], store.loadStudyStats(now, "French").streak)
+        assertEquals(after.deckStreaks["French"], store.loadStudyStats(now + 60_000, "French").streak)
 
         // Today's limits are noted once, for the days to come.
         val noted = database.reviewDaysQueries.selectDeckLimitDays().executeAsList()
         assertEquals(setOf("French", "Spanish"), noted.map { it.deck_name }.toSet())
         assertEquals(setOf(studyDayAt(now, AccountStudyDayPolicy.systemDefault())), noted.map { it.day }.toSet())
+        driver.close()
+    }
+
+    @Test
+    fun switchingToFsrs7ReDatesCardsWithoutMakingTheDaysBetweenShort() {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        KelmaDatabase.Schema.create(driver)
+        val store = PersistentCollectionStore(KelmaDatabase(driver))
+        val card = SyncCard(1, "note-1", "German")
+        // Answered under Kelma's default scheduler: its last answer (16 days ago, 10 days) has it due 6 days ago.
+        val reviews = listOf(review(1, 20, 1, "German", first = true), review(1, 19, 3, "German"), review(1, 16, 10, "German"))
+        store.saveSignedInState(
+            StoredSyncAuth("token", "client", DefaultKelmaSyncEndpoint, "user"),
+            SyncedCollection(
+                notes = mapOf("note-1" to SyncNote("note-1")),
+                cards = mapOf(1L to card),
+                reviews = reviews.associateBy(SyncReview::reviewId),
+                deckNames = setOf("German"),
+            ),
+            now,
+        )
+        // 8 days ago the account switched to FSRS-7 (this device's first scheduler settings), which re-dated the card;
+        // it came back and was answered 2 days ago.
+        store.applyAccountSchedulerProfile(
+            SchedulerProfileSettings(algorithm = SchedulerAlgorithm.Fsrs7, fsrs7 = Fsrs7ProfileSettings()),
+            publishToCloud = false,
+            nowMillis = now - 8 * MillisPerDay,
+        )
+        store.recordReview(card, Rating.Good, now - 2 * MillisPerDay, 3_000)
+        val streak = store.loadStudyStats(now).deckStreaks.getValue("German")
+        // The days it was due by the old schedule weren't short: it counts the day it was next answered (KelmaSync's
+        // rule for a profile activated), so the four days the learner studied keep their streak.
+        assertEquals(4, streak.current)
+        assertEquals(4, streak.best)
         driver.close()
     }
 

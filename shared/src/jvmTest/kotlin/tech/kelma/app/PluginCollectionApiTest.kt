@@ -21,6 +21,7 @@ import tech.kelma.plugin.KelmaNewNoteType
 import tech.kelma.plugin.KelmaPluginException
 import tech.kelma.plugin.KelmaPluginException.Kind
 import tech.kelma.plugin.KelmaTemplate
+import tech.kelma.plugin.KelmaWordOperation
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -142,6 +143,27 @@ class PluginCollectionApiTest {
         assertKind(Kind.Invalid) {
             collection.createNoteType(KelmaNewNoteType("Broken", listOf("A"), listOf(card("{{B}}"))))
         }
+    }
+
+    @Test
+    fun theLearnersWordsAsWordsKeepsThem() {
+        val results = collection.wordOperations(
+            listOf(
+                KelmaWordOperation("00000000-0000-4000-8000-000000000001", "link", "de", "de:Hund", noteGuid = "note-hund", how = "linker", atMillis = 5),
+                KelmaWordOperation("00000000-0000-4000-8000-000000000002", "mark", "de", "de:Katze", state = "stable", atMillis = 6),
+                KelmaWordOperation("00000000-0000-4000-8000-000000000003", "link", "de", "de:Haus", noteGuid = "note-hund", how = "card", atMillis = 7),
+            ),
+        )
+        assertEquals(listOf(true, true, false), results.map { it.recorded })
+        assertEquals("link needs a note, how and at", results.last().error, "KelmaSync's rules: how must be one it knows")
+        val words = collection.words("de")
+        assertEquals(listOf("de:Hund" to "note-hund"), words.links.map { it.lemma to it.noteGuid })
+        assertEquals(listOf("de:Katze" to "stable"), words.marks.map { it.lemma to it.state })
+        assertEquals(listOf(11L, 12L), words.cards.map { it.cardId }.sorted(), "the linked note's cards, as this device schedules them")
+        assertTrue(words.cards.all { it.phase == "new" && it.noteGuid == "note-hund" })
+        assertEquals(listOf("de"), collection.wordLanguages())
+        assertKind(Kind.NotAllowed) { PluginCollectionBridge(fixture.collection, setOf(NotesRead)).wordOperations(emptyList()) }
+        assertEquals(0, PluginCollectionBridge(fixture.collection, setOf(NotesRead)).words("de").marks.size - 1)
     }
 
     @Test
