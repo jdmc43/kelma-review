@@ -187,7 +187,7 @@ private fun SearchAndSort(view: WordsView, colors: WordsColors) {
 private fun WordsTable(view: WordsView, colors: WordsColors, modifier: Modifier) {
     Column(modifier) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-            Text("Word", color = colors.secondary, fontSize = 14.sp, modifier = Modifier.weight(1.2f))
+            Text("Lemma", color = colors.secondary, fontSize = 14.sp, modifier = Modifier.weight(1.2f))
             Text("Meaning", color = colors.secondary, fontSize = 14.sp, modifier = Modifier.weight(1.4f))
             Text("Cards", color = colors.secondary, fontSize = 14.sp, modifier = Modifier.width(56.dp))
             Text("Common", color = colors.secondary, fontSize = 14.sp, modifier = Modifier.width(72.dp))
