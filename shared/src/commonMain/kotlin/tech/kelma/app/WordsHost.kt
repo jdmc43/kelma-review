@@ -43,11 +43,13 @@ internal class WordsHost(
         val (language, lemma) = making ?: return
         making = null
         scope.launch {
-            withContext(Dispatchers.Default) {
-                val link = WordOperation(randomUuidString(), "link", language, lemma, note = noteGuid, how = "card-maker", at = currentEpochMillis())
-                store.words.record(listOf(link), currentEpochMillis())
-            }
-            store.wordsChanged()
+            // (A database that refuses the link leaves the card unlinked; Link my cards finds it later.)
+            runCatching {
+                withContext(Dispatchers.Default) {
+                    val link = WordOperation(randomUuidString(), "link", language, lemma, note = noteGuid, how = "card-maker", at = currentEpochMillis())
+                    store.words.record(listOf(link), currentEpochMillis())
+                }
+            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.onSuccess { store.wordsChanged() }
         }
     }
 

@@ -49,6 +49,28 @@ class WordsControllerTest {
     )
 
     @Test
+    fun aSyncedLanguageWithoutWordsIsHiddenUnlessAddedHere() = runTest {
+        val setup = setup()
+        // Arabic's words moved to Darija: Arabic is synced but empty; Darija has them.
+        setup.store.applyPulled("ar", WordDataResponse(serverTime = "2026-12-15T00:00:00Z", language = "ar"), snapshot = true)
+        setup.store.applyPulled(
+            "ary",
+            WordDataResponse(serverTime = "2026-12-15T00:00:00Z", language = "ary", marks = listOf(WordMark("ary:دَابَا", "stable", 5))),
+            snapshot = true,
+        )
+        setup.store.applyPulled("es", WordDataResponse(serverTime = "2026-12-15T00:00:00Z", language = "es"), snapshot = true)
+        setup.controller.reload()
+        advanceUntilIdle()
+        assertEquals(listOf("ary"), setup.controller.state.value.languages.map { it.code }, "the empty ones aside")
+        assertEquals("Darija", setup.controller.state.value.languages.single().name)
+
+        setup.controller.addLanguage("ar")
+        advanceUntilIdle()
+        val names = setup.controller.state.value.languages.map { it.name }
+        assertEquals(listOf("Darija", "Arabic (MSA)"), names, "added here: shown, empty, under its MSA name")
+    }
+
+    @Test
     fun aLanguageAddedHereLoadsItsWordListOnceAndMarksShowAtOnce() = runTest {
         val setup = setup()
         setup.controller.addLanguage("de")
@@ -118,7 +140,7 @@ class WordsControllerTest {
         setup.controller.addLanguage("de")
         advanceUntilIdle()
         val error = setup.controller.state.value.error.orEmpty()
-        assertTrue(error.contains("German word list couldn't be downloaded"), error)
+        assertTrue(error.contains("German lemma list couldn't be downloaded"), error)
         assertNull(setup.controller.state.value.overview)
     }
 }

@@ -66,7 +66,7 @@ fun DesktopTopToolbar(
                 DesktopToolbarItem("Decks", onDecks, selected = activeItem == "Decks")
                 DesktopToolbarItem("Add", onAdd, selected = activeItem == "Add")
                 DesktopToolbarItem("Browse", onBrowse, selected = activeItem == "Browse")
-                onWords?.let { DesktopToolbarItem("Words", it, selected = activeItem == "Words") }
+                onWords?.let { DesktopToolbarItem("Lemmas", it, selected = activeItem == "Lemmas") }
                 DesktopToolbarItem("Options", onOptions, selected = activeItem == "Options")
                 DesktopToolbarItem("Stats", onStats, selected = activeItem == "Stats")
                 onAssistant?.let { DesktopToolbarItem("Assistant", it, selected = activeItem == "Assistant") }

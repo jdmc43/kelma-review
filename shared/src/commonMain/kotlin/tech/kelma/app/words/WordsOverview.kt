@@ -18,7 +18,7 @@ internal data class WordRow(
 )
 
 internal enum class WordFilter(val label: String) {
-    All("All words"),
+    All("All lemmas"),
     Stable("Stable"),
     Memorizing("Memorizing"),
     InReview("In Review"),

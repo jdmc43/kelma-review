@@ -55,7 +55,7 @@ internal fun WordsMobile(view: WordsView, navigation: WordsNavigation) {
     if (detail != null && actions != null) {
         Scaffold(
             containerColor = colors.background,
-            topBar = { MobileTopBar("Words", onBack = { view.onSelect(null) }, backDescription = "Back to words") },
+            topBar = { MobileTopBar("Lemmas", onBack = { view.onSelect(null) }, backDescription = "Back to lemmas") },
             bottomBar = {
                 Surface(color = colors.background) {
                     WordActionRow(detail, actions, Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp))
@@ -70,7 +70,7 @@ internal fun WordsMobile(view: WordsView, navigation: WordsNavigation) {
     }
     Scaffold(
         containerColor = colors.background,
-        topBar = { MobileTopBar("Words") { LanguageMenu(view, colors) } },
+        topBar = { MobileTopBar("Lemmas") { LanguageMenu(view, colors) } },
         bottomBar = { MobileBottomNavigation(null, navigation.onDecks, navigation.onBrowse, navigation.onAdd, navigation.onOptions, navigation.onSync) },
     ) { padding -> WordsList(view, colors, padding) }
 }
@@ -103,17 +103,17 @@ private fun WordsList(view: WordsView, colors: WordsColors, padding: PaddingValu
     val overview = state.overview
     when {
         state.languages.isEmpty() && !state.loading -> Box(Modifier.padding(padding)) {
-            WordsMessage("No words yet", "Add the language you're learning with the button above.", colors)
+            WordsMessage("No lemmas yet", "Add the language you're learning with the button above.", colors)
         }
-        state.error != null -> Box(Modifier.padding(padding)) { WordsMessage("The words couldn't load", state.error, colors, "Try again" to view.onRetry) }
+        state.error != null -> Box(Modifier.padding(padding)) { WordsMessage("The lemmas couldn't load", state.error, colors, "Try again" to view.onRetry) }
         overview == null -> Box(Modifier.padding(padding)) {
-            WordsMessage("Reading your words…", "The first time, Kelma downloads the language's word list.", colors, busy = true)
+            WordsMessage("Reading your lemmas…", "The first time, Kelma downloads the language's lemma list.", colors, busy = true)
         }
         else -> LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)) {
             item(key = "summary") { WordsSummary(view, colors) }
             item(key = "search") {
                 OutlinedTextField(
-                    view.query, view.onQuery, singleLine = true, placeholder = { Text("Search a word or any form") },
+                    view.query, view.onQuery, singleLine = true, placeholder = { Text("Search a lemma or any form") },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).testTag("words-search"),
                 )
             }
@@ -132,7 +132,7 @@ private fun WordsSummary(view: WordsView, colors: WordsColors) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(formatCount(overview.count(WordFilter.All)), color = colors.primary, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                Text("  words", color = colors.secondary, fontSize = 15.sp, modifier = Modifier.padding(bottom = 3.dp))
+                Text(if (overview.count(WordFilter.All) == 1) "  lemma" else "  lemmas", color = colors.secondary, fontSize = 15.sp, modifier = Modifier.padding(bottom = 3.dp))
             }
             WordStageBar(overview, colors, 6.dp)
             WordStageLegend(overview, colors, 12)
@@ -204,7 +204,7 @@ private fun MobileNextToLearn(view: WordsView, colors: WordsColors) {
     if (next.isEmpty()) return
     Column(Modifier.padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Next to learn", color = colors.primary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        Text("The most common words you don't have yet.", color = colors.secondary, fontSize = 13.sp)
+        Text("The most common lemmas you don't have yet.", color = colors.secondary, fontSize = 13.sp)
         next.forEach { entry ->
             Row(Modifier.fillMaxWidth().clickable { view.onSelect(lemmaRow(entry)) }.padding(vertical = 8.dp)) {
                 ShownWord(view.display.headword(entry.id, entry.spelling), colors, 16, Modifier.weight(1f))

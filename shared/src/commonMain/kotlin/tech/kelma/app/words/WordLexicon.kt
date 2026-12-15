@@ -34,7 +34,7 @@ internal val LexiconLanguages = listOf(
     LexiconLanguage("ru", "Русский", "Russian"),
     LexiconLanguage("uk", "Українська", "Ukrainian"),
     LexiconLanguage("el", "Ελληνικά", "Greek"),
-    LexiconLanguage("ar", "العربية", "Arabic"),
+    LexiconLanguage("ar", "Arabic (MSA)", "Arabic"),
     LexiconLanguage("ary", "Darija", "Moroccan Arabic", base = "ar"),
     LexiconLanguage("zh", "中文", "Chinese"),
     LexiconLanguage("yue", "粵語", "Cantonese"),
