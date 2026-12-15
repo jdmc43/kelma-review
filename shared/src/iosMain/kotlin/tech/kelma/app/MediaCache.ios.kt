@@ -83,6 +83,9 @@ private class IosMediaCache(private val directory: String) : MediaCache {
         }
     }
 
+    // (The directory is made when the cache is.)
+    override fun pathFor(filename: String): String = path(filename)
+
     private fun path(filename: String): String = "$directory/${mediaCacheKey(filename)}"
 }
 

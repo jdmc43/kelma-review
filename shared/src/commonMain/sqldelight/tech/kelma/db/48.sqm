@@ -1,0 +1,4 @@
+-- Saving KelmaSync's acknowledgements marks each uploaded review by its review id: without an index every mark
+-- read the whole table (51,688 imported reviews took hours, holding the write lock).
+CREATE INDEX IF NOT EXISTS local_review_events_review_id_idx
+ON local_review_events(review_id);

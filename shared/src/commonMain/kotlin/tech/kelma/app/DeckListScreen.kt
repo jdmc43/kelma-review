@@ -371,7 +371,7 @@ private fun MobileToolbar(
                 )
                 onWords?.let { openWords ->
                     DropdownMenuItem(
-                        text = { Text("Words") },
+                        text = { Text("Lemmas") },
                         modifier = Modifier.testTag("deck-list-words"),
                         onClick = {
                             accountMenu = false

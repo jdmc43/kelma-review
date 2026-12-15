@@ -9,13 +9,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import io.ktor.client.HttpClient
 import io.ktor.client.request.get
+import io.ktor.client.request.prepareGet
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.readRawBytes
 import io.ktor.http.isSuccess
+import io.ktor.utils.io.readAvailable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okio.FileSystem
+import okio.Path
+import okio.buffer
+import okio.use
+import tech.kelma.app.words.NetFiles
+import tech.kelma.app.words.rememberNetDatabaseOpener
 import tech.kelma.app.words.WordDetail
 import tech.kelma.app.words.WordLexicon
 import tech.kelma.app.words.WordOperation
@@ -43,11 +53,13 @@ internal class WordsHost(
         val (language, lemma) = making ?: return
         making = null
         scope.launch {
-            withContext(Dispatchers.Default) {
-                val link = WordOperation(randomUuidString(), "link", language, lemma, note = noteGuid, how = "card-maker", at = currentEpochMillis())
-                store.words.record(listOf(link), currentEpochMillis())
-            }
-            store.wordsChanged()
+            // (A database that refuses the link leaves the card unlinked; Link my cards finds it later.)
+            runCatching {
+                withContext(Dispatchers.Default) {
+                    val link = WordOperation(randomUuidString(), "link", language, lemma, note = noteGuid, how = "card-maker", at = currentEpochMillis())
+                    store.words.record(listOf(link), currentEpochMillis())
+                }
+            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.onSuccess { store.wordsChanged() }
         }
     }
 
@@ -60,6 +72,7 @@ internal class WordsHost(
 @Composable
 internal fun rememberWordsHost(store: PersistentCollectionStore, scope: CoroutineScope): WordsHost {
     val cache = rememberMediaCache("kelma-lexicon")
+    val openDatabase = rememberNetDatabaseOpener()
     val http = remember { defaultHttpClient() }
     DisposableEffect(http) { onDispose { http.close() } }
     return remember(store, cache) {
@@ -71,6 +84,13 @@ internal fun rememberWordsHost(store: PersistentCollectionStore, scope: Coroutin
                 if (!response.status.isSuccess()) throw KelmaSyncException("the server answered ${response.status.value}")
                 response.readRawBytes()
             },
+            // Each net is its SQLite file in the cache, streamed there and looked up in place (no language held in memory).
+            netFiles = NetFiles(
+                pathFor = cache::pathFor,
+                fetchTo = { url, file -> streamTo(http, url, file) },
+                openDatabase = openDatabase,
+                forget = cache::delete,
+            ),
         )
         WordsHost(WordsController(store.words, lexicon, scope, ::currentEpochMillis, onChanged = {}), store, scope)
     }
@@ -116,4 +136,20 @@ internal fun rememberNoteWords(store: PersistentCollectionStore): Map<String, Li
         }
     }
     return noteWords
+}
+
+/** A URL's body streamed into a file as it arrives (a net's database: up to 15 MB gzipped), never whole in memory. */
+internal suspend fun streamTo(http: HttpClient, url: String, file: Path) {
+    http.prepareGet(url).execute { response ->
+        if (!response.status.isSuccess()) throw KelmaSyncException("the server answered ${response.status.value}")
+        val channel = response.bodyAsChannel()
+        FileSystem.SYSTEM.sink(file).buffer().use { sink ->
+            val chunk = ByteArray(64 * 1024)
+            while (true) {
+                val read = channel.readAvailable(chunk, 0, chunk.size)
+                if (read == -1) break
+                if (read > 0) sink.write(chunk, 0, read)
+            }
+        }
+    }
 }

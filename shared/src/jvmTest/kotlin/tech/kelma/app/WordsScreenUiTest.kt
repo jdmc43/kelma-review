@@ -175,7 +175,7 @@ class WordsScreenUiTest {
         onAllNodesWithText("Deutsch").onLast().performClick()
         onNodeWithText("Link").performClick()
         waitUntil(timeoutMillis = 10_000) { controller.state.value.data.links.any { it.lemma == "de:schön" && it.how == "auto" } }
-        onNodeWithText("Linked 1 card to its word", substring = true).assertIsDisplayed()
+        onNodeWithText("Linked 1 card to its lemma", substring = true).assertIsDisplayed()
         assertEquals(controller.state.value.overview?.count(tech.kelma.app.words.WordFilter.All), controller.state.value.languages.single().words, "the language's count follows (as All words counts)")
         save("words-desktop-link")
     }
@@ -194,7 +194,7 @@ class WordsScreenUiTest {
         onNodeWithTag("word-link").assertIsDisplayed()
         save("words-phone-word")
         // A verb's forms on a phone: persons by tense, then its infinitive and participles.
-        onNodeWithContentDescription("Back to words").performClick()
+        onNodeWithContentDescription("Back to lemmas").performClick()
         waitForIdle()
         onAllNodesWithTag("words-row")[2].performClick()
         waitForIdle()

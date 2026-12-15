@@ -13,11 +13,19 @@ import java.util.concurrent.ConcurrentLinkedQueue
  * waits for it. JdbcSqliteDriver begins deferred transactions, so a transaction that read and then wrote (saving
  * an answer) failed at once with SQLITE_BUSY when another thread was writing (the Browse index, a tip or a
  * guided-review step). Android and iOS write on one connection already.
+ *
+ * The database is in WAL mode: a long write (saving a sync's acknowledgements, an import) no longer keeps the other
+ * threads from reading (in the default rollback-journal mode a writer that spills its cache locks out readers, which
+ * then failed with "database is locked" after the busy timeout and closed the app). Writers still take turns; one
+ * waits up to a minute for another.
  */
 internal class DesktopSqliteDriver(private val url: String) : JdbcDriver() {
     private val properties = Properties().apply {
         setProperty("busy_timeout", BusyTimeoutMillis.toString())
         setProperty("transaction_mode", "IMMEDIATE")
+        setProperty("journal_mode", "WAL")
+        // (WAL's usual pairing: durable at each checkpoint, and no fsync on every commit.)
+        setProperty("synchronous", "NORMAL")
     }
     private val connections = ThreadLocal<Connection>()
     private val opened = ConcurrentLinkedQueue<Connection>()
@@ -50,6 +58,6 @@ internal class DesktopSqliteDriver(private val url: String) : JdbcDriver() {
     }
 
     private companion object {
-        const val BusyTimeoutMillis = 10_000
+        const val BusyTimeoutMillis = 60_000
     }
 }

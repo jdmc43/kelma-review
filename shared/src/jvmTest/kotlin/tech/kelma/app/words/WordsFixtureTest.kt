@@ -84,11 +84,45 @@ class WordsFixtureTest {
     }
 
     @Test
-    fun resolveFixture() {
+    fun resolveFixture() = resolveWith { name, nets -> LemmaNet.fromJson(nets.getValue(name).jsonObject) }
+
+    /** The same cases over the nets as databases (nets-db: netdb.mjs's files), as the app reads them. */
+    @Test
+    fun resolveFixtureFromNetDatabases() {
+        val opened = mutableMapOf<String, LemmaNet>()
+        resolveWith { name, _ -> opened.getOrPut(name) { LemmaNet(SqlNetIndex(openNetDatabase(netDatabase(name)))) } }
+    }
+
+    @Test
+    fun netDatabasesAnswerAsTheirJson() {
+        val nets = fixture("nets")
+        for ((name, element) in nets) {
+            val json = element as? JsonObject ?: continue
+            if (json["lemmas"] == null) continue
+            val inMemory = LemmaNet.fromJson(json)
+            val fromDatabase = LemmaNet(SqlNetIndex(openNetDatabase(netDatabase(name))))
+            val words = json.getValue("lemmas").jsonArray.flatMap { row ->
+                val cells = row.jsonArray
+                listOf(cells[0].jsonPrimitive.content) + (cells.getOrNull(3) as? JsonArray).orEmpty().map { it.jsonArray[0].jsonPrimitive.content }
+            }
+            for (word in words) {
+                assertEquals(inMemory.lookup(word), fromDatabase.lookup(word), "$name: $word")
+                assertEquals(inMemory.formsOf(word), fromDatabase.formsOf(word), "$name: forms of $word")
+            }
+            inMemory.byFrequency().forEach { entry -> assertEquals(inMemory.lemma(entry.id), fromDatabase.lemma(entry.id), "$name: ${entry.id}") }
+            assertEquals(inMemory.byFrequency(), fromDatabase.byFrequency(), name)
+            assertEquals(inMemory.lemmaCount, fromDatabase.lemmaCount, name)
+        }
+    }
+
+    private fun netDatabase(name: String): String =
+        java.io.File(checkNotNull(javaClass.getResource("/words/nets-db/$name.sqlite")) { "net database $name missing" }.toURI()).absolutePath
+
+    private fun resolveWith(netOf: (String, JsonObject) -> LemmaNet) {
         val nets = fixture("nets")
         cases("resolve").forEach { case ->
             val name = case["name"].text()
-            val net = LemmaNet.fromJson(nets.getValue(case.getValue("net").jsonPrimitive.content).jsonObject)
+            val net = netOf(case.getValue("net").jsonPrimitive.content, nets)
             val theirs = dataOf(case["theirs"])
             val words = resolveWords(
                 case.getValue("lines").jsonArray.map { it.jsonPrimitive.content },

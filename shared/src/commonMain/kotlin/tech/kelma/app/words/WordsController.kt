@@ -53,10 +53,25 @@ internal class WordsController(
         reload()
     }
 
+    // A read or write the database refuses (busy past its timeout, full disk) is shown, never thrown out of the
+    // view's scope (which closed the app).
+    private fun launchSafely(block: suspend () -> Unit): Job = scope.launch {
+        try {
+            block()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            mutableState.value = mutableState.value.copy(
+                loading = false,
+                error = "Your lemmas couldn't be read or saved (${failure.message ?: "database error"}). Try again.",
+            )
+        }
+    }
+
     /** Reads everything again (the view opened, words arrived from KelmaSync). */
     fun reload() {
         loading?.cancel()
-        loading = scope.launch {
+        loading = launchSafely {
             val languages = withContext(worker) { languages() }
             val chosen = mutableState.value.language?.takeIf { code -> languages.any { it.code == code } } ?: languages.firstOrNull()?.code
             mutableState.value = mutableState.value.copy(languages = languages, language = chosen)
@@ -68,12 +83,12 @@ internal class WordsController(
         if (code == mutableState.value.language) return
         mutableState.value = mutableState.value.copy(language = code, overview = null, net = null, error = null)
         loading?.cancel()
-        loading = scope.launch { load(code) }
+        loading = launchSafely { load(code) }
     }
 
     /** A language added on this device (before it has words). */
     fun addLanguage(code: String) {
-        scope.launch {
+        launchSafely {
             withContext(worker) { store.addLanguage(code, clock()) }
             mutableState.value = mutableState.value.copy(language = code)
             onChanged()
@@ -82,11 +97,15 @@ internal class WordsController(
     }
 
     private fun languages(): List<WordsLanguageItem> {
-        val codes = (store.cursors().keys + store.addedLanguages() + store.pending().map { it.language })
-            .filter { lexiconLanguage(it) != null }.distinct()
-        return codes.map { code ->
+        // A language synced but empty (its words moved to a dialect, or never had any) shows only once added here.
+        val added = store.addedLanguages().toSet() + store.pending().map { it.language }
+        val codes = (store.cursors().keys + added).filter { lexiconLanguage(it) != null }.distinct()
+        return codes.mapNotNull { code ->
             val data = store.effective(code)
-            // (As "All words" counts: ignored words aside.)
+            val empty = data.marks.isEmpty() && data.links.isEmpty() && data.forms.isEmpty() &&
+                data.userLemmas.isEmpty() && data.meanings.isEmpty()
+            if (empty && code !in added) return@mapNotNull null
+            // (As "All lemmas" counts: ignored lemmas aside.)
             val count = lemmaStates(data.copy(cards = wordCards(collection, schedules, data.links.map { it.note }.toSet())))
                 .count { it.value.state != WordStage.Ignored }
             WordsLanguageItem(code, lexiconLanguage(code)?.name ?: code, count)
@@ -107,8 +126,8 @@ internal class WordsController(
             throw cancelled
         } catch (failure: Exception) {
             val name = lexiconLanguage(code)?.english ?: code
-            val why = if (downloading) "The $name word list couldn't be downloaded (${failure.message}). Connect and try again." else failure.message
-            mutableState.value = mutableState.value.copy(loading = false, error = why ?: "The words couldn't be loaded")
+            val why = if (downloading) "The $name lemma list couldn't be downloaded (${failure.message}). Connect and try again." else failure.message
+            mutableState.value = mutableState.value.copy(loading = false, error = why ?: "The lemmas couldn't be loaded")
         }
     }
 
@@ -119,7 +138,7 @@ internal class WordsController(
     }
 
     private fun record(operations: List<WordOperation>) {
-        scope.launch {
+        launchSafely {
             withContext(worker) { store.record(operations, clock()) }
             onChanged()
             refreshAfterChange()
