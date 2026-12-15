@@ -42,7 +42,35 @@ suspend fun runSyncCycle(
 ): CompletedSyncCycle {
     val completed = runCollectionPasses(client, store, token, current, onProgress, clock)
     shareAccountPreferences(client, store, token, completed.report.collection.capabilities, onProgress)
+    shareWords(client, store, token, completed.report.collection.capabilities, onProgress)
     return completed
+}
+
+/** The learner's words travel after the collection; failing never fails the sync (operations stay pending). */
+private suspend fun shareWords(
+    client: KelmaSyncService,
+    store: PersistentCollectionStore,
+    token: String,
+    capabilities: Set<String>,
+    onProgress: suspend (SyncProgress) -> Unit,
+) {
+    // (Only KelmaSync's own client has the word endpoints; other services, such as test fakes, skip words.)
+    val api = (client as? KelmaSyncClient)?.wordSync ?: return
+    try {
+        val report = withContext(Dispatchers.Default) {
+            tech.kelma.app.words.syncWords(api, store.words, token, capabilities)
+        } ?: return
+        val uploaded = if (report.uploaded > 0) "${report.uploaded} word change${if (report.uploaded == 1) "" else "s"} sent; " else ""
+        onProgress(SyncProgress(SyncLogLevel.Info, "WORDS", "${uploaded}words of ${report.languages.size} language${if (report.languages.size == 1) "" else "s"} up to date"))
+        if (report.refused.isNotEmpty()) {
+            onProgress(SyncProgress(SyncLogLevel.Warning, "WORDS", "KelmaSync refused ${report.refused.size} word change(s): ${report.refused.first()}"))
+        }
+        store.wordsChanged()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        onProgress(SyncProgress(SyncLogLevel.Warning, "WORDS", "Your words didn't sync: ${failure.message}"))
+    }
 }
 
 /** Onboarding progress and tips seen travel last; failing to send them never fails the sync (they stay pending). */

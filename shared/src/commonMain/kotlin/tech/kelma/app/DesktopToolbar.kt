@@ -33,6 +33,9 @@ import androidx.compose.ui.unit.sp
 
 internal val LocalOpenStats = staticCompositionLocalOf<() -> Unit> { {} }
 
+/** Opens Words (null: no Words tab, e.g. in a screenshot test). */
+internal val LocalOpenWords = staticCompositionLocalOf<(() -> Unit)?> { null }
+
 @Composable
 fun DesktopTopToolbar(
     onDecks: () -> Unit,
@@ -45,12 +48,13 @@ fun DesktopTopToolbar(
 ) {
     val onStats = LocalOpenStats.current
     val onAssistant = LocalOpenAssistant.current
+    val onWords = LocalOpenWords.current
     Box(
         modifier = Modifier.fillMaxWidth().height(82.dp),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            modifier = Modifier.width(if (onAssistant != null) 610.dp else 510.dp).height(44.dp),
+            modifier = Modifier.width((if (onAssistant != null) 610.dp else 510.dp) + (if (onWords != null) 82.dp else 0.dp)).height(44.dp),
             color = KelmaDesktopColors.Toolbar,
             shape = RoundedCornerShape(24.dp),
             border = BorderStroke(1.dp, KelmaDesktopColors.Border),
@@ -62,6 +66,7 @@ fun DesktopTopToolbar(
                 DesktopToolbarItem("Decks", onDecks, selected = activeItem == "Decks")
                 DesktopToolbarItem("Add", onAdd, selected = activeItem == "Add")
                 DesktopToolbarItem("Browse", onBrowse, selected = activeItem == "Browse")
+                onWords?.let { DesktopToolbarItem("Words", it, selected = activeItem == "Words") }
                 DesktopToolbarItem("Options", onOptions, selected = activeItem == "Options")
                 DesktopToolbarItem("Stats", onStats, selected = activeItem == "Stats")
                 onAssistant?.let { DesktopToolbarItem("Assistant", it, selected = activeItem == "Assistant") }

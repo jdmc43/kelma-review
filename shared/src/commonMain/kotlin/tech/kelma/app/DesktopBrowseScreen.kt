@@ -212,6 +212,9 @@ private fun DesktopBrowseDetail(
             row.createdAtMillis?.let { added ->
                 DetailFact("Added") { FactText(browseDayLabel(added, state.nowMillis), detail = browseFullDate(added)) }
             }
+            LocalNoteWords.current[row.noteGuid]?.let { words ->
+                DetailFact("Teaches") { FactText(words.joinToString(" · ")) }
+            }
             DetailFact("Note type") { FactText(row.notetype) }
             DetailFact("Tags") { FactText(row.tags.joinToString(" · ") { "#$it" }.ifBlank { "None" }) }
         }

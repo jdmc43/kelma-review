@@ -7,6 +7,7 @@ internal enum class CollectionDestination {
     Options,
     Plugins,
     Stats,
+    Words,
     Sync,
     Assistant,
     NoteTypes,
@@ -19,6 +20,7 @@ internal enum class CollectionNavigationAction {
     OpenOptions,
     OpenPlugins,
     OpenStats,
+    OpenWords,
     OpenSync,
     OpenAssistant,
     OpenNoteTypes,
@@ -32,6 +34,7 @@ internal fun CollectionDestination.navigate(action: CollectionNavigationAction):
     CollectionNavigationAction.OpenOptions -> CollectionDestination.Options
     CollectionNavigationAction.OpenPlugins -> CollectionDestination.Plugins
     CollectionNavigationAction.OpenStats -> CollectionDestination.Stats
+    CollectionNavigationAction.OpenWords -> CollectionDestination.Words
     CollectionNavigationAction.OpenSync -> CollectionDestination.Sync
     CollectionNavigationAction.OpenAssistant -> CollectionDestination.Assistant
     CollectionNavigationAction.OpenNoteTypes -> CollectionDestination.NoteTypes

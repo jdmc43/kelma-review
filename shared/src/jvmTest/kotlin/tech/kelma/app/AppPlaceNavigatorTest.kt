@@ -109,6 +109,7 @@ private fun recordingActions(state: AppState, opened: MutableList<String>) = App
     },
     openPlugins = {},
     openStats = { opened += "stats" },
+    openWords = { opened += "words" },
     openSync = { opened += "sync" },
     assignPreset = { _, _ -> null },
     createPreset = { _, _, _ -> null },

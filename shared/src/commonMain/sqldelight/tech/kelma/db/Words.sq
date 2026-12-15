@@ -1,0 +1,174 @@
+-- A learner's words (docs/WORDS.md, WordStore.kt). KelmaSync keeps them (/v2/words/*, capability words_v1); this
+-- device keeps KelmaSync's rows per language as last pulled (sync_word_*), each language's cursor, and its own word
+-- operations in order (local_word_operations) until a pull shows them: the words in force are KelmaSync's rows with
+-- those operations applied, by the same rules as KelmaSync (WordOperations.kt). The cards a lemma's state comes from
+-- are this device's own (its notes, schedules and study states), so states follow a review at once, offline.
+-- word_languages: languages added on this device before they have any words.
+
+CREATE TABLE sync_word_marks (
+    language TEXT NOT NULL,
+    lemma TEXT NOT NULL,
+    state TEXT NOT NULL,
+    marked_at_ms INTEGER NOT NULL,
+    PRIMARY KEY (language, lemma)
+);
+
+CREATE TABLE sync_word_links (
+    language TEXT NOT NULL,
+    lemma TEXT NOT NULL,
+    note_guid TEXT NOT NULL,
+    how TEXT NOT NULL,
+    linked_at_ms INTEGER NOT NULL,
+    PRIMARY KEY (language, lemma, note_guid)
+);
+
+CREATE TABLE sync_word_forms (
+    language TEXT NOT NULL,
+    form TEXT NOT NULL,
+    lemma TEXT NOT NULL,
+    action TEXT NOT NULL CHECK (action IN ('add', 'remove')),
+    PRIMARY KEY (language, form, lemma)
+);
+
+CREATE TABLE sync_user_lemmas (
+    language TEXT NOT NULL,
+    lemma TEXT NOT NULL,
+    headword TEXT NOT NULL,
+    pos TEXT NOT NULL,
+    forms_json TEXT NOT NULL,
+    PRIMARY KEY (language, lemma)
+);
+
+CREATE TABLE sync_word_meanings (
+    language TEXT NOT NULL,
+    lemma TEXT NOT NULL,
+    meaning TEXT NOT NULL,
+    source TEXT NOT NULL,
+    PRIMARY KEY (language, lemma)
+);
+
+CREATE TABLE word_sync_state (
+    language TEXT NOT NULL PRIMARY KEY,
+    cursor TEXT NOT NULL
+);
+
+CREATE TABLE local_word_operations (
+    sequence INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    operation_id TEXT NOT NULL UNIQUE,
+    language TEXT NOT NULL,
+    body_json TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    upload_state TEXT NOT NULL DEFAULT 'pending' CHECK (upload_state IN ('pending', 'uploaded'))
+);
+
+CREATE TABLE word_languages (
+    language TEXT NOT NULL PRIMARY KEY,
+    added_at_ms INTEGER NOT NULL
+);
+
+selectSyncWordMarks:
+SELECT lemma, state, marked_at_ms FROM sync_word_marks WHERE language = ? ORDER BY lemma;
+
+selectSyncWordLinks:
+SELECT lemma, note_guid, how, linked_at_ms FROM sync_word_links WHERE language = ? ORDER BY lemma, note_guid;
+
+selectSyncWordForms:
+SELECT form, lemma, action FROM sync_word_forms WHERE language = ? ORDER BY form, lemma;
+
+selectSyncUserLemmas:
+SELECT lemma, headword, pos, forms_json FROM sync_user_lemmas WHERE language = ? ORDER BY lemma;
+
+selectSyncWordMeanings:
+SELECT lemma, meaning, source FROM sync_word_meanings WHERE language = ? ORDER BY lemma;
+
+upsertSyncWordMark:
+INSERT OR REPLACE INTO sync_word_marks(language, lemma, state, marked_at_ms) VALUES (?, ?, ?, ?);
+
+deleteSyncWordMark:
+DELETE FROM sync_word_marks WHERE language = ? AND lemma = ?;
+
+upsertSyncWordLink:
+INSERT OR REPLACE INTO sync_word_links(language, lemma, note_guid, how, linked_at_ms) VALUES (?, ?, ?, ?, ?);
+
+deleteSyncWordLink:
+DELETE FROM sync_word_links WHERE language = ? AND lemma = ? AND note_guid = ?;
+
+deleteSyncWordLinksOfNote:
+DELETE FROM sync_word_links WHERE language = ? AND note_guid = ?;
+
+upsertSyncWordForm:
+INSERT OR REPLACE INTO sync_word_forms(language, form, lemma, action) VALUES (?, ?, ?, ?);
+
+deleteSyncWordForm:
+DELETE FROM sync_word_forms WHERE language = ? AND form = ? AND lemma = ?;
+
+upsertSyncUserLemma:
+INSERT OR REPLACE INTO sync_user_lemmas(language, lemma, headword, pos, forms_json) VALUES (?, ?, ?, ?, ?);
+
+deleteSyncUserLemma:
+DELETE FROM sync_user_lemmas WHERE language = ? AND lemma = ?;
+
+upsertSyncWordMeaning:
+INSERT OR REPLACE INTO sync_word_meanings(language, lemma, meaning, source) VALUES (?, ?, ?, ?);
+
+deleteSyncWordMeaning:
+DELETE FROM sync_word_meanings WHERE language = ? AND lemma = ?;
+
+clearSyncWordsOfLanguage {
+    DELETE FROM sync_word_marks WHERE language = :language;
+    DELETE FROM sync_word_links WHERE language = :language;
+    DELETE FROM sync_word_forms WHERE language = :language;
+    DELETE FROM sync_user_lemmas WHERE language = :language;
+    DELETE FROM sync_word_meanings WHERE language = :language;
+}
+
+clearSyncWords {
+    DELETE FROM sync_word_marks;
+    DELETE FROM sync_word_links;
+    DELETE FROM sync_word_forms;
+    DELETE FROM sync_user_lemmas;
+    DELETE FROM sync_word_meanings;
+    DELETE FROM word_sync_state;
+}
+
+selectWordCursor:
+SELECT cursor FROM word_sync_state WHERE language = ?;
+
+selectWordCursors:
+SELECT language, cursor FROM word_sync_state ORDER BY language;
+
+upsertWordCursor:
+INSERT OR REPLACE INTO word_sync_state(language, cursor) VALUES (?, ?);
+
+insertLocalWordOperation:
+INSERT OR IGNORE INTO local_word_operations(operation_id, language, body_json, created_at_ms) VALUES (?, ?, ?, ?);
+
+selectLocalWordOperations:
+SELECT operation_id, body_json, upload_state FROM local_word_operations WHERE language = ? ORDER BY sequence;
+
+selectPendingLocalWordOperations:
+SELECT operation_id, language, body_json FROM local_word_operations WHERE upload_state = 'pending' ORDER BY sequence;
+
+markLocalWordOperationUploaded:
+UPDATE local_word_operations SET upload_state = 'uploaded' WHERE operation_id = ?;
+
+deleteLocalWordOperation:
+DELETE FROM local_word_operations WHERE operation_id = ?;
+
+deleteUploadedLocalWordOperations:
+DELETE FROM local_word_operations WHERE upload_state = 'uploaded' AND language = ?;
+
+clearLocalWordOperations:
+DELETE FROM local_word_operations;
+
+selectWordLanguages:
+SELECT language FROM word_languages ORDER BY added_at_ms, language;
+
+insertWordLanguage:
+INSERT OR IGNORE INTO word_languages(language, added_at_ms) VALUES (?, ?);
+
+deleteWordLanguage:
+DELETE FROM word_languages WHERE language = ?;
+
+clearWordLanguages:
+DELETE FROM word_languages;

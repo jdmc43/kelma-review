@@ -24,6 +24,7 @@ class AppNavigationCommonTest {
             CollectionNavigationAction.OpenOptions to CollectionDestination.Options,
             CollectionNavigationAction.OpenPlugins to CollectionDestination.Plugins,
             CollectionNavigationAction.OpenStats to CollectionDestination.Stats,
+            CollectionNavigationAction.OpenWords to CollectionDestination.Words,
             CollectionNavigationAction.OpenSync to CollectionDestination.Sync,
         )
 

@@ -339,6 +339,7 @@ private fun MobileToolbar(
 ) {
     var accountMenu by remember { mutableStateOf(false) }
     val onStats = LocalOpenStats.current
+    val onWords = LocalOpenWords.current
     val onAssistant = LocalOpenAssistant.current
     MobileTopBar("Decks") {
         // Always there (greyed when there is nothing to undo), so the other actions never shift.
@@ -368,6 +369,16 @@ private fun MobileToolbar(
                         onStats()
                     },
                 )
+                onWords?.let { openWords ->
+                    DropdownMenuItem(
+                        text = { Text("Words") },
+                        modifier = Modifier.testTag("deck-list-words"),
+                        onClick = {
+                            accountMenu = false
+                            openWords()
+                        },
+                    )
+                }
                 DropdownMenuItem(
                     text = { Text("Import File") },
                     onClick = {
