@@ -62,4 +62,61 @@ class DesktopDatabaseConcurrencyTest {
             assertTrue(file.parentFile.deleteRecursively())
         }
     }
+
+    /**
+     * An import with 51,688 past reviews, all acknowledged by KelmaSync in one sync: saving the acknowledgements
+     * marks each review by its review id. Without an index on it, each mark read the whole table and the save took
+     * hours, holding the write lock while the app's other reads and writes failed with "database is locked".
+     */
+    @Test
+    fun savingAcknowledgementsForAnImportsReviewsTakesSecondsAndOthersStillRead() {
+        val file = Files.createTempDirectory("kelma-db-acks").resolve("kelma.db").toFile()
+        val driver = openDesktopDatabase(file)
+        val database = KelmaDatabase(driver)
+        val store = PersistentCollectionStore(database)
+        val reviews = 51_688
+        val state = "{\"due\":\"2026-12-01\",\"stability\":12.5,\"difficulty\":5.1,\"history\":\"${"x".repeat(400)}\"}"
+        try {
+            database.transaction {
+                for (id in 1..reviews) {
+                    database.kelmaQueries.insertLocalReviewEvent(
+                        id.toLong(), "note-$id", 0, "Imported", "Good", 1_700_000_000_000 + id, 19_000L + id / 100, 6_000,
+                        state, state, 0, 0, 9_000_000_000L + id,
+                    )
+                }
+            }
+            assertEquals("wal", driver.executeQuery(null, "PRAGMA journal_mode", { cursor ->
+                app.cash.sqldelight.db.QueryResult.Value(if (cursor.next().value) cursor.getString(0) else null)
+            }, 0).value)
+            var readFailure: Throwable? = null
+            var reads = 0
+            val reading = thread {
+                // The app keeps reading (the deck list, Browse, the Words view) while the acknowledgements are saved.
+                val until = System.currentTimeMillis() + 3_000
+                while (System.currentTimeMillis() < until) {
+                    try {
+                        database.kelmaQueries.selectLocalReviewConflicts().executeAsList()
+                        reads++
+                    } catch (thrown: Throwable) {
+                        readFailure = thrown
+                        break
+                    }
+                }
+            }
+            val started = System.currentTimeMillis()
+            store.applySyncPushResult(SyncPushResult(uploadedReviewIds = (1..reviews).map { 9_000_000_000L + it }.toSet()))
+            val took = System.currentTimeMillis() - started
+            reading.join(10_000)
+            assertTrue(took < 10_000, "acknowledgements saved in ${took} ms")
+            assertNull(readFailure, "reads go on during the save: ${readFailure?.message}")
+            assertTrue(reads > 0)
+            val uploaded = driver.executeQuery(null, "SELECT count(*) FROM local_review_events WHERE upload_state = 'uploaded'", { cursor ->
+                app.cash.sqldelight.db.QueryResult.Value(if (cursor.next().value) cursor.getLong(0) else null)
+            }, 0).value
+            assertEquals(reviews.toLong(), uploaded)
+        } finally {
+            driver.close()
+            assertTrue(file.parentFile.deleteRecursively())
+        }
+    }
 }
