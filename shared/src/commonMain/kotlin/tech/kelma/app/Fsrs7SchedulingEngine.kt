@@ -8,11 +8,12 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * FSRS-7 adapter for kelma-fsrs-v6's `Scheduler7` (fsrs-rs v7.0.0 port with
- * Kelma's policy v3, identical to KelmaSync). Used when the account profile's
+ * Kelma's policy v5, identical to KelmaSync). Used when the account profile's
  * algorithm is FSRS-7; new and forgotten cards go through the deck's learning
  * and relearning steps as under FSRS-6, then graduate at FSRS-7's interval.
  * Replays pass the account's switch time in [DeckOptions.fsrs7SwitchedAtMillis], and when it turned "Spread out
- * due dates" on in [DeckOptions.fuzzSinceMillis] (policy v4).
+ * due dates" on in [DeckOptions.fuzzSinceMillis] (policy v4), and "Wait longer after repeated Agains" in
+ * [DeckOptions.spacedRetriesSinceMillis] (policy v5; the card's [LocalCardSchedule.againsInRun]).
  */
 internal object Fsrs7SchedulingEngine {
     fun review(
@@ -31,6 +32,7 @@ internal object Fsrs7SchedulingEngine {
                 maximumIntervalDays = options.maximumIntervalDays,
                 switchedAtMillis = options.fsrs7SwitchedAtMillis,
                 fuzzSinceMillis = options.fuzzSinceMillis,
+                spacedRetriesSinceMillis = options.spacedRetriesSinceMillis,
             ),
         )
         val next = scheduler.review(previous.toFsrs7Card(card.cardId, reviewedAtMillis), rating.toFsrsRating(), reviewedAtMillis)
@@ -58,6 +60,7 @@ internal object Fsrs7SchedulingEngine {
             repetitions = (previous?.repetitions ?: 0) + 1,
             lapses = (previous?.lapses ?: 0) + if (lapse) 1 else 0,
             lastReviewAtMillis = reviewedAtMillis,
+            againsInRun = next.againsInRun,
         )
     }
 }
@@ -82,5 +85,6 @@ private fun LocalCardSchedule?.toFsrs7Card(cardId: Long, reviewedAtMillis: Long)
         dueAtMillis = dueAtMillis,
         lastReviewAtMillis = lastReviewAtMillis,
         stabilityFast = stabilityFast,
+        againsInRun = againsInRun,
     )
 }

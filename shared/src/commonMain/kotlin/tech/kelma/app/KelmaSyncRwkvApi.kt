@@ -107,7 +107,7 @@ internal class KelmaSyncRwkvApi(
 
 private val candidateFields = listOf(
     "parameters", "parameter_source", "desired_retention", "retention_source", "maximum_interval",
-    "learning_steps_seconds", "relearning_steps_seconds", "enable_short_term", "enable_fuzzing",
+    "learning_steps_seconds", "relearning_steps_seconds", "enable_short_term", "enable_fuzzing", "enable_spaced_retries",
     "optimizer", "optimizer_version", "optimization_history_hash", "optimization_through_review_id",
     "quality_metrics",
 )

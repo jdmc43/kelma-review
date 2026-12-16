@@ -26,7 +26,13 @@ data class LocalCardSchedule(
     val stabilityFast: Double? = null,
     /** The rating of the review this schedule follows (card prerequisites need only this from the history). */
     val lastRating: Rating? = null,
+    /** The Agains of the card's current learning run while spaced retries are on (FSRS-7's policy v5); else 0. */
+    val againsInRun: Int = 0,
 )
+
+/** Whether this schedule is the end of a learning run by policy v5's fourth Again: the card is hard to learn. */
+internal fun LocalCardSchedule.endedHardRun(rating: Rating): Boolean =
+    rating == Rating.Again && phase == ReviewPhase.Review
 
 /** Daily cards admitted from New and Review queues; repeated learning answers do not increment these values. */
 data class DeckStudyCounts(val newCards: Int = 0, val reviews: Int = 0)

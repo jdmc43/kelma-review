@@ -141,6 +141,7 @@ internal fun AppContent(
     val accountDeckOptions = schedulerProfile.local.settings.asDeckOptions().copy(
         fsrs7SwitchedAtMillis = schedulerProfile.fsrs7SwitchedAtMillis,
         fuzzSinceMillis = schedulerProfile.fuzzingSinceMillis,
+        spacedRetriesSinceMillis = schedulerProfile.spacedRetriesSinceMillis,
     )
     val effectiveOptionsByDeck = remember(
         availableDeckNames,

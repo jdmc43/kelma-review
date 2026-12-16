@@ -166,6 +166,7 @@ class CardLinkSyncTest {
         )
         driver.execute(null, "INSERT INTO local_card_schedules VALUES (7,'Review',1000,3.5,5.0,4,2,0,900,NULL,NULL)", 0)
         KelmaDatabase.Schema.migrate(driver, 41, 42)
+        KelmaDatabase.Schema.migrate(driver, 49, 50) // the schedules' count of Agains (policy v5)
         val queries = KelmaDatabase(driver).kelmaQueries
         assertNull(loadLocalSchedule(queries, 7)?.lastRating)
         upsertLocalSchedule(queries, checkNotNull(loadLocalSchedule(queries, 7)).copy(lastRating = Rating.Again))

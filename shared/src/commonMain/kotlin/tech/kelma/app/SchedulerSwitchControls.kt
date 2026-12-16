@@ -47,6 +47,9 @@ internal fun SchedulerSwitchControls(
     /** "Spread out due dates" (FSRS-7's policy v4), as the account has it now. */
     spreading: Boolean = false,
     onSetSpreading: suspend (Boolean) -> String? = { null },
+    /** "Wait longer after repeated Agains" (FSRS-7's policy v5), as the account has it now. */
+    spacedRetries: Boolean = false,
+    onSetSpacedRetries: suspend (Boolean) -> String? = { null },
 ) {
     var working by remember { mutableStateOf(false) }
     var preview by remember(selected) { mutableStateOf<SchedulerSwitchPreview?>(null) }
@@ -97,6 +100,7 @@ internal fun SchedulerSwitchControls(
         }
         if (active == SchedulerAlgorithm.Fsrs7) {
             SpreadDueDatesSwitch(spreading, enabled && !working, textSize) { on -> run { onSetSpreading(on) } }
+            SpacedRetriesSwitch(spacedRetries, enabled && !working, textSize) { on -> run { onSetSpacedRetries(on) } }
         }
         if (selected == SchedulerAlgorithm.Fsrs7) {
             Text(Fsrs7Description, fontSize = textSize)
@@ -167,6 +171,33 @@ private fun SpreadDueDatesSwitch(
     }
 }
 
+/** "Wait longer after repeated Agains": a card missed again and again waits longer instead of looping. */
+@Composable
+private fun SpacedRetriesSwitch(
+    on: Boolean,
+    enabled: Boolean,
+    textSize: androidx.compose.ui.unit.TextUnit,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f)) {
+            Text("Wait longer after repeated Agains", fontSize = textSize, fontWeight = FontWeight.SemiBold)
+            Text(
+                "A card you miss a second time comes back after 10 minutes, a third time after an hour, and a " +
+                    "fourth time tomorrow, instead of every minute.",
+                fontSize = textSize,
+            )
+        }
+        Switch(
+            checked = on,
+            onCheckedChange = onChange,
+            enabled = enabled,
+            modifier = Modifier.testTag("scheduler-spaced-retries")
+                .semantics { contentDescription = "Wait longer after repeated Agains" },
+        )
+    }
+}
+
 @Composable
 private fun SwitchPreviewSummary(preview: SchedulerSwitchPreview, textSize: androidx.compose.ui.unit.TextUnit) {
     Column(Modifier.testTag("scheduler-switch-summary"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -194,4 +225,6 @@ data class SchedulerSwitchActions(
     val apply: suspend (DeckOptions, Boolean, Int) -> String? = { _, _, _ -> null },
     /** Turns "Spread out due dates" on or off for the account (published when signed in); returns a message. */
     val setSpreading: suspend (Boolean) -> String? = { null },
+    /** Turns "Wait longer after repeated Agains" on or off for the account (published when signed in). */
+    val setSpacedRetries: suspend (Boolean) -> String? = { null },
 )

@@ -12,8 +12,12 @@ internal fun SyncedCollection.effectiveDeckOptions(
     localOptions: Map<String, DeckOptions>,
     fallback: DeckOptions = DeckOptions(),
 ): DeckOptions = localOptions[deckName]
-    // The FSRS-7 switch time and the spread of due dates are the account's (from fallback), not a deck's.
-    ?.copy(fsrs7SwitchedAtMillis = fallback.fsrs7SwitchedAtMillis, fuzzSinceMillis = fallback.fuzzSinceMillis)
+    // The FSRS-7 switch time, the spread of due dates and spaced retries are the account's (from fallback).
+    ?.copy(
+        fsrs7SwitchedAtMillis = fallback.fsrs7SwitchedAtMillis,
+        fuzzSinceMillis = fallback.fuzzSinceMillis,
+        spacedRetriesSinceMillis = fallback.spacedRetriesSinceMillis,
+    )
     ?: fallback.withSyncedDeckSettings(deckRecords[deckName]?.config)
 
 /**

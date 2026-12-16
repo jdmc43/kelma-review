@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: jdmc43/kelma-fsrs-v6
-          ref: d5b6b7d37baab61e936d2e8df9612efdbf107114
+          ref: 30d105a39cc10fe882a5537c001553d47f1610d3
           path: kelma-fsrs-v6
       - uses: actions/setup-java@v4
         with:
@@ -125,7 +125,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: jdmc43/kelma-fsrs-v6
-          ref: d5b6b7d37baab61e936d2e8df9612efdbf107114
+          ref: 30d105a39cc10fe882a5537c001553d47f1610d3
           path: kelma-fsrs-v6
       - uses: actions/setup-java@v4
         with:
