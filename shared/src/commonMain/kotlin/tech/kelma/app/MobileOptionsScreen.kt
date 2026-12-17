@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -102,12 +101,15 @@ internal fun MobileOptionsScreen(
                 Text("Create a deck before configuring options", color = KelmaColors.TextSecondary)
             }
         } else {
-            key(selectedDeck, optionsByDeck[selectedDeck], studyDayPolicy) {
+            // Rebuilt when the deck's stored options change (Save, a sync), keeping its scroll and message.
+            val session = rememberOptionsEditorSession(selectedDeck)
+            key(selectedDeck, optionsByDeck[selectedDeck]?.withoutAccountTimes(), studyDayPolicy) {
                 CompositionLocalProvider(LocalOptionsTarget provides initialSection) {
                 MobileDeckOptionsEditor(
                     modifier = Modifier.padding(padding),
                     deckNames = deckNames,
                     selectedDeck = selectedDeck,
+                    session = session,
                     initial = optionsByDeck[selectedDeck] ?: DeckOptions(),
                     syncing = syncing,
                     schedulerProfile = schedulerProfile,
@@ -161,6 +163,7 @@ private fun MobileDeckOptionsEditor(
     modifier: Modifier,
     deckNames: List<String>,
     selectedDeck: String,
+    session: OptionsEditorSession,
     initial: DeckOptions,
     syncing: Boolean,
     schedulerProfile: SchedulerProfileState,
@@ -189,8 +192,8 @@ private fun MobileDeckOptionsEditor(
 ) {
     val draft = remember { DeckOptionsDraft(initial) }
     var saving by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(null) }
-    var messageIsError by remember { mutableStateOf(false) }
+    var message by session::message
+    var messageIsError by session::messageIsError
     val scope = rememberCoroutineScope()
 
     fun currentOptions(): DeckOptions = draft.options()
@@ -213,7 +216,7 @@ private fun MobileDeckOptionsEditor(
         }
     }
 
-    val scrollState = rememberScrollState()
+    val scrollState = session.scroll
     Column(
         modifier = modifier
             .fillMaxSize()

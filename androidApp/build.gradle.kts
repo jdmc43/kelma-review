@@ -31,8 +31,8 @@ android {
         applicationId = "tech.kelma.app"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 40
-        versionName = "1.0.37"
+        versionCode = 41
+        versionName = "1.0.38"
     }
     packaging {
         resources {

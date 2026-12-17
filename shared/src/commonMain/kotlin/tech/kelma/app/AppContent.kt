@@ -820,6 +820,9 @@ internal fun AppContent(
                 onBrowse = openBrowse,
                 onOptions = openOptions,
                 noteEditTarget = { cardId -> displayCollection.noteEditTarget(cardId) },
+                hardCardWordsSource = HardCardWordsSource { noteGuid ->
+                    wordsHost.hardCardWords(noteGuid, displayCollection, localReviews.schedules)
+                },
                 onSaveNoteEdit = { edit ->
                     try {
                         localContent = withContext(Dispatchers.Default) {

@@ -47,7 +47,7 @@ internal fun SchedulerSwitchControls(
     /** "Spread out due dates" (FSRS-7's policy v4), as the account has it now. */
     spreading: Boolean = false,
     onSetSpreading: suspend (Boolean) -> String? = { null },
-    /** "Wait longer after repeated Agains" (FSRS-7's policy v5), as the account has it now. */
+    /** "Wait longer after repeated Agains" (FSRS-7's spaced retries), as the account has it now. */
     spacedRetries: Boolean = false,
     onSetSpacedRetries: suspend (Boolean) -> String? = { null },
 ) {
@@ -56,6 +56,9 @@ internal fun SchedulerSwitchControls(
     var spread by remember { mutableStateOf(true) }
     var spreadDays by remember { mutableStateOf("7") }
     var message by remember { mutableStateOf<String?>(null) }
+    // A switch flipped shows its new position at once while the account applies (and publishes) it.
+    var pendingSpreading by remember { mutableStateOf<Boolean?>(null) }
+    var pendingSpacedRetries by remember { mutableStateOf<Boolean?>(null) }
     val scope = rememberCoroutineScope()
     val textSize = if (compact) 11.sp else 13.sp
     val active = SchedulerAlgorithm.fromProfileName(accountAlgorithm)
@@ -75,6 +78,8 @@ internal fun SchedulerSwitchControls(
                 failure.message
             }
             working = false
+            pendingSpreading = null
+            pendingSpacedRetries = null
         }
     }
 
@@ -99,8 +104,18 @@ internal fun SchedulerSwitchControls(
             ) { Text("Switch to FSRS-7", fontSize = textSize) }
         }
         if (active == SchedulerAlgorithm.Fsrs7) {
-            SpreadDueDatesSwitch(spreading, enabled && !working, textSize) { on -> run { onSetSpreading(on) } }
-            SpacedRetriesSwitch(spacedRetries, enabled && !working, textSize) { on -> run { onSetSpacedRetries(on) } }
+            SpreadDueDatesSwitch(pendingSpreading ?: spreading, enabled, textSize) { on ->
+                if (!working) {
+                    pendingSpreading = on
+                    run { onSetSpreading(on) }
+                }
+            }
+            SpacedRetriesSwitch(pendingSpacedRetries ?: spacedRetries, enabled, textSize) { on ->
+                if (!working) {
+                    pendingSpacedRetries = on
+                    run { onSetSpacedRetries(on) }
+                }
+            }
         }
         if (selected == SchedulerAlgorithm.Fsrs7) {
             Text(Fsrs7Description, fontSize = textSize)
@@ -183,8 +198,8 @@ private fun SpacedRetriesSwitch(
         Column(Modifier.weight(1f)) {
             Text("Wait longer after repeated Agains", fontSize = textSize, fontWeight = FontWeight.SemiBold)
             Text(
-                "A card you miss a second time comes back after 10 minutes, a third time after an hour, and a " +
-                    "fourth time tomorrow, instead of every minute.",
+                "A card you miss a second time comes back after 10 minutes, and a third time or more after 20 " +
+                    "minutes, instead of every minute.",
                 fontSize = textSize,
             )
         }
