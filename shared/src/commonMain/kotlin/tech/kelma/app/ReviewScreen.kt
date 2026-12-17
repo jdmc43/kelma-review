@@ -101,6 +101,8 @@ fun ReviewScreen(
     var menuShortcutSequence by remember(deck.id) { mutableLongStateOf(0L) }
     var menuShortcut by remember(deck.id) { mutableStateOf<ReviewMenuShortcut?>(null) }
     var editTarget by remember(deck.id) { mutableStateOf<BrowseEditTarget?>(null) }
+    // A card whose learning run a fourth Again just ended (policy v5): it has left the queue, the dialog offers help.
+    var hardCard by remember(deck.id) { mutableStateOf<ReviewCard?>(null) }
     val focusRequester = remember { FocusRequester() }
     // A typed-answer card's box takes the keyboard on its question side: plain keys type, not review.
     val typeAnswerInput = remember(session.currentCard?.id, session.reviewedCount) { TypeAnswerInput() }
@@ -132,6 +134,7 @@ fun ReviewScreen(
                     session = session.answer(rating, schedule, now)
                     queueClockMillis = now
                     answerClock = answerClock.restarted(now)
+                    if (schedule.endedHardRun(rating)) hardCard = card
                 } else {
                     reviewError = "The review was not saved. Please try again."
                 }
@@ -354,7 +357,7 @@ fun ReviewScreen(
         liveDayShare(dayAtStart, session.finishedCount),
     )
     // Dialogs must not sit behind the desktop card's native browser view.
-    val dialogOpen = showUndoConfirmation || assistantPanel?.assistant?.model?.dialogOpen == true
+    val dialogOpen = showUndoConfirmation || hardCard != null || assistantPanel?.assistant?.model?.dialogOpen == true
     val nextRepeatDueAtMillis = session.nextLearningDueAtMillis
     val dispatchMenuCommand: (ReviewMenuCommand) -> Unit = { command ->
         menuShortcutSequence++
@@ -478,6 +481,20 @@ fun ReviewScreen(
                     reviewBody(Modifier.weight(1f))
                 }
             }
+        }
+        hardCard?.let { card ->
+            HardCardDialog(
+                onEdit = {
+                    hardCard = null
+                    val target = noteEditTarget(card.id)
+                    if (target == null) reviewError = "This card's note is not available." else editTarget = target
+                },
+                onSuspend = {
+                    hardCard = null
+                    scope.launch { onCardSuspended(card.id)?.let { reviewError = it } }
+                },
+                onDismiss = { hardCard = null },
+            )
         }
         if (showUndoConfirmation) {
             UndoReviewConfirmationDialog(

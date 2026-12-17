@@ -71,6 +71,7 @@ class SchedulerSwitchControlsUiTest {
         var account by mutableStateOf("fsrs-7")
         var selected by mutableStateOf(SchedulerAlgorithm.Fsrs7)
         var spreadingSet: Boolean? = null
+        var spacedRetriesSet: Boolean? = null
         setContent {
             KelmaTheme {
                 Box(Modifier.width(460.dp).background(KelmaColors.Background).padding(16.dp)) {
@@ -86,6 +87,8 @@ class SchedulerSwitchControlsUiTest {
                         onApply = { _, _ -> null },
                         spreading = false,
                         onSetSpreading = { on -> spreadingSet = on; null },
+                        spacedRetries = true,
+                        onSetSpacedRetries = { on -> spacedRetriesSet = on; null },
                     )
                 }
             }
@@ -105,10 +108,15 @@ class SchedulerSwitchControlsUiTest {
         onNodeWithTag("scheduler-spread-due-dates").assertIsDisplayed()
         onNodeWithTag("scheduler-spread-due-dates").performClick()
         waitUntil(timeoutMillis = 5_000) { spreadingSet == true }
+        // So is "Wait longer after repeated Agains" (on here: a click turns it off).
+        onNodeWithTag("scheduler-spaced-retries").assertIsDisplayed()
+        onNodeWithTag("scheduler-spaced-retries").performClick()
+        waitUntil(timeoutMillis = 5_000) { spacedRetriesSet == false }
 
         account = "fsrs-6"
         waitForIdle()
         onNodeWithTag("scheduler-spread-due-dates").assertDoesNotExist()
+        onNodeWithTag("scheduler-spaced-retries").assertDoesNotExist()
         onNodeWithText("Account: FSRS-6 (older)").assertIsDisplayed()
         onNodeWithTag("scheduler-algorithm-fsrs7").performClick()
         onNodeWithTag("scheduler-switch-preview").assertIsDisplayed()

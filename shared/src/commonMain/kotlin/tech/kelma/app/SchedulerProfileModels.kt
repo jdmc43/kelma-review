@@ -67,6 +67,8 @@ data class SchedulerProfileSettings(
     val relearningStepsSeconds: List<Int> = listOf(600),
     val enableShortTerm: Boolean = true,
     val enableFuzzing: Boolean = false,
+    /** "Wait longer after repeated Agains" (FSRS-7's policy v5). */
+    val enableSpacedRetries: Boolean = false,
     val optimizer: String = "",
     val optimizerVersion: String = "",
     val optimizationHistoryHash: String = "",
@@ -84,6 +86,8 @@ data class SchedulerProfileSettings(
      * [SchedulerProfilePersistence.applyLocal] or taken from KelmaSync, never a user setting.
      */
     val fuzzingSinceMillis: Long? = null,
+    /** When this profile's run of [enableSpacedRetries] began, like [fuzzingSinceMillis]. */
+    val spacedRetriesSinceMillis: Long? = null,
 ) {
     fun validated(forCloud: Boolean = false): SchedulerProfileSettings {
         require(algorithm == SchedulerAlgorithm.Fsrs6 || algorithm == SchedulerAlgorithm.Fsrs7) {
@@ -96,6 +100,7 @@ data class SchedulerProfileSettings(
         }
         require(enableShortTerm) { "Short-term scheduling must be enabled" }
         require(!enableFuzzing || algorithm == SchedulerAlgorithm.Fsrs7) { "Spreading due dates needs FSRS-7" }
+        require(!enableSpacedRetries || algorithm == SchedulerAlgorithm.Fsrs7) { "Spaced retries need FSRS-7" }
         Scheduler(
             SchedulerConfig(
                 parameters = parameters,
@@ -139,6 +144,7 @@ data class SchedulerProfileSettings(
             algorithm = SchedulerAlgorithm.Fsrs7,
             fsrs7 = Fsrs7ProfileSettings(),
             enableFuzzing = true,
+            enableSpacedRetries = true,
         )
 
         fun fromDeckOptions(
@@ -191,6 +197,7 @@ data class CloudSchedulerProfile(
     @SerialName("relearning_steps_seconds") val relearningStepsSeconds: List<Int> = listOf(600),
     @SerialName("enable_short_term") val enableShortTerm: Boolean = true,
     @SerialName("enable_fuzzing") val enableFuzzing: Boolean = false,
+    @SerialName("enable_spaced_retries") val enableSpacedRetries: Boolean = false,
     @SerialName("config_hash") val configHash: String = "",
     val optimizer: String = "",
     @SerialName("optimizer_version") val optimizerVersion: String = "",
@@ -203,6 +210,8 @@ data class CloudSchedulerProfile(
     @SerialName("fsrs7_switched_at_ms") val fsrs7SwitchedAtMillis: Long? = null,
     /** When the account turned "Spread out due dates" on (kelma-fsrs7-policy v4); set while it is on. */
     @SerialName("fuzzing_since_ms") val fuzzingSinceMillis: Long? = null,
+    /** When the account turned "Wait longer after repeated Agains" on (kelma-fsrs7-policy v5); set while it is on. */
+    @SerialName("spaced_retries_since_ms") val spacedRetriesSinceMillis: Long? = null,
     /** Set by KelmaSync when it shows this client a different algorithm than the account's (e.g. RWKV). */
     @SerialName("account_algorithm") val accountAlgorithm: String = "",
 ) {
@@ -226,6 +235,7 @@ data class CloudSchedulerProfile(
             relearningStepsSeconds = relearningStepsSeconds,
             enableShortTerm = enableShortTerm,
             enableFuzzing = enableFuzzing,
+            enableSpacedRetries = enableSpacedRetries,
             optimizer = optimizer,
             optimizerVersion = optimizerVersion,
             optimizationHistoryHash = optimizationHistoryHash,
@@ -233,6 +243,9 @@ data class CloudSchedulerProfile(
             qualityMetrics = qualityMetrics,
             fsrs7SwitchedAtMillis = fsrs7SwitchedAtMillis.takeIf { local == SchedulerAlgorithm.Fsrs7 },
             fuzzingSinceMillis = fuzzingSinceMillis.takeIf { local == SchedulerAlgorithm.Fsrs7 && enableFuzzing },
+            spacedRetriesSinceMillis = spacedRetriesSinceMillis.takeIf {
+                local == SchedulerAlgorithm.Fsrs7 && enableSpacedRetries
+            },
         ).validated()
     }
 }
@@ -266,6 +279,19 @@ internal fun fuzzingSinceMillis(local: SchedulerProfileSettings, cloud: CloudSch
 internal val SchedulerProfileState.fuzzingSinceMillis: Long?
     get() = fuzzingSinceMillis(local.settings, cloud)
 
+/**
+ * When "Wait longer after repeated Agains" was turned on (kelma-fsrs7-policy v5): only Agains given since are spaced.
+ * Decided like [fuzzingSinceMillis].
+ */
+internal fun spacedRetriesSinceMillis(local: SchedulerProfileSettings, cloud: CloudSchedulerProfile?): Long? = when {
+    local.algorithm != SchedulerAlgorithm.Fsrs7 || !local.enableSpacedRetries -> null
+    cloud?.algorithm == "fsrs-7" && cloud.enableSpacedRetries -> cloud.spacedRetriesSinceMillis
+    else -> local.spacedRetriesSinceMillis
+}
+
+internal val SchedulerProfileState.spacedRetriesSinceMillis: Long?
+    get() = spacedRetriesSinceMillis(local.settings, cloud)
+
 /** A KelmaSync FSRS-7 optimization result (`POST /v2/scheduler-profile/fsrs7-optimizations`). */
 @Serializable
 data class Fsrs7Optimization(
@@ -281,10 +307,10 @@ data class Fsrs7OptimizationRun(
 )
 
 /**
- * Algorithms this app schedules, sent to KelmaSync with every scheduler profile request, and policy v4's spread of
- * FSRS-7 due dates (without it, KelmaSync shows "Spread out due dates" off).
+ * Algorithms this app schedules, sent to KelmaSync with every scheduler profile request, policy v4's spread of FSRS-7
+ * due dates and policy v5's spaced retries (without them, KelmaSync shows those settings off).
  */
-internal const val SupportedSchedulerAlgorithms = "fsrs-6,fsrs-7,fsrs-7-fuzz"
+internal const val SupportedSchedulerAlgorithms = "fsrs-6,fsrs-7,fsrs-7-fuzz,fsrs-7-retries"
 internal const val SchedulerAlgorithmsHeader = "X-Kelma-Scheduler-Algorithms"
 
 @Serializable
@@ -317,6 +343,7 @@ data class SchedulerProfileCandidate(
     @SerialName("relearning_steps_seconds") val relearningStepsSeconds: List<Int>,
     @SerialName("enable_short_term") val enableShortTerm: Boolean,
     @SerialName("enable_fuzzing") val enableFuzzing: Boolean,
+    @SerialName("enable_spaced_retries") val enableSpacedRetries: Boolean = false,
     val optimizer: String = "",
     @SerialName("optimizer_version") val optimizerVersion: String = "",
     @SerialName("optimization_history_hash") val optimizationHistoryHash: String = "",
@@ -379,6 +406,7 @@ internal fun SchedulerProfileSettings.toCandidate(
         relearningStepsSeconds = settings.relearningStepsSeconds,
         enableShortTerm = settings.enableShortTerm,
         enableFuzzing = settings.enableFuzzing,
+        enableSpacedRetries = settings.enableSpacedRetries,
         optimizer = settings.optimizer,
         optimizerVersion = settings.optimizerVersion,
         optimizationHistoryHash = settings.optimizationHistoryHash,

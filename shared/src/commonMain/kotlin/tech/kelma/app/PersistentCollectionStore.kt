@@ -903,7 +903,8 @@ class PersistentCollectionStore(
         val serverDatesChanged = (state.cloud?.usesServerDates == true) != (before.cloud?.usesServerDates == true)
         val switchChanged = state.local.version == before.local.version && (
             state.fsrs7SwitchedAtMillis != before.fsrs7SwitchedAtMillis ||
-                state.fuzzingSinceMillis != before.fuzzingSinceMillis
+                state.fuzzingSinceMillis != before.fuzzingSinceMillis ||
+                state.spacedRetriesSinceMillis != before.spacedRetriesSinceMillis
             )
         if (serverDatesChanged || switchChanged) {
             database.transaction { scheduleProjection.rebuild() }

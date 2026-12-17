@@ -153,6 +153,7 @@ internal class LocalScheduleProjection(
         return settings.asDeckOptions().copy(
             fsrs7SwitchedAtMillis = fsrs7SwitchedAtMillis(settings, cloud),
             fuzzSinceMillis = fuzzingSinceMillis(settings, cloud),
+            spacedRetriesSinceMillis = spacedRetriesSinceMillis(settings, cloud),
         )
     }
 
@@ -238,6 +239,9 @@ internal class LocalScheduleProjection(
             fuzzSinceMillis = current.fuzzSinceMillis.takeIf {
                 candidate.effectiveSchedulerAlgorithm == SchedulerAlgorithm.Fsrs7
             },
+            spacedRetriesSinceMillis = current.spacedRetriesSinceMillis.takeIf {
+                candidate.effectiveSchedulerAlgorithm == SchedulerAlgorithm.Fsrs7
+            },
         )
         val eventsByCard = collectEvents(collection, targetIdentities = null)
         val studyDayPolicy = loadStudyDayPolicy(queries, json)
@@ -269,11 +273,15 @@ internal class LocalScheduleProjection(
 }
 
 /**
- * Deck options replay with the account's FSRS-7 switch time and spread of due dates: both are the account's, not a
- * deck's.
+ * Deck options replay with the account's FSRS-7 switch time, spread of due dates and spaced retries: all are the
+ * account's, not a deck's.
  */
 private fun DeckOptions.withSwitchOf(account: DeckOptions): DeckOptions =
-    copy(fsrs7SwitchedAtMillis = account.fsrs7SwitchedAtMillis, fuzzSinceMillis = account.fuzzSinceMillis)
+    copy(
+        fsrs7SwitchedAtMillis = account.fsrs7SwitchedAtMillis,
+        fuzzSinceMillis = account.fuzzSinceMillis,
+        spacedRetriesSinceMillis = account.spacedRetriesSinceMillis,
+    )
 
 private data class ProjectionReview(
     val reviewId: Long,

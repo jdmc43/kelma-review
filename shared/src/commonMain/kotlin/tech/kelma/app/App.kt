@@ -575,11 +575,15 @@ fun App(externalPluginsEnabled: Boolean = true, onQuit: () -> Unit = {}) {
                     options,
                     fsrs7 = optimizedFsrs7 ?: schedulerProfile.local.settings.fsrs7,
                 )
-                // Deck options don't carry "Spread out due dates": an FSRS-7 profile keeps the account's setting.
-                val spreading = settings.algorithm == SchedulerAlgorithm.Fsrs7 &&
-                    schedulerProfile.local.settings.enableFuzzing
+                // Deck options don't carry "Spread out due dates" or "Wait longer after repeated Agains": an FSRS-7
+                // profile keeps the account's settings.
+                val fsrs7 = settings.algorithm == SchedulerAlgorithm.Fsrs7
+                val account = schedulerProfile.local.settings
                 val profile = store.applyAccountSchedulerProfile(
-                    settings.copy(enableFuzzing = spreading),
+                    settings.copy(
+                        enableFuzzing = fsrs7 && account.enableFuzzing,
+                        enableSpacedRetries = fsrs7 && account.enableSpacedRetries,
+                    ),
                     publishToCloud = publish,
                     spreadDays = spreadDays,
                 )
@@ -595,6 +599,20 @@ fun App(externalPluginsEnabled: Boolean = true, onQuit: () -> Unit = {}) {
     val applyAccountSchedulerProfile: suspend (DeckOptions, Boolean) -> String? = { options, publish ->
         applySchedulerSwitch(options, publish, 0)
     }
+    // Turns one of the account's FSRS-7 settings on or off at once (published when signed in); returns the message.
+    val changeAccountSetting: suspend (SchedulerProfileSettings, String) -> String? = { changed, message ->
+        try {
+            val updated = withContext(Dispatchers.Default) {
+                store.applyAccountSchedulerProfile(changed, publishToCloud = token != null) to
+                    store.loadLocalReviews(nowMillis)
+            }
+            schedulerProfile = updated.first
+            localReviews = updated.second
+            message
+        } catch (exception: Exception) {
+            exception.message ?: "Could not change the setting"
+        }
+    }
     val schedulerSwitch = SchedulerSwitchActions(
         preview = { options -> withContext(Dispatchers.Default) { store.previewSchedulerSwitch(options) } },
         optimizeFsrs7 = {
@@ -606,20 +624,20 @@ fun App(externalPluginsEnabled: Boolean = true, onQuit: () -> Unit = {}) {
         },
         apply = applySchedulerSwitch,
         setSpreading = { on ->
-            try {
-                val local = schedulerProfile.local.settings
-                val updated = withContext(Dispatchers.Default) {
-                    store.applyAccountSchedulerProfile(
-                        local.copy(enableFuzzing = on),
-                        publishToCloud = token != null,
-                    ) to store.loadLocalReviews(nowMillis)
-                }
-                schedulerProfile = updated.first
-                localReviews = updated.second
-                if (on) "Due dates are spread from your next answers on" else "Due dates are no longer spread"
-            } catch (exception: Exception) {
-                exception.message ?: "Could not change the setting"
-            }
+            changeAccountSetting(
+                schedulerProfile.local.settings.copy(enableFuzzing = on),
+                if (on) "Due dates are spread from your next answers on" else "Due dates are no longer spread",
+            )
+        },
+        setSpacedRetries = { on ->
+            changeAccountSetting(
+                schedulerProfile.local.settings.copy(enableSpacedRetries = on),
+                if (on) {
+                    "From now on, a card you keep missing waits 10 minutes, then an hour, then comes back tomorrow"
+                } else {
+                    "A card you miss comes back after your first learning step again"
+                },
+            )
         },
     )
     val applyCloudSchedulerProfile: suspend () -> String? = {

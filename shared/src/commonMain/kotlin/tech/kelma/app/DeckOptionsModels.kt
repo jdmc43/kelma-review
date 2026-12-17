@@ -133,6 +133,11 @@ data class DeckOptions(
      * account profile. Never stored with deck options.
      */
     @Transient val fuzzSinceMillis: Long? = null,
+    /**
+     * When the account turned "Wait longer after repeated Agains" on (policy v5; null when off): schedule replays set
+     * it from the account profile. Never stored with deck options.
+     */
+    @Transient val spacedRetriesSinceMillis: Long? = null,
 ) {
     val effectiveSchedulerAlgorithm: SchedulerAlgorithm
         get() = schedulerAlgorithm ?: when {

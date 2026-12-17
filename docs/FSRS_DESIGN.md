@@ -142,6 +142,20 @@ every app agrees to the day. Kelma Review lists `fsrs-7-fuzz` in
 `X-Kelma-Scheduler-Algorithms`; replays and live answers carry the account's
 time in `DeckOptions.fuzzSinceMillis`, like the FSRS-7 switch time.
 
+"Wait longer after repeated Agains" (the account profile's
+`enable_spaced_retries`; on for new collections and accounts) is KelmaSync's
+`kelma-fsrs7-policy` v5: in a phase with steps, a learning or relearning run's
+second Again given since it was turned on (`spaced_retries_since_ms`) waits at
+least 10 minutes, its third at least an hour, and its fourth ends the run (a
+Review due a day later). Each schedule carries the run's count
+(`local_card_schedules.agains_in_run`, migration 49;
+`LocalCardSchedule.againsInRun`). When a fourth Again ends a run, the reviewer
+shows "This card is hard to learn right now" (`HardCardDialog`: edit the card,
+suspend it, or see it tomorrow). Kelma Review lists `fsrs-7-retries` in
+`X-Kelma-Scheduler-Algorithms`; replays and live answers carry the account's
+time in `DeckOptions.spacedRetriesSinceMillis`. Research behind it:
+kelma-fsrs-research `day_one_loops.py` and `retry_gap.py`.
+
 Local users may continue selecting learning/relearning steps, maximum interval,
 and desired retention per deck. Desired retention is constrained to
 `0.70..0.99`. The server compatibility profile is account-wide initially and is
