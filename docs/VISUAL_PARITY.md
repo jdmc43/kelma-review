@@ -99,7 +99,7 @@ First run is a focused screen in both families: an eyebrow, a 28 sp (desktop) / 
 
 ## Shared semantics
 
-Colour means a card's stage everywhere: Unreviewed blue, In Review orange, Memorizing violet, Stable green, on every platform and theme. A word's stage (Words, Browse's Teaches, kelma.tech's subtitles) uses the same colours; an ignored word is muted. The reviewer's counts show today's cards by stage in those colours. The answers are quiet tiles marked in a colour of their own, with the time until the card comes back on top and a bar along the bottom: Forgot red with a cross, then Slow, Normal and Quick in the colour of the stage a remembered card is on its way to (orange, violet, green), each with a face from flat to beaming. Media, card content, keyboard behavior, and accessibility semantics remain shared even when their containers differ.
+Colour means a card's stage everywhere: Unreviewed blue, In Review orange, Memorizing violet, Stable green, on every platform and theme. A word's stage (Words, Browse's Teaches, kelma.tech's subtitles) uses the same colours; an ignored word is muted. The reviewer's counts show today's cards by stage in those colours. The answers are quiet keys (8 dp corners) marked in a colour of their own, with the time until the card comes back on top and a short straight mark under the answer's name (22 × 3 dp, clear of the rounded corners; never a stripe along the bottom edge): Forgot red with a cross, then Slow, Normal and Quick in the colour of the stage a remembered card is on its way to (orange, violet, green), each with a face from flat to beaming. Media, card content, keyboard behavior, and accessibility semantics remain shared even when their containers differ.
 
 ## Stats
 

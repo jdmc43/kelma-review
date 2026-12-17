@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -29,8 +28,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * The four answers as quiet tiles, each marked in its colour ([Rating.color]): when the card comes back on top,
- * the answer's face and name, and a bar along the bottom. Desktop adds each answer's key.
+ * The four answers as quiet keys, each marked in its colour ([Rating.color]): when the card comes back on top, the
+ * answer's face and name, and a short straight mark under the name (clear of the rounded corners, not a stripe
+ * along the bottom). Desktop adds each answer's key.
  */
 @Composable
 internal fun AnswerButtons(
@@ -65,7 +65,7 @@ internal fun AnswerButtons(
                     width = 1.dp,
                     color = if (desktopLayout) KelmaDesktopColors.Border else KelmaColors.SurfaceBorder,
                 ),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(8.dp),
                 contentPadding = PaddingValues(0.dp),
                 onClick = { onRate(rating) },
             ) {
@@ -92,7 +92,7 @@ private fun AnswerTile(rating: Rating, interval: String?, desktopLayout: Boolean
                 start = 4.dp,
                 end = 4.dp,
                 top = if (desktopLayout) 0.dp else 2.dp,
-                bottom = if (desktopLayout) 6.dp else 8.dp,
+                bottom = if (desktopLayout) 3.dp else 4.dp,
             ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -119,6 +119,11 @@ private fun AnswerTile(rating: Rating, interval: String?, desktopLayout: Boolean
                 maxLines = 1,
             )
         }
-        Box(Modifier.fillMaxWidth().height(3.dp).background(rating.color))
+        Box(
+            Modifier
+                .padding(bottom = if (desktopLayout) 5.dp else 6.dp)
+                .size(width = 22.dp, height = 3.dp)
+                .background(rating.color),
+        )
     }
 }
