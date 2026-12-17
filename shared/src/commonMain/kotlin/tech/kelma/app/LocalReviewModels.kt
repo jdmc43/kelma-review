@@ -30,9 +30,15 @@ data class LocalCardSchedule(
     val againsInRun: Int = 0,
 )
 
-/** Whether this schedule is the end of a learning run by policy v5's fourth Again: the card is hard to learn. */
-internal fun LocalCardSchedule.endedHardRun(rating: Rating): Boolean =
-    rating == Rating.Again && phase == ReviewPhase.Review
+/**
+ * Whether this answer is a learning or relearning run's third Again with spaced retries on (policy v6: the card comes
+ * back in 20 minutes): the card is hard to learn, and the hard-card panel helps commit it to memory.
+ */
+internal fun LocalCardSchedule.reachedHardAgain(rating: Rating): Boolean =
+    rating == Rating.Again && againsInRun == HardCardAgains
+
+/** The Again of a run at which the hard-card panel opens. */
+internal const val HardCardAgains = 3
 
 /** Daily cards admitted from New and Review queues; repeated learning answers do not increment these values. */
 data class DeckStudyCounts(val newCards: Int = 0, val reviews: Int = 0)

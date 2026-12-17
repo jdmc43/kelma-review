@@ -144,14 +144,21 @@ time in `DeckOptions.fuzzSinceMillis`, like the FSRS-7 switch time.
 
 "Wait longer after repeated Agains" (the account profile's
 `enable_spaced_retries`; on for new collections and accounts) is KelmaSync's
-`kelma-fsrs7-policy` v5: in a phase with steps, a learning or relearning run's
+`kelma-fsrs7-policy` v6: in a phase with steps, a learning or relearning run's
 second Again given since it was turned on (`spaced_retries_since_ms`) waits at
-least 10 minutes, its third at least an hour, and its fourth ends the run (a
-Review due a day later). Each schedule carries the run's count
-(`local_card_schedules.agains_in_run`, migration 49;
-`LocalCardSchedule.againsInRun`). When a fourth Again ends a run, the reviewer
-shows "This card is hard to learn right now" (`HardCardDialog`: edit the card,
-suspend it, or see it tomorrow). Kelma Review lists `fsrs-7-retries` in
+least 10 minutes, and its third and every later one at least 20 minutes; the
+card stays in its run, so it comes back the same day (within the reviewer's
+20-minute learn-ahead, so it is shown at the end of a session if needed) (v5, live for a day, waited
+an hour after the third and ended the run at the fourth). Each schedule carries
+the run's count (`local_card_schedules.agains_in_run`, migration 49;
+`LocalCardSchedule.againsInRun`). At a run's third Again the reviewer opens the
+hard-card panel (`HardCardPanel`) to commit the card to memory: its answer and
+sounds; its lemmas' forms, an example sentence from another of the learner's
+notes, and the learner's lemmas it may be confused with (`words/Confusables.kt`:
+spellings a letter or two apart or the same without marks, and lemmas meaning
+the same on their cards; from the nets already on the device); then recalling
+it once from memory (said, or typed and checked), and an optional memory hint
+kept on the note (its hint field, else its answer side). Kelma Review lists `fsrs-7-retries` in
 `X-Kelma-Scheduler-Algorithms`; replays and live answers carry the account's
 time in `DeckOptions.spacedRetriesSinceMillis`. Research behind it:
 kelma-fsrs-research `day_one_loops.py` and `retry_gap.py`.

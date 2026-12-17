@@ -198,8 +198,8 @@ private fun SpacedRetriesSwitch(
         Column(Modifier.weight(1f)) {
             Text("Wait longer after repeated Agains", fontSize = textSize, fontWeight = FontWeight.SemiBold)
             Text(
-                "A card you miss a second time comes back after 10 minutes, a third time after an hour, and a " +
-                    "fourth time tomorrow, instead of every minute.",
+                "A card you miss a second time comes back after 10 minutes, and a third time or more after 20 " +
+                    "minutes, instead of every minute.",
                 fontSize = textSize,
             )
         }
