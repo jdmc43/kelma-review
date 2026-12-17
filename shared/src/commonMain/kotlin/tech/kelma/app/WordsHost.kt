@@ -30,6 +30,10 @@ import tech.kelma.app.words.WordDetail
 import tech.kelma.app.words.WordLexicon
 import tech.kelma.app.words.WordOperation
 import tech.kelma.app.words.WordsController
+import tech.kelma.app.words.HardCardWords
+import tech.kelma.app.words.hardCardWords
+import tech.kelma.app.words.lexiconLanguage
+import tech.kelma.app.words.wordCards
 
 /**
  * The Words view's long-lived parts for the open collection: the lexicon (nets downloaded once, cached on the device
@@ -39,6 +43,7 @@ internal class WordsHost(
     val controller: WordsController,
     private val store: PersistentCollectionStore,
     private val scope: CoroutineScope,
+    private val lexicon: WordLexicon? = null,
 ) {
     private var making: Pair<String, String>? = null
 
@@ -61,6 +66,28 @@ internal class WordsHost(
                 }
             }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.onSuccess { store.wordsChanged() }
         }
+    }
+
+    /**
+     * The hard-card panel's lemmas for a note: from the language it is linked in first, then the learner's other
+     * languages, with a net already on this device (nothing downloads during a review); null when none knows it.
+     */
+    suspend fun hardCardWords(
+        noteGuid: String,
+        collection: SyncedCollection,
+        schedules: Map<Long, LocalCardSchedule>,
+    ): HardCardWords? = withContext(Dispatchers.Default) {
+        val lexicon = lexicon ?: return@withContext null
+        val words = store.words
+        val languages = (words.cursors().keys + words.addedLanguages() + words.pending().map { it.language })
+            .distinct().filter { lexiconLanguage(it) != null && lexicon.cached(it) }
+        val effective = languages.associateWith { words.effective(it) }
+        languages.sortedByDescending { code -> effective.getValue(code).links.any { it.note == noteGuid } }
+            .firstNotNullOfOrNull { code ->
+                val data = effective.getValue(code)
+                val cards = wordCards(collection, schedules, data.links.map { it.note }.toSet())
+                hardCardWords(noteGuid, code, lexicon.net(code), data.copy(cards = cards), collection)
+            }
     }
 
     /** Leaving Add without saving: nothing is linked later by mistake. */
@@ -92,7 +119,7 @@ internal fun rememberWordsHost(store: PersistentCollectionStore, scope: Coroutin
                 forget = cache::delete,
             ),
         )
-        WordsHost(WordsController(store.words, lexicon, scope, ::currentEpochMillis, onChanged = {}), store, scope)
+        WordsHost(WordsController(store.words, lexicon, scope, ::currentEpochMillis, onChanged = {}), store, scope, lexicon)
     }
 }
 

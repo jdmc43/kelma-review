@@ -47,7 +47,7 @@ internal fun SchedulerSwitchControls(
     /** "Spread out due dates" (FSRS-7's policy v4), as the account has it now. */
     spreading: Boolean = false,
     onSetSpreading: suspend (Boolean) -> String? = { null },
-    /** "Wait longer after repeated Agains" (FSRS-7's policy v5), as the account has it now. */
+    /** "Wait longer after repeated Agains" (FSRS-7's spaced retries), as the account has it now. */
     spacedRetries: Boolean = false,
     onSetSpacedRetries: suspend (Boolean) -> String? = { null },
 ) {
@@ -183,8 +183,8 @@ private fun SpacedRetriesSwitch(
         Column(Modifier.weight(1f)) {
             Text("Wait longer after repeated Agains", fontSize = textSize, fontWeight = FontWeight.SemiBold)
             Text(
-                "A card you miss a second time comes back after 10 minutes, a third time after an hour, and a " +
-                    "fourth time tomorrow, instead of every minute.",
+                "A card you miss a second time comes back after 10 minutes, and a third time or more after 20 " +
+                    "minutes, instead of every minute.",
                 fontSize = textSize,
             )
         }

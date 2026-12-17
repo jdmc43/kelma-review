@@ -11,7 +11,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * "Wait longer after repeated Agains" (kelma-fsrs7-policy v5) in Kelma Review: FSRS-7's schedules, the stored count,
+ * "Wait longer after repeated Agains" (kelma-fsrs7-policy v6) in Kelma Review: FSRS-7's schedules, the stored count,
  * the account's setting, and the hard-card signal.
  */
 class SpacedRetriesTest {
@@ -23,18 +23,19 @@ class SpacedRetriesTest {
     }
 
     @Test
-    fun repeatedAgainsWaitLongerAndTheFourthEndsTheRunAsAHardCard() {
+    fun repeatedAgainsWaitLongerTheCardStaysAndTheThirdIsAHardCard() {
         val card = SyncCard(1, "hard", "Deck")
         val start = 1_800_000_000_000L
         val options = SchedulerProfileSettings.NewCollection.asDeckOptions().copy(spacedRetriesSinceMillis = start)
         var schedule: LocalCardSchedule? = null
         var at = start
-        listOf(60_000L, 600_000L, 3_600_000L, MillisPerDay).forEachIndexed { index, wait ->
+        listOf(60_000L, 600_000L, 1_200_000L, 1_200_000L, 1_200_000L).forEachIndexed { index, wait ->
             schedule = Fsrs7SchedulingEngine.review(card, schedule, Rating.Again, at, options)
             val current = checkNotNull(schedule)
             assertEquals(wait, current.dueAtMillis - at, "Again ${index + 1}")
-            assertEquals(index == 3, current.endedHardRun(Rating.Again), "only the fourth Again ends the run")
-            assertEquals(if (index == 3) 0 else index + 1, current.againsInRun)
+            assertEquals(ReviewPhase.Learning, current.phase, "the card stays in its run")
+            assertEquals(index == 2, current.reachedHardAgain(Rating.Again), "the third Again opens the panel")
+            assertEquals(index + 1, current.againsInRun)
             at = current.dueAtMillis
         }
         val plain = Fsrs7SchedulingEngine.review(
@@ -44,7 +45,26 @@ class SpacedRetriesTest {
             card, plain, Rating.Again, start + 60_000L, options.copy(spacedRetriesSinceMillis = null),
         )
         assertEquals(60_000L, second.dueAtMillis - (start + 60_000L), "off: every retry keeps the first step")
-        assertFalse(Fsrs7SchedulingEngine.review(card, null, Rating.Good, start, options).endedHardRun(Rating.Good))
+        assertFalse(Fsrs7SchedulingEngine.review(card, null, Rating.Good, start, options).reachedHardAgain(Rating.Good))
+    }
+
+    @Test
+    fun aHardCardsTwentyMinutesAreWithinTheLearnAheadSoItClosesTheSession() {
+        val start = 1_800_000_000_000L
+        val options = SchedulerProfileSettings.NewCollection.asDeckOptions().copy(spacedRetriesSinceMillis = start)
+        val syncCard = SyncCard(1, "hard", "Deck")
+        var session = ReviewSession.start(listOf(ReviewCard(1, "front", "back")), emptyMap(), start)
+        var schedule: LocalCardSchedule? = null
+        var at = start
+        repeat(3) {
+            schedule = Fsrs7SchedulingEngine.review(syncCard, schedule, Rating.Again, at, options)
+            session = session.revealAnswer().answer(Rating.Again, checkNotNull(schedule), at)
+            at = checkNotNull(schedule).dueAtMillis
+        }
+        assertEquals(1_200_000L, checkNotNull(schedule).dueAtMillis - (at - 1_200_000L))
+        // The only card left, 20 minutes away: shown now, at the end of the session, not waited for.
+        assertEquals(1L, session.currentCard?.id)
+        assertFalse(session.isWaiting)
     }
 
     @Test

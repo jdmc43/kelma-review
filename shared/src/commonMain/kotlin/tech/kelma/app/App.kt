@@ -633,7 +633,7 @@ fun App(externalPluginsEnabled: Boolean = true, onQuit: () -> Unit = {}) {
             changeAccountSetting(
                 schedulerProfile.local.settings.copy(enableSpacedRetries = on),
                 if (on) {
-                    "From now on, a card you keep missing waits 10 minutes, then an hour, then comes back tomorrow"
+                    "From now on, a card you keep missing waits 10 minutes, then 20 minutes each time"
                 } else {
                     "A card you miss comes back after your first learning step again"
                 },

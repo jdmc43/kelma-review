@@ -27,6 +27,9 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import tech.kelma.app.words.HardCardWords
 
 internal data class ReviewMenuShortcut(
     val sequence: Long,
@@ -56,6 +59,8 @@ fun ReviewScreen(
     onCardReset: suspend (Long) -> String? = { null },
     onCardDueDateSet: suspend (Long, Long) -> String? = { _, _ -> null },
     onCardSuspended: suspend (Long) -> String? = { null },
+    /** The hard-card panel's lemmas for a note (forms, look-alikes, an example). */
+    hardCardWordsSource: HardCardWordsSource = HardCardWordsSource.None,
     onNoteMarked: suspend (Long, Boolean) -> String? = { _, _ -> null },
     onNoteBuried: suspend (Long) -> String? = { null },
     onNoteSuspended: suspend (Long) -> String? = { null },
@@ -101,8 +106,16 @@ fun ReviewScreen(
     var menuShortcutSequence by remember(deck.id) { mutableLongStateOf(0L) }
     var menuShortcut by remember(deck.id) { mutableStateOf<ReviewMenuShortcut?>(null) }
     var editTarget by remember(deck.id) { mutableStateOf<BrowseEditTarget?>(null) }
-    // A card whose learning run a fourth Again just ended (policy v5): it has left the queue, the dialog offers help.
+    // A card just missed a third time in its run (policy v6): the panel helps commit it to memory.
     var hardCard by remember(deck.id) { mutableStateOf<ReviewCard?>(null) }
+    var hardCardWords by remember(deck.id) { mutableStateOf<HardCardWords?>(null) }
+    LaunchedEffect(hardCard) {
+        hardCardWords = null
+        val card = hardCard ?: return@LaunchedEffect
+        hardCard = withContext(Dispatchers.Default) { card.hydrateMedia(loadMedia) }
+        hardCardWords = runCatching { hardCardWordsSource.load(card.noteGuid) }
+            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+    }
     val focusRequester = remember { FocusRequester() }
     // A typed-answer card's box takes the keyboard on its question side: plain keys type, not review.
     val typeAnswerInput = remember(session.currentCard?.id, session.reviewedCount) { TypeAnswerInput() }
@@ -134,7 +147,7 @@ fun ReviewScreen(
                     session = session.answer(rating, schedule, now)
                     queueClockMillis = now
                     answerClock = answerClock.restarted(now)
-                    if (schedule.endedHardRun(rating)) hardCard = card
+                    if (schedule.reachedHardAgain(rating)) hardCard = card
                 } else {
                     reviewError = "The review was not saved. Please try again."
                 }
@@ -483,17 +496,19 @@ fun ReviewScreen(
             }
         }
         hardCard?.let { card ->
-            HardCardDialog(
-                onEdit = {
-                    hardCard = null
+            HardCardPanel(
+                card = card,
+                words = hardCardWords,
+                onSaveHint = { hint ->
                     val target = noteEditTarget(card.id)
-                    if (target == null) reviewError = "This card's note is not available." else editTarget = target
+                    if (target == null) {
+                        "This card's note is not available."
+                    } else {
+                        val fields = fieldsWithMemoryHint(target.fieldNames, target.values, hint)
+                        onSaveNoteEdit(BrowseNoteEdit(target.row.noteGuid, fields, target.row.tags))
+                    }
                 },
-                onSuspend = {
-                    hardCard = null
-                    scope.launch { onCardSuspended(card.id)?.let { reviewError = it } }
-                },
-                onDismiss = { hardCard = null },
+                onClose = { hardCard = null },
             )
         }
         if (showUndoConfirmation) {
