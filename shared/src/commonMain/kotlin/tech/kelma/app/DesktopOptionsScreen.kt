@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -95,11 +94,14 @@ internal fun DesktopOptionsScreen(
                     Text("Create a deck before configuring options", color = KelmaDesktopColors.TextSecondary)
                 }
             } else {
-                key(selectedDeck, optionsByDeck[selectedDeck], studyDayPolicy) {
+                // Rebuilt when the deck's stored options change (Save, a sync), keeping its scroll and message.
+                val session = rememberOptionsEditorSession(selectedDeck)
+                key(selectedDeck, optionsByDeck[selectedDeck]?.withoutAccountTimes(), studyDayPolicy) {
                     CompositionLocalProvider(LocalOptionsTarget provides initialSection) {
                     DeckOptionsEditor(
                         deckNames = deckNames,
                         selectedDeck = selectedDeck,
+                        session = session,
                         initial = optionsByDeck[selectedDeck] ?: DeckOptions(),
                         syncing = syncing,
                         schedulerProfile = schedulerProfile,
@@ -137,6 +139,7 @@ internal fun DesktopOptionsScreen(
 private fun DeckOptionsEditor(
     deckNames: List<String>,
     selectedDeck: String,
+    session: OptionsEditorSession,
     initial: DeckOptions,
     syncing: Boolean,
     schedulerProfile: SchedulerProfileState,
@@ -165,8 +168,8 @@ private fun DeckOptionsEditor(
 ) {
     val draft = remember { DeckOptionsDraft(initial) }
     var saving by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(null) }
-    var messageIsError by remember { mutableStateOf(false) }
+    var message by session::message
+    var messageIsError by session::messageIsError
     val scope = rememberCoroutineScope()
 
     fun currentOptions(): DeckOptions = draft.options()
@@ -223,7 +226,7 @@ private fun DeckOptionsEditor(
         }
     }
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(session.scroll).padding(horizontal = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         onShowAdvancedChange?.let { AdvancedOptionsSwitch(showAdvanced, it, Modifier.width(940.dp).padding(bottom = 14.dp)) }
