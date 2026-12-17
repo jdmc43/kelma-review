@@ -188,6 +188,7 @@ class Fsrs7ProfileTest {
             0,
         )
         KelmaDatabase.Schema.migrate(driver, 40, 42)
+        KelmaDatabase.Schema.migrate(driver, 49, 50) // the schedules' count of Agains (policy v5)
         val schedule = assertNotNull(loadLocalSchedule(KelmaDatabase(driver).kelmaQueries, 7))
         assertEquals(3.5, schedule.stability)
         assertNull(schedule.stabilityFast)

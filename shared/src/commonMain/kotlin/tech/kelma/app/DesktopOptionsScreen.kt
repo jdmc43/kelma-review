@@ -318,6 +318,8 @@ private fun DeckOptionsEditor(
                         onApply = { publish, spreadDays -> schedulerSwitch.apply(currentOptions(), publish, spreadDays) },
                         spreading = schedulerProfile.local.settings.enableFuzzing,
                         onSetSpreading = schedulerSwitch.setSpreading,
+                        spacedRetries = schedulerProfile.local.settings.enableSpacedRetries,
+                        onSetSpacedRetries = schedulerSwitch.setSpacedRetries,
                     )
                     // FSRS-6's own optimizer, only for an account still on FSRS-6 (FSRS-7 optimizes above).
                     if (draft.schedulerAlgorithm == SchedulerAlgorithm.Fsrs6) {

@@ -22,7 +22,7 @@ internal fun loadLocalReviewSnapshot(
     studyDayPolicy: AccountStudyDayPolicy,
 ): LocalReviewSnapshot {
     val schedules = queries.selectLocalSchedules { cardId, phase, dueAt, stability, difficulty,
-            scheduledDays, repetitions, lapses, lastReviewAt, step, stabilityFast, lastRating ->
+            scheduledDays, repetitions, lapses, lastReviewAt, step, stabilityFast, lastRating, againsInRun ->
         LocalCardSchedule(
             cardId = cardId,
             phase = phase.asReviewPhase(),
@@ -36,6 +36,7 @@ internal fun loadLocalReviewSnapshot(
             step = step?.toInt(),
             stabilityFast = stabilityFast,
             lastRating = lastRating?.asRating(),
+            againsInRun = againsInRun.toInt(),
         )
     }.executeAsList().associateBy(LocalCardSchedule::cardId).toPersistentMap()
     val dueDateOverrides = loadEffectiveDueDates(queries).mapValues { (_, due) -> due.dueAtMillis }
@@ -176,7 +177,7 @@ internal fun loadLocalReviewSnapshot(
 
 internal fun loadLocalSchedule(queries: KelmaQueries, cardId: Long): LocalCardSchedule? =
     queries.selectLocalSchedule(cardId) { id, phase, dueAt, stability, difficulty,
-            scheduledDays, repetitions, lapses, lastReviewAt, step, stabilityFast, lastRating ->
+            scheduledDays, repetitions, lapses, lastReviewAt, step, stabilityFast, lastRating, againsInRun ->
         LocalCardSchedule(
             id,
             phase.asReviewPhase(),
@@ -190,6 +191,7 @@ internal fun loadLocalSchedule(queries: KelmaQueries, cardId: Long): LocalCardSc
             step?.toInt(),
             stabilityFast,
             lastRating?.asRating(),
+            againsInRun.toInt(),
         )
     }.executeAsOneOrNull()
 
@@ -207,6 +209,7 @@ internal fun upsertLocalSchedule(queries: KelmaQueries, schedule: LocalCardSched
         schedule.step?.toLong(),
         schedule.stabilityFast,
         schedule.lastRating?.name,
+        schedule.againsInRun.toLong(),
     )
 }
 

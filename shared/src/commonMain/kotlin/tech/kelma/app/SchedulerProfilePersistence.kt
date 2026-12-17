@@ -77,6 +77,13 @@ internal class SchedulerProfilePersistence(
                 previous.enableFuzzing -> previous.fuzzingSinceMillis ?: nowMillis
                 else -> nowMillis
             },
+            // And a run of "Wait longer after repeated Agains" (policy v5).
+            spacedRetriesSinceMillis = when {
+                settings.algorithm != SchedulerAlgorithm.Fsrs7 || !settings.enableSpacedRetries -> null
+                settings.spacedRetriesSinceMillis != null -> settings.spacedRetriesSinceMillis
+                previous.enableSpacedRetries -> previous.spacedRetriesSinceMillis ?: nowMillis
+                else -> nowMillis
+            },
         )
         database.transaction {
             queries.insertLocalSchedulerProfile(json.encodeToString(validated), nowMillis)
@@ -173,7 +180,8 @@ internal class SchedulerProfilePersistence(
             // device has its own profile change in flight).
             val current = load().local.settings
             if (loadOutbox() == null && (
-                    cloudSettings.algorithm != current.algorithm || cloudSettings.enableFuzzing != current.enableFuzzing
+                    cloudSettings.algorithm != current.algorithm || cloudSettings.enableFuzzing != current.enableFuzzing ||
+                        cloudSettings.enableSpacedRetries != current.enableSpacedRetries
                     )
             ) {
                 applyLocal(cloudSettings, publishToCloud = false, nowMillis = nowMillis)

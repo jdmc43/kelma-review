@@ -1,0 +1,3 @@
+-- "Wait longer after repeated Agains" (FSRS-7's policy v5): each schedule carries the Agains of its learning run.
+-- Schedules are rebuilt from history at start-up, so existing rows only need the default.
+ALTER TABLE local_card_schedules ADD COLUMN agains_in_run INTEGER NOT NULL DEFAULT 0;

@@ -1291,7 +1291,7 @@ class PersistentCollectionStoreTest {
         assertEquals(localSchedule, store.loadLocalReviews(2_000L).schedules[55L])
 
         database.kelmaQueries.upsertLocalSchedule(
-            55L, ReviewPhase.Review.name, 999_999L, 999.0, 9.0, 999L, 999L, 99L, 999L, null, null, null,
+            55L, ReviewPhase.Review.name, 999_999L, 999.0, 9.0, 999L, 999L, 99L, 999L, null, null, null, 0L,
         )
         val reopened = PersistentCollectionStore(database).load(2_000L)
         assertEquals(localSchedule, reopened.localReviews.schedules[55L])
