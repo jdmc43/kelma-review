@@ -8,7 +8,17 @@ The plain green star is the general Kelma company mark. Product icons add one cl
 
 ## Color schemes
 
-Kelma Review has two color schemes, chosen under Options › Appearance (applied at once and kept on the device, across accounts): **Classic**, the default, a neutral dark grey with Anki-style blue/red/green counts and light-grey primary actions; and **Kelma olive**, the original near-black olive with gold accents described by the token tables below. Layout, shapes, and typography are the same in both; only colors change (including card text, links, quote rules, and the audio control in rendered cards).
+Kelma Review has three color schemes, chosen under Options › Appearance (applied at once and kept on the device, across accounts): **Classic**, the default, a neutral dark grey with Anki-style blue/red/green counts and light-grey primary actions; **Kelma olive**, the original near-black olive with gold accents described by the token tables below; and **Kelma**, the look of Kelma's websites and Kelma Immersion (`KelmaPalettes.kt`, from their `kelma-theme.css`): warm paper and ink when the system is light, charcoal when it is dark, one Kelma green for actions. Layout and shapes are the same in all three; colors change (including card text, links, quote rules, and the audio control in rendered cards), and Kelma also sets its type in Lexend (headings and titles) and Atkinson Hyperlegible Next (everything else), bundled under the SIL Open Font License. Cards keep their own fonts. On the Kelma scheme's light paper the stage and answer colours are deeper shades of the same hues, and a light card is not a night-mode card. On macOS the launch arguments give the title bar the dark appearance; with Kelma the app switches it to follow the system at launch.
+
+| Kelma token | Light | Dark |
+|---|---|---|
+| Background | `#F5F0E4` | `#131518` |
+| Surface (cards, panels, toolbar) | `#FFFDF8` | `#1C1F23` |
+| Surface high (hover, selected) | `#EAE3D2` | `#262A30` |
+| Border | `#CCC4B4` | `#333842` |
+| Text primary / secondary / muted | `#161513` / `#504C45` / `#767065` | `#ECEBE6` / `#B8BBC0` / `#8C9097` |
+| Primary action (Show answer, Study Now) | `#1D7A4C` | `#5EC48C` |
+| Card stages on paper: Unreviewed / In Review / Memorizing / Stable | `#2563EB` / `#EA580C` / `#7C3AED` / `#15803D` | as below |
 
 | Classic desktop token | Color | Classic mobile token | Color |
 |---|---|---|---|
@@ -22,8 +32,8 @@ Kelma Review has two color schemes, chosen under Options › Appearance (applied
 | Text muted | `#7C7C7C` | Text muted | `#8A8A8A` |
 | KelmaSync accent | `#189747` | Primary action | `#E4E4E4` |
 | Primary action | `#E4E4E4` | Good / Bad | `#22C55E` / `#F87171` |
-| Answers: Forgot / Slow / Normal / Quick (every theme) | `#F87171` / the stage colours of In Review, Memorizing, Stable | Same | Same |
-| Card stages: Unreviewed / In Review / Memorizing / Stable (every theme, kelma.tech's subtitle colours) | `#60A5FA` / `#FB923C` / `#A78BFA` / `#34D399` | Same | Same |
+| Answers: Forgot / Slow / Normal / Quick (every dark scheme) | `#F87171` / the stage colours of In Review, Memorizing, Stable | Same | Same |
+| Card stages: Unreviewed / In Review / Memorizing / Stable (every dark scheme, kelma.tech's subtitle colours) | `#60A5FA` / `#FB923C` / `#A78BFA` / `#34D399` | Same | Same |
 
 ## Kelma Review on mobile
 

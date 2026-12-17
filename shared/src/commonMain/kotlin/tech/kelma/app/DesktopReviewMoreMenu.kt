@@ -125,7 +125,7 @@ internal fun DesktopReviewMoreMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         modifier = Modifier.width(210.dp).testTag("review-more-menu"),
-        containerColor = Color(0xFF303030),
+        containerColor = KelmaDesktopColors.Surface,
     ) {
         Box {
             ReviewMoreRow(
@@ -137,7 +137,7 @@ internal fun DesktopReviewMoreMenu(
                 onDismissRequest = { flagsExpanded = false },
                 modifier = Modifier.width(140.dp).testTag("review-flag-menu"),
                 offset = DpOffset(x = (-142).dp, y = (-4).dp),
-                containerColor = Color(0xFF303030),
+                containerColor = KelmaDesktopColors.Surface,
             ) {
                 ReviewFlag.entries.forEach { flag ->
                     ReviewMenuRow(
@@ -154,9 +154,9 @@ internal fun DesktopReviewMoreMenu(
             }
         }
         ReviewMoreSection(CardActions, onDismiss, onAction)
-        HorizontalDivider(color = Color(0xFF484848))
+        HorizontalDivider(color = KelmaDesktopColors.Border)
         ReviewMoreSection(NoteActions, onDismiss, onAction, currentNoteMarked)
-        HorizontalDivider(color = Color(0xFF484848))
+        HorizontalDivider(color = KelmaDesktopColors.Border)
         ReviewMoreSection(
             AudioActions,
             onDismiss,
@@ -216,11 +216,11 @@ private fun ReviewMenuRow(
                 Text(
                     label,
                     modifier = Modifier.weight(1f),
-                    color = Color.White,
+                    color = KelmaDesktopColors.TextPrimary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                 )
-                Text(shortcut, color = Color.White, fontSize = 11.sp)
+                Text(shortcut, color = KelmaDesktopColors.TextPrimary, fontSize = 11.sp)
             }
         },
         modifier = Modifier.height(21.dp).testTag(testTag),

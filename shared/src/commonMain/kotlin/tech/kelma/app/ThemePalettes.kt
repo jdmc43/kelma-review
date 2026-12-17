@@ -7,11 +7,13 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * The app's colour scheme. Classic (the default) is a neutral dark grey with blue, red and
- * green counts; Kelma olive is the original near-black olive with gold accents.
+ * green counts; Kelma olive is the original near-black olive with gold accents; Kelma is the look of
+ * Kelma's websites and Kelma Immersion, light or dark with the system (KelmaPalettes.kt).
  */
 enum class KelmaColorScheme(val key: String, val label: String) {
     Classic("classic", "Classic"),
     Olive("olive", "Kelma olive"),
+    Kelma("kelma", "Kelma"),
     ;
 
     companion object {
@@ -24,6 +26,12 @@ enum class KelmaColorScheme(val key: String, val label: String) {
 /** The scheme in use. Colours read it, so changing it recolours the app at once. */
 object KelmaColorSchemeState {
     var current: KelmaColorScheme by mutableStateOf(KelmaColorScheme.Default)
+
+    /** Whether the system is in dark mode (KelmaTheme keeps it current): the Kelma scheme follows it. */
+    var systemDark: Boolean by mutableStateOf(true)
+
+    /** The colours in use are light (dark text on paper): the Kelma scheme in a light system. */
+    val light: Boolean get() = current == KelmaColorScheme.Kelma && !systemDark
 
     // Where a chosen scheme is kept (this device's registry; set by the app).
     internal var save: ((KelmaColorScheme) -> Unit)? = null
@@ -67,6 +75,8 @@ internal data class DesktopPalette(
     val gold: Color,
     val due: Color,
     val utilityButton: Color,
+    /** A utility button under the pointer. */
+    val utilityHover: Color,
 )
 
 internal val OliveMobilePalette = MobilePalette(
@@ -120,6 +130,7 @@ internal val OliveDesktopPalette = DesktopPalette(
     gold = Color(0xFFE8CF91),
     due = Color(0xFF18C45A),
     utilityButton = Color(0xFF737373),
+    utilityHover = Color(0xFF958B70),
 )
 
 internal val ClassicDesktopPalette = DesktopPalette(
@@ -135,13 +146,20 @@ internal val ClassicDesktopPalette = DesktopPalette(
     gold = Color(0xFFE4E4E4),
     due = Color(0xFF22C55E),
     utilityButton = Color(0xFF606060),
+    utilityHover = Color(0xFF7C7C7C),
 )
 
-internal fun mobilePalette(scheme: KelmaColorScheme = KelmaColorSchemeState.current): MobilePalette =
-    if (scheme == KelmaColorScheme.Olive) OliveMobilePalette else ClassicMobilePalette
+internal fun mobilePalette(scheme: KelmaColorScheme = KelmaColorSchemeState.current): MobilePalette = when (scheme) {
+    KelmaColorScheme.Classic -> ClassicMobilePalette
+    KelmaColorScheme.Olive -> OliveMobilePalette
+    KelmaColorScheme.Kelma -> if (KelmaColorSchemeState.systemDark) KelmaDarkMobilePalette else KelmaLightMobilePalette
+}
 
-internal fun desktopPalette(scheme: KelmaColorScheme = KelmaColorSchemeState.current): DesktopPalette =
-    if (scheme == KelmaColorScheme.Olive) OliveDesktopPalette else ClassicDesktopPalette
+internal fun desktopPalette(scheme: KelmaColorScheme = KelmaColorSchemeState.current): DesktopPalette = when (scheme) {
+    KelmaColorScheme.Classic -> ClassicDesktopPalette
+    KelmaColorScheme.Olive -> OliveDesktopPalette
+    KelmaColorScheme.Kelma -> if (KelmaColorSchemeState.systemDark) KelmaDarkDesktopPalette else KelmaLightDesktopPalette
+}
 
 /** A colour as CSS (#RRGGBB), for card HTML. */
 internal fun Color.cssHex(): String {

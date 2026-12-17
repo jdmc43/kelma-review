@@ -1,7 +1,7 @@
 // Generated from docs/HELP.md by HelpTopicsFixtureTest; regenerate with KELMA_WRITE_HELP=1. Do not edit.
 package tech.kelma.app.help
 
-internal const val GeneratedHelpTopicsSha256 = "5277573c585ad0bc5d58b29349629a7e6aa32c1d961a230ad0d9c635d0fab64e"
+internal const val GeneratedHelpTopicsSha256 = "5c7b25b306baffe5404cd3968338f79b22a822392a6a9a86e23cfb7351625c60"
 
 internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
@@ -367,8 +367,8 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "appearance",
         question = "How do I change the colours?",
-        text = "**Options › Appearance** switches the colour scheme between **Classic** and **Kelma olive**; it applies at once on this device. The same section shows or hides the round timer and the count of cards done.",
-        also = listOf("theme", "colours", "color scheme", "dark", "olive", "classic", "round timer"),
+        text = "**Options › Appearance** switches the colour scheme between **Classic**, **Kelma olive** and **Kelma** (the look of Kelma's websites, light or dark with your system); it applies at once on this device. The same section shows or hides the round timer and the count of cards done.",
+        also = listOf("theme", "colours", "color scheme", "dark", "light", "olive", "classic", "kelma", "round timer"),
         settings = emptyList(),
         opens = listOf("options appearance"),
         assistant = emptyList(),

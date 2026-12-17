@@ -46,7 +46,7 @@ fun DesktopUtilityButton(
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val color by animateColorAsState(
-        if (hovered && enabled) KelmaDesktopColors.TextMuted else KelmaDesktopColors.UtilityButton,
+        if (hovered && enabled) KelmaDesktopColors.UtilityHover else KelmaDesktopColors.UtilityButton,
     )
     Surface(
         modifier = modifier

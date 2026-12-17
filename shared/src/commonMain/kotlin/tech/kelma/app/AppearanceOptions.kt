@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,9 +26,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Options' Appearance: the colour scheme, Classic (the default) or Kelma olive. It applies
- * at once and is kept on this device (not with the deck's options).
+ * Options' Appearance: the colour scheme, Classic (the default), Kelma olive or Kelma (light or dark with the
+ * system). It applies at once and is kept on this device (not with the deck's options).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ColorSchemeOption(desktop: Boolean) {
     val current = KelmaColorSchemeState.current
@@ -34,14 +37,18 @@ internal fun ColorSchemeOption(desktop: Boolean) {
     val muted = if (desktop) KelmaDesktopColors.TextMuted else KelmaColors.TextMuted
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Color scheme", color = secondary, fontSize = if (desktop) 13.sp else 15.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             KelmaColorScheme.entries.forEach { scheme ->
                 ColorSchemeChoice(scheme, selected = scheme == current, desktop = desktop) {
                     KelmaColorSchemeState.choose(scheme)
                 }
             }
         }
-        Text("Applies at once on this device.", color = muted, fontSize = if (desktop) 11.sp else 13.sp)
+        Text(
+            "Applies at once on this device. Kelma is light or dark with your system.",
+            color = muted,
+            fontSize = if (desktop) 11.sp else 13.sp,
+        )
     }
 }
 

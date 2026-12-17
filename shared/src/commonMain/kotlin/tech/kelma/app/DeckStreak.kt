@@ -40,8 +40,8 @@ import androidx.compose.ui.unit.sp
 /** Kelma's blue flame: the colour of Kelma Immersion's review streak. */
 internal val StreakBlue = Color(0xFF3B82F6)
 
-/** Kelma Immersion's colour for streak freezes. */
-private val FreezeCyan = Color(0xFF22D3EE)
+/** Kelma Immersion's colour for streak freezes (deeper on the Kelma scheme's light paper). */
+private val FreezeCyan: Color get() = if (KelmaColorSchemeState.light) Color(0xFF0891B2) else Color(0xFF22D3EE)
 
 private val Figures = TextStyle(fontFeatureSettings = "tnum")
 
