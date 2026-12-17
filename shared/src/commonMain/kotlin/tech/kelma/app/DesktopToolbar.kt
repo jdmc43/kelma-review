@@ -94,7 +94,8 @@ private fun DesktopToolbarItem(
     val background by animateColorAsState(
         when {
             selected -> KelmaDesktopColors.Gold.copy(alpha = 0.14f)
-            hovered -> KelmaDesktopColors.SurfaceHigh
+            // Visible in every theme (Classic's surfaces differ from the toolbar by a few shades).
+            hovered -> KelmaDesktopColors.TextPrimary.copy(alpha = 0.10f)
             else -> androidx.compose.ui.graphics.Color.Transparent
         },
     )
