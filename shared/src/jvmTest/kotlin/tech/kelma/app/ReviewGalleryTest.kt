@@ -51,6 +51,65 @@ class ReviewGalleryTest {
         }
     }
 
+    @Test
+    fun deckLists() {
+        val target = dir ?: return
+        target.mkdirs()
+        val decks = listOf("Español", "Darija", "World Capitals", "Music Theory").mapIndexed { i, name ->
+            DeckSummary(name, name, emptyList(), 8 - i, i, 12 + 3 * i)
+        }
+        for ((name, system) in listOf("kelma-light" to SystemTheme.Light, "kelma-dark" to SystemTheme.Dark)) {
+            KelmaColorSchemeState.current = KelmaColorScheme.Kelma
+            for (desktop in listOf(true, false)) {
+                val (width, height) = if (desktop) 1100 to 720 else 412 to 860
+                runDesktopComposeUiTest(width, height) {
+                    setContent {
+                        CompositionLocalProvider(LocalSystemTheme provides system) {
+                            KelmaTheme { GalleryDeckList(decks, desktop) }
+                        }
+                    }
+                    waitForIdle()
+                    val file = File(target, "$name-${if (desktop) "desktop" else "phone"}-decks.png")
+                    ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", file)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun deckScreens() {
+        val target = dir ?: return
+        target.mkdirs()
+        val screens = mapOf<String, @androidx.compose.runtime.Composable () -> Unit>(
+            "overview" to {
+                DesktopDeckOverviewScreen(
+                    deck = DeckSummary("Español", "Español", emptyList(), newCount = 3, learningCount = 2, dueCount = 14),
+                    syncing = false, onDecks = {}, onSync = {}, onAdd = {}, onStudy = {},
+                )
+            },
+            "options" to {
+                DesktopOptionsScreen(
+                    deckNames = listOf("Español", "Darija"), optionsByDeck = mapOf("Español" to DeckOptions()),
+                    syncing = false, studyDayPolicy = AccountStudyDayPolicy(2, "America/New_York", 4), signedIn = true,
+                    onDecks = {}, onAdd = {}, onBrowse = {}, onSync = {}, onCommands = {},
+                    onSave = { _, _ -> null }, onSaveStudyDayPolicy = { _, _ -> null },
+                )
+            },
+        )
+        for ((name, system) in listOf("kelma-light" to SystemTheme.Light, "kelma-dark" to SystemTheme.Dark)) {
+            KelmaColorSchemeState.current = KelmaColorScheme.Kelma
+            for ((screen, content) in screens) {
+                runDesktopComposeUiTest(1100, 720) {
+                    setContent {
+                        CompositionLocalProvider(LocalSystemTheme provides system) { KelmaTheme { content() } }
+                    }
+                    waitForIdle()
+                    ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", File(target, "$name-desktop-$screen.png"))
+                }
+            }
+        }
+    }
+
     private fun shoot(file: File, scheme: KelmaColorScheme, system: SystemTheme, desktop: Boolean, answer: Boolean) {
         KelmaColorSchemeState.current = scheme
         val (width, height) = if (desktop) 1100 to 720 else 412 to 860
@@ -110,3 +169,24 @@ private fun gallerySchedule(cardId: Long, dueAtMillis: Long, days: Int) = LocalC
     lastReviewAtMillis = dueAtMillis - MillisPerDay,
     step = if (days == 0) 0 else null,
 )
+
+@androidx.compose.runtime.Composable
+private fun GalleryDeckList(decks: List<DeckSummary>, desktop: Boolean) {
+    val actions = DeckManagementActions({}, {}, {}, {}, { _, _ -> null }, { null })
+    if (desktop) {
+        DesktopDeckListScreen(
+            decks = decks, signedIn = false, syncing = false, syncMessage = null, syncMessageIsError = false,
+            summary = "Study 47 cards · about 5 min", localCardCount = 71, canUndo = true, onUndo = {}, onAdd = {},
+            onCreateDeck = { null }, deckManagement = actions, onOpenDeck = {}, onSignIn = {}, onSync = {},
+        )
+    } else {
+        MobileDeckListScreen(
+            decks = decks, loading = false, signedIn = false, syncing = false, syncMessage = null,
+            syncMessageIsError = false, storageFull = null, studiedSummary = "Studied 4 cards today · 98 left",
+            canUndo = true, collapsedDeckIds = emptySet(), onDeckCollapsedChange = { _, _ -> }, onUndo = {}, onAdd = {},
+            onBrowse = {}, onOptions = {}, onImportFile = {}, onExportCollection = {}, onGetShared = {}, onOpenDeck = {},
+            onSignIn = {}, onSync = {}, onOpenSync = {}, onOpenAccount = {}, onHelp = {}, deckManagement = actions,
+            deckStreaks = emptyMap(), emptyActions = EmptyDeckListActions({}, {}, null),
+        )
+    }
+}

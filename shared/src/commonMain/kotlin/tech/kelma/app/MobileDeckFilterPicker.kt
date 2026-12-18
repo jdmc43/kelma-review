@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material3.DropdownMenu
@@ -107,7 +106,7 @@ private fun MobileDeckPickerField(
             Surface(
                 modifier = Modifier.fillMaxWidth().clickable { expanded = true }.testTag(testTag),
                 color = if (active) KelmaColors.Gold.copy(alpha = 0.12f) else KelmaColors.Surface,
-                shape = RoundedCornerShape(14.dp),
+                shape = kelmaRounded(14.dp),
                 border = BorderStroke(1.dp, if (active) KelmaColors.Gold else KelmaColors.SurfaceBorder),
             ) {
                 Row(

@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -43,17 +41,27 @@ internal fun AnswerButtons(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Rating.entries.forEach { rating ->
+            val keyModifier = Modifier
+                .weight(1f)
+                .testTag("answer-${rating.name.lowercase()}")
+                .then(
+                    if (desktopLayout) {
+                        Modifier.focusProperties { canFocus = false }.pointerHoverIcon(PointerIcon.Hand)
+                    } else {
+                        Modifier
+                    },
+                )
+            // The Kelma scheme's keys are the sites' paper bevel; the others' flat raised tiles.
+            if (kelmaLook) {
+                OutlinedButton(
+                    modifier = keyModifier,
+                    contentPadding = PaddingValues(0.dp),
+                    onClick = { onRate(rating) },
+                ) { AnswerTile(rating, ratingIntervals[rating], desktopLayout) }
+                return@forEach
+            }
             Button(
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("answer-${rating.name.lowercase()}")
-                    .then(
-                        if (desktopLayout) {
-                            Modifier.focusProperties { canFocus = false }.pointerHoverIcon(PointerIcon.Hand)
-                        } else {
-                            Modifier
-                        },
-                    ),
+                modifier = keyModifier,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (desktopLayout) KelmaDesktopColors.SurfaceHigh else KelmaColors.SurfaceHigh,
                     contentColor = if (desktopLayout) KelmaDesktopColors.TextPrimary else KelmaColors.TextPrimary,
@@ -62,7 +70,7 @@ internal fun AnswerButtons(
                     width = 1.dp,
                     color = if (desktopLayout) KelmaDesktopColors.Border else KelmaColors.SurfaceBorder,
                 ),
-                shape = RoundedCornerShape(8.dp),
+                shape = kelmaRounded(8.dp),
                 contentPadding = PaddingValues(0.dp),
                 onClick = { onRate(rating) },
             ) {

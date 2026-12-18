@@ -19,7 +19,6 @@ import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.PlainTooltip
@@ -31,7 +30,6 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -292,11 +290,12 @@ internal fun DesktopReviewAssistantButton(panel: ReviewAssistantPanelState) {
     ) {
         Surface(
             onClick = panel::toggle,
-            modifier = Modifier.height(28.dp).testTag("review-assistant-button")
+            modifier = Modifier.height(28.dp).kelmaSecondaryBevel(hovered = false, pressed = panel.open)
+                .testTag("review-assistant-button")
                 .semantics { contentDescription = "Assistant ($ReviewAssistantShortcutLabel)" },
-            color = if (panel.open) KelmaDesktopColors.SurfaceHigh else KelmaDesktopColors.UtilityButton,
-            shape = RoundedCornerShape(15.dp),
-            border = BorderStroke(1.dp, if (panel.open) KelmaDesktopColors.Accent else KelmaDesktopColors.Border),
+            color = kelmaFill(if (panel.open) KelmaDesktopColors.SurfaceHigh else KelmaDesktopColors.UtilityButton),
+            shape = kelmaRounded(15.dp),
+            border = if (kelmaLook) null else BorderStroke(1.dp, if (panel.open) KelmaDesktopColors.Accent else KelmaDesktopColors.Border),
         ) {
             Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Assistant", color = KelmaDesktopColors.TextPrimary, fontSize = 12.sp)

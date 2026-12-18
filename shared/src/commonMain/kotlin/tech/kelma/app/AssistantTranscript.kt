@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Close
@@ -27,7 +26,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateMapOf
@@ -115,7 +113,7 @@ private fun UserMessage(entry: AssistantEntry.User, palette: AssistantPalette) {
         Surface(
             Modifier.widthIn(max = 560.dp),
             color = palette.surfaceHigh,
-            shape = RoundedCornerShape(14.dp),
+            shape = kelmaRounded(14.dp),
         ) {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                 entry.card?.let { Text("About this card: ${it.front.oneLine(80)}", color = palette.muted, fontSize = 12.sp) }
@@ -242,7 +240,7 @@ internal fun AssistantInput(
                     unfocusedBorderColor = palette.border,
                     cursorColor = palette.accent,
                 ),
-                shape = RoundedCornerShape(12.dp),
+                shape = kelmaRounded(12.dp),
             )
             IconButton(onClick = submit, enabled = !busy && (text.isNotBlank() || card != null), modifier = Modifier.testTag("assistant-send")) {
                 if (busy) {
@@ -261,7 +259,7 @@ internal fun AssistantInput(
 private fun CardChip(card: AssistantCardContext, onRemove: () -> Unit, palette: AssistantPalette) {
     Surface(
         color = palette.surfaceHigh,
-        shape = RoundedCornerShape(16.dp),
+        shape = kelmaRounded(16.dp),
         border = BorderStroke(1.dp, palette.border),
         modifier = Modifier.padding(bottom = 6.dp).testTag("assistant-card-chip"),
     ) {
@@ -290,7 +288,7 @@ internal fun AssistantErrorBanner(
     palette: AssistantPalette,
     actionEnabled: Boolean = true,
 ) {
-    Surface(color = palette.surfaceHigh, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, palette.bad)) {
+    Surface(color = palette.surfaceHigh, shape = kelmaRounded(10.dp), border = BorderStroke(1.dp, palette.bad)) {
         Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(message, Modifier.weight(1f).padding(vertical = 8.dp), color = palette.text, fontSize = 13.sp)
             actionLabel?.let {

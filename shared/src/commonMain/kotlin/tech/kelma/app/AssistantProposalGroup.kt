@@ -13,14 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -65,7 +61,7 @@ internal fun AssistantProposalGroup(
     Surface(
         modifier = Modifier.fillMaxWidth().testTag("assistant-changes-${ids.first()}"),
         color = palette.surface,
-        shape = RoundedCornerShape(12.dp),
+        shape = kelmaRounded(12.dp),
         border = BorderStroke(1.dp, palette.border),
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -191,7 +187,7 @@ internal fun AssistantChangesDialog(
         Surface(
             Modifier.widthIn(max = if (desktop) 640.dp else 400.dp).padding(16.dp).testTag("assistant-changes-dialog"),
             color = palette.background,
-            shape = RoundedCornerShape(16.dp),
+            shape = kelmaRounded(16.dp),
             border = BorderStroke(1.dp, palette.border),
         ) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

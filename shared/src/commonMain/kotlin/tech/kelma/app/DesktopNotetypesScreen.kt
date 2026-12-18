@@ -15,14 +15,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,7 +79,7 @@ private fun NotetypeList(model: NotetypeEditorModel, host: NotetypeEditorHost, a
                     Modifier.fillMaxWidth().semantics { this.selected = selected }.clickable { actions.requestOpen(summary.id) }
                         .testTag("notetype-row-${summary.id}"),
                     color = if (selected) palette.surfaceHigh else palette.surface,
-                    shape = RoundedCornerShape(9.dp),
+                    shape = kelmaRounded(9.dp),
                     border = BorderStroke(1.dp, if (selected) palette.accent else palette.border),
                 ) {
                     Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {

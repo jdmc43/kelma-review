@@ -90,7 +90,7 @@ private fun ColorSchemeChoice(scheme: KelmaColorScheme, selected: Boolean, deskt
 private fun SchemeSwatch(scheme: KelmaColorScheme) {
     val palette = desktopPalette(scheme)
     Box(
-        modifier = Modifier.size(28.dp, 18.dp).background(palette.background, RoundedCornerShape(4.dp)),
+        modifier = Modifier.size(28.dp, 18.dp).background(palette.background, kelmaRounded(4.dp)),
         contentAlignment = Alignment.Center,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {

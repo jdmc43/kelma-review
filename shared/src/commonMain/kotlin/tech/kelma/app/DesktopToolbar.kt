@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,6 +48,20 @@ fun DesktopTopToolbar(
     val onStats = LocalOpenStats.current
     val onAssistant = LocalOpenAssistant.current
     val onWords = LocalOpenWords.current
+    val items = buildList {
+        add(ToolbarEntry("Decks", onDecks))
+        add(ToolbarEntry("Add", onAdd))
+        add(ToolbarEntry("Browse", onBrowse))
+        onWords?.let { add(ToolbarEntry("Lemmas", it)) }
+        add(ToolbarEntry("Options", onOptions))
+        add(ToolbarEntry("Stats", onStats))
+        onAssistant?.let { add(ToolbarEntry("Assistant", it)) }
+        add(ToolbarEntry("Sync", onSync, loading = syncing))
+    }
+    if (kelmaLook) {
+        KelmaDesktopTopBar(items, activeItem)
+        return
+    }
     Box(
         modifier = Modifier.fillMaxWidth().height(82.dp),
         contentAlignment = Alignment.Center,
@@ -56,30 +69,20 @@ fun DesktopTopToolbar(
         Surface(
             modifier = Modifier.width((if (onAssistant != null) 610.dp else 510.dp) + (if (onWords != null) 82.dp else 0.dp)).height(44.dp),
             color = KelmaDesktopColors.Toolbar,
-            shape = RoundedCornerShape(24.dp),
+            shape = kelmaRounded(24.dp),
             border = BorderStroke(1.dp, KelmaDesktopColors.Border),
         ) {
             Row(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                DesktopToolbarItem("Decks", onDecks, selected = activeItem == "Decks")
-                DesktopToolbarItem("Add", onAdd, selected = activeItem == "Add")
-                DesktopToolbarItem("Browse", onBrowse, selected = activeItem == "Browse")
-                onWords?.let { DesktopToolbarItem("Lemmas", it, selected = activeItem == "Lemmas") }
-                DesktopToolbarItem("Options", onOptions, selected = activeItem == "Options")
-                DesktopToolbarItem("Stats", onStats, selected = activeItem == "Stats")
-                onAssistant?.let { DesktopToolbarItem("Assistant", it, selected = activeItem == "Assistant") }
-                DesktopToolbarItem(
-                    "Sync",
-                    onSync,
-                    loading = syncing,
-                    selected = activeItem == "Sync",
-                )
+                items.forEach { DesktopToolbarItem(it.label, it.onClick, loading = it.loading, selected = activeItem == it.label) }
             }
         }
     }
 }
+
+internal data class ToolbarEntry(val label: String, val onClick: () -> Unit, val loading: Boolean = false)
 
 @Composable
 private fun DesktopToolbarItem(
@@ -103,7 +106,7 @@ private fun DesktopToolbarItem(
         modifier = Modifier
             .height(36.dp)
             .width(if (label in setOf("Browse", "Options", "Assistant")) 96.dp else 74.dp)
-            .background(background, RoundedCornerShape(18.dp))
+            .background(background, kelmaRounded(18.dp))
             .semantics { this.selected = selectionState }
             .hoverable(interactions)
             .then(

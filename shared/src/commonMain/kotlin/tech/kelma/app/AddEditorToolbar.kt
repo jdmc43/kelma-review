@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FormatAlignLeft
 import androidx.compose.material.icons.automirrored.rounded.FormatAlignRight
@@ -159,7 +158,7 @@ private fun Tool(icon: ImageVector, label: String, palette: AddToolbarPalette, o
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(interactionSource = interactions, indication = null, onClick = onClick),
         color = background,
-        shape = RoundedCornerShape(8.dp),
+        shape = kelmaRounded(8.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = label, tint = palette.icon, modifier = Modifier.size(18.dp))
@@ -181,7 +180,7 @@ private fun TextTool(label: String, palette: AddToolbarPalette, description: Str
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(interactionSource = interactions, indication = null, onClick = onClick),
         color = background,
-        shape = RoundedCornerShape(8.dp),
+        shape = kelmaRounded(8.dp),
         border = BorderStroke(1.dp, palette.border),
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {

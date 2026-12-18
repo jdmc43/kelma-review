@@ -2,7 +2,6 @@ package tech.kelma.app
 
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 
 /** The questions the reviewer asks before a card or note action that can't be taken back with Undo. */

@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudDone
@@ -34,13 +33,11 @@ import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -199,7 +196,7 @@ private fun StatusCard(
     Surface(
         Modifier.fillMaxWidth().testTag("sync-status"),
         color = palette.surface,
-        shape = RoundedCornerShape(20.dp),
+        shape = kelmaRounded(20.dp),
         border = BorderStroke(1.dp, palette.border),
     ) {
         Column(Modifier.padding(if (desktop) 24.dp else 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -257,7 +254,7 @@ private fun SyncButton(
         enabled = !syncing,
         modifier = modifier.height(44.dp).widthIn(min = 132.dp).testTag("sync-now"),
         colors = ButtonDefaults.buttonColors(containerColor = palette.button, contentColor = palette.onButton),
-        shape = RoundedCornerShape(22.dp),
+        shape = kelmaRounded(22.dp),
     ) {
         Text(
             when {

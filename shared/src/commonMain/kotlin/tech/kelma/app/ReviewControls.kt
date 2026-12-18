@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.MoreVert
@@ -21,7 +19,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -109,7 +106,7 @@ internal fun ReviewHeader(
 /** Today's cards by stage, as on the deck list: one capsule of four numbers in the stage colours. */
 @Composable
 private fun TodayCapsule(today: CardStageCounts, modifier: Modifier) {
-    Surface(modifier = modifier, color = KelmaColors.SurfaceHigh, shape = RoundedCornerShape(999.dp)) {
+    Surface(modifier = modifier, color = KelmaColors.SurfaceHigh, shape = kelmaRounded(999.dp)) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -355,6 +352,14 @@ internal fun MobileReviewControls(
 
 @Composable
 private fun ShowAnswerButton(onReveal: () -> Unit) {
+    // The Kelma scheme's is the sites' green bevel: the screen's one green action.
+    if (kelmaLook) {
+        Button(
+            modifier = Modifier.fillMaxWidth().height(52.dp).coachTarget(TourStep.Reveal),
+            onClick = onReveal,
+        ) { Text("Show answer", fontSize = 17.sp) }
+        return
+    }
     Button(
         modifier = Modifier.fillMaxWidth().height(56.dp).coachTarget(TourStep.Reveal),
         colors = ButtonDefaults.buttonColors(
@@ -362,7 +367,7 @@ private fun ShowAnswerButton(onReveal: () -> Unit) {
             contentColor = KelmaColors.GoldSoft,
         ),
         border = BorderStroke(1.dp, KelmaColors.SurfaceBorder),
-        shape = RoundedCornerShape(14.dp),
+        shape = kelmaRounded(14.dp),
         onClick = onReveal,
     ) {
         Text("Show answer", fontWeight = FontWeight.ExtraBold)

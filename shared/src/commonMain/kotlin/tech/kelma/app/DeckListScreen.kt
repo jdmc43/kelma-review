@@ -201,7 +201,7 @@ fun DeckListScreen(
 }
 
 @Composable
-private fun MobileDeckListScreen(
+internal fun MobileDeckListScreen(
     decks: List<DeckSummary>,
     loading: Boolean,
     signedIn: Boolean,

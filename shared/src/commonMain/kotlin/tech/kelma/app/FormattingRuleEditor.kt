@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Close
@@ -28,7 +27,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,7 +61,7 @@ internal fun FormattingRuleEditor(
     Surface(
         modifier = Modifier.fillMaxWidth().testTag("formatting-rule-$index"),
         color = palette.surface,
-        shape = RoundedCornerShape(12.dp),
+        shape = kelmaRounded(12.dp),
         border = BorderStroke(1.dp, palette.border),
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -109,7 +107,7 @@ internal fun FormattingRuleEditor(
                     Surface(
                         modifier = Modifier.align(Alignment.CenterVertically).clickable { onChange(rule.withValueRow(value.value)) },
                         color = palette.surfaceHigh,
-                        shape = RoundedCornerShape(999.dp),
+                        shape = kelmaRounded(999.dp),
                     ) {
                         Text("${value.value} · ${value.count}", Modifier.padding(horizontal = 10.dp, vertical = 4.dp), color = palette.text, fontSize = 12.sp)
                     }
@@ -186,7 +184,7 @@ private fun ColorMenu(label: String, value: String?, palette: AssistantPalette, 
     val swatch = if (label == "Highlight") FieldStylePresets.preset(value)?.highlight ?: value else FieldStylePresets.swatch(value, dark = true)
     Box {
         Row(
-            Modifier.clickable { expanded = true }.border(1.dp, palette.border, RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = 6.dp)
+            Modifier.clickable { expanded = true }.border(1.dp, palette.border, kelmaRounded(8.dp)).padding(horizontal = 6.dp, vertical = 6.dp)
                 .testTag(tag),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -250,7 +248,7 @@ private fun StyleToggle(
     Surface(
         modifier = Modifier.size(32.dp).clickable(onClick = onClick).testTag("formatting-$description"),
         color = if (active) palette.accent.copy(alpha = 0.2f) else Color.Transparent,
-        shape = RoundedCornerShape(8.dp),
+        shape = kelmaRounded(8.dp),
         border = BorderStroke(1.dp, if (active) palette.accent else palette.border),
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -271,7 +269,7 @@ internal fun ChoiceButton(value: String, options: List<String>, palette: Assista
     var expanded by remember { mutableStateOf(false) }
     Box {
         Row(
-            Modifier.clickable { expanded = true }.border(1.dp, palette.border, RoundedCornerShape(8.dp))
+            Modifier.clickable { expanded = true }.border(1.dp, palette.border, kelmaRounded(8.dp))
                 .padding(start = 10.dp, end = 4.dp, top = 6.dp, bottom = 6.dp).testTag(tag),
             verticalAlignment = Alignment.CenterVertically,
         ) {

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.LocalFireDepartment
@@ -158,7 +157,7 @@ private fun StreakCard(streak: ReviewStreak, desktop: Boolean) {
     val secondary = if (desktop) KelmaDesktopColors.TextSecondary else KelmaColors.TextSecondary
     Surface(
         modifier = Modifier.testTag("streak-card"),
-        shape = RoundedCornerShape(12.dp),
+        shape = kelmaRounded(12.dp),
         color = if (desktop) KelmaDesktopColors.SurfaceHigh else KelmaColors.SurfaceHigh,
         border = BorderStroke(1.dp, if (desktop) KelmaDesktopColors.Border else KelmaColors.SurfaceBorder),
         shadowElevation = 8.dp,

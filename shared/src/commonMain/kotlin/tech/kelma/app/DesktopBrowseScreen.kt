@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
@@ -146,7 +145,7 @@ private fun DesktopBrowseDetail(
                     accent = KelmaDesktopColors.Gold,
                     surfaceColor = KelmaDesktopColors.Surface,
                     borderColor = KelmaDesktopColors.Border,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = kelmaRounded(12.dp),
                     contentPadding = 14.dp,
                     onAttach = actions.onAttach,
                     onSave = actions.onSaveEdit,
@@ -178,7 +177,7 @@ private fun DesktopBrowseDetail(
         Surface(
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             color = KelmaDesktopColors.Surface,
-            shape = RoundedCornerShape(14.dp),
+            shape = kelmaRounded(14.dp),
             border = BorderStroke(1.dp, KelmaDesktopColors.Border),
         ) {
             Column(Modifier.padding(16.dp)) {
@@ -270,7 +269,7 @@ private fun DetailButton(label: String, icon: ImageVector, destructive: Boolean 
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(interactionSource = interactions, indication = null, onClick = onClick),
         color = if (hovered) KelmaDesktopColors.SurfaceHigh else Color.Transparent,
-        shape = RoundedCornerShape(8.dp),
+        shape = kelmaRounded(8.dp),
         border = BorderStroke(1.dp, KelmaDesktopColors.Border),
     ) {
         Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {

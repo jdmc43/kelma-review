@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -137,10 +136,11 @@ fun DesktopDeckListScreen(
                             modifier = Modifier
                                 .width(DeckListPanelWidth)
                                 .heightIn(max = panelHeight)
-                                .weight(1f, fill = false),
-                            color = KelmaDesktopColors.Surface,
-                            shape = RoundedCornerShape(18.dp),
-                            border = BorderStroke(1.dp, KelmaDesktopColors.Border),
+                                .weight(1f, fill = false)
+                                .kelmaPanel(),
+                            color = kelmaFill(KelmaDesktopColors.Surface),
+                            shape = kelmaRounded(18.dp),
+                            border = if (kelmaLook) null else BorderStroke(1.dp, KelmaDesktopColors.Border),
                         ) {
                             Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)) {
                                 DesktopTableHeader(decks, deckManagement)
@@ -229,14 +229,15 @@ private fun DesktopSyncUtilityButton(syncing: Boolean, onClick: () -> Unit) {
     Surface(
         modifier = Modifier
             .height(28.dp)
+            .kelmaSecondaryBevel(hovered && !syncing)
             .hoverable(interactions)
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(interactionSource = interactions, indication = null) {
                 if (!syncing) onClick()
             },
-        color = color,
-        shape = RoundedCornerShape(15.dp),
-        border = BorderStroke(1.dp, KelmaDesktopColors.Border),
+        color = kelmaFill(color),
+        shape = kelmaRounded(15.dp),
+        border = if (kelmaLook) null else BorderStroke(1.dp, KelmaDesktopColors.Border),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 11.dp),
@@ -272,7 +273,8 @@ private fun DesktopSyncSummary(
     Text(
         text = text,
         modifier = Modifier.height(32.dp).padding(top = 4.dp),
-        color = if (isError) KelmaColors.Bad else KelmaDesktopColors.Accent,
+        // Green is for the one action; the Kelma scheme's status line is muted ink.
+        color = if (isError) KelmaColors.Bad else if (kelmaLook) KelmaDesktopColors.TextSecondary else KelmaDesktopColors.Accent,
         fontSize = 13.sp,
         textAlign = TextAlign.Center,
     )
@@ -328,7 +330,7 @@ private fun DesktopDeckRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(DesktopDeckRowHeight)
-            .background(background, RoundedCornerShape(7.dp))
+            .background(background, kelmaRounded(7.dp))
             .hoverable(interactions)
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(interactionSource = interactions, indication = null) { onOpenDeck(deck) }

@@ -17,11 +17,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -100,7 +98,7 @@ internal fun PlainSpellingNote(detail: WordDetail, colors: WordsColors, display:
         val spelling = hit.lemmaSpelling ?: hit.lemma
         display.show(spelling, romanize(spelling, display.language)).let { if (it.roman != null) "${it.text} (${it.roman})" else it.text }
     }
-    Surface(color = CardStage.InReview.color.copy(alpha = 0.12f), shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, CardStage.InReview.color.copy(alpha = 0.4f))) {
+    Surface(color = CardStage.InReview.color.copy(alpha = 0.12f), shape = kelmaRounded(12.dp), border = BorderStroke(1.dp, CardStage.InReview.color.copy(alpha = 0.4f))) {
         Text(
             "Written without vowels, ${stripArabicMarks(detail.row.headword)} can also be $others. On a vowelled card Kelma tells them apart.",
             color = colors.primary, fontSize = 13.sp, modifier = Modifier.padding(12.dp),

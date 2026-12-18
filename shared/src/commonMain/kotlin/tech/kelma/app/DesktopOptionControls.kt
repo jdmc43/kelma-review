@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material3.DropdownMenu
@@ -68,7 +67,7 @@ internal fun <T> EnumOption(
             Surface(
                 modifier = Modifier.fillMaxWidth().clickable { expanded = true }.testTag(tag),
                 color = KelmaDesktopColors.Background,
-                shape = RoundedCornerShape(8.dp),
+                shape = kelmaRounded(8.dp),
                 border = BorderStroke(1.dp, KelmaDesktopColors.Border),
             ) {
                 Row(
@@ -106,7 +105,7 @@ internal fun DeckSelector(deckNames: List<String>, selected: String, onSelect: (
     Box {
         Row(
             Modifier
-                .clip(RoundedCornerShape(10.dp))
+                .clip(kelmaRounded(10.dp))
                 .background(if (hovered || expanded) KelmaDesktopColors.SurfaceHigh else Color.Transparent)
                 .hoverable(interactions)
                 .pointerHoverIcon(PointerIcon.Hand)
@@ -162,7 +161,7 @@ internal fun OptionsSection(
     Surface(
         modifier = Modifier.fillMaxWidth().then(target.modifier),
         color = KelmaDesktopColors.Surface,
-        shape = RoundedCornerShape(14.dp),
+        shape = kelmaRounded(14.dp),
         border = target.border(KelmaDesktopColors.Border, KelmaDesktopColors.Accent),
     ) {
         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {

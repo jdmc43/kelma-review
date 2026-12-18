@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -132,7 +131,7 @@ internal fun StageBreakdown(counts: CardStageCounts, desktop: Boolean, modifier:
     val muted = if (desktop) KelmaDesktopColors.TextMuted else KelmaColors.TextMuted
     Surface(
         modifier = modifier.testTag("stage-breakdown"),
-        shape = RoundedCornerShape(12.dp),
+        shape = kelmaRounded(12.dp),
         color = if (desktop) KelmaDesktopColors.SurfaceHigh else KelmaColors.SurfaceHigh,
         border = BorderStroke(1.dp, if (desktop) KelmaDesktopColors.Border else KelmaColors.SurfaceBorder),
         shadowElevation = 8.dp,

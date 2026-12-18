@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
@@ -27,7 +26,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.RemoveRedEye
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -36,7 +34,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -101,7 +98,7 @@ internal fun MobileAddScreen(state: AddUiState, actions: AddActions) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = KelmaColors.Surface,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = kelmaRounded(14.dp),
                     border = BorderStroke(1.dp, KelmaColors.SurfaceBorder),
                 ) {
                     AddFormatToolbar(
@@ -168,7 +165,7 @@ private fun MobileFieldEditor(index: Int, field: AddFieldState, typing: FieldTyp
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = KelmaColors.Surface,
-        shape = RoundedCornerShape(16.dp),
+        shape = kelmaRounded(16.dp),
         border = BorderStroke(1.dp, KelmaColors.SurfaceBorder),
     ) {
         Column(Modifier.padding(14.dp)) {
@@ -191,14 +188,14 @@ private fun MobileFieldEditor(index: Int, field: AddFieldState, typing: FieldTyp
                     .onFocusChanged { if (it.isFocused) actions.onFocusField(index) }
                     .testTag(fieldTag(index)),
                 minLines = 4,
-                shape = RoundedCornerShape(12.dp),
+                shape = kelmaRounded(12.dp),
                 keyboardOptions = typing.keyboardOptions(),
             )
             if (field.showPreview && field.value.text.isNotBlank()) {
                 Surface(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     color = KelmaColors.Background,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = kelmaRounded(10.dp),
                 ) {
                     Text(
                         renderInlineHtml(field.value.text),
@@ -224,7 +221,7 @@ private fun MobileTagsEditor(state: AddUiState, actions: AddActions) {
             state.tags.forEach { tag ->
                 Surface(
                     color = KelmaColors.Gold.copy(alpha = 0.16f),
-                    shape = RoundedCornerShape(999.dp),
+                    shape = kelmaRounded(999.dp),
                     border = BorderStroke(1.dp, KelmaColors.Gold.copy(alpha = 0.45f)),
                     modifier = Modifier.clickable { actions.onRemoveTag(tag) },
                 ) {
@@ -250,7 +247,7 @@ private fun MobileTagsEditor(state: AddUiState, actions: AddActions) {
         modifier = Modifier.fillMaxWidth().testTag("add-tags"),
         placeholder = { Text("Add a tag") },
         singleLine = true,
-        shape = RoundedCornerShape(14.dp),
+        shape = kelmaRounded(14.dp),
         trailingIcon = {
             if (state.tagInput.isNotBlank()) {
                 IconButton(onClick = actions.onCommitTag) {
@@ -290,7 +287,7 @@ private fun MobileAddBottomBar(state: AddUiState, actions: AddActions) {
                     contentColor = KelmaColors.Background,
                     disabledContainerColor = KelmaColors.Gold.copy(alpha = 0.45f),
                 ),
-                shape = RoundedCornerShape(15.dp),
+                shape = kelmaRounded(15.dp),
             ) {
                 Text(
                     if (state.saving) "Adding…" else "Add",
@@ -312,7 +309,7 @@ private fun MobileSelector(text: String, options: List<Pair<String, () -> Unit>>
                 .height(52.dp)
                 .then(if (options.isEmpty()) Modifier else Modifier.clickable { expanded = true }),
             color = KelmaColors.Surface,
-            shape = RoundedCornerShape(14.dp),
+            shape = kelmaRounded(14.dp),
             border = BorderStroke(1.dp, KelmaColors.SurfaceBorder),
         ) {
             Row(modifier = Modifier.padding(horizontal = 15.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -340,7 +337,7 @@ private fun MobileDeckField(state: AddUiState, actions: AddActions) {
             modifier = Modifier.fillMaxWidth().testTag("add-deck"),
             singleLine = true,
             placeholder = { Text("Deck name") },
-            shape = RoundedCornerShape(14.dp),
+            shape = kelmaRounded(14.dp),
             trailingIcon = {
                 if (state.deckNames.isNotEmpty()) {
                     IconButton(onClick = { expanded = true }) {
@@ -375,7 +372,7 @@ private fun MobileToggle(
     Surface(
         modifier = Modifier.padding(start = 5.dp).size(32.dp).clickable(onClick = onClick),
         color = if (active) KelmaColors.Gold.copy(alpha = 0.18f) else Color.Transparent,
-        shape = RoundedCornerShape(9.dp),
+        shape = kelmaRounded(9.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(

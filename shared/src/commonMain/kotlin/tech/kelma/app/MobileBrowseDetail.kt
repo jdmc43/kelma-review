@@ -13,18 +13,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.FormatColorText
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,7 +75,7 @@ internal fun MobileBrowseDetail(
                     accent = KelmaColors.Gold,
                     surfaceColor = KelmaColors.Surface,
                     borderColor = KelmaColors.SurfaceBorder,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = kelmaRounded(16.dp),
                     contentPadding = 14.dp,
                     onAttach = actions.onAttach,
                     onSave = actions.onSaveEdit,
@@ -99,7 +96,7 @@ internal fun MobileBrowseDetail(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = KelmaColors.Surface,
-            shape = RoundedCornerShape(18.dp),
+            shape = kelmaRounded(18.dp),
             border = BorderStroke(1.dp, KelmaColors.SurfaceBorder),
         ) {
             Column(Modifier.padding(16.dp)) {
@@ -154,7 +151,7 @@ internal fun MobileBrowseDetail(
                 containerColor = KelmaColors.Gold,
                 contentColor = KelmaColors.Background,
             ),
-            shape = RoundedCornerShape(16.dp),
+            shape = kelmaRounded(16.dp),
         ) {
             Text("Study this deck", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
         }
@@ -186,7 +183,7 @@ private fun FactGroup(content: @Composable () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = KelmaColors.Surface,
-        shape = RoundedCornerShape(16.dp),
+        shape = kelmaRounded(16.dp),
         border = BorderStroke(1.dp, KelmaColors.SurfaceBorder),
     ) {
         Column(Modifier.padding(horizontal = 16.dp)) { content() }
@@ -220,7 +217,7 @@ private fun SecondaryAction(label: String, icon: ImageVector, modifier: Modifier
     Surface(
         modifier = modifier.height(46.dp).clickable(onClick = onClick),
         color = KelmaColors.Surface,
-        shape = RoundedCornerShape(14.dp),
+        shape = kelmaRounded(14.dp),
         border = BorderStroke(1.dp, KelmaColors.SurfaceBorder),
     ) {
         Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
@@ -107,7 +106,7 @@ internal fun DeckGear(decks: List<DeckSummary>, management: DeckManagementAction
                 expanded = open,
                 onDismissRequest = ::close,
                 modifier = Modifier.width(240.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = kelmaRounded(12.dp),
                 containerColor = KelmaDesktopColors.Surface,
                 border = BorderStroke(1.dp, KelmaDesktopColors.Border),
                 content = steps,

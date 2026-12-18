@@ -18,6 +18,11 @@ import kotlin.test.Test
 class BrowseGalleryTest {
     private val dir = System.getenv("KELMA_BROWSE_SCREENS")?.takeIf(String::isNotBlank)?.let(::File)
 
+    @kotlin.test.AfterTest
+    fun reset() {
+        KelmaColorSchemeState.current = KelmaColorScheme.Default
+    }
+
     @Test
     fun desktopList() = shoot("desktop-list", 1440, 900, desktop = true, selected = null)
 
@@ -36,6 +41,8 @@ class BrowseGalleryTest {
     private fun shoot(name: String, width: Int, height: Int, desktop: Boolean, selected: Long?, query: String = "") {
         val target = dir ?: return
         target.mkdirs()
+        // KELMA_BROWSE_SCHEME=kelma shows them in the Kelma scheme (light).
+        if (System.getenv("KELMA_BROWSE_SCHEME") == "kelma") KelmaColorSchemeState.current = KelmaColorScheme.Kelma
         runDesktopComposeUiTest(width, height) {
             val rows = GalleryCollection.rows(query)
             val selectedRow = rows.firstOrNull { it.cardId == selected }

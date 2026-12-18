@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -223,11 +222,11 @@ private fun ShareButton(onClick: () -> Unit, colors: StatsColors, modifier: Modi
     Surface(
         modifier = modifier
             .height(38.dp)
-            .clip(RoundedCornerShape(19.dp))
+            .clip(kelmaRounded(19.dp))
             .clickable(onClick = onClick)
             .testTag("stats-share"),
         color = colors.surface,
-        shape = RoundedCornerShape(19.dp),
+        shape = kelmaRounded(19.dp),
         border = BorderStroke(1.dp, colors.border),
     ) {
         Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -250,7 +249,7 @@ private fun StatsDeckPicker(view: StatsView, colors: StatsColors) {
     Box {
         Row(
             Modifier
-                .clip(RoundedCornerShape(8.dp))
+                .clip(kelmaRounded(8.dp))
                 .clickable { expanded = true }
                 .padding(vertical = 2.dp)
                 .testTag("stats-deck-picker"),

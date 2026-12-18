@@ -174,7 +174,7 @@ fun KelmaTheme(content: @Composable () -> Unit) {
         colorScheme = remember(KelmaColorSchemeState.current, systemDark) {
             if (isDesktopApp) desktopColorScheme() else mobileColorScheme()
         },
-        shapes = if (isDesktopApp) DesktopShapes else MobileShapes,
+        shapes = if (kelmaLook) KelmaShapes else if (isDesktopApp) DesktopShapes else MobileShapes,
         typography = if (isDesktopApp) DesktopTypography else MobileTypography,
         content = content,
     )

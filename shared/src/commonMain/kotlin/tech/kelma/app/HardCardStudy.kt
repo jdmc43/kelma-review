@@ -7,11 +7,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +30,7 @@ import tech.kelma.app.words.WordDisplay
 internal fun HardCardAnswer(card: ReviewCard, colors: WordsColors, showAnswer: Boolean, onPlay: (CardMedia) -> Unit) {
     Surface(
         color = colors.surface,
-        shape = RoundedCornerShape(12.dp),
+        shape = kelmaRounded(12.dp),
         border = BorderStroke(1.dp, colors.border),
         modifier = Modifier.fillMaxWidth(),
     ) {

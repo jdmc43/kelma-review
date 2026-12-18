@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material3.DropdownMenu
@@ -51,7 +50,7 @@ internal fun <T> MobileEnumOption(
             Surface(
                 Modifier.fillMaxWidth().clickable { expanded = true }.testTag(tag),
                 color = KelmaColors.Background,
-                shape = RoundedCornerShape(12.dp),
+                shape = kelmaRounded(12.dp),
                 border = BorderStroke(1.dp, KelmaColors.SurfaceBorder),
             ) {
                 Row(
@@ -84,7 +83,7 @@ internal fun MobileOptionSection(
 ) {
     val target = rememberOptionsTargetSection(shows)
     Surface(
-        Modifier.fillMaxWidth().then(target.modifier), color = KelmaColors.Surface, shape = RoundedCornerShape(16.dp),
+        Modifier.fillMaxWidth().then(target.modifier), color = KelmaColors.Surface, shape = kelmaRounded(16.dp),
         border = target.border(KelmaColors.SurfaceBorder, KelmaColors.Gold),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -135,6 +134,6 @@ internal fun MobileOptionField(
         label = { Text(label) },
         supportingText = help?.let { text -> { Text(text) } },
         minLines = minLines,
-        shape = RoundedCornerShape(12.dp),
+        shape = kelmaRounded(12.dp),
     )
 }

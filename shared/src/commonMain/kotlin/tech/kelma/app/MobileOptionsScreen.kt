@@ -10,11 +10,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -424,7 +422,7 @@ private fun MobileDeckSelector(names: List<String>, selected: String, onSelect: 
         Surface(
             Modifier.fillMaxWidth().clickable { expanded = true },
             color = KelmaColors.Surface,
-            shape = RoundedCornerShape(14.dp),
+            shape = kelmaRounded(14.dp),
             border = BorderStroke(1.dp, KelmaColors.SurfaceBorder),
         ) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
