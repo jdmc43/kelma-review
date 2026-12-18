@@ -6,11 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -67,7 +65,7 @@ private fun SharedDeckSource(
     Surface(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).testTag(testTag),
         color = if (isDesktopApp) KelmaDesktopColors.SurfaceHigh else KelmaColors.SurfaceElevated,
-        shape = RoundedCornerShape(10.dp),
+        shape = kelmaRounded(10.dp),
         border = BorderStroke(
             1.dp,
             if (isDesktopApp) KelmaDesktopColors.Border else KelmaColors.SurfaceBorder,

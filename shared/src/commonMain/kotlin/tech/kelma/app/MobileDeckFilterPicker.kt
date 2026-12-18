@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material3.DropdownMenu
@@ -48,7 +47,7 @@ internal fun MobileDeckFilterPicker(
     val tiers = remember(options, selectedName) { deckPickerTiers(options, selectedName) }
     Column(modifier = modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         MobileDeckPickerField(
-            label = "DECK",
+            label = "Deck",
             selectedLabel = tiers.selectedDeck ?: "All decks",
             allLabel = "All decks",
             allValue = null,
@@ -61,7 +60,7 @@ internal fun MobileDeckFilterPicker(
         val selectedDeck = tiers.selectedDeck
         if (selectedDeck != null && tiers.subdecks.isNotEmpty()) {
             MobileDeckPickerField(
-                label = "SUBDECK",
+                label = "Subdeck",
                 selectedLabel = tiers.selectedSubdeck?.substringAfter("$selectedDeck::") ?: "All",
                 allLabel = "All",
                 allValue = selectedDeck,
@@ -100,15 +99,14 @@ private fun MobileDeckPickerField(
             label,
             modifier = Modifier.padding(start = 4.dp, bottom = 5.dp),
             color = KelmaColors.TextMuted,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 0.8.sp,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
         )
         Box {
             Surface(
                 modifier = Modifier.fillMaxWidth().clickable { expanded = true }.testTag(testTag),
                 color = if (active) KelmaColors.Gold.copy(alpha = 0.12f) else KelmaColors.Surface,
-                shape = RoundedCornerShape(14.dp),
+                shape = kelmaRounded(14.dp),
                 border = BorderStroke(1.dp, if (active) KelmaColors.Gold else KelmaColors.SurfaceBorder),
             ) {
                 Row(

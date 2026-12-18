@@ -260,9 +260,9 @@ class BrowseScreenUiTest {
 
         onNodeWithTag("browse-row-1").performClick()
         onNodeWithText("Edit").performClick()
-        onNodeWithText("EDIT NOTE").assertIsDisplayed()
+        onNodeWithText("Edit note").assertIsDisplayed()
         onNodeWithText("Cancel").assertIsDisplayed()
-        val titleBounds = onNodeWithText("EDIT NOTE").fetchSemanticsNode().boundsInRoot
+        val titleBounds = onNodeWithText("Edit note").fetchSemanticsNode().boundsInRoot
         val saveBounds = onNodeWithTag("browse-edit-save").fetchSemanticsNode().boundsInRoot
         val fieldTop = onNodeWithTag("browse-edit-field-0").fetchSemanticsNode().boundsInRoot.top
         assertTrue(titleBounds.bottom >= saveBounds.top && saveBounds.bottom >= titleBounds.top)

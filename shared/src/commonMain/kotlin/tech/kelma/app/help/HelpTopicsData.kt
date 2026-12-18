@@ -1,7 +1,7 @@
 // Generated from docs/HELP.md by HelpTopicsFixtureTest; regenerate with KELMA_WRITE_HELP=1. Do not edit.
 package tech.kelma.app.help
 
-internal const val GeneratedHelpTopicsSha256 = "5277573c585ad0bc5d58b29349629a7e6aa32c1d961a230ad0d9c635d0fab64e"
+internal const val GeneratedHelpTopicsSha256 = "ab4affd2cfa8a99e3dff91efd1c42c774a9c0091cb9f8ca4619a472752667f4c"
 
 internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
@@ -340,7 +340,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "assistant",
         question = "What can the assistant do?",
-        text = "The assistant prepares changes from plain requests: \"turn this list into cards\", \"colour der nouns blue\", \"the answer is wrong, fix it\", \"add a picture\", \"split this card\", \"make my reviews lighter\". Every change is a preview you apply or discard, and Undo takes back the last one. It also answers \"how do I…?\" questions and can take you to the right screen; its **How do I…?** list (also under **Help**) has these answers even offline and without an AI provider.\n\n- **Desktop:** **Assistant** in the toolbar; while reviewing, **Ctrl/Cmd+J** or the footer's **Assistant**.\n- **Phones:** the sparkle button on the deck list or in the review.",
+        text = "The assistant prepares changes from plain requests: \"turn this list into cards\", \"colour der nouns blue\", \"the answer is wrong, fix it\", \"add a picture\", \"split this card\", \"make my reviews lighter\". Every change is a preview you apply or discard, and Undo takes back the last one. It also answers \"how do I…?\" questions and can take you to the right screen; its **How do I…?** list (also under **Help**) has these answers even offline and without an AI provider.\n\n- **Desktop:** **Assistant** in the toolbar (while reviewing it opens the panel beside the card), or **Ctrl/Cmd+J**.\n- **Phones:** the chat button on the deck list or in the review.",
         also = listOf("ai", "assistant", "chat", "help me", "what can you do"),
         settings = emptyList(),
         opens = emptyList(),
@@ -367,8 +367,8 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "appearance",
         question = "How do I change the colours?",
-        text = "**Options › Appearance** switches the colour scheme between **Classic** and **Kelma olive**; it applies at once on this device. The same section shows or hides the round timer and the count of cards done.",
-        also = listOf("theme", "colours", "color scheme", "dark", "olive", "classic", "round timer"),
+        text = "**Options › Appearance** switches the colour scheme between **Classic**, **Kelma olive** and **Kelma** (the look of Kelma's websites, light or dark with your system); it applies at once on this device. The same section shows or hides the round timer and the count of cards done.",
+        also = listOf("theme", "colours", "color scheme", "dark", "light", "olive", "classic", "kelma", "round timer"),
         settings = emptyList(),
         opens = listOf("options appearance"),
         assistant = emptyList(),

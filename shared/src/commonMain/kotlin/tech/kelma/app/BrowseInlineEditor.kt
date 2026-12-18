@@ -12,7 +12,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -142,12 +141,11 @@ internal fun BrowseInlineEditor(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "EDIT NOTE",
+                "Edit note",
                 modifier = Modifier.weight(1f),
                 color = titleColor,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.2.sp,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
             )
             TextButton(onClick = { attach(AttachmentKind.Image) }, enabled = !saving) { Text("Image") }
             TextButton(onClick = { attach(AttachmentKind.Audio) }, enabled = !saving) { Text("Audio") }

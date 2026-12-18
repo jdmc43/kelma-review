@@ -58,6 +58,6 @@ class CardPrerequisitesUiTest {
         onNodeWithText("Remove").performClick()
         waitUntil(timeoutMillis = 5_000) { links.isEmpty() }
         assertEquals(listOf(true, false), changes.map { it.second })
-        onNodeWithText("NEEDS · 0").assertIsDisplayed()
+        onNodeWithText("Needs · 0").assertIsDisplayed()
     }
 }

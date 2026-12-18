@@ -109,8 +109,8 @@ internal fun DesignerChip(
     }
 }
 
-/** A section heading in the screen's muted capitals. */
+/** A section heading, muted. */
 @Composable
 internal fun DesignerHeading(text: String, palette: DesignerPalette, modifier: Modifier = Modifier) {
-    Text(text.uppercase(), modifier, color = palette.muted, fontSize = if (palette.desktop) 10.sp else 12.sp, fontWeight = FontWeight.Bold)
+    Text(text, modifier, color = palette.muted, fontSize = if (palette.desktop) 12.sp else 13.sp, fontWeight = FontWeight.SemiBold)
 }

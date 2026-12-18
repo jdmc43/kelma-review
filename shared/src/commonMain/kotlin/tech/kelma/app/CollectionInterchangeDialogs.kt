@@ -13,15 +13,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -250,7 +247,7 @@ private fun InterchangeDialogSurface(onDismiss: () -> Unit, content: @Composable
         Surface(
             modifier = Modifier.widthIn(max = 650.dp).fillMaxWidth(),
             color = if (isDesktopApp) KelmaDesktopColors.Surface else KelmaColors.SurfaceElevated,
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+            shape = kelmaRounded(22.dp),
             border = BorderStroke(1.dp, if (isDesktopApp) KelmaDesktopColors.Border else KelmaColors.SurfaceBorder),
         ) {
             Column(

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Style
@@ -160,7 +159,7 @@ private fun EmptyMessage(
                 .pointerHoverIcon(PointerIcon.Hand)
                 .clickable(onClick = onAction),
             color = Color.Transparent,
-            shape = RoundedCornerShape(18.dp),
+            shape = kelmaRounded(18.dp),
             border = BorderStroke(1.dp, colors.border),
         ) {
             Box(Modifier.padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {

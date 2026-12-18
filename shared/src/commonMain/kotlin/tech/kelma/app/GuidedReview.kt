@@ -1,7 +1,6 @@
 package tech.kelma.app
 
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -191,7 +190,7 @@ internal fun Modifier.coachTarget(step: TourStep): Modifier = composed {
             color = color,
             topLeft = Offset(-inset, -inset),
             size = Size(size.width + 2 * inset, size.height + 2 * inset),
-            cornerRadius = CornerRadius(14.dp.toPx() + inset),
+            cornerRadius = CornerRadius((if (kelmaLook) 5.dp else 14.dp).toPx() + inset),
             style = Stroke(width = 2.dp.toPx()),
         )
     }

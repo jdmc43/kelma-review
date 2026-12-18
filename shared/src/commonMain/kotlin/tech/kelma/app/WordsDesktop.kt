@@ -20,7 +20,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -28,7 +27,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -126,7 +124,7 @@ private fun SidebarItem(
     onClick: () -> Unit,
 ) {
     Row(
-        modifier.fillMaxWidth().background(if (selected) colors.raised else colors.background, RoundedCornerShape(10.dp)).clickable(onClick = onClick)
+        modifier.fillMaxWidth().background(if (selected) colors.raised else colors.background, kelmaRounded(10.dp)).clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -235,7 +233,7 @@ private fun NextToLearn(view: WordsView, colors: WordsColors) {
         Text("Next to learn", color = colors.primary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         next.take(8).forEach { entry ->
             Surface(
-                color = colors.background, shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, colors.border),
+                color = colors.background, shape = kelmaRounded(18.dp), border = BorderStroke(1.dp, colors.border),
                 modifier = Modifier.clickable { view.onSelect(lemmaRow(entry)) },
             ) {
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

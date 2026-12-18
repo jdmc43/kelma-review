@@ -13,7 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -89,69 +90,72 @@ fun DeckListScreen(
         }
     }
     val uriHandler = LocalUriHandler.current
-    if (isDesktopApp) {
-        DesktopDeckListScreen(
-            decks = decks,
-            loading = loading,
-            signedIn = signedIn,
-            syncing = syncing,
-            syncMessage = syncMessage,
-            syncMessageIsError = syncMessageIsError,
-            storageFull = storageFull,
-            summary = summary,
-            localCardCount = localCardCount,
-            syncSummary = syncSummary,
-            canUndo = canUndo && !syncing,
-            collapsedDeckIds = collapsedDeckIds,
-            onDeckCollapsedChange = onDeckCollapsedChange,
-            onUndo = requestUndo,
-            onAdd = onAdd,
-            onCreateDeck = onCreateDeck,
-            deckManagement = deckManagement,
-            onBrowse = onBrowse,
-            onOptions = onOptions,
-            onImportFile = onImportFile,
-            onExportCollection = onExportCollection,
-            onGetShared = { showGetShared = true },
-            onOpenDeck = onOpenDeck,
-            onSignIn = onSignIn,
-            onSync = onOpenSync,
-            onSyncNow = onSync,
-            onAccount = { showAccountControls = true },
-            onHelp = onHelp,
-            onTryStarterDeck = onTryStarterDeck,
-            deckStreaks = deckStreaks,
-        )
-    } else {
-        MobileDeckListScreen(
-            decks = decks,
-            loading = loading,
-            signedIn = signedIn,
-            syncing = syncing,
-            syncMessage = syncMessage,
-            syncMessageIsError = syncMessageIsError,
-            storageFull = storageFull,
-            studiedSummary = summary,
-            canUndo = canUndo,
-            collapsedDeckIds = collapsedDeckIds,
-            onDeckCollapsedChange = onDeckCollapsedChange,
-            onUndo = requestUndo,
-            onAdd = onAdd,
-            onBrowse = onBrowse,
-            onOptions = onOptions,
-            onImportFile = onImportFile,
-            onExportCollection = onExportCollection,
-            onGetShared = { showGetShared = true },
-            onOpenDeck = onOpenDeck,
-            onSignIn = onSignIn,
-            onSync = onSync,
-            onOpenSync = onOpenSync,
-            onOpenAccount = { showAccountControls = true },
-            onHelp = onHelp,
-            deckManagement = deckManagement,
-            deckStreaks = deckStreaks,
-            emptyActions = EmptyDeckListActions(onImportFile, onCreate = onAdd, onStarterDeck = onTryStarterDeck),
-        )
+    // Sync marks only with an account: without one, sync is optional and nothing is waiting for it.
+    CompositionLocalProvider(LocalDeckSyncMarks provides signedIn) {
+        if (isDesktopApp) {
+            DesktopDeckListScreen(
+                decks = decks,
+                loading = loading,
+                signedIn = signedIn,
+                syncing = syncing,
+                syncMessage = syncMessage,
+                syncMessageIsError = syncMessageIsError,
+                storageFull = storageFull,
+                summary = summary,
+                localCardCount = localCardCount,
+                syncSummary = syncSummary,
+                canUndo = canUndo && !syncing,
+                collapsedDeckIds = collapsedDeckIds,
+                onDeckCollapsedChange = onDeckCollapsedChange,
+                onUndo = requestUndo,
+                onAdd = onAdd,
+                onCreateDeck = onCreateDeck,
+                deckManagement = deckManagement,
+                onBrowse = onBrowse,
+                onOptions = onOptions,
+                onImportFile = onImportFile,
+                onExportCollection = onExportCollection,
+                onGetShared = { showGetShared = true },
+                onOpenDeck = onOpenDeck,
+                onSignIn = onSignIn,
+                onSync = onOpenSync,
+                onSyncNow = onSync,
+                onAccount = { showAccountControls = true },
+                onHelp = onHelp,
+                onTryStarterDeck = onTryStarterDeck,
+                deckStreaks = deckStreaks,
+            )
+        } else {
+            MobileDeckListScreen(
+                decks = decks,
+                loading = loading,
+                signedIn = signedIn,
+                syncing = syncing,
+                syncMessage = syncMessage,
+                syncMessageIsError = syncMessageIsError,
+                storageFull = storageFull,
+                studiedSummary = summary,
+                canUndo = canUndo,
+                collapsedDeckIds = collapsedDeckIds,
+                onDeckCollapsedChange = onDeckCollapsedChange,
+                onUndo = requestUndo,
+                onAdd = onAdd,
+                onBrowse = onBrowse,
+                onOptions = onOptions,
+                onImportFile = onImportFile,
+                onExportCollection = onExportCollection,
+                onGetShared = { showGetShared = true },
+                onOpenDeck = onOpenDeck,
+                onSignIn = onSignIn,
+                onSync = onSync,
+                onOpenSync = onOpenSync,
+                onOpenAccount = { showAccountControls = true },
+                onHelp = onHelp,
+                deckManagement = deckManagement,
+                deckStreaks = deckStreaks,
+                emptyActions = EmptyDeckListActions(onImportFile, onCreate = onAdd, onStarterDeck = onTryStarterDeck),
+            )
+        }
     }
     if (showUndoConfirmation) {
         UndoReviewConfirmationDialog(
@@ -201,7 +205,7 @@ fun DeckListScreen(
 }
 
 @Composable
-private fun MobileDeckListScreen(
+internal fun MobileDeckListScreen(
     decks: List<DeckSummary>,
     loading: Boolean,
     signedIn: Boolean,
@@ -348,12 +352,12 @@ private fun MobileToolbar(
             Icon(
                 Icons.AutoMirrored.Rounded.Undo,
                 contentDescription = "Undo last review",
-                tint = if (undoEnabled) KelmaColors.GoldSoft else KelmaColors.TextMuted,
+                tint = if (undoEnabled) KelmaColors.BarIcon else KelmaColors.TextMuted,
             )
         }
         onAssistant?.let {
             IconButton(onClick = it) {
-                Icon(Icons.Rounded.AutoAwesome, contentDescription = "Assistant", tint = KelmaColors.GoldSoft)
+                Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = "Assistant", tint = KelmaColors.BarIcon)
             }
         }
         MobileSyncButton(syncing = syncing, onSync = if (signedIn) onSync else onSignIn)
@@ -432,12 +436,11 @@ private fun MobileDeckHeader(decks: List<DeckSummary>, deckManagement: DeckManag
                 DeckGear(decks, deckManagement, desktop = false)
             }
             Text(
-                "DECK",
+                "Deck",
                 Modifier.weight(1f).padding(start = MobileDeckDisclosureWidth),
                 color = KelmaColors.TextMuted,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.6.sp,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
             )
             MobileColumnLabel("Done", MobileDeckStreakColumns.done, TextAlign.Center)
             MobileColumnLabel("Streak", MobileDeckStreakColumns.streak, TextAlign.Center)
@@ -450,12 +453,11 @@ private fun MobileDeckHeader(decks: List<DeckSummary>, deckManagement: DeckManag
 @Composable
 private fun MobileColumnLabel(text: String, width: Dp, alignment: TextAlign) {
     Text(
-        text = text.uppercase(),
+        text = text,
         modifier = Modifier.width(width),
         color = KelmaColors.TextMuted,
-        fontSize = 10.sp,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = 0.6.sp,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
         textAlign = alignment,
     )
 }

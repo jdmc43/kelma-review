@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.LocalFireDepartment
@@ -40,8 +39,8 @@ import androidx.compose.ui.unit.sp
 /** Kelma's blue flame: the colour of Kelma Immersion's review streak. */
 internal val StreakBlue = Color(0xFF3B82F6)
 
-/** Kelma Immersion's colour for streak freezes. */
-private val FreezeCyan = Color(0xFF22D3EE)
+/** Kelma Immersion's colour for streak freezes (deeper on the Kelma scheme's light paper). */
+private val FreezeCyan: Color get() = if (KelmaColorSchemeState.light) Color(0xFF0891B2) else Color(0xFF22D3EE)
 
 private val Figures = TextStyle(fontFeatureSettings = "tnum")
 
@@ -158,7 +157,7 @@ private fun StreakCard(streak: ReviewStreak, desktop: Boolean) {
     val secondary = if (desktop) KelmaDesktopColors.TextSecondary else KelmaColors.TextSecondary
     Surface(
         modifier = Modifier.testTag("streak-card"),
-        shape = RoundedCornerShape(12.dp),
+        shape = kelmaRounded(12.dp),
         color = if (desktop) KelmaDesktopColors.SurfaceHigh else KelmaColors.SurfaceHigh,
         border = BorderStroke(1.dp, if (desktop) KelmaDesktopColors.Border else KelmaColors.SurfaceBorder),
         shadowElevation = 8.dp,

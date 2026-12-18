@@ -1,11 +1,13 @@
 package tech.kelma.app
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
@@ -49,9 +51,13 @@ object KelmaDesktopColors {
     val Gold: Color get() = desktopPalette().gold
     val Due: Color get() = desktopPalette().due
     val UtilityButton: Color get() = desktopPalette().utilityButton
+    val UtilityHover: Color get() = desktopPalette().utilityHover
 }
 
-private fun mobileColorScheme(): ColorScheme = darkColorScheme(
+// Material's light or dark defaults under Kelma's colours (light only for the Kelma scheme in a light system).
+private fun baseColorScheme(): ColorScheme = if (KelmaColorSchemeState.light) lightColorScheme() else darkColorScheme()
+
+private fun mobileColorScheme(): ColorScheme = baseColorScheme().copy(
     primary = KelmaColors.Gold,
     onPrimary = KelmaColors.Background,
     primaryContainer = KelmaColors.SurfaceElevated,
@@ -78,7 +84,7 @@ private fun mobileColorScheme(): ColorScheme = darkColorScheme(
     onErrorContainer = KelmaColors.Bad,
 )
 
-private fun desktopColorScheme(): ColorScheme = darkColorScheme(
+private fun desktopColorScheme(): ColorScheme = baseColorScheme().copy(
     primary = KelmaDesktopColors.Gold,
     onPrimary = KelmaDesktopColors.Background,
     primaryContainer = KelmaDesktopColors.SurfaceHigh,
@@ -161,11 +167,14 @@ private fun TextStyle.proportional(): TextStyle =
 
 @Composable
 fun KelmaTheme(content: @Composable () -> Unit) {
+    // The Kelma scheme is light or dark with the system; kept current before anything reads the colours.
+    val systemDark = isSystemInDarkTheme()
+    if (KelmaColorSchemeState.systemDark != systemDark) KelmaColorSchemeState.systemDark = systemDark
     MaterialTheme(
-        colorScheme = remember(KelmaColorSchemeState.current) {
+        colorScheme = remember(KelmaColorSchemeState.current, systemDark) {
             if (isDesktopApp) desktopColorScheme() else mobileColorScheme()
         },
-        shapes = if (isDesktopApp) DesktopShapes else MobileShapes,
+        shapes = if (kelmaLook) KelmaShapes else if (isDesktopApp) DesktopShapes else MobileShapes,
         typography = if (isDesktopApp) DesktopTypography else MobileTypography,
         content = content,
     )

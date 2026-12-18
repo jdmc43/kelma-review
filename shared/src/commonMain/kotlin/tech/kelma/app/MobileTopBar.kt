@@ -67,7 +67,8 @@ internal fun MobileTopBar(
                     title,
                     Modifier.weight(1f),
                     color = colors.title,
-                    style = MobileTopBarTitleStyle,
+                    // The Kelma scheme's titles are the sites' headings: bold, no tightened tracking.
+                    style = if (kelmaLook) KelmaTopBarTitleStyle else MobileTopBarTitleStyle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -85,7 +86,7 @@ internal fun MobileSyncButton(syncing: Boolean, onSync: () -> Unit, enabled: Boo
         if (syncing) {
             CircularProgressIndicator(Modifier.size(22.dp), color = KelmaColors.Gold, strokeWidth = 2.dp)
         } else {
-            Icon(Icons.Rounded.Sync, contentDescription = "Sync now", tint = KelmaColors.GoldSoft)
+            Icon(Icons.Rounded.Sync, contentDescription = "Sync now", tint = KelmaColors.BarIcon)
         }
     }
 }
@@ -98,3 +99,5 @@ private val MobileTopBarTitleStyle = TextStyle(
     fontWeight = FontWeight.ExtraBold,
     letterSpacing = (-0.3).sp,
 )
+
+private val KelmaTopBarTitleStyle = TextStyle(fontSize = 21.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)

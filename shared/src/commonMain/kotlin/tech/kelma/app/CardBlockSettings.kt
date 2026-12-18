@@ -60,7 +60,7 @@ internal fun CardBlockSettings(
     Surface(
         Modifier.fillMaxWidth().padding(start = if (palette.desktop) 16.dp else 8.dp),
         color = palette.background,
-        shape = RoundedCornerShape(10.dp),
+        shape = kelmaRounded(10.dp),
         border = BorderStroke(1.dp, palette.border),
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -180,7 +180,7 @@ private fun StyleButton(label: String, description: String, selected: Boolean, p
             }
             .clickable(onClick = onClick),
         color = if (selected) palette.surfaceHigh else palette.surface,
-        shape = RoundedCornerShape(7.dp),
+        shape = kelmaRounded(7.dp),
         border = BorderStroke(1.dp, if (selected) palette.accent else palette.border),
     ) {
         Box(contentAlignment = Alignment.Center) { Text(label, color = palette.text, fontSize = 15.sp, style = look) }

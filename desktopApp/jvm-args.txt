@@ -20,9 +20,11 @@
 # AWT builds the macOS application menu ("About …", "Hide …", "Quit …") from
 # this property. Without it the menu shows the packageName, "KelmaReview".
 -Dapple.awt.application.name=Kelma Review
-# Both colour schemes are dark: give the macOS title bar, menus and native
+# Classic and Kelma olive are dark: give the macOS title bar, menus and native
 # file dialogs the dark appearance too, instead of a light title bar above a
-# dark window when the system is in light mode. Other platforms ignore it.
+# dark window when the system is in light mode. The Kelma scheme is light or
+# dark with the system, so the app switches this to "system" at launch when
+# Kelma is the saved scheme. Other platforms ignore it.
 -Dapple.awt.application.appearance=NSAppearanceNameDarkAqua
 
 # --- Heap ------------------------------------------------------------------

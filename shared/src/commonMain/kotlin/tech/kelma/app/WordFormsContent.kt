@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -57,7 +56,7 @@ internal fun WordFormsSection(
         if (forms.others.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 forms.others.take(if (desktop) 24 else 16).forEach { form ->
-                    Surface(color = colors.surface, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, colors.border)) {
+                    Surface(color = colors.surface, shape = kelmaRounded(10.dp), border = BorderStroke(1.dp, colors.border)) {
                         ShownWord(show(form.form), colors, 14, Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
                     }
                 }
@@ -131,7 +130,7 @@ private fun FormsGridSurface(grid: FormsGrid, colors: WordsColors, show: (String
     val columns = (0 until count).map { index -> grid.rows.map { it.shown(index, show) } }
     // Every cell of a table as tall, so its rows line up across its columns.
     val height = if (columns.any { cells -> cells.any { it.roman != null } }) 56.dp else 40.dp
-    Surface(color = colors.surface, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, colors.border)) {
+    Surface(color = colors.surface, shape = kelmaRounded(12.dp), border = BorderStroke(1.dp, colors.border)) {
         // As wide as the table (its dividers end with it); sideways only if one column is wider than the place.
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = GridPadding)) {
             if (grid.rows.any { it.label.isNotEmpty() }) {

@@ -9,10 +9,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.ButtonDefaults
@@ -21,7 +22,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,12 +56,17 @@ internal fun ReviewHeader(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextButton(onClick = onBack, modifier = Modifier.weight(1f)) {
-            Text(
-                text = "‹",
-                color = KelmaColors.GoldSoft,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
+        // The deck to go back to, at the start of the bar as on every phone screen (MobileTopBar's back arrow).
+        TextButton(
+            onClick = onBack,
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(start = 4.dp, end = 12.dp),
+        ) {
+            Icon(
+                Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = null,
+                modifier = Modifier.padding(end = 8.dp).size(22.dp),
+                tint = KelmaColors.TextPrimary,
             )
             Text(
                 text = deck.name,
@@ -70,6 +75,7 @@ internal fun ReviewHeader(
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
         }
         LocalReviewAssistantPanel.current?.let {
@@ -79,7 +85,7 @@ internal fun ReviewHeader(
             Icon(
                 Icons.AutoMirrored.Rounded.Undo,
                 contentDescription = "Undo last review",
-                tint = if (undoEnabled) KelmaColors.GoldSoft else KelmaColors.TextMuted,
+                tint = if (undoEnabled) KelmaColors.BarIcon else KelmaColors.TextMuted,
             )
         }
         Box {
@@ -91,7 +97,7 @@ internal fun ReviewHeader(
                 Icon(
                     Icons.Rounded.MoreVert,
                     contentDescription = "Card options",
-                    tint = if (moreEnabled) KelmaColors.GoldSoft else KelmaColors.TextMuted,
+                    tint = if (moreEnabled) KelmaColors.BarIcon else KelmaColors.TextMuted,
                 )
             }
             MobileReviewMoreMenu(
@@ -109,7 +115,7 @@ internal fun ReviewHeader(
 /** Today's cards by stage, as on the deck list: one capsule of four numbers in the stage colours. */
 @Composable
 private fun TodayCapsule(today: CardStageCounts, modifier: Modifier) {
-    Surface(modifier = modifier, color = KelmaColors.SurfaceHigh, shape = RoundedCornerShape(999.dp)) {
+    Surface(modifier = modifier, color = KelmaColors.SurfaceHigh, shape = kelmaRounded(999.dp)) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -191,7 +197,6 @@ internal fun DesktopReviewFooter(
             }
         }
         }
-        val assistantPanel = LocalReviewAssistantPanel.current
         // While an answer is saved the controls stay as they are (the reviewer ignores them meanwhile); only a
         // wait long enough to notice dims them.
         val dimmed = rememberLingeringBusy(savingReview)
@@ -209,7 +214,7 @@ internal fun DesktopReviewFooter(
             // The answer controls stay centred between the side buttons, so they shrink rather than overlap
             // when the assistant panel narrows the card.
             Box(
-                Modifier.fillMaxWidth().padding(horizontal = if (assistantPanel != null) 212.dp else 116.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 116.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 if (showingAnswer) {
@@ -234,7 +239,6 @@ internal fun DesktopReviewFooter(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                assistantPanel?.let { Box(Modifier.coachTarget(TourStep.Assistant)) { DesktopReviewAssistantButton(it) } }
                 Box {
                 DesktopUtilityButton(
                     label = "More",
@@ -355,6 +359,14 @@ internal fun MobileReviewControls(
 
 @Composable
 private fun ShowAnswerButton(onReveal: () -> Unit) {
+    // The Kelma scheme's is the sites' green bevel: the screen's one green action.
+    if (kelmaLook) {
+        Button(
+            modifier = Modifier.fillMaxWidth().height(52.dp).coachTarget(TourStep.Reveal),
+            onClick = onReveal,
+        ) { Text("Show answer", fontSize = 17.sp) }
+        return
+    }
     Button(
         modifier = Modifier.fillMaxWidth().height(56.dp).coachTarget(TourStep.Reveal),
         colors = ButtonDefaults.buttonColors(
@@ -362,7 +374,7 @@ private fun ShowAnswerButton(onReveal: () -> Unit) {
             contentColor = KelmaColors.GoldSoft,
         ),
         border = BorderStroke(1.dp, KelmaColors.SurfaceBorder),
-        shape = RoundedCornerShape(14.dp),
+        shape = kelmaRounded(14.dp),
         onClick = onReveal,
     ) {
         Text("Show answer", fontWeight = FontWeight.ExtraBold)

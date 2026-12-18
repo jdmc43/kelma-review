@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
@@ -148,7 +147,7 @@ private fun DesktopBrowseSearch(state: BrowseUiState, actions: BrowseActions, fo
         Surface(
             modifier = Modifier.weight(1f).height(40.dp),
             color = KelmaDesktopColors.Surface,
-            shape = RoundedCornerShape(10.dp),
+            shape = kelmaRounded(10.dp),
             border = BorderStroke(1.dp, if (focused) KelmaDesktopColors.TextMuted else KelmaDesktopColors.Border),
         ) {
             Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -87,9 +87,9 @@ class AssistantScreenUiTest {
         waitUntil(timeoutMillis = 5_000) { controller.session.state.value.proposals.isNotEmpty() && !controller.session.state.value.busy }
         waitForIdle()
         // The answer's steps fold away once it is done; opening them shows what was read and prepared.
-        onNodeWithText("Searched notes: “deck:German” — 1 note").assertDoesNotExist()
+        onNodeWithText("Searched notes: “deck:German” (1 note)").assertDoesNotExist()
         onNodeWithText("Worked for", substring = true).performClick()
-        onNodeWithText("Searched notes: “deck:German” — 1 note").assertExists()
+        onNodeWithText("Searched notes: “deck:German” (1 note)").assertExists()
         onNodeWithText("Prepared: Edit 1 note").assertExists()
         save("desktop-proposal")
         onNodeWithText("Approve").performClick()

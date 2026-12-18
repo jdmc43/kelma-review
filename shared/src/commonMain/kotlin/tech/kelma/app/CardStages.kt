@@ -21,11 +21,15 @@ internal const val StableIntervalDays = 21
  * subtitles), so a word and its card look the same in every Kelma app: blue for a card not reviewed yet, orange
  * while it is in its review steps, violet while it is being memorized (interval under 21 days), green once stable.
  */
-internal enum class CardStage(val label: String, val color: Color) {
-    Unreviewed("Unreviewed", Color(0xFF60A5FA)),
-    InReview("In Review", Color(0xFFFB923C)),
-    Memorizing("Memorizing", Color(0xFFA78BFA)),
-    Stable("Stable", Color(0xFF34D399)),
+internal enum class CardStage(val label: String, private val onDark: Color, private val onLight: Color) {
+    Unreviewed("Unreviewed", Color(0xFF60A5FA), Color(0xFF2563EB)),
+    InReview("In Review", Color(0xFFFB923C), Color(0xFFEA580C)),
+    Memorizing("Memorizing", Color(0xFFA78BFA), Color(0xFF7C3AED)),
+    Stable("Stable", Color(0xFF34D399), Color(0xFF15803D)),
+    ;
+
+    /** The stage's colour on the scheme in use: the same hues, deeper on the Kelma scheme's light paper. */
+    val color: Color get() = if (KelmaColorSchemeState.light) onLight else onDark
 }
 
 /** The stage of a card with this schedule (none: never reviewed). */

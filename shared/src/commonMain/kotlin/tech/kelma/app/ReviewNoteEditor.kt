@@ -10,11 +10,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,7 +58,7 @@ internal fun ReviewNoteEditor(
                     accent = KelmaDesktopColors.Gold,
                     surfaceColor = KelmaDesktopColors.Surface,
                     borderColor = KelmaDesktopColors.Border,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = kelmaRounded(12.dp),
                     contentPadding = 14.dp,
                     onAttach = onAttach,
                     onSave = onSave,
@@ -93,7 +91,7 @@ internal fun ReviewNoteEditor(
                     accent = KelmaColors.Gold,
                     surfaceColor = KelmaColors.Surface,
                     borderColor = KelmaColors.SurfaceBorder,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = kelmaRounded(16.dp),
                     contentPadding = 14.dp,
                     onAttach = onAttach,
                     onSave = onSave,

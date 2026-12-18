@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -111,7 +110,7 @@ private fun OptionsTab(page: OptionsPage, current: OptionsPage, onClick: () -> U
             Modifier
                 .width(28.dp)
                 .height(2.dp)
-                .background(if (active) KelmaDesktopColors.Gold else Color.Transparent, RoundedCornerShape(1.dp)),
+                .background(if (active) KelmaDesktopColors.Gold else Color.Transparent, kelmaRounded(1.dp)),
         )
     }
 }
@@ -125,7 +124,7 @@ private fun QuietButton(label: String, shortcut: String, modifier: Modifier, onC
             .height(30.dp)
             .background(
                 if (hovered) KelmaDesktopColors.SurfaceHigh else Color.Transparent,
-                RoundedCornerShape(8.dp),
+                kelmaRounded(8.dp),
             )
             .hoverable(interactions)
             .pointerHoverIcon(PointerIcon.Hand)

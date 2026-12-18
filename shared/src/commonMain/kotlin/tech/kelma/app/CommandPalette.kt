@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -19,7 +18,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -185,7 +183,7 @@ private fun CommandPaletteRow(
         modifier = Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick)
             .testTag("command-${command.id}"),
         color = if (isDesktopApp) KelmaDesktopColors.Surface else KelmaColors.SurfaceElevated,
-        shape = RoundedCornerShape(10.dp),
+        shape = kelmaRounded(10.dp),
         border = BorderStroke(
             1.dp,
             if (selected) KelmaColors.Gold

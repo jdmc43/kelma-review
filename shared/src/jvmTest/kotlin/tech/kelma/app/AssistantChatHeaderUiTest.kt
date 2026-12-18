@@ -113,7 +113,7 @@ class AssistantChatHeaderUiTest {
         onNodeWithTag("assistant-work-toggle").performClick()
         waitForIdle()
         onAllNodesWithTag("assistant-thought").assertCountEquals(3)
-        onNodeWithText("Searched notes: “deck:German” — 1 note").assertExists()
+        onNodeWithText("Searched notes: “deck:German” (1 note)").assertExists()
         save("desktop-thinking-open")
         // No usage in the transcript; it is in the ⓘ panel.
         onAllNodesWithTag("assistant-usage").assertCountEquals(0)
@@ -121,7 +121,7 @@ class AssistantChatHeaderUiTest {
         waitForIdle()
         onNodeWithTag("assistant-info-usage").assertTextContains("300 tokens in · 30 out")
         onNodeWithTag("assistant-info-per-message").performClick()
-        onNodeWithText("1. “Mark the gender in the meaning of Hund” — 300 tokens in · 30 out").assertExists()
+        onNodeWithText("1. “Mark the gender in the meaning of Hund” · 300 tokens in · 30 out").assertExists()
         onNodeWithTag("assistant-info-consent").assertTextContains("allowed on this device", substring = true)
         onNodeWithText("Chats are kept on this device until you delete them.").assertExists()
         save("desktop-info")

@@ -7,15 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,7 +42,7 @@ internal fun PluginRendererAssignmentControls(
     val border = if (isDesktopApp) KelmaDesktopColors.Border else KelmaColors.SurfaceBorder
     Surface(
         color = panel,
-        shape = RoundedCornerShape(14.dp),
+        shape = kelmaRounded(14.dp),
         border = BorderStroke(1.dp, border),
         modifier = Modifier.fillMaxWidth().testTag("renderer-assignments"),
     ) {

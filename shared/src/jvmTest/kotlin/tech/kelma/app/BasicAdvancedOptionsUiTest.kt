@@ -68,7 +68,7 @@ class BasicAdvancedOptionsUiTest {
         onNodeWithTag("options-show-advanced").performClick()
         waitForIdle()
         onNodeWithText("Learning steps").performScrollTo().assertIsDisplayed()
-        onNodeWithText("PRESETS").performScrollTo().assertIsDisplayed()
+        onNodeWithText("Presets").performScrollTo().assertIsDisplayed()
         onNodeWithText("Note types").assertDoesNotExist()
         onNodeWithText("Every option is shown.").performScrollTo().assertIsDisplayed()
     }

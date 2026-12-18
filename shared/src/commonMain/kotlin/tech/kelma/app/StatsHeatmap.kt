@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -101,7 +100,7 @@ internal fun StudyHeatmapCard(graphs: StudyGraphs, bestStreak: Int, desktop: Boo
             )
             Text("Less", color = colors.secondary, fontSize = 10.sp)
             (0..4).forEach { level ->
-                Surface(Modifier.size(10.dp), shape = RoundedCornerShape(2.dp), color = heatmapColor(level, colors)) {}
+                Surface(Modifier.size(10.dp), shape = kelmaRounded(2.dp), color = heatmapColor(level, colors)) {}
             }
             Text("More", color = colors.secondary, fontSize = 10.sp)
         }
@@ -159,7 +158,7 @@ internal fun StatsCard(
     Surface(
         modifier.fillMaxWidth(),
         color = colors.surface,
-        shape = RoundedCornerShape(16.dp),
+        shape = kelmaRounded(16.dp),
         border = BorderStroke(1.dp, colors.border),
     ) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -13,10 +13,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.testTag
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -45,10 +51,41 @@ fun DesktopTopToolbar(
     onOptions: () -> Unit = {},
     syncing: Boolean = false,
     activeItem: String? = null,
+    /** The content meets the Kelma scheme's bar with no gap: the reviewer, whose card and panel reach up to it. */
+    flush: Boolean = false,
 ) {
     val onStats = LocalOpenStats.current
     val onAssistant = LocalOpenAssistant.current
     val onWords = LocalOpenWords.current
+    val reviewPanel = LocalReviewAssistantPanel.current
+    val items = buildList {
+        add(ToolbarEntry("Decks", onDecks))
+        add(ToolbarEntry("Add", onAdd))
+        add(ToolbarEntry("Browse", onBrowse))
+        onWords?.let { add(ToolbarEntry("Lemmas", it)) }
+        add(ToolbarEntry("Options", onOptions))
+        add(ToolbarEntry("Stats", onStats))
+        onAssistant?.let { open ->
+            // In the reviewer, Assistant toggles its side panel and is lit while it is open (the footer has no
+            // second Assistant button); the guided review points here.
+            add(
+                reviewPanel?.let { panel ->
+                    ToolbarEntry(
+                        "Assistant",
+                        panel::toggle,
+                        on = panel.open,
+                        tooltip = "Assistant ($ReviewAssistantShortcutLabel)",
+                        modifier = Modifier.testTag("review-assistant-button").coachTarget(TourStep.Assistant),
+                    )
+                } ?: ToolbarEntry("Assistant", open),
+            )
+        }
+        add(ToolbarEntry("Sync", onSync, loading = syncing))
+    }
+    if (kelmaLook) {
+        KelmaDesktopTopBar(items, activeItem, gap = !flush)
+        return
+    }
     Box(
         modifier = Modifier.fillMaxWidth().height(82.dp),
         contentAlignment = Alignment.Center,
@@ -56,29 +93,49 @@ fun DesktopTopToolbar(
         Surface(
             modifier = Modifier.width((if (onAssistant != null) 610.dp else 510.dp) + (if (onWords != null) 82.dp else 0.dp)).height(44.dp),
             color = KelmaDesktopColors.Toolbar,
-            shape = RoundedCornerShape(24.dp),
+            shape = kelmaRounded(24.dp),
             border = BorderStroke(1.dp, KelmaDesktopColors.Border),
         ) {
             Row(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                DesktopToolbarItem("Decks", onDecks, selected = activeItem == "Decks")
-                DesktopToolbarItem("Add", onAdd, selected = activeItem == "Add")
-                DesktopToolbarItem("Browse", onBrowse, selected = activeItem == "Browse")
-                onWords?.let { DesktopToolbarItem("Lemmas", it, selected = activeItem == "Lemmas") }
-                DesktopToolbarItem("Options", onOptions, selected = activeItem == "Options")
-                DesktopToolbarItem("Stats", onStats, selected = activeItem == "Stats")
-                onAssistant?.let { DesktopToolbarItem("Assistant", it, selected = activeItem == "Assistant") }
-                DesktopToolbarItem(
-                    "Sync",
-                    onSync,
-                    loading = syncing,
-                    selected = activeItem == "Sync",
-                )
+                items.forEach { entry ->
+                    ToolbarTooltip(entry.tooltip) {
+                        DesktopToolbarItem(
+                            entry.label,
+                            entry.onClick,
+                            loading = entry.loading,
+                            selected = activeItem == entry.label || entry.on,
+                            modifier = entry.modifier,
+                        )
+                    }
+                }
             }
         }
     }
+}
+
+internal data class ToolbarEntry(
+    val label: String,
+    val onClick: () -> Unit,
+    val loading: Boolean = false,
+    /** A toggle that is on (the reviewer's assistant panel): lit as the current item is. */
+    val on: Boolean = false,
+    val tooltip: String? = null,
+    val modifier: Modifier = Modifier,
+)
+
+/** The item's [tooltip] on hover, if it has one. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ToolbarTooltip(tooltip: String?, content: @Composable () -> Unit) {
+    if (tooltip == null) return content()
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
+        tooltip = { PlainTooltip { Text(tooltip) } },
+        state = rememberTooltipState(),
+    ) { content() }
 }
 
 @Composable
@@ -87,6 +144,7 @@ private fun DesktopToolbarItem(
     onClick: (() -> Unit)? = null,
     loading: Boolean = false,
     selected: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val selectionState = selected
@@ -100,10 +158,10 @@ private fun DesktopToolbarItem(
         },
     )
     Box(
-        modifier = Modifier
+        modifier = modifier
             .height(36.dp)
             .width(if (label in setOf("Browse", "Options", "Assistant")) 96.dp else 74.dp)
-            .background(background, RoundedCornerShape(18.dp))
+            .background(background, kelmaRounded(18.dp))
             .semantics { this.selected = selectionState }
             .hoverable(interactions)
             .then(

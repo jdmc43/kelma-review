@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -61,7 +60,7 @@ private fun AssistantModelChip(model: AssistantScreenModel, connection: Assistan
         modifier = Modifier.height(30.dp).widthIn(max = maxWidth).testTag("assistant-model-chip")
             .semantics { contentDescription = "Model: $label. Change model" },
         color = palette.surfaceHigh,
-        shape = RoundedCornerShape(15.dp),
+        shape = kelmaRounded(15.dp),
         border = BorderStroke(1.dp, palette.border),
     ) {
         Row(Modifier.padding(start = 12.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {

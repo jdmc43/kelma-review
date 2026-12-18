@@ -15,6 +15,9 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,7 +34,9 @@ internal fun MobileBottomNavigation(
     onSyncLog: () -> Unit,
 ) {
     NavigationBar(
-        modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
+        modifier = Modifier.fillMaxWidth().then(
+            if (kelmaLook) Modifier.drawBehind { drawLine(KelmaColors.SurfaceBorder, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) } else Modifier,
+        ).navigationBarsPadding(),
         containerColor = KelmaColors.BackgroundAlt,
         contentColor = KelmaColors.TextSecondary,
         tonalElevation = 0.dp,
@@ -62,10 +67,11 @@ private fun androidx.compose.foundation.layout.RowScope.MobileNavigationItem(
         icon = { Icon(icon, contentDescription = label) },
         label = { Text(label, fontSize = 11.sp) },
         alwaysShowLabel = true,
+        // The Kelma scheme marks the current tab by its green icon and label alone: no pill behind it.
         colors = NavigationBarItemDefaults.colors(
-            selectedIconColor = KelmaColors.Background,
-            selectedTextColor = KelmaColors.GoldSoft,
-            indicatorColor = KelmaColors.Gold,
+            selectedIconColor = if (kelmaLook) KelmaColors.Gold else KelmaColors.Background,
+            selectedTextColor = if (kelmaLook) KelmaColors.Gold else KelmaColors.GoldSoft,
+            indicatorColor = if (kelmaLook) Color.Transparent else KelmaColors.Gold,
             unselectedIconColor = KelmaColors.TextMuted,
             unselectedTextColor = KelmaColors.TextMuted,
         ),

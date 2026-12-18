@@ -13,7 +13,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +52,7 @@ internal fun ReviewCardInfoDialog(
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 CardInfoStatusRow(info)
-                CardInfoSection("SCHEDULE") {
+                CardInfoSection("Schedule") {
                     CardInfoLine("State", info.state)
                     info.waitingFor?.let { CardInfoLine("Waiting for", it) }
                     CardInfoLine("Due", info.dueAtMillis?.let(::formatCardInfoTimestamp) ?: "Not scheduled")
@@ -80,7 +79,7 @@ internal fun ReviewCardInfoDialog(
                     CardInfoLine("Stability", info.stability?.let { formatCardInfoDecimal(it, " days") } ?: "—")
                     CardInfoLine("Difficulty", info.difficulty?.let { formatCardInfoDecimal(it) } ?: "—")
                 }
-                CardInfoSection("NOTE") {
+                CardInfoSection("Note") {
                     CardInfoLine("Note type", info.notetypeName)
                     CardInfoLine("Template", "Card ${info.templateOrdinal + 1}")
                     CardInfoLine("Tags", info.tags.takeIf(List<String>::isNotEmpty)?.joinToString("  ") ?: "None")
@@ -140,9 +139,8 @@ private fun CardInfoSection(
         Text(
             title,
             color = MaterialTheme.colorScheme.primary,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.1.sp,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         content()
@@ -173,7 +171,7 @@ private fun CardInfoLine(label: String, value: String, monospace: Boolean = fals
 
 @Composable
 private fun CardInfoHistory(reviews: List<ReviewHistoryInfo>) {
-    CardInfoSection("RECENT REVIEWS") {
+    CardInfoSection("Recent reviews") {
         if (reviews.isEmpty()) {
             Text(
                 "No review history yet.",
