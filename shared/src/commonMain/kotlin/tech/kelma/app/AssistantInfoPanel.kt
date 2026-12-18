@@ -56,7 +56,7 @@ internal fun AssistantInfoPanel(
                 }
                 if (perMessage) {
                     turns.forEachIndexed { index, (message, usage) ->
-                        InfoText("${index + 1}. “${message.oneLine(48)}” — ${usageText(usage)}", palette)
+                        InfoText("${index + 1}. “${message.oneLine(48)}” · ${usageText(usage)}", palette)
                     }
                 }
             }

@@ -48,7 +48,7 @@ internal fun MobileDeckFilterPicker(
     val tiers = remember(options, selectedName) { deckPickerTiers(options, selectedName) }
     Column(modifier = modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         MobileDeckPickerField(
-            label = "DECK",
+            label = "Deck",
             selectedLabel = tiers.selectedDeck ?: "All decks",
             allLabel = "All decks",
             allValue = null,
@@ -61,7 +61,7 @@ internal fun MobileDeckFilterPicker(
         val selectedDeck = tiers.selectedDeck
         if (selectedDeck != null && tiers.subdecks.isNotEmpty()) {
             MobileDeckPickerField(
-                label = "SUBDECK",
+                label = "Subdeck",
                 selectedLabel = tiers.selectedSubdeck?.substringAfter("$selectedDeck::") ?: "All",
                 allLabel = "All",
                 allValue = selectedDeck,
@@ -100,9 +100,8 @@ private fun MobileDeckPickerField(
             label,
             modifier = Modifier.padding(start = 4.dp, bottom = 5.dp),
             color = KelmaColors.TextMuted,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 0.8.sp,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
         )
         Box {
             Surface(

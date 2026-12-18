@@ -138,14 +138,14 @@ internal fun DesktopAddScreen(state: AddUiState, actions: AddActions, syncing: B
 private fun DesktopDestinationRow(state: AddUiState, actions: AddActions) {
     Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         Column(modifier = Modifier.width(320.dp)) {
-            DesktopFieldLabel("TYPE")
+            DesktopFieldLabel("Type")
             DesktopMenuButton(
                 text = state.notetype.name,
                 options = state.notetypes.map { type -> type.name to { actions.onSelectNotetype(type) } },
             )
         }
         Column(modifier = Modifier.weight(1f)) {
-            DesktopFieldLabel("DECK")
+            DesktopFieldLabel("Deck")
             DesktopDeckField(state, actions)
         }
     }
@@ -225,7 +225,7 @@ private fun DesktopFieldEditor(index: Int, field: AddFieldState, typing: FieldTy
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
 private fun DesktopTagsEditor(state: AddUiState, actions: AddActions) {
-    DesktopFieldLabel("TAGS")
+    DesktopFieldLabel("Tags")
     if (state.tags.isNotEmpty()) {
         FlowRow(
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
@@ -281,9 +281,8 @@ private fun DesktopFieldLabel(text: String) {
         text,
         modifier = Modifier.padding(bottom = 7.dp),
         color = KelmaDesktopColors.TextMuted,
-        fontSize = 10.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.2.sp,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
     )
 }
 

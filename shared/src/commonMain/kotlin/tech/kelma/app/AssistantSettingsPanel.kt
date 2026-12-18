@@ -196,7 +196,7 @@ private fun CustomSection(
     SettingsField("Base URL", baseUrl, { baseUrl = it }, palette, placeholder = "https://api.openai.com/v1", keyboardType = KeyboardType.Uri)
     SettingsField("Model", model, { model = it }, palette, placeholder = "gpt-4.1-mini")
     SettingsField(
-        if (connection.customKeySaved) "API key (saved — leave empty to keep)" else "API key",
+        if (connection.customKeySaved) "API key (saved; leave empty to keep)" else "API key",
         key,
         { key = it },
         palette,

@@ -13,7 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -353,7 +353,7 @@ private fun MobileToolbar(
         }
         onAssistant?.let {
             IconButton(onClick = it) {
-                Icon(Icons.Rounded.AutoAwesome, contentDescription = "Assistant", tint = KelmaColors.GoldSoft)
+                Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = "Assistant", tint = KelmaColors.GoldSoft)
             }
         }
         MobileSyncButton(syncing = syncing, onSync = if (signedIn) onSync else onSignIn)
@@ -432,12 +432,11 @@ private fun MobileDeckHeader(decks: List<DeckSummary>, deckManagement: DeckManag
                 DeckGear(decks, deckManagement, desktop = false)
             }
             Text(
-                "DECK",
+                "Deck",
                 Modifier.weight(1f).padding(start = MobileDeckDisclosureWidth),
                 color = KelmaColors.TextMuted,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.6.sp,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
             )
             MobileColumnLabel("Done", MobileDeckStreakColumns.done, TextAlign.Center)
             MobileColumnLabel("Streak", MobileDeckStreakColumns.streak, TextAlign.Center)
@@ -450,12 +449,11 @@ private fun MobileDeckHeader(decks: List<DeckSummary>, deckManagement: DeckManag
 @Composable
 private fun MobileColumnLabel(text: String, width: Dp, alignment: TextAlign) {
     Text(
-        text = text.uppercase(),
+        text = text,
         modifier = Modifier.width(width),
         color = KelmaColors.TextMuted,
-        fontSize = 10.sp,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = 0.6.sp,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
         textAlign = alignment,
     )
 }

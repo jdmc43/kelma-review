@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,7 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Settings
@@ -261,8 +260,6 @@ private fun PanelHeader(panel: ReviewAssistantPanelState, subtitle: String?, pal
     val model = panel.assistant.model
     Column {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = palette.accent, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text("Assistant", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 subtitle?.let { Text(it, color = palette.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -302,8 +299,6 @@ internal fun DesktopReviewAssistantButton(panel: ReviewAssistantPanelState) {
             border = BorderStroke(1.dp, if (panel.open) KelmaDesktopColors.Accent else KelmaDesktopColors.Border),
         ) {
             Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = KelmaDesktopColors.Accent, modifier = Modifier.size(14.dp))
-                Spacer(Modifier.width(6.dp))
                 Text("Assistant", color = KelmaDesktopColors.TextPrimary, fontSize = 12.sp)
             }
         }
@@ -315,7 +310,7 @@ internal fun DesktopReviewAssistantButton(panel: ReviewAssistantPanelState) {
 internal fun MobileReviewAssistantButton(panel: ReviewAssistantPanelState) {
     IconButton(onClick = panel::toggle, modifier = Modifier.testTag("review-assistant-button")) {
         Icon(
-            Icons.Rounded.AutoAwesome,
+            Icons.Rounded.ChatBubbleOutline,
             contentDescription = if (panel.open) "Close the assistant" else "Assistant",
             tint = if (panel.open) KelmaColors.GoldBright else KelmaColors.GoldSoft,
         )

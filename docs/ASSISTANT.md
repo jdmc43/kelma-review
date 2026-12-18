@@ -1,6 +1,6 @@
 # Assistant
 
-Kelma Review has an AI assistant (desktop toolbar **Assistant**; phones: the sparkle button on Decks; while
+Kelma Review has an AI assistant (desktop toolbar **Assistant**; phones: the chat button on Decks; while
 studying: the reviewer's **Assistant** button, **⌘/Ctrl+J** on desktop, or **More › Ask about this card**).
 Learners describe what they want — "colour der nouns blue", "turn this list into cards", "the answer is wrong,
 fix it", "add a picture", "add audio", "split this card", "why do I keep failing these?", "set my daily
@@ -24,7 +24,7 @@ help bundled with the app, and where a tool can do it, the answer comes with the
   (toggles; free in the reviewer and in Anki's reviewer), the toolbar's Assistant item and More › Ask about
   this card. **Esc** in the panel closes it and gives the keyboard back to the card; while the panel has the
   keyboard, typing never answers or edits the card.
-- **Phones:** the header's sparkle button opens the panel in the card's area (like the note editor), with a
+- **Phones:** the header's chat button opens the panel in the card's area (like the note editor), with a
   strip naming the card; closing returns to the same side of the card.
 - **The card follows the review.** The reviewer publishes the card on screen; the composer shows a chip
   "This card · <front>" that is attached to every message (ids, note type and the note's fields by name, so

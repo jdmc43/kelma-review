@@ -191,7 +191,7 @@ internal fun rememberAssistantScreenModel(
     return model
 }
 
-/** The full Assistant screen (desktop toolbar tab, phone sparkle on Decks, or expanded from the review panel). */
+/** The full Assistant screen (desktop toolbar tab, phone chat button on Decks, or expanded from the review panel). */
 @Composable
 internal fun AssistantScreen(model: AssistantScreenModel, navigation: AssistantNavigation) {
     val state by model.controller.session.state.collectAsState()

@@ -1,7 +1,7 @@
 // Generated from docs/HELP.md by HelpTopicsFixtureTest; regenerate with KELMA_WRITE_HELP=1. Do not edit.
 package tech.kelma.app.help
 
-internal const val GeneratedHelpTopicsSha256 = "5c7b25b306baffe5404cd3968338f79b22a822392a6a9a86e23cfb7351625c60"
+internal const val GeneratedHelpTopicsSha256 = "484682a00223add682ba982362b75ee5f8849fc50cb7e30419f3c9c11efd1e5d"
 
 internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
@@ -340,7 +340,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "assistant",
         question = "What can the assistant do?",
-        text = "The assistant prepares changes from plain requests: \"turn this list into cards\", \"colour der nouns blue\", \"the answer is wrong, fix it\", \"add a picture\", \"split this card\", \"make my reviews lighter\". Every change is a preview you apply or discard, and Undo takes back the last one. It also answers \"how do I…?\" questions and can take you to the right screen; its **How do I…?** list (also under **Help**) has these answers even offline and without an AI provider.\n\n- **Desktop:** **Assistant** in the toolbar; while reviewing, **Ctrl/Cmd+J** or the footer's **Assistant**.\n- **Phones:** the sparkle button on the deck list or in the review.",
+        text = "The assistant prepares changes from plain requests: \"turn this list into cards\", \"colour der nouns blue\", \"the answer is wrong, fix it\", \"add a picture\", \"split this card\", \"make my reviews lighter\". Every change is a preview you apply or discard, and Undo takes back the last one. It also answers \"how do I…?\" questions and can take you to the right screen; its **How do I…?** list (also under **Help**) has these answers even offline and without an AI provider.\n\n- **Desktop:** **Assistant** in the toolbar; while reviewing, **Ctrl/Cmd+J** or the footer's **Assistant**.\n- **Phones:** the chat button on the deck list or in the review.",
         also = listOf("ai", "assistant", "chat", "help me", "what can you do"),
         settings = emptyList(),
         opens = emptyList(),

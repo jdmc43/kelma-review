@@ -166,7 +166,7 @@ internal fun OptionsSection(
         border = target.border(KelmaDesktopColors.Border, KelmaDesktopColors.Accent),
     ) {
         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            Text(title.uppercase(), color = KelmaDesktopColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = KelmaDesktopColors.TextMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             content()
         }
     }

@@ -514,7 +514,7 @@ the right screen; its **How do I…?** list (also under **Help**) has these answ
 provider.
 
 - **Desktop:** **Assistant** in the toolbar; while reviewing, **Ctrl/Cmd+J** or the footer's **Assistant**.
-- **Phones:** the sparkle button on the deck list or in the review.
+- **Phones:** the chat button on the deck list or in the review.
 
 ## How do I set up the assistant?
 <!--

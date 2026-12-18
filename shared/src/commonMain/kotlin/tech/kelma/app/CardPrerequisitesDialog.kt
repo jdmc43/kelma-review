@@ -162,7 +162,7 @@ private fun ColumnScope.LinkedCardsSection(
     val cards = if (side == LinkSide.Needs) view.needs else view.unlocks
     var query by remember(focus) { mutableStateOf("") }
     fun linkTo(other: CardKey) = if (side == LinkSide.Needs) CardLink(other, focus) else CardLink(focus, other)
-    val heading = "${side.title.uppercase()} · ${cards.size}"
+    val heading = "${side.title} · ${cards.size}"
     Text(heading, color = prerequisiteMuted(), fontSize = 11.sp, fontWeight = FontWeight.Bold)
     Text(side.hint, color = prerequisiteMuted(), fontSize = 12.sp)
     cards.forEach { card ->

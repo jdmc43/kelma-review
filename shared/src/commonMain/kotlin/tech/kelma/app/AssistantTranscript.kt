@@ -173,7 +173,7 @@ internal fun openRouterDestination(connection: AssistantConnection): String {
 
 internal const val AssistantOwnKeyPrivacyDetails =
     "• Sent: what you type, and the notes, note types, deck names, deck options and review statistics the " +
-        "assistant reads to answer — each read is listed in the chat. While you review, the card on screen (its " +
+        "assistant reads to answer; each read is listed in the chat. While you review, the card on screen (its " +
         "fields) goes with your message unless you remove it.\n" +
         "• Where: straight from this device to the service you set up (for OpenRouter: OpenRouter and the " +
         "provider of the model you chose). Their terms and privacy policies apply. Kelma does not receive, " +
@@ -188,7 +188,7 @@ internal const val AssistantOwnKeyPrivacyDetails =
 
 internal const val AssistantPrivacyDetails =
     "• Sent: what you type, and the notes, note types, deck names, deck options and review statistics the " +
-        "assistant reads to answer — each read is listed in the chat. While you review, the card on screen (its " +
+        "assistant reads to answer; each read is listed in the chat. While you review, the card on screen (its " +
         "fields) goes with your message unless you remove it.\n" +
         "• Pictures and audio you ask for: the picture's description or the text to speak goes to Kelma and the " +
         "image or speech provider it uses; the generated file comes back to this device and Kelma does not keep " +

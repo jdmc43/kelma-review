@@ -92,10 +92,10 @@ internal fun MobileAddScreen(state: AddUiState, actions: AddActions) {
                     .verticalScroll(editorScroll)
                     .padding(horizontal = 18.dp, vertical = 16.dp),
             ) {
-                MobileLabel("TYPE")
+                MobileLabel("Type")
                 MobileSelector(state.notetype.name, state.notetypes.map { type -> type.name to { actions.onSelectNotetype(type) } })
                 Spacer(Modifier.height(16.dp))
-                MobileLabel("DECK")
+                MobileLabel("Deck")
                 MobileDeckField(state, actions)
                 Spacer(Modifier.height(16.dp))
                 Surface(
@@ -215,7 +215,7 @@ private fun MobileFieldEditor(index: Int, field: AddFieldState, typing: FieldTyp
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
 private fun MobileTagsEditor(state: AddUiState, actions: AddActions) {
-    MobileLabel("TAGS")
+    MobileLabel("Tags")
     if (state.tags.isNotEmpty()) {
         FlowRow(
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
@@ -394,8 +394,7 @@ private fun MobileLabel(text: String) {
         text,
         modifier = Modifier.padding(bottom = 8.dp),
         color = KelmaColors.TextSecondary,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = 1.2.sp,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
     )
 }

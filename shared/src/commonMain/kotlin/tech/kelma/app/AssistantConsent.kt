@@ -11,7 +11,7 @@ import tech.kelma.app.assistant.AssistantMediaKind
 import tech.kelma.app.assistant.AssistantProvider
 
 internal const val AssistantConsentText =
-    "Kelma sends the text needed for your request — your messages and the cards the assistant looks up — to " +
+    "Kelma sends the text needed for your request (your messages and the cards the assistant looks up) to " +
         "Kelma infrastructure and the AI provider chosen for your account (for example OpenRouter, OpenAI or " +
         "Google). Pictures and audio you ask for are generated the same way and come back to this device. " +
         "Output may be inaccurate. Consent is saved to your Kelma account and can be withdrawn in Account " +

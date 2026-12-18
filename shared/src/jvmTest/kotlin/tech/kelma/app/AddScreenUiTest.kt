@@ -187,7 +187,7 @@ class AddScreenUiTest {
             KelmaTheme { MobileAddScreen(state, actions) }
         }
 
-        onNodeWithText("TYPE").assertIsDisplayed()
+        onNodeWithText("Type").assertIsDisplayed()
         onNodeWithTag("add-note-types").assertIsDisplayed().assertTextContains("Note types")
         onNodeWithTag("add-front").performTextInput("hola")
         onNodeWithTag("add-back").performTextInput("hello")

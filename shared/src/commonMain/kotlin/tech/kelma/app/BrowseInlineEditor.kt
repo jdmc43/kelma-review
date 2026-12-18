@@ -142,12 +142,11 @@ internal fun BrowseInlineEditor(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "EDIT NOTE",
+                "Edit note",
                 modifier = Modifier.weight(1f),
                 color = titleColor,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.2.sp,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
             )
             TextButton(onClick = { attach(AttachmentKind.Image) }, enabled = !saving) { Text("Image") }
             TextButton(onClick = { attach(AttachmentKind.Audio) }, enabled = !saving) { Text("Audio") }

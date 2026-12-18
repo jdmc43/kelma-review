@@ -20,10 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -65,7 +62,6 @@ internal fun StatsHeroCard(
     desktop: Boolean,
     modifier: Modifier,
 ) {
-    val accent = colors.accent
     val surface = colors.surface
     Surface(
         modifier.fillMaxWidth().testTag("stats-hero"),
@@ -74,24 +70,12 @@ internal fun StatsHeroCard(
         border = BorderStroke(1.dp, colors.border),
     ) {
         Column(
-            Modifier
-                .drawBehind {
-                    drawRect(
-                        Brush.linearGradient(
-                            listOf(accent.copy(alpha = 0.26f), accent.copy(alpha = 0.06f), Color.Transparent),
-                            start = Offset.Zero,
-                            end = Offset(size.width * 0.9f, size.height * 1.2f),
-                        ),
-                    )
-                }
-                .padding(horizontal = if (desktop) 28.dp else 20.dp, vertical = if (desktop) 24.dp else 20.dp),
+            Modifier.padding(horizontal = if (desktop) 28.dp else 20.dp, vertical = if (desktop) 24.dp else 20.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(scope, Modifier.weight(1f), color = colors.secondary, fontSize = 13.sp)
-                Box(Modifier.size(8.dp).clip(CircleShape).background(accent))
                 Text(
                     "Kelma Review",
-                    Modifier.padding(start = 6.dp),
                     color = colors.primary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
