@@ -513,8 +513,8 @@ you apply or discard, and Undo takes back the last one. It also answers "how do 
 the right screen; its **How do I…?** list (also under **Help**) has these answers even offline and without an AI
 provider.
 
-- **Desktop:** **Assistant** in the toolbar; while reviewing, **Ctrl/Cmd+J** or the footer's **Assistant**.
-- **Phones:** the sparkle button on the deck list or in the review.
+- **Desktop:** **Assistant** in the toolbar (while reviewing it opens the panel beside the card), or **Ctrl/Cmd+J**.
+- **Phones:** the chat button on the deck list or in the review.
 
 ## How do I set up the assistant?
 <!--
@@ -541,11 +541,11 @@ review**, or ask the assistant to start it. Help can also add the starter deck a
 ## How do I change the colours?
 <!--
 id: appearance
-also: theme, colours, color scheme, dark, olive, classic, round timer
+also: theme, colours, color scheme, dark, light, olive, classic, kelma, round timer
 open: options appearance
 -->
-**Options › Appearance** switches the colour scheme between **Classic** and **Kelma olive**; it applies at once on
-this device. The same section shows or hides the round timer and the count of cards done.
+**Options › Appearance** switches the colour scheme between **Classic**, **Kelma olive** and **Kelma** (the look of
+Kelma's websites, light or dark with your system); it applies at once on this device. The same section shows or hides the round timer and the count of cards done.
 
 ## How do I install a plugin?
 <!--

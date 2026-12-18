@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -26,7 +25,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -128,7 +126,7 @@ private fun WordsList(view: WordsView, colors: WordsColors, padding: PaddingValu
 @Composable
 private fun WordsSummary(view: WordsView, colors: WordsColors) {
     val overview = view.state.overview ?: return
-    Surface(color = colors.surface, shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, colors.border)) {
+    Surface(color = colors.surface, shape = kelmaRounded(18.dp), border = BorderStroke(1.dp, colors.border)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(formatCount(overview.count(WordFilter.All)), color = colors.primary, fontSize = 26.sp, fontWeight = FontWeight.Bold)
@@ -152,7 +150,7 @@ private fun FilterChips(view: WordsView, colors: WordsColors) {
             val selected = filter == view.filter
             Surface(
                 color = if (selected) colors.primary else colors.surface,
-                shape = RoundedCornerShape(18.dp),
+                shape = kelmaRounded(18.dp),
                 border = BorderStroke(1.dp, colors.border),
                 modifier = Modifier.clickable { view.onFilter(filter) },
             ) {

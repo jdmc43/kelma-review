@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -20,6 +19,7 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,9 +42,14 @@ internal fun DeckSyncBadgeSlot(
         modifier = modifier.widthIn(min = DeckSyncBadgeSlotWidth),
         contentAlignment = Alignment.Center,
     ) {
-        DeckSyncBadge(changes)
+        // Only what is waiting to sync, and only with an account: a synced deck, or a collection kept without
+        // KelmaSync (sync is optional), leaves the column empty.
+        if (LocalDeckSyncMarks.current && (changes.added > 0 || changes.changed > 0)) DeckSyncBadge(changes)
     }
 }
+
+/** Whether the deck lists show sync marks: while signed in to KelmaSync (the deck list provides it). */
+internal val LocalDeckSyncMarks = staticCompositionLocalOf { true }
 
 /** What the badge means, for its tooltip and screen readers: "+1 ~2" alone explains nothing. */
 internal fun deckSyncBadgeDescription(changes: PendingDeckChanges): String {
@@ -81,6 +86,8 @@ private fun DeckSyncBadgeMark(changes: PendingDeckChanges, modifier: Modifier) {
         if (changes.changed > 0) add("~${changes.changed}")
     }.joinToString(" ")
     val pendingWidth = (label.length * 6 + 10).coerceIn(32, 64).dp
+    // Green is for the one action: the Kelma scheme draws these marks in quiet ink.
+    val mark = if (kelmaLook) KelmaDesktopColors.TextSecondary else KelmaDesktopColors.Accent
     Surface(
         modifier = modifier.then(
             Modifier.size(
@@ -89,8 +96,8 @@ private fun DeckSyncBadgeMark(changes: PendingDeckChanges, modifier: Modifier) {
             ),
         ),
         color = Color.Transparent,
-        shape = RoundedCornerShape(5.dp),
-        border = BorderStroke(1.dp, KelmaDesktopColors.Accent),
+        shape = kelmaRounded(5.dp),
+        border = BorderStroke(1.dp, if (kelmaLook) KelmaDesktopColors.Border else mark),
     ) {
         Box(
             modifier = Modifier.fillMaxSize().padding(horizontal = if (synced) 0.dp else 5.dp),
@@ -101,13 +108,13 @@ private fun DeckSyncBadgeMark(changes: PendingDeckChanges, modifier: Modifier) {
                     imageVector = Icons.Rounded.Check,
                     contentDescription = null,
                     modifier = Modifier.size(14.dp),
-                    tint = KelmaDesktopColors.Accent,
+                    tint = mark,
                 )
             } else {
                 Text(
                     text = label,
                     modifier = Modifier.offset(y = (-1).dp),
-                    color = KelmaDesktopColors.Accent,
+                    color = mark,
                     fontSize = 10.sp,
                     lineHeight = 10.sp,
                     fontWeight = FontWeight.Bold,

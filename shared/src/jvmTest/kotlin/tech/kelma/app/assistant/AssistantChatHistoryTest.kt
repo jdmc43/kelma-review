@@ -59,7 +59,7 @@ class AssistantChatHistoryTest {
         assertEquals(
             listOf(
                 AssistantStep.Thought("Find Hund first."),
-                AssistantStep.Tool("Searched notes: “Hund” — 1 note"),
+                AssistantStep.Tool("Searched notes: “Hund” (1 note)"),
                 AssistantStep.Thought("Done, say so."),
             ),
             work.steps,

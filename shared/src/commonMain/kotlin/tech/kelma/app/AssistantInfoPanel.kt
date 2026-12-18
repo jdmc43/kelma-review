@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,7 +55,7 @@ internal fun AssistantInfoPanel(
                 }
                 if (perMessage) {
                     turns.forEachIndexed { index, (message, usage) ->
-                        InfoText("${index + 1}. “${message.oneLine(48)}” — ${usageText(usage)}", palette)
+                        InfoText("${index + 1}. “${message.oneLine(48)}” · ${usageText(usage)}", palette)
                     }
                 }
             }

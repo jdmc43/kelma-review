@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -139,7 +138,7 @@ private fun AnswerButtonsCard(rows: List<AnswerButtonRow>, colors: StatsColors) 
                     fontSize = 12.sp,
                 )
             }
-            Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(colors.border)) {
+            Row(Modifier.fillMaxWidth().height(10.dp).clip(kelmaRounded(5.dp)).background(colors.border)) {
                 row.counts.forEachIndexed { index, count ->
                     if (count > 0) Box(Modifier.weight(count.toFloat()).fillMaxHeight().background(buttonColors[index]))
                 }
@@ -183,7 +182,7 @@ private fun IntervalsCard(buckets: List<IntervalBucket>, colors: StatsColors) = 
                 if (bucket.count > 0) {
                     Box(
                         Modifier.fillMaxWidth(bucket.count.toFloat() / maximum).fillMaxHeight()
-                            .clip(RoundedCornerShape(4.dp)).background(colors.accent),
+                            .clip(kelmaRounded(4.dp)).background(colors.accent),
                     )
                 }
             }

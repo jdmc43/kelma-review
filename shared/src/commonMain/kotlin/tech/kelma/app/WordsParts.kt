@@ -23,7 +23,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -138,7 +137,7 @@ internal fun formatCount(value: Int): String = value.toString().reversed().chunk
 internal fun WordCoverageCard(coverage: WordCoverage, language: String, colors: WordsColors, desktop: Boolean) {
     val english = lexiconLanguage(language)?.english ?: language
     // Desktop: a card of its own; phones: a row of the summary card.
-    Surface(color = if (desktop) colors.surface else colors.surface.copy(alpha = 0f), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+    Surface(color = if (desktop) colors.surface else colors.surface.copy(alpha = 0f), shape = kelmaRounded(14.dp), modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(if (desktop) 18.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
             CoverageRing(coverage.percent, colors, if (desktop) 44.dp else 38.dp)
             Spacer(Modifier.width(16.dp))

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,25 +13,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.Surface
-import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -46,6 +35,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
@@ -58,8 +49,6 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -183,7 +172,10 @@ internal fun ReviewWithAssistant(
 private fun DesktopReviewAssistantPanel(panel: ReviewAssistantPanelState, modifier: Modifier) {
     val palette = assistantPalette(desktop = true)
     Column(
-        modifier.background(palette.surface).onFocusChanged { panel.focused = it.hasFocus }
+        // A rule along its edge sets it apart from the card, as a sidebar.
+        modifier.background(palette.surface)
+            .drawBehind { drawLine(palette.border, Offset.Zero, Offset(0f, size.height), 1.dp.toPx()) }
+            .onFocusChanged { panel.focused = it.hasFocus }
             .testTag("review-assistant-panel").padding(start = 16.dp, end = 12.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -261,8 +253,6 @@ private fun PanelHeader(panel: ReviewAssistantPanelState, subtitle: String?, pal
     val model = panel.assistant.model
     Column {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = palette.accent, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text("Assistant", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 subtitle?.let { Text(it, color = palette.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -283,41 +273,14 @@ private fun PanelHeader(panel: ReviewAssistantPanelState, subtitle: String?, pal
     }
 }
 
-/** The reviewer's footer button: opens or closes the panel; its tooltip names the shortcut. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun DesktopReviewAssistantButton(panel: ReviewAssistantPanelState) {
-    TooltipBox(
-        // Beside the button, not above it: above would be the card's native browser view, which hides it.
-        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Left),
-        tooltip = { PlainTooltip { Text("Assistant ($ReviewAssistantShortcutLabel)") } },
-        state = rememberTooltipState(),
-    ) {
-        Surface(
-            onClick = panel::toggle,
-            modifier = Modifier.height(28.dp).testTag("review-assistant-button")
-                .semantics { contentDescription = "Assistant ($ReviewAssistantShortcutLabel)" },
-            color = if (panel.open) KelmaDesktopColors.SurfaceHigh else KelmaDesktopColors.UtilityButton,
-            shape = RoundedCornerShape(15.dp),
-            border = BorderStroke(1.dp, if (panel.open) KelmaDesktopColors.Accent else KelmaDesktopColors.Border),
-        ) {
-            Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = KelmaDesktopColors.Accent, modifier = Modifier.size(14.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Assistant", color = KelmaDesktopColors.TextPrimary, fontSize = 12.sp)
-            }
-        }
-    }
-}
-
 /** The phone reviewer's header button. */
 @Composable
 internal fun MobileReviewAssistantButton(panel: ReviewAssistantPanelState) {
     IconButton(onClick = panel::toggle, modifier = Modifier.testTag("review-assistant-button")) {
         Icon(
-            Icons.Rounded.AutoAwesome,
+            Icons.Rounded.ChatBubbleOutline,
             contentDescription = if (panel.open) "Close the assistant" else "Assistant",
-            tint = if (panel.open) KelmaColors.GoldBright else KelmaColors.GoldSoft,
+            tint = if (panel.open) KelmaColors.GoldBright else KelmaColors.BarIcon,
         )
     }
 }

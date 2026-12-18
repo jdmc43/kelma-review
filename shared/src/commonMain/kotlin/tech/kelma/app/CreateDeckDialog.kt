@@ -3,11 +3,9 @@ package tech.kelma.app
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -105,7 +103,7 @@ private fun DeckNameDialog(
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
         containerColor = KelmaDesktopColors.Surface,
-        shape = RoundedCornerShape(16.dp),
+        shape = kelmaRounded(16.dp),
         title = {
             Text(title, color = KelmaDesktopColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         },
@@ -182,7 +180,7 @@ internal fun DeleteDeckDialog(
     AlertDialog(
         onDismissRequest = { if (!deleting) onDismiss() },
         containerColor = KelmaDesktopColors.Surface,
-        shape = RoundedCornerShape(16.dp),
+        shape = kelmaRounded(16.dp),
         title = {
             Text("Delete deck?", color = KelmaDesktopColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         },

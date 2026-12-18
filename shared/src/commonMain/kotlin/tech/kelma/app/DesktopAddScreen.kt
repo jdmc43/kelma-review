@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
@@ -138,14 +137,14 @@ internal fun DesktopAddScreen(state: AddUiState, actions: AddActions, syncing: B
 private fun DesktopDestinationRow(state: AddUiState, actions: AddActions) {
     Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         Column(modifier = Modifier.width(320.dp)) {
-            DesktopFieldLabel("TYPE")
+            DesktopFieldLabel("Type")
             DesktopMenuButton(
                 text = state.notetype.name,
                 options = state.notetypes.map { type -> type.name to { actions.onSelectNotetype(type) } },
             )
         }
         Column(modifier = Modifier.weight(1f)) {
-            DesktopFieldLabel("DECK")
+            DesktopFieldLabel("Deck")
             DesktopDeckField(state, actions)
         }
     }
@@ -156,7 +155,7 @@ private fun DesktopToolbarRow(state: AddUiState, actions: AddActions) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = KelmaDesktopColors.Toolbar,
-        shape = RoundedCornerShape(12.dp),
+        shape = kelmaRounded(12.dp),
         border = BorderStroke(1.dp, KelmaDesktopColors.Border),
     ) {
         Row(
@@ -201,14 +200,14 @@ private fun DesktopFieldEditor(index: Int, field: AddFieldState, typing: FieldTy
                 .testTag(fieldTag(index)),
             minLines = 3,
             colors = desktopFieldColors(),
-            shape = RoundedCornerShape(12.dp),
+            shape = kelmaRounded(12.dp),
             keyboardOptions = typing.keyboardOptions(),
         )
         if (field.showPreview && field.value.text.isNotBlank()) {
             Surface(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 color = KelmaDesktopColors.Background,
-                shape = RoundedCornerShape(10.dp),
+                shape = kelmaRounded(10.dp),
                 border = BorderStroke(1.dp, KelmaDesktopColors.Border),
             ) {
                 Text(
@@ -225,7 +224,7 @@ private fun DesktopFieldEditor(index: Int, field: AddFieldState, typing: FieldTy
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
 private fun DesktopTagsEditor(state: AddUiState, actions: AddActions) {
-    DesktopFieldLabel("TAGS")
+    DesktopFieldLabel("Tags")
     if (state.tags.isNotEmpty()) {
         FlowRow(
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
@@ -234,7 +233,7 @@ private fun DesktopTagsEditor(state: AddUiState, actions: AddActions) {
             state.tags.forEach { tag ->
                 Surface(
                     color = KelmaDesktopColors.Gold.copy(alpha = 0.16f),
-                    shape = RoundedCornerShape(999.dp),
+                    shape = kelmaRounded(999.dp),
                     border = BorderStroke(1.dp, KelmaDesktopColors.Gold.copy(alpha = 0.5f)),
                     modifier = Modifier.clickable { actions.onRemoveTag(tag) }.pointerHoverIcon(PointerIcon.Hand),
                 ) {
@@ -261,7 +260,7 @@ private fun DesktopTagsEditor(state: AddUiState, actions: AddActions) {
         placeholder = { Text("Add a tag and press Enter", color = KelmaDesktopColors.TextMuted) },
         singleLine = true,
         colors = desktopFieldColors(),
-        shape = RoundedCornerShape(10.dp),
+        shape = kelmaRounded(10.dp),
         trailingIcon = {
             if (state.tagInput.isNotBlank()) {
                 Icon(
@@ -281,9 +280,8 @@ private fun DesktopFieldLabel(text: String) {
         text,
         modifier = Modifier.padding(bottom = 7.dp),
         color = KelmaDesktopColors.TextMuted,
-        fontSize = 10.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.2.sp,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
     )
 }
 
@@ -304,7 +302,7 @@ private fun DesktopMenuButton(text: String, options: List<Pair<String, () -> Uni
                     },
                 ),
             color = KelmaDesktopColors.Surface,
-            shape = RoundedCornerShape(10.dp),
+            shape = kelmaRounded(10.dp),
             border = BorderStroke(1.dp, KelmaDesktopColors.Border),
         ) {
             Row(
@@ -339,7 +337,7 @@ private fun DesktopDeckField(state: AddUiState, actions: AddActions) {
             singleLine = true,
             placeholder = { Text("Deck name", color = KelmaDesktopColors.TextMuted) },
             colors = desktopFieldColors(),
-            shape = RoundedCornerShape(10.dp),
+            shape = kelmaRounded(10.dp),
             trailingIcon = {
                 if (state.deckNames.isNotEmpty()) {
                     Icon(
@@ -396,7 +394,7 @@ private fun DesktopToggle(
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(onClick = onClick),
         color = if (active) KelmaDesktopColors.Gold.copy(alpha = 0.18f) else Color.Transparent,
-        shape = RoundedCornerShape(8.dp),
+        shape = kelmaRounded(8.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(

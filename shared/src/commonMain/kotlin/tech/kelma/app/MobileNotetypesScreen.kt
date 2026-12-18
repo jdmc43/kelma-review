@@ -12,11 +12,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -88,7 +85,7 @@ private fun MobileNotetypeList(host: NotetypeEditorHost, actions: NotetypesScree
         Surface(
             Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable { actions.requestOpen(summary.id) }.testTag("notetype-row-${summary.id}"),
             color = palette.surface,
-            shape = RoundedCornerShape(14.dp),
+            shape = kelmaRounded(14.dp),
             border = BorderStroke(1.dp, palette.border),
         ) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
@@ -139,7 +136,7 @@ private fun MobileAction(label: String, modifier: Modifier, palette: DesignerPal
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = 48.dp),
-        shape = RoundedCornerShape(14.dp),
+        shape = kelmaRounded(14.dp),
         colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.onAccent),
     ) { Text(label, fontWeight = FontWeight.Bold) }
 }

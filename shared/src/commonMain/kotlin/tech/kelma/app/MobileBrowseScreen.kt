@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -130,7 +129,7 @@ private fun MobileBrowseSearch(state: BrowseUiState, actions: BrowseActions) {
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).height(48.dp),
         color = KelmaColors.Surface,
-        shape = RoundedCornerShape(24.dp),
+        shape = kelmaRounded(24.dp),
         border = BorderStroke(1.dp, if (focused) KelmaColors.TextMuted else KelmaColors.SurfaceBorder),
     ) {
         Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -200,7 +199,7 @@ private fun FilterChip(label: String, active: Boolean, state: BrowseCardState? =
     Surface(
         modifier = Modifier.height(34.dp).clickable(onClick = onClick),
         color = if (active) KelmaColors.Gold.copy(alpha = 0.16f) else KelmaColors.Surface,
-        shape = RoundedCornerShape(17.dp),
+        shape = kelmaRounded(17.dp),
         border = BorderStroke(1.dp, if (active) KelmaColors.GoldSoft else KelmaColors.SurfaceBorder),
     ) {
         Row(Modifier.padding(horizontal = 13.dp), verticalAlignment = Alignment.CenterVertically) {

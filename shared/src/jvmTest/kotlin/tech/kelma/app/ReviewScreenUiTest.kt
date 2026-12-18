@@ -165,7 +165,7 @@ class ReviewScreenUiTest {
 
         onNodeWithText("Card Info").assertIsDisplayed()
         onNodeWithText("Languages::French").assertIsDisplayed()
-        onNodeWithText("SCHEDULE").assertIsDisplayed()
+        onNodeWithText("Schedule").assertIsDisplayed()
         onNodeWithText("FSRS").assertIsDisplayed()
         onNodeWithText("93%").assertIsDisplayed()
         onNodeWithText("Changed on this device").assertIsDisplayed()
@@ -837,7 +837,7 @@ class ReviewScreenUiTest {
         onNodeWithTag("review-more-EditNote").performClick()
 
         onNodeWithTag("review-note-editor").assertIsDisplayed()
-        onNodeWithText("EDIT NOTE").assertIsDisplayed()
+        onNodeWithText("Edit note").assertIsDisplayed()
         onNodeWithText("Show Answer").assertDoesNotExist()
         onNodeWithTag("browse-edit-field-0").assertTextContains("bonjour")
         onNodeWithTag("browse-edit-field-1").performTextReplacement("hi")

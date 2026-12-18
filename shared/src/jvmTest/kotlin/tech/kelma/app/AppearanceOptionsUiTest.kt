@@ -19,7 +19,7 @@ class AppearanceOptionsUiTest {
     }
 
     @Test
-    fun optionsSwitchBetweenClassicAndKelmaOlive() = runComposeUiTest {
+    fun optionsSwitchBetweenTheSchemes() = runComposeUiTest {
         val saved = mutableListOf<KelmaColorScheme>()
         KelmaColorSchemeState.save = { saved += it }
         setContent { KelmaTheme { ColorSchemeOption(desktop = true) } }
@@ -31,5 +31,8 @@ class AppearanceOptionsUiTest {
         onNodeWithTag("color-scheme-classic").performClick()
         assertEquals(KelmaColorScheme.Classic, KelmaColorSchemeState.current)
         assertEquals(listOf(KelmaColorScheme.Olive, KelmaColorScheme.Classic), saved)
+        onNodeWithTag("color-scheme-kelma").assertIsNotSelected().performClick()
+        onNodeWithTag("color-scheme-kelma").assertIsSelected()
+        assertEquals(KelmaColorScheme.Kelma, KelmaColorSchemeState.current)
     }
 }

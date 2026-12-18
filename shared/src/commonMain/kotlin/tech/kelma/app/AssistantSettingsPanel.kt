@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -16,7 +15,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -196,7 +194,7 @@ private fun CustomSection(
     SettingsField("Base URL", baseUrl, { baseUrl = it }, palette, placeholder = "https://api.openai.com/v1", keyboardType = KeyboardType.Uri)
     SettingsField("Model", model, { model = it }, palette, placeholder = "gpt-4.1-mini")
     SettingsField(
-        if (connection.customKeySaved) "API key (saved — leave empty to keep)" else "API key",
+        if (connection.customKeySaved) "API key (saved; leave empty to keep)" else "API key",
         key,
         { key = it },
         palette,

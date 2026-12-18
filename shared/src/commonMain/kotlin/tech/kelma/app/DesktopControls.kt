@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -25,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -45,20 +47,25 @@ fun DesktopUtilityButton(
 ) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
+    val pressed by interactions.collectIsPressedAsState()
     val color by animateColorAsState(
-        if (hovered && enabled) KelmaDesktopColors.TextMuted else KelmaDesktopColors.UtilityButton,
+        if (hovered && enabled) KelmaDesktopColors.UtilityHover else KelmaDesktopColors.UtilityButton,
     )
+    val kelma = kelmaLook
     Surface(
         modifier = modifier
             .then(if (width == null) Modifier else Modifier.width(width))
             .height(28.dp)
             .alpha(if (enabled) 1f else DisabledUtilityAlpha)
+            .then(
+                if (kelma) Modifier.bevel(KelmaBevels.secondary(hovered && enabled), KelmaButtonShape, pressed = pressed) else Modifier,
+            )
             .hoverable(interactions, enabled = enabled)
             .then(if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
             .clickable(interactionSource = interactions, indication = null, enabled = enabled, onClick = onClick),
-        color = color,
-        shape = RoundedCornerShape(15.dp),
-        border = BorderStroke(1.dp, KelmaDesktopColors.Border),
+        color = if (kelma) Color.Transparent else color,
+        shape = if (kelma) KelmaButtonShape else RoundedCornerShape(15.dp),
+        border = if (kelma) null else BorderStroke(1.dp, KelmaDesktopColors.Border),
     ) {
         Row(
             modifier = Modifier.padding(start = 14.dp, end = if (showMenuArrow) 7.dp else 14.dp),
@@ -92,27 +99,32 @@ fun DesktopGoldButton(
     val color by animateColorAsState(
         if (hovered) KelmaColors.GoldBright else KelmaDesktopColors.Gold,
     )
+    // The Kelma scheme's is the sites' green bevel with 5 dp corners; the others' a raised green pill.
+    val bevel = if (kelmaLook) KelmaBevels.primary(hovered) else null
+    val pressed by interactions.collectIsPressedAsState()
+    val text = bevel?.text ?: KelmaDesktopColors.Background
     Surface(
         modifier = modifier
             .width(width)
             .height(height)
+            .then(if (bevel != null) Modifier.bevel(bevel, KelmaButtonShape, pressed = pressed) else Modifier)
             .hoverable(interactions)
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(interactionSource = interactions, indication = null, onClick = onClick),
-        color = color,
-        contentColor = KelmaDesktopColors.Background,
-        shape = RoundedCornerShape(height / 2),
-        shadowElevation = if (hovered) 11.dp else 8.dp,
+        color = if (bevel != null) Color.Transparent else color,
+        contentColor = text,
+        shape = if (bevel != null) KelmaButtonShape else RoundedCornerShape(height / 2),
+        shadowElevation = if (bevel != null) 0.dp else if (hovered) 11.dp else 8.dp,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(label, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+            Text(label, fontSize = if (bevel != null) 16.sp else 17.sp, fontWeight = if (bevel != null) FontWeight.Bold else FontWeight.ExtraBold)
             shortcut?.let {
                 Text(
                     it,
                     modifier = Modifier.align(Alignment.CenterEnd).padding(end = 18.dp),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
-                    color = KelmaDesktopColors.Background.copy(alpha = 0.62f),
+                    color = text.copy(alpha = 0.62f),
                 )
             }
         }
@@ -138,7 +150,7 @@ fun DesktopIconButton(
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(interactionSource = interactions, indication = null, onClick = onClick),
         color = color,
-        shape = RoundedCornerShape(8.dp),
+        shape = kelmaRounded(8.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(

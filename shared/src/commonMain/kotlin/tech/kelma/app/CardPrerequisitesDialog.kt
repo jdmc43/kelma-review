@@ -22,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -162,7 +161,7 @@ private fun ColumnScope.LinkedCardsSection(
     val cards = if (side == LinkSide.Needs) view.needs else view.unlocks
     var query by remember(focus) { mutableStateOf("") }
     fun linkTo(other: CardKey) = if (side == LinkSide.Needs) CardLink(other, focus) else CardLink(focus, other)
-    val heading = "${side.title.uppercase()} · ${cards.size}"
+    val heading = "${side.title} · ${cards.size}"
     Text(heading, color = prerequisiteMuted(), fontSize = 11.sp, fontWeight = FontWeight.Bold)
     Text(side.hint, color = prerequisiteMuted(), fontSize = 12.sp)
     cards.forEach { card ->
@@ -195,7 +194,7 @@ private fun LinkedCardRow(
         modifier = Modifier.fillMaxWidth().heightIn(min = if (isDesktopApp) 40.dp else 52.dp)
             .clickable(onClick = onOpen).testTag(testTag),
         color = if (isDesktopApp) KelmaDesktopColors.Surface else KelmaColors.Surface,
-        shape = RoundedCornerShape(10.dp),
+        shape = kelmaRounded(10.dp),
         border = BorderStroke(1.dp, prerequisiteStateColor(card.state).copy(alpha = 0.6f)),
     ) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

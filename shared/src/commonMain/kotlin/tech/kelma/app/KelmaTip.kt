@@ -16,7 +16,6 @@ import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -147,7 +146,7 @@ internal fun OnboardingCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).padding(top = 4.dp)) {
                         eyebrow?.let {
-                            Text(it.uppercase(), color = onboardingMuted(), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
+                            Text(it, color = onboardingMuted(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                         Text(title, color = onboardingText(), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }

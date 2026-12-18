@@ -94,11 +94,11 @@ private fun BlockRow(block: DesignBlock, draft: NotetypeDraft, selected: Boolean
     ) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                kind.uppercase(),
+                kind,
                 Modifier.padding(end = 10.dp),
                 color = if (block is CustomBlock) palette.muted else palette.accent,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
             )
             Column(Modifier.weight(1f)) {
                 Text(

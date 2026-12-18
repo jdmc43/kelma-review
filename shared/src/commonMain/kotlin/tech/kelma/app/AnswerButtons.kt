@@ -1,19 +1,14 @@
 package tech.kelma.app
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -29,8 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * The four answers as quiet tiles, each marked in its colour ([Rating.color]): when the card comes back on top,
- * the answer's face and name, and a bar along the bottom. Desktop adds each answer's key.
+ * The four answers as quiet keys, each marked in its colour ([Rating.color]): when the card comes back on top, then
+ * the answer's face and name. Desktop adds each answer's key.
  */
 @Composable
 internal fun AnswerButtons(
@@ -46,17 +41,27 @@ internal fun AnswerButtons(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Rating.entries.forEach { rating ->
+            val keyModifier = Modifier
+                .weight(1f)
+                .testTag("answer-${rating.name.lowercase()}")
+                .then(
+                    if (desktopLayout) {
+                        Modifier.focusProperties { canFocus = false }.pointerHoverIcon(PointerIcon.Hand)
+                    } else {
+                        Modifier
+                    },
+                )
+            // The Kelma scheme's keys are the sites' paper bevel; the others' flat raised tiles.
+            if (kelmaLook) {
+                OutlinedButton(
+                    modifier = keyModifier,
+                    contentPadding = PaddingValues(0.dp),
+                    onClick = { onRate(rating) },
+                ) { AnswerTile(rating, ratingIntervals[rating], desktopLayout) }
+                return@forEach
+            }
             Button(
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("answer-${rating.name.lowercase()}")
-                    .then(
-                        if (desktopLayout) {
-                            Modifier.focusProperties { canFocus = false }.pointerHoverIcon(PointerIcon.Hand)
-                        } else {
-                            Modifier
-                        },
-                    ),
+                modifier = keyModifier,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (desktopLayout) KelmaDesktopColors.SurfaceHigh else KelmaColors.SurfaceHigh,
                     contentColor = if (desktopLayout) KelmaDesktopColors.TextPrimary else KelmaColors.TextPrimary,
@@ -65,7 +70,7 @@ internal fun AnswerButtons(
                     width = 1.dp,
                     color = if (desktopLayout) KelmaDesktopColors.Border else KelmaColors.SurfaceBorder,
                 ),
-                shape = RoundedCornerShape(14.dp),
+                shape = kelmaRounded(8.dp),
                 contentPadding = PaddingValues(0.dp),
                 onClick = { onRate(rating) },
             ) {
@@ -92,7 +97,7 @@ private fun AnswerTile(rating: Rating, interval: String?, desktopLayout: Boolean
                 start = 4.dp,
                 end = 4.dp,
                 top = if (desktopLayout) 0.dp else 2.dp,
-                bottom = if (desktopLayout) 6.dp else 8.dp,
+                bottom = if (desktopLayout) 7.dp else 9.dp,
             ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -119,6 +124,5 @@ private fun AnswerTile(rating: Rating, interval: String?, desktopLayout: Boolean
                 maxLines = 1,
             )
         }
-        Box(Modifier.fillMaxWidth().height(3.dp).background(rating.color))
     }
 }

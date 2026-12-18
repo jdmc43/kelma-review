@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,7 +53,7 @@ internal fun CardDesignerPreview(
         }
         Surface(
             Modifier.fillMaxWidth().height(height).testTag("designer-preview"),
-            shape = RoundedCornerShape(10.dp),
+            shape = kelmaRounded(10.dp),
             border = BorderStroke(1.dp, palette.border),
             color = palette.background,
         ) {

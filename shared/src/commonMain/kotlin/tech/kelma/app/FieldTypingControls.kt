@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -85,7 +84,7 @@ internal fun FieldTypingButton(
                 .semantics { contentDescription = typingDescription(fieldName, label, typing.on) }
                 .testTag("field-typing-$fieldName"),
             color = if (active) palette.accent.copy(alpha = 0.18f) else Color.Transparent,
-            shape = RoundedCornerShape(8.dp),
+            shape = kelmaRounded(8.dp),
         ) {
             Row(Modifier.padding(horizontal = 7.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -206,7 +205,7 @@ internal fun FieldTypingPicker(
         Text("Typing", color = palette.secondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Box {
             Row(
-                Modifier.border(1.dp, palette.border, RoundedCornerShape(8.dp)).clickable { expanded = true }
+                Modifier.border(1.dp, palette.border, kelmaRounded(8.dp)).clickable { expanded = true }
                     .padding(horizontal = 10.dp, vertical = 8.dp).testTag("field-typing-setting-$fieldName"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Close
@@ -27,7 +26,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateMapOf
@@ -115,7 +113,7 @@ private fun UserMessage(entry: AssistantEntry.User, palette: AssistantPalette) {
         Surface(
             Modifier.widthIn(max = 560.dp),
             color = palette.surfaceHigh,
-            shape = RoundedCornerShape(14.dp),
+            shape = kelmaRounded(14.dp),
         ) {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                 entry.card?.let { Text("About this card: ${it.front.oneLine(80)}", color = palette.muted, fontSize = 12.sp) }
@@ -173,7 +171,7 @@ internal fun openRouterDestination(connection: AssistantConnection): String {
 
 internal const val AssistantOwnKeyPrivacyDetails =
     "• Sent: what you type, and the notes, note types, deck names, deck options and review statistics the " +
-        "assistant reads to answer — each read is listed in the chat. While you review, the card on screen (its " +
+        "assistant reads to answer; each read is listed in the chat. While you review, the card on screen (its " +
         "fields) goes with your message unless you remove it.\n" +
         "• Where: straight from this device to the service you set up (for OpenRouter: OpenRouter and the " +
         "provider of the model you chose). Their terms and privacy policies apply. Kelma does not receive, " +
@@ -188,7 +186,7 @@ internal const val AssistantOwnKeyPrivacyDetails =
 
 internal const val AssistantPrivacyDetails =
     "• Sent: what you type, and the notes, note types, deck names, deck options and review statistics the " +
-        "assistant reads to answer — each read is listed in the chat. While you review, the card on screen (its " +
+        "assistant reads to answer; each read is listed in the chat. While you review, the card on screen (its " +
         "fields) goes with your message unless you remove it.\n" +
         "• Pictures and audio you ask for: the picture's description or the text to speak goes to Kelma and the " +
         "image or speech provider it uses; the generated file comes back to this device and Kelma does not keep " +
@@ -220,6 +218,10 @@ internal fun AssistantInput(
         }
         onSend()
     }
+    val canSend = !busy && (text.isNotBlank() || card != null)
+    // The Kelma scheme's desktop composer: the field, then the shortcut and a Send button under it, as a mail
+    // window's; the others keep the send icon beside the field.
+    val bevelSend = desktop && kelmaLook
     Column(modifier) {
         card?.let { CardChip(it, onRemoveCard, palette) }
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -242,9 +244,10 @@ internal fun AssistantInput(
                     unfocusedBorderColor = palette.border,
                     cursorColor = palette.accent,
                 ),
-                shape = RoundedCornerShape(12.dp),
+                shape = kelmaRounded(12.dp),
             )
-            IconButton(onClick = submit, enabled = !busy && (text.isNotBlank() || card != null), modifier = Modifier.testTag("assistant-send")) {
+            if (bevelSend) return@Row
+            IconButton(onClick = submit, enabled = canSend, modifier = Modifier.testTag("assistant-send")) {
                 if (busy) {
                     CircularProgressIndicator(Modifier.size(20.dp), color = palette.accent, strokeWidth = 2.dp)
                 } else {
@@ -252,7 +255,21 @@ internal fun AssistantInput(
                 }
             }
         }
-        if (desktop) Text("⌘/Ctrl + Enter to send", color = palette.muted, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
+        if (bevelSend) {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("⌘/Ctrl + Enter", color = palette.muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                if (busy) CircularProgressIndicator(Modifier.padding(end = 10.dp).size(16.dp), color = palette.accent, strokeWidth = 2.dp)
+                DesktopUtilityButton(
+                    label = "Send",
+                    modifier = Modifier.testTag("assistant-send").semantics { contentDescription = "Send" },
+                    width = 72.dp,
+                    enabled = canSend,
+                    onClick = submit,
+                )
+            }
+        } else if (desktop) {
+            Text("⌘/Ctrl + Enter to send", color = palette.muted, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
+        }
     }
 }
 
@@ -261,7 +278,7 @@ internal fun AssistantInput(
 private fun CardChip(card: AssistantCardContext, onRemove: () -> Unit, palette: AssistantPalette) {
     Surface(
         color = palette.surfaceHigh,
-        shape = RoundedCornerShape(16.dp),
+        shape = kelmaRounded(16.dp),
         border = BorderStroke(1.dp, palette.border),
         modifier = Modifier.padding(bottom = 6.dp).testTag("assistant-card-chip"),
     ) {
@@ -290,7 +307,7 @@ internal fun AssistantErrorBanner(
     palette: AssistantPalette,
     actionEnabled: Boolean = true,
 ) {
-    Surface(color = palette.surfaceHigh, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, palette.bad)) {
+    Surface(color = palette.surfaceHigh, shape = kelmaRounded(10.dp), border = BorderStroke(1.dp, palette.bad)) {
         Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(message, Modifier.weight(1f).padding(vertical = 8.dp), color = palette.text, fontSize = 13.sp)
             actionLabel?.let {
