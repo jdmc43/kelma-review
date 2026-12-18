@@ -134,7 +134,7 @@ private fun ChangeRow(
             }
         }
         if (change.status == AssistantProposal.Status.Pending) {
-            Text("Look ›", color = palette.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text("Look", color = palette.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         } else {
             ProposalStatus(change, palette)
         }

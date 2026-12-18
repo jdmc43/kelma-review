@@ -9,8 +9,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.ButtonDefaults
@@ -53,12 +56,17 @@ internal fun ReviewHeader(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextButton(onClick = onBack, modifier = Modifier.weight(1f)) {
-            Text(
-                text = "‹",
-                color = KelmaColors.GoldSoft,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
+        // The deck to go back to, at the start of the bar as on every phone screen (MobileTopBar's back arrow).
+        TextButton(
+            onClick = onBack,
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(start = 4.dp, end = 12.dp),
+        ) {
+            Icon(
+                Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = null,
+                modifier = Modifier.padding(end = 8.dp).size(22.dp),
+                tint = KelmaColors.TextPrimary,
             )
             Text(
                 text = deck.name,
@@ -67,6 +75,7 @@ internal fun ReviewHeader(
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
         }
         LocalReviewAssistantPanel.current?.let {

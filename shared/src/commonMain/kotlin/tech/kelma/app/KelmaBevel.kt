@@ -101,6 +101,19 @@ internal object KelmaBevels {
         )
     }
 
+    /** A toggle that is on (the reviewer's Assistant while its panel is open): pressed in, shaded along its top. */
+    fun sunken(): Bevel = if (dark) {
+        Bevel(
+            Color(0xFF15171B), Color(0xFF1E2126), Color(0xFF3A3F47), Color.Transparent,
+            Color.Black.copy(alpha = 0.35f), Color(0xFFECEBE6),
+        )
+    } else {
+        Bevel(
+            Color(0xFFE2DBC9), Color(0xFFEDE7D8), Color(0xFFB8B0A0), Color.Transparent,
+            Color.Black.copy(alpha = 0.08f), Color(0xFF161513),
+        )
+    }
+
     /** A panel (the deck list): card paper, a border and a 2 dp lip. */
     fun card(): Bevel = if (dark) {
         Bevel(

@@ -218,6 +218,10 @@ internal fun AssistantInput(
         }
         onSend()
     }
+    val canSend = !busy && (text.isNotBlank() || card != null)
+    // The Kelma scheme's desktop composer: the field, then the shortcut and a Send button under it, as a mail
+    // window's; the others keep the send icon beside the field.
+    val bevelSend = desktop && kelmaLook
     Column(modifier) {
         card?.let { CardChip(it, onRemoveCard, palette) }
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -242,7 +246,8 @@ internal fun AssistantInput(
                 ),
                 shape = kelmaRounded(12.dp),
             )
-            IconButton(onClick = submit, enabled = !busy && (text.isNotBlank() || card != null), modifier = Modifier.testTag("assistant-send")) {
+            if (bevelSend) return@Row
+            IconButton(onClick = submit, enabled = canSend, modifier = Modifier.testTag("assistant-send")) {
                 if (busy) {
                     CircularProgressIndicator(Modifier.size(20.dp), color = palette.accent, strokeWidth = 2.dp)
                 } else {
@@ -250,7 +255,21 @@ internal fun AssistantInput(
                 }
             }
         }
-        if (desktop) Text("⌘/Ctrl + Enter to send", color = palette.muted, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
+        if (bevelSend) {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("⌘/Ctrl + Enter", color = palette.muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                if (busy) CircularProgressIndicator(Modifier.padding(end = 10.dp).size(16.dp), color = palette.accent, strokeWidth = 2.dp)
+                DesktopUtilityButton(
+                    label = "Send",
+                    modifier = Modifier.testTag("assistant-send").semantics { contentDescription = "Send" },
+                    width = 72.dp,
+                    enabled = canSend,
+                    onClick = submit,
+                )
+            }
+        } else if (desktop) {
+            Text("⌘/Ctrl + Enter to send", color = palette.muted, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
+        }
     }
 }
 

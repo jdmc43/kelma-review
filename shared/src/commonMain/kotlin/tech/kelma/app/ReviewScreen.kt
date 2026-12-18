@@ -476,6 +476,7 @@ fun ReviewScreen(
                         onBrowse = { if (!savingReview) onBrowse() },
                         onOptions = { if (!savingReview) onOptions() },
                         syncing = syncing || savingReview,
+                        flush = true,
                     )
                     reviewBody(Modifier.weight(1f))
                 }

@@ -17,12 +17,10 @@ import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.Surface
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -43,6 +41,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
@@ -180,7 +180,10 @@ internal fun ReviewWithAssistant(
 private fun DesktopReviewAssistantPanel(panel: ReviewAssistantPanelState, modifier: Modifier) {
     val palette = assistantPalette(desktop = true)
     Column(
-        modifier.background(palette.surface).onFocusChanged { panel.focused = it.hasFocus }
+        // A rule along its edge sets it apart from the card, as a sidebar.
+        modifier.background(palette.surface)
+            .drawBehind { drawLine(palette.border, Offset.Zero, Offset(0f, size.height), 1.dp.toPx()) }
+            .onFocusChanged { panel.focused = it.hasFocus }
             .testTag("review-assistant-panel").padding(start = 16.dp, end = 12.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -288,19 +291,14 @@ internal fun DesktopReviewAssistantButton(panel: ReviewAssistantPanelState) {
         tooltip = { PlainTooltip { Text("Assistant ($ReviewAssistantShortcutLabel)") } },
         state = rememberTooltipState(),
     ) {
-        Surface(
-            onClick = panel::toggle,
-            modifier = Modifier.height(28.dp).kelmaSecondaryBevel(hovered = false, pressed = panel.open)
-                .testTag("review-assistant-button")
+        // A utility button like Undo and More beside it, pressed in while the panel is open.
+        DesktopUtilityButton(
+            label = "Assistant",
+            modifier = Modifier.testTag("review-assistant-button")
                 .semantics { contentDescription = "Assistant ($ReviewAssistantShortcutLabel)" },
-            color = kelmaFill(if (panel.open) KelmaDesktopColors.SurfaceHigh else KelmaDesktopColors.UtilityButton),
-            shape = kelmaRounded(15.dp),
-            border = if (kelmaLook) null else BorderStroke(1.dp, if (panel.open) KelmaDesktopColors.Accent else KelmaDesktopColors.Border),
-        ) {
-            Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Assistant", color = KelmaDesktopColors.TextPrimary, fontSize = 12.sp)
-            }
-        }
+            selected = panel.open,
+            onClick = panel::toggle,
+        )
     }
 }
 

@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.sp
  */
 
 @Composable
-internal fun KelmaDesktopTopBar(items: List<ToolbarEntry>, activeItem: String?) {
+internal fun KelmaDesktopTopBar(items: List<ToolbarEntry>, activeItem: String?, gap: Boolean = true) {
     Column(Modifier.fillMaxWidth()) {
         Box(
             Modifier
@@ -54,7 +54,7 @@ internal fun KelmaDesktopTopBar(items: List<ToolbarEntry>, activeItem: String?) 
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(KelmaBevels.barBorder))
-        Spacer(Modifier.height(14.dp))
+        if (gap) Spacer(Modifier.height(14.dp))
     }
 }
 

@@ -100,7 +100,12 @@ class ReviewAssistantPanelUiTest {
         val deck = remember(version) { world.deck() }
         val model = rememberAssistantScreenModel(world.controller, null, loadMedia = world::loadMedia)
         val assistant = remember(model) { ReviewAssistant(model) { card -> card.assistantContext(world.collection()) } }
-        KelmaTheme {
+        // KELMA_ASSISTANT_SCHEME=kelma-light or kelma-dark shows the screenshots in the Kelma scheme.
+        val scheme = System.getenv("KELMA_ASSISTANT_SCHEME")
+        if (scheme != null) KelmaColorSchemeState.current = KelmaColorScheme.Kelma
+        val system = if (scheme == "kelma-light") androidx.compose.ui.SystemTheme.Light else androidx.compose.ui.SystemTheme.Dark
+        @OptIn(androidx.compose.ui.InternalComposeUiApi::class)
+        CompositionLocalProvider(androidx.compose.ui.LocalSystemTheme provides system) { KelmaTheme {
             CompositionLocalProvider(LocalReviewAssistant provides assistant) {
                 ReviewScreen(
                     deck = deck,
@@ -119,7 +124,12 @@ class ReviewAssistantPanelUiTest {
                     desktopLayout = desktopLayout,
                 )
             }
-        }
+        } }
+    }
+
+    @kotlin.test.AfterTest
+    fun resetScheme() {
+        KelmaColorSchemeState.current = KelmaColorScheme.Default
     }
 
     @Test

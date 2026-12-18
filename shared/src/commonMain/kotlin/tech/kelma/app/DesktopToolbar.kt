@@ -44,6 +44,8 @@ fun DesktopTopToolbar(
     onOptions: () -> Unit = {},
     syncing: Boolean = false,
     activeItem: String? = null,
+    /** The content meets the Kelma scheme's bar with no gap: the reviewer, whose card and panel reach up to it. */
+    flush: Boolean = false,
 ) {
     val onStats = LocalOpenStats.current
     val onAssistant = LocalOpenAssistant.current
@@ -59,7 +61,7 @@ fun DesktopTopToolbar(
         add(ToolbarEntry("Sync", onSync, loading = syncing))
     }
     if (kelmaLook) {
-        KelmaDesktopTopBar(items, activeItem)
+        KelmaDesktopTopBar(items, activeItem, gap = !flush)
         return
     }
     Box(
