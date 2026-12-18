@@ -85,7 +85,7 @@ internal fun ReviewHeader(
             Icon(
                 Icons.AutoMirrored.Rounded.Undo,
                 contentDescription = "Undo last review",
-                tint = if (undoEnabled) KelmaColors.GoldSoft else KelmaColors.TextMuted,
+                tint = if (undoEnabled) KelmaColors.BarIcon else KelmaColors.TextMuted,
             )
         }
         Box {
@@ -97,7 +97,7 @@ internal fun ReviewHeader(
                 Icon(
                     Icons.Rounded.MoreVert,
                     contentDescription = "Card options",
-                    tint = if (moreEnabled) KelmaColors.GoldSoft else KelmaColors.TextMuted,
+                    tint = if (moreEnabled) KelmaColors.BarIcon else KelmaColors.TextMuted,
                 )
             }
             MobileReviewMoreMenu(
@@ -197,7 +197,6 @@ internal fun DesktopReviewFooter(
             }
         }
         }
-        val assistantPanel = LocalReviewAssistantPanel.current
         // While an answer is saved the controls stay as they are (the reviewer ignores them meanwhile); only a
         // wait long enough to notice dims them.
         val dimmed = rememberLingeringBusy(savingReview)
@@ -215,7 +214,7 @@ internal fun DesktopReviewFooter(
             // The answer controls stay centred between the side buttons, so they shrink rather than overlap
             // when the assistant panel narrows the card.
             Box(
-                Modifier.fillMaxWidth().padding(horizontal = if (assistantPanel != null) 212.dp else 116.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 116.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 if (showingAnswer) {
@@ -240,7 +239,6 @@ internal fun DesktopReviewFooter(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                assistantPanel?.let { Box(Modifier.coachTarget(TourStep.Assistant)) { DesktopReviewAssistantButton(it) } }
                 Box {
                 DesktopUtilityButton(
                     label = "More",

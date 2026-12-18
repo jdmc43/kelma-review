@@ -142,7 +142,7 @@ private fun MobileAddHeader(
     var menu by remember { mutableStateOf(false) }
     MobileTopBar("Add card") {
         TextButton(onClick = actions.onNoteTypes, modifier = Modifier.testTag("add-note-types")) {
-            Text("Note types", color = KelmaColors.GoldSoft, fontWeight = FontWeight.SemiBold)
+            Text("Note types", color = KelmaColors.BarIcon, fontWeight = FontWeight.SemiBold)
         }
         MobileSyncButton(syncing = false, onSync = actions.onSync)
         Box {

@@ -18,13 +18,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -55,8 +49,6 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -281,27 +273,6 @@ private fun PanelHeader(panel: ReviewAssistantPanelState, subtitle: String?, pal
     }
 }
 
-/** The reviewer's footer button: opens or closes the panel; its tooltip names the shortcut. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun DesktopReviewAssistantButton(panel: ReviewAssistantPanelState) {
-    TooltipBox(
-        // Beside the button, not above it: above would be the card's native browser view, which hides it.
-        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Left),
-        tooltip = { PlainTooltip { Text("Assistant ($ReviewAssistantShortcutLabel)") } },
-        state = rememberTooltipState(),
-    ) {
-        // A utility button like Undo and More beside it, pressed in while the panel is open.
-        DesktopUtilityButton(
-            label = "Assistant",
-            modifier = Modifier.testTag("review-assistant-button")
-                .semantics { contentDescription = "Assistant ($ReviewAssistantShortcutLabel)" },
-            selected = panel.open,
-            onClick = panel::toggle,
-        )
-    }
-}
-
 /** The phone reviewer's header button. */
 @Composable
 internal fun MobileReviewAssistantButton(panel: ReviewAssistantPanelState) {
@@ -309,7 +280,7 @@ internal fun MobileReviewAssistantButton(panel: ReviewAssistantPanelState) {
         Icon(
             Icons.Rounded.ChatBubbleOutline,
             contentDescription = if (panel.open) "Close the assistant" else "Assistant",
-            tint = if (panel.open) KelmaColors.GoldBright else KelmaColors.GoldSoft,
+            tint = if (panel.open) KelmaColors.GoldBright else KelmaColors.BarIcon,
         )
     }
 }

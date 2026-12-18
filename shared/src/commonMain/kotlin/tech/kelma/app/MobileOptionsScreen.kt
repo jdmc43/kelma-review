@@ -149,7 +149,7 @@ private fun MobileOptionsTopBar(
     MobileTopBar("Options") {
         onPlugins?.let { openPlugins ->
             IconButton(onClick = openPlugins) {
-                Icon(Icons.Rounded.Extension, contentDescription = "Plugins", tint = KelmaColors.GoldSoft)
+                Icon(Icons.Rounded.Extension, contentDescription = "Plugins", tint = KelmaColors.BarIcon)
             }
         }
         MobileSyncButton(syncing = syncing, onSync = onSync)

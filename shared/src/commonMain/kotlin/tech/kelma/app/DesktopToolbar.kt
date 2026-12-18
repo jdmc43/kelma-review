@@ -16,6 +16,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.testTag
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -50,6 +57,7 @@ fun DesktopTopToolbar(
     val onStats = LocalOpenStats.current
     val onAssistant = LocalOpenAssistant.current
     val onWords = LocalOpenWords.current
+    val reviewPanel = LocalReviewAssistantPanel.current
     val items = buildList {
         add(ToolbarEntry("Decks", onDecks))
         add(ToolbarEntry("Add", onAdd))
@@ -57,7 +65,21 @@ fun DesktopTopToolbar(
         onWords?.let { add(ToolbarEntry("Lemmas", it)) }
         add(ToolbarEntry("Options", onOptions))
         add(ToolbarEntry("Stats", onStats))
-        onAssistant?.let { add(ToolbarEntry("Assistant", it)) }
+        onAssistant?.let { open ->
+            // In the reviewer, Assistant toggles its side panel and is lit while it is open (the footer has no
+            // second Assistant button); the guided review points here.
+            add(
+                reviewPanel?.let { panel ->
+                    ToolbarEntry(
+                        "Assistant",
+                        panel::toggle,
+                        on = panel.open,
+                        tooltip = "Assistant ($ReviewAssistantShortcutLabel)",
+                        modifier = Modifier.testTag("review-assistant-button").coachTarget(TourStep.Assistant),
+                    )
+                } ?: ToolbarEntry("Assistant", open),
+            )
+        }
         add(ToolbarEntry("Sync", onSync, loading = syncing))
     }
     if (kelmaLook) {
@@ -78,13 +100,43 @@ fun DesktopTopToolbar(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                items.forEach { DesktopToolbarItem(it.label, it.onClick, loading = it.loading, selected = activeItem == it.label) }
+                items.forEach { entry ->
+                    ToolbarTooltip(entry.tooltip) {
+                        DesktopToolbarItem(
+                            entry.label,
+                            entry.onClick,
+                            loading = entry.loading,
+                            selected = activeItem == entry.label || entry.on,
+                            modifier = entry.modifier,
+                        )
+                    }
+                }
             }
         }
     }
 }
 
-internal data class ToolbarEntry(val label: String, val onClick: () -> Unit, val loading: Boolean = false)
+internal data class ToolbarEntry(
+    val label: String,
+    val onClick: () -> Unit,
+    val loading: Boolean = false,
+    /** A toggle that is on (the reviewer's assistant panel): lit as the current item is. */
+    val on: Boolean = false,
+    val tooltip: String? = null,
+    val modifier: Modifier = Modifier,
+)
+
+/** The item's [tooltip] on hover, if it has one. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ToolbarTooltip(tooltip: String?, content: @Composable () -> Unit) {
+    if (tooltip == null) return content()
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
+        tooltip = { PlainTooltip { Text(tooltip) } },
+        state = rememberTooltipState(),
+    ) { content() }
+}
 
 @Composable
 private fun DesktopToolbarItem(
@@ -92,6 +144,7 @@ private fun DesktopToolbarItem(
     onClick: (() -> Unit)? = null,
     loading: Boolean = false,
     selected: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val selectionState = selected
@@ -105,7 +158,7 @@ private fun DesktopToolbarItem(
         },
     )
     Box(
-        modifier = Modifier
+        modifier = modifier
             .height(36.dp)
             .width(if (label in setOf("Browse", "Options", "Assistant")) 96.dp else 74.dp)
             .background(background, kelmaRounded(18.dp))

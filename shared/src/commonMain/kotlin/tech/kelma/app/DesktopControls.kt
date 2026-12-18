@@ -43,19 +43,13 @@ fun DesktopUtilityButton(
     showMenuArrow: Boolean = false,
     /** Greyed and inert, but in place: an action that is sometimes unavailable never shifts its neighbours. */
     enabled: Boolean = true,
-    /** A toggle that is on (the reviewer's Assistant while its panel is open): pressed in. */
-    selected: Boolean = false,
     onClick: () -> Unit = {},
 ) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
     val color by animateColorAsState(
-        when {
-            selected -> KelmaDesktopColors.SurfaceHigh
-            hovered && enabled -> KelmaDesktopColors.UtilityHover
-            else -> KelmaDesktopColors.UtilityButton
-        },
+        if (hovered && enabled) KelmaDesktopColors.UtilityHover else KelmaDesktopColors.UtilityButton,
     )
     val kelma = kelmaLook
     Surface(
@@ -64,18 +58,14 @@ fun DesktopUtilityButton(
             .height(28.dp)
             .alpha(if (enabled) 1f else DisabledUtilityAlpha)
             .then(
-                when {
-                    !kelma -> Modifier
-                    selected -> Modifier.bevel(KelmaBevels.sunken(), KelmaButtonShape, lip = 0.dp)
-                    else -> Modifier.bevel(KelmaBevels.secondary(hovered && enabled), KelmaButtonShape, pressed = pressed)
-                },
+                if (kelma) Modifier.bevel(KelmaBevels.secondary(hovered && enabled), KelmaButtonShape, pressed = pressed) else Modifier,
             )
             .hoverable(interactions, enabled = enabled)
             .then(if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
             .clickable(interactionSource = interactions, indication = null, enabled = enabled, onClick = onClick),
         color = if (kelma) Color.Transparent else color,
         shape = if (kelma) KelmaButtonShape else RoundedCornerShape(15.dp),
-        border = if (kelma) null else BorderStroke(1.dp, if (selected) KelmaDesktopColors.Accent else KelmaDesktopColors.Border),
+        border = if (kelma) null else BorderStroke(1.dp, KelmaDesktopColors.Border),
     ) {
         Row(
             modifier = Modifier.padding(start = 14.dp, end = if (showMenuArrow) 7.dp else 14.dp),

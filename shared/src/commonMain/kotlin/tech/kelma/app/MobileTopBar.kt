@@ -86,7 +86,7 @@ internal fun MobileSyncButton(syncing: Boolean, onSync: () -> Unit, enabled: Boo
         if (syncing) {
             CircularProgressIndicator(Modifier.size(22.dp), color = KelmaColors.Gold, strokeWidth = 2.dp)
         } else {
-            Icon(Icons.Rounded.Sync, contentDescription = "Sync now", tint = KelmaColors.GoldSoft)
+            Icon(Icons.Rounded.Sync, contentDescription = "Sync now", tint = KelmaColors.BarIcon)
         }
     }
 }

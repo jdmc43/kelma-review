@@ -50,7 +50,9 @@ internal fun KelmaDesktopTopBar(items: List<ToolbarEntry>, activeItem: String?, 
         ) {
             Box(Modifier.fillMaxWidth().height(1.dp).align(Alignment.TopCenter).background(Color.White.copy(alpha = 0.10f)))
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                items.forEach { KelmaTopBarItem(it, selected = activeItem == it.label) }
+                items.forEach { entry ->
+                    ToolbarTooltip(entry.tooltip) { KelmaTopBarItem(entry, selected = activeItem == entry.label || entry.on) }
+                }
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(KelmaBevels.barBorder))
@@ -64,7 +66,7 @@ private fun KelmaTopBarItem(item: ToolbarEntry, selected: Boolean) {
     val hovered by interactions.collectIsHoveredAsState()
     val lit = selected || hovered
     Box(
-        Modifier
+        item.modifier
             .height(32.dp)
             .background(if (lit) KelmaBevels.barItemOn else Color.Transparent, RoundedCornerShape(4.dp))
             .semantics { this.selected = selected }
@@ -100,3 +102,6 @@ internal fun kelmaFill(color: Color): Color = if (kelmaLook) Color.Transparent e
 /** The Kelma scheme's panel: card paper with a border, 8 dp corners and a 2 dp lip; nothing in the others. */
 internal fun Modifier.kelmaPanel(): Modifier =
     if (kelmaLook) bevel(KelmaBevels.card(), RoundedCornerShape(8.dp), lip = 2.dp) else this
+
+/** A phone bar's icons: ink in the Kelma scheme (green is for the one action), green in the others. */
+internal val KelmaColors.BarIcon: Color get() = if (kelmaLook) TextSecondary else GoldSoft

@@ -1,7 +1,8 @@
 # Assistant
 
 Kelma Review has an AI assistant (desktop toolbar **Assistant**; phones: the chat button on Decks; while
-studying: the reviewer's **Assistant** button, **⌘/Ctrl+J** on desktop, or **More › Ask about this card**).
+studying: the toolbar's **Assistant** on desktop, which toggles the panel, **⌘/Ctrl+J**, the chat button on phones,
+or **More › Ask about this card**).
 Learners describe what they want — "colour der nouns blue", "turn this list into cards", "the answer is wrong,
 fix it", "add a picture", "add audio", "split this card", "why do I keep failing these?", "set my daily
 limits" — and the assistant prepares the change instead of the learner editing HTML. It is also the app's help:
@@ -20,9 +21,9 @@ help bundled with the app, and where a tool can do it, the answer comes with the
   a heavyweight JavaFX WebView that hides anything drawn above it, and desktop has a single retained card
   browser, so proposal previews in the panel use the lightweight renderer. The learner can keep reviewing with
   the panel open; the answer buttons stay centred between the footer's side buttons and shrink instead of
-  overlapping. Entry points: the footer's **Assistant** button (tooltip names the shortcut), **⌘/Ctrl+J**
-  (toggles; free in the reviewer and in Anki's reviewer), the toolbar's Assistant item and More › Ask about
-  this card. **Esc** in the panel closes it and gives the keyboard back to the card; while the panel has the
+  overlapping. Entry points: the toolbar's **Assistant** item, which in the reviewer toggles the panel and is
+  lit while it is open (its tooltip names the shortcut; the footer has no second button), **⌘/Ctrl+J**
+  (toggles; free in the reviewer and in Anki's reviewer) and More › Ask about this card. **Esc** in the panel closes it and gives the keyboard back to the card; while the panel has the
   keyboard, typing never answers or edits the card.
 - **Phones:** the header's chat button opens the panel in the card's area (like the note editor), with a
   strip naming the card; closing returns to the same side of the card.

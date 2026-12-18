@@ -190,7 +190,7 @@ internal fun Modifier.coachTarget(step: TourStep): Modifier = composed {
             color = color,
             topLeft = Offset(-inset, -inset),
             size = Size(size.width + 2 * inset, size.height + 2 * inset),
-            cornerRadius = CornerRadius(14.dp.toPx() + inset),
+            cornerRadius = CornerRadius((if (kelmaLook) 5.dp else 14.dp).toPx() + inset),
             style = Stroke(width = 2.dp.toPx()),
         )
     }

@@ -19,6 +19,7 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -41,9 +42,14 @@ internal fun DeckSyncBadgeSlot(
         modifier = modifier.widthIn(min = DeckSyncBadgeSlotWidth),
         contentAlignment = Alignment.Center,
     ) {
-        DeckSyncBadge(changes)
+        // Only what is waiting to sync, and only with an account: a synced deck, or a collection kept without
+        // KelmaSync (sync is optional), leaves the column empty.
+        if (LocalDeckSyncMarks.current && (changes.added > 0 || changes.changed > 0)) DeckSyncBadge(changes)
     }
 }
+
+/** Whether the deck lists show sync marks: while signed in to KelmaSync (the deck list provides it). */
+internal val LocalDeckSyncMarks = staticCompositionLocalOf { true }
 
 /** What the badge means, for its tooltip and screen readers: "+1 ~2" alone explains nothing. */
 internal fun deckSyncBadgeDescription(changes: PendingDeckChanges): String {

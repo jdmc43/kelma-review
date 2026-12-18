@@ -101,19 +101,6 @@ internal object KelmaBevels {
         )
     }
 
-    /** A toggle that is on (the reviewer's Assistant while its panel is open): pressed in, shaded along its top. */
-    fun sunken(): Bevel = if (dark) {
-        Bevel(
-            Color(0xFF15171B), Color(0xFF1E2126), Color(0xFF3A3F47), Color.Transparent,
-            Color.Black.copy(alpha = 0.35f), Color(0xFFECEBE6),
-        )
-    } else {
-        Bevel(
-            Color(0xFFE2DBC9), Color(0xFFEDE7D8), Color(0xFFB8B0A0), Color.Transparent,
-            Color.Black.copy(alpha = 0.08f), Color(0xFF161513),
-        )
-    }
-
     /** A panel (the deck list): card paper, a border and a 2 dp lip. */
     fun card(): Bevel = if (dark) {
         Bevel(
@@ -128,8 +115,8 @@ internal object KelmaBevels {
     }
 
     /** The charcoal top bar, the same in light and dark (as the sites'). */
-    val barTop: Color get() = Color(if (dark) 0xFF22252B else 0xFF262420)
-    val barBottom: Color get() = Color(if (dark) 0xFF14161A else 0xFF161513)
+    val barTop: Color get() = Color(if (dark) 0xFF30343B else 0xFF262420)
+    val barBottom: Color get() = Color(if (dark) 0xFF1F2227 else 0xFF161513)
     val barBorder: Color get() = Color(if (dark) 0xFF0B0C0E else 0xFF0E0D0B)
     val barText: Color = Color(0xFFD7D5CE)
     val barTextOn: Color = Color.White

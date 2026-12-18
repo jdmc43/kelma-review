@@ -513,7 +513,7 @@ you apply or discard, and Undo takes back the last one. It also answers "how do 
 the right screen; its **How do I…?** list (also under **Help**) has these answers even offline and without an AI
 provider.
 
-- **Desktop:** **Assistant** in the toolbar; while reviewing, **Ctrl/Cmd+J** or the footer's **Assistant**.
+- **Desktop:** **Assistant** in the toolbar (while reviewing it opens the panel beside the card), or **Ctrl/Cmd+J**.
 - **Phones:** the chat button on the deck list or in the review.
 
 ## How do I set up the assistant?
