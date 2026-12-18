@@ -19,12 +19,6 @@ the complete license texts supplied by their dependency artifacts.
   (c) 2009–2022 The MathJax Consortium. It includes mhchemParser (Apache License 2.0, Copyright (c)
   2015–2021 Martin Hensel) and mj-context-menu (Apache License 2.0, The MathJax Consortium).
 - **OpenJFX / JavaFX WebKit desktop runtime** — GNU General Public License 2.0 with the Classpath Exception.
-- **Lexend** (`composeResources/font/lexend.ttf`, the Kelma scheme's headings) — SIL Open Font License 1.1,
-  Copyright 2018 The Lexend Project Authors, with Reserved Font Name “RevReading Lexend”; bundled unmodified, the
-  license text is `files/legal/OFL-Lexend.txt`.
-- **Atkinson Hyperlegible Next** (`composeResources/font/atkinson_hyperlegible_next.ttf`, the Kelma scheme's text) —
-  SIL Open Font License 1.1, Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors; bundled
-  unmodified, the license text is `files/legal/OFL-AtkinsonHyperlegibleNext.txt`.
 - **JUnit 4** (test only) — Eclipse Public License 1.0.
 
 Development-only FSRS oracle packages and their provenance are documented by

@@ -1,9 +1,7 @@
 package tech.kelma.app
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,9 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * The four answers as quiet keys, each marked in its colour ([Rating.color]): when the card comes back on top, the
- * answer's face and name, and a short straight mark under the name (clear of the rounded corners, not a stripe
- * along the bottom). Desktop adds each answer's key.
+ * The four answers as quiet keys, each marked in its colour ([Rating.color]): when the card comes back on top, then
+ * the answer's face and name. Desktop adds each answer's key.
  */
 @Composable
 internal fun AnswerButtons(
@@ -92,7 +89,7 @@ private fun AnswerTile(rating: Rating, interval: String?, desktopLayout: Boolean
                 start = 4.dp,
                 end = 4.dp,
                 top = if (desktopLayout) 0.dp else 2.dp,
-                bottom = if (desktopLayout) 3.dp else 4.dp,
+                bottom = if (desktopLayout) 7.dp else 9.dp,
             ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -119,11 +116,5 @@ private fun AnswerTile(rating: Rating, interval: String?, desktopLayout: Boolean
                 maxLines = 1,
             )
         }
-        Box(
-            Modifier
-                .padding(bottom = if (desktopLayout) 5.dp else 6.dp)
-                .size(width = 22.dp, height = 3.dp)
-                .background(rating.color),
-        )
     }
 }

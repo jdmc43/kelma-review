@@ -175,9 +175,7 @@ fun KelmaTheme(content: @Composable () -> Unit) {
             if (isDesktopApp) desktopColorScheme() else mobileColorScheme()
         },
         shapes = if (isDesktopApp) DesktopShapes else MobileShapes,
-        typography = (if (isDesktopApp) DesktopTypography else MobileTypography).let { type ->
-            if (KelmaColorSchemeState.current == KelmaColorScheme.Kelma) type.inKelmaFonts() else type
-        },
+        typography = if (isDesktopApp) DesktopTypography else MobileTypography,
         content = content,
     )
 }
