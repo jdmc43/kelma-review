@@ -5,6 +5,7 @@ import io.ktor.client.call.body
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
@@ -22,6 +23,18 @@ internal interface KelmaAccountService : AutoCloseable {
     suspend fun register(email: String, password: String): String
     suspend fun requestPasswordReset(email: String): String
     suspend fun deleteAccount(email: String, password: String)
+
+    /** The sign-in providers kelma.tech offers (Continue with Apple / Google). */
+    suspend fun providersOffered(): Set<SignInProvider> = emptySet()
+
+    /** A pending provider sign-in (Apple's hidden email) made into a new account: its one-time sign-in code. */
+    suspend fun createFromPending(pending: String): String = throw KelmaAccountException("Not available")
+
+    /** Adds a pending provider sign-in to the account with this email and password. */
+    suspend fun linkPending(email: String, password: String, pending: String): Unit = throw KelmaAccountException("Not available")
+
+    /** Adds a pending provider sign-in to the account kelma.tech's token belongs to. */
+    suspend fun linkPendingWithToken(kelmaToken: String, pending: String): Unit = throw KelmaAccountException("Not available")
 }
 
 internal class KelmaAccountException(message: String) : Exception(message)
@@ -77,10 +90,56 @@ internal class KelmaAccountClient(
         }
     }
 
+    override suspend fun providersOffered(): Set<SignInProvider> {
+        val response = runCatching { httpClient.get("$baseUrl/anon/oauth/providers") }.getOrNull() ?: return emptySet()
+        if (!response.status.isSuccess()) return emptySet()
+        val offered = runCatching { response.body<ProvidersResponse>() }.getOrNull() ?: return emptySet()
+        return buildSet {
+            if (offered.apple) add(SignInProvider.Apple)
+            if (offered.google) add(SignInProvider.Google)
+        }
+    }
+
+    override suspend fun createFromPending(pending: String): String {
+        val response = httpClient.post("$baseUrl/anon/oauth/pending/create") {
+            contentType(ContentType.Application.Json)
+            setBody(PendingRequest(pending))
+        }
+        if (!response.status.isSuccess()) throw KelmaAccountException(response.errorMessage("That sign-in has expired. Try Apple again."))
+        return response.body<CodeResponse>().code.ifBlank { throw KelmaAccountException("kelma.tech did not return a sign-in code") }
+    }
+
+    override suspend fun linkPending(email: String, password: String, pending: String) {
+        val login = httpClient.post("$baseUrl/anon/log_in") {
+            contentType(ContentType.Application.Json)
+            setBody(AccountLoginRequest(email.normalizedAccountEmail(), password))
+        }
+        if (!login.status.isSuccess()) throw KelmaAccountException(login.errorMessage("Could not verify the account password"))
+        linkPendingWithToken(login.body<AccountLoginResponse>().token, pending)
+    }
+
+    override suspend fun linkPendingWithToken(kelmaToken: String, pending: String) {
+        val response = httpClient.post("$baseUrl/user/oauth/link") {
+            bearerAuth(kelmaToken)
+            contentType(ContentType.Application.Json)
+            setBody(PendingRequest(pending))
+        }
+        if (!response.status.isSuccess()) throw KelmaAccountException(response.errorMessage("Apple could not be added to this account"))
+    }
+
     override fun close() {
         httpClient.close()
     }
 }
+
+@Serializable
+private data class ProvidersResponse(val google: Boolean = false, val apple: Boolean = false)
+
+@Serializable
+private data class PendingRequest(val pending: String)
+
+@Serializable
+private data class CodeResponse(val code: String = "")
 
 @Serializable
 private data class AccountRegistrationRequest(

@@ -124,6 +124,19 @@ class KelmaSyncClient(
         return response.body()
     }
 
+    /** Signs in with kelma.tech's one-time code (from Continue with Google or Apple). */
+    suspend fun loginWithCode(code: String): CodeLoginResponse {
+        val response = http.post("$baseUrl/v2/auth/code") {
+            contentType(ContentType.Application.Json)
+            setBody(CodeLoginRequest(code = code, clientLabel = clientLabel))
+        }
+        if (!response.status.isSuccess()) {
+            val error = runCatching { response.body<SyncError>() }.getOrNull()
+            throw KelmaSyncException(error?.message?.takeIf { it.isNotBlank() } ?: "That sign-in has expired. Try again.")
+        }
+        return response.body()
+    }
+
     override suspend fun push(token: String, plan: SyncUploadPlan): SyncPushResult =
         pusher.push(token, plan) {}
 

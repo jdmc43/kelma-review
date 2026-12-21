@@ -60,6 +60,8 @@ fun SignInScreen(
     onOpenUri: ((String) -> Unit)? = null,
     /** A saved account whose server asked it to sign in again: filled in, waiting for its password. */
     signInAgain: LocalAccountChoice? = null,
+    /** Continue with Apple / Google (ProviderSignInButtons.kt). */
+    providers: ProviderSignInUi = ProviderSignInUi(),
 ) {
     val uriHandler = LocalUriHandler.current
     val openUri = onOpenUri ?: { uri: String -> uriHandler.openUri(uri) }
@@ -129,6 +131,7 @@ fun SignInScreen(
             onCreateAccount = { showMode(AccountAccessMode.Register) },
             onForgotPassword = { showMode(AccountAccessMode.ResetPassword) },
             onBack = onBack,
+            providers = providers,
         )
     } else {
         MobileSignInScreen(
@@ -146,6 +149,7 @@ fun SignInScreen(
             onCreateAccount = { showMode(AccountAccessMode.Register) },
             onForgotPassword = { showMode(AccountAccessMode.ResetPassword) },
             onBack = onBack,
+            providers = providers,
         )
     }
 }
@@ -166,6 +170,7 @@ private fun DesktopSignInScreen(
     onCreateAccount: () -> Unit,
     onForgotPassword: () -> Unit,
     onBack: () -> Unit,
+    providers: ProviderSignInUi,
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = KelmaDesktopColors.Background) {
         Column(modifier = Modifier.safeContentPadding()) {
@@ -203,6 +208,7 @@ private fun DesktopSignInScreen(
                             onSelectAccount = onSelectAccount,
                             desktop = true,
                         )
+                        if (!server.custom) ProviderSignInSection(providers, enabled = !signingIn, desktop = true)
                         SignInFields(
                             username,
                             password,
@@ -240,6 +246,7 @@ private fun MobileSignInScreen(
     onCreateAccount: () -> Unit,
     onForgotPassword: () -> Unit,
     onBack: () -> Unit,
+    providers: ProviderSignInUi,
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = KelmaColors.Background) {
         Box(modifier = Modifier.safeContentPadding().fillMaxSize()) {
@@ -289,6 +296,7 @@ private fun MobileSignInScreen(
                     onSelectAccount = onSelectAccount,
                     desktop = false,
                 )
+                if (!server.custom) ProviderSignInSection(providers, enabled = !signingIn, desktop = false)
                 SignInFields(
                     username,
                     password,

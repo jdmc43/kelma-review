@@ -23,14 +23,22 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <!-- adjustResize: the window never pans for the keyboard; Compose pads for it (safe-content and IME insets). -->
+        <!-- singleTask: Continue with Apple / Google comes back (kelma-review://signin) to the running app. -->
         <activity
             android:exported="true"
+            android:launchMode="singleTask"
             android:name=".MainActivity"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="kelma-review" android:host="signin" />
             </intent-filter>
         </activity>
     </application>
