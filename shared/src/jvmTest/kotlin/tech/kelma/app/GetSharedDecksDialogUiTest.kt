@@ -12,7 +12,7 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class GetSharedDecksDialogUiTest {
     @Test
-    fun offersKelmaAndAnkiWebLinks() = runComposeUiTest {
+    fun offersAnkiWeb() = runComposeUiTest {
         val opened = AtomicReference<String?>(null)
         setContent {
             KelmaTheme {
@@ -20,10 +20,7 @@ class GetSharedDecksDialogUiTest {
             }
         }
 
-        onNodeWithText("Kelma").assertExists()
         onNodeWithText("AnkiWeb").assertExists()
-        onNodeWithTag("shared-decks-kelma").performClick()
-        assertEquals(KelmaSharedDecksUrl, opened.get())
         onNodeWithTag("shared-decks-ankiweb").performClick()
         assertEquals(AnkiWebSharedDecksUrl, opened.get())
     }
