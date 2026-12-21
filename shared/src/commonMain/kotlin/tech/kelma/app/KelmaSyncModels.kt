@@ -25,6 +25,22 @@ data class LoginResponse(
 )
 
 @Serializable
+data class CodeLoginRequest(
+    val code: String,
+    @SerialName("client_label") val clientLabel: String,
+)
+
+/** A sign-in with kelma.tech's one-time code (Google or Apple there): the sync sign-in, whose account it is, and
+ * kelma.tech's own token for it. */
+@Serializable
+data class CodeLoginResponse(
+    val token: String,
+    @SerialName("client_id") val clientId: String,
+    val username: String,
+    @SerialName("kelma_token") val kelmaToken: String = "",
+)
+
+@Serializable
 data class SyncError(
     val error: String = "request_failed",
     val message: String = "",

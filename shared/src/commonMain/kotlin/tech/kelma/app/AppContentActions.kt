@@ -5,6 +5,7 @@ internal data class AppContentActions(
     val requestSync: () -> Unit,
     val redownloadCollection: () -> Unit,
     val signIn: (username: String, password: String, endpoint: String) -> Unit,
+    val providerSignIn: ProviderSignInActions = ProviderSignInActions(),
     val registerAccount: (String, String) -> Unit,
     val requestPasswordReset: (String) -> Unit,
     val clearAccountAccessFeedback: () -> Unit,

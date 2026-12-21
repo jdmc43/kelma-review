@@ -428,24 +428,7 @@ internal fun AppContent(
             },
         )
         when {
-            showSignIn -> SignInScreen(
-                signingIn = working,
-                error = error,
-                message = accountAccessMessage,
-                accounts = savedAccounts,
-                onSelectAccount = actions.selectAccount,
-                onBack = {
-                    showSignIn = false
-                    actions.clearAccountAccessFeedback()
-                },
-                onSignIn = actions.signIn,
-                onRegister = actions.registerAccount,
-                onRequestPasswordReset = actions.requestPasswordReset,
-                onClearFeedback = actions.clearAccountAccessFeedback,
-                signInAgain = accountRegistry.activeAccount()
-                    ?.takeIf { token == null }
-                    ?.let { LocalAccountChoice(it.username, it.endpoint) },
-            )
+            showSignIn -> AccountSignInRoute(state, actions, savedAccounts, accountRegistry) { showSignIn = false }
             state.firstRun.value && onboardingFlows != null -> FirstRunScreen(onboardingFlows.firstRunActions)
             destination == CollectionDestination.Sync -> SyncScreen(
                 entries = syncLogs,

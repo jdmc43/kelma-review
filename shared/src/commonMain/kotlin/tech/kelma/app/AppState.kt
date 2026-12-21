@@ -35,6 +35,9 @@ internal class AppState {
     val pendingAddPrefill = mutableStateOf<AddPrefill?>(null)
     val initialBrowseQuery = mutableStateOf("")
     val showSignIn = mutableStateOf(false)
+    /** Continue with Apple / Google: the providers kelma.tech offers, and Apple's hidden email waiting on a choice. */
+    val providersOffered = mutableStateOf<Set<SignInProvider>>(emptySet())
+    val providerPending = mutableStateOf<String?>(null)
     val working = mutableStateOf(false)
     val error = mutableStateOf<String?>(null)
     val accountAccessMessage = mutableStateOf<String?>(null)
