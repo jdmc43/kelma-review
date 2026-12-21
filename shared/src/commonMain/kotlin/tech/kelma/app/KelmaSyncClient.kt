@@ -132,7 +132,13 @@ class KelmaSyncClient(
         }
         if (!response.status.isSuccess()) {
             val error = runCatching { response.body<SyncError>() }.getOrNull()
-            throw KelmaSyncException(error?.message?.takeIf { it.isNotBlank() } ?: "That sign-in has expired. Try again.")
+            throw KelmaSyncException(
+                when (error?.error) {
+                    "invalid_code" -> "That sign-in has expired. Try again."
+                    "account_deletion_pending" -> "This account is being deleted, so it can't sign in."
+                    else -> "Kelma couldn't finish signing you in. Try again in a moment."
+                },
+            )
         }
         return response.body()
     }
