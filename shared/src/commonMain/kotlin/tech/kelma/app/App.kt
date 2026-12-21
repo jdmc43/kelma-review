@@ -761,17 +761,14 @@ fun App(externalPluginsEnabled: Boolean = true, onQuit: () -> Unit = {}) {
                 exception.message ?: "Could not save the renderer assignment"
             }
         }
+    val providerLauncher = rememberProviderSignInLauncher()
+    LaunchedEffect(accountClient) { appState.providersOffered.value = accountClient.providersOffered() }
     val accountAccess = accountAccessCallbacks(
         state = appState,
         accountRegistry = accountRegistry,
-        login = { endpoint, username, password ->
-            val client = KelmaSyncClient(endpoint = endpoint)
-            try {
-                client.login(username, password)
-            } finally {
-                client.close()
-            }
-        },
+        login = ::syncLogin,
+        loginWithCode = ::syncLoginWithCode,
+        launchProvider = { providerLauncher.launch(it, DefaultKelmaAccountEndpoint) },
         accountService = accountClient,
         scope = scope,
         setPendingSignIn = { pendingAccountSignIn = it },
@@ -824,6 +821,7 @@ fun App(externalPluginsEnabled: Boolean = true, onQuit: () -> Unit = {}) {
                 requestSync = requestSync,
                 redownloadCollection = redownloadCollection,
                 signIn = accountAccess.signIn,
+                providerSignIn = accountAccess.providers,
                 registerAccount = accountAccess.registerAccount,
                 requestPasswordReset = accountAccess.requestPasswordReset,
                 clearAccountAccessFeedback = accountAccess.clearFeedback,
