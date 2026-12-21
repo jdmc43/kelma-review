@@ -44,7 +44,9 @@ fun App(externalPluginsEnabled: Boolean = true, onQuit: () -> Unit = {}) {
         KelmaReviewFinishedCountState.save = accountRegistry::setShowReviewFinishedCount
         KelmaWordScriptsState.scripts = accountRegistry.wordScripts()
         KelmaWordScriptsState.save = accountRegistry::setWordScript
+        StoreRatingPrompt.completed = accountRegistry::completedDeckOn
         onDispose {
+            StoreRatingPrompt.completed = null
             KelmaColorSchemeState.save = null
             KelmaReviewRoundTimerState.save = null
             KelmaReviewFinishedCountState.save = null

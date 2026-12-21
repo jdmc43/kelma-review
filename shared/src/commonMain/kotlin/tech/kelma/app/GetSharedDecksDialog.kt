@@ -16,7 +16,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-internal const val KelmaSharedDecksUrl = "https://kelma.tech/"
 internal const val AnkiWebSharedDecksUrl = "https://ankiweb.net/shared/decks"
 
 @Composable
@@ -31,15 +30,6 @@ internal fun GetSharedDecksDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Opens the website in your browser. Download a deck there, then add it here with Import File.")
-                SharedDeckSource(
-                    title = "Kelma",
-                    address = "kelma.tech",
-                    testTag = "shared-decks-kelma",
-                    onClick = {
-                        onDismiss()
-                        onOpenUri(KelmaSharedDecksUrl)
-                    },
-                )
                 SharedDeckSource(
                     title = "AnkiWeb",
                     address = "ankiweb.net/shared/decks",
