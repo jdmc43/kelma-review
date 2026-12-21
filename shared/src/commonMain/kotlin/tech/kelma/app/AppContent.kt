@@ -28,12 +28,14 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
+import tech.kelma.app.assistant.forgetKelmaToken
 
 @Composable
 internal fun AppContent(
     state: AppState,
     store: PersistentCollectionStore,
     assistantController: tech.kelma.app.assistant.AssistantController,
+    credentialVault: CredentialVault,
     accountRegistry: LocalAccountRegistry,
     accountService: KelmaAccountService,
     scope: CoroutineScope,
@@ -309,6 +311,15 @@ internal fun AppContent(
         setError = { error = it },
         setPluginHostState = { pluginHostState = it },
         leaveAccount = actions.signOut,
+        confirmWith = actions.providerSignIn.confirm,
+        forgetKelmaToken = { email, signedOutOnly ->
+            withContext(Dispatchers.Default) { forgetKelmaToken(accountRegistry, credentialVault, email, signedOutOnly) }
+        },
+    )
+    val providerConfirm = ProviderConfirm(
+        offered = state.providersOffered.value,
+        confirm = actions.providerSignIn.confirm,
+        deleteAccount = accountDeviceActions.deleteKelmaAccountWith,
     )
     val openAssistant = { destination = destination.navigate(CollectionNavigationAction.OpenAssistant) }
     val notetypeHost = remember(ProjectionIdentity(displayCollection), ProjectionIdentity(localContent.notetypeEdits)) {
@@ -386,6 +397,7 @@ internal fun AppContent(
         LocalBrowsePageLoader provides browsePageLoader,
         LocalBrowseFirstPages provides browseFirstPages,
         LocalOpenAssistant provides openAssistant,
+        LocalProviderConfirm provides providerConfirm,
         LocalReviewAssistant provides reviewAssistant,
         LocalCardPrerequisites provides cardPrerequisitesHost,
         LocalNotetypes provides notetypeHost,

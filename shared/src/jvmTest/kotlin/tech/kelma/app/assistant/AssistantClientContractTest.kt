@@ -109,10 +109,10 @@ class AssistantClientContractTest {
 
     @Test
     fun plansOpenThePricingSectionOfTheAccountsSite() {
-        assertEquals("https://kelma.tech/#pricing", kelmaPlansUrl(DefaultAssistantKelmaEndpoint))
+        assertEquals("https://kelmaimmersion.com/#pricing", kelmaPlansUrl(DefaultAssistantKelmaEndpoint))
         assertEquals("https://rolling.kelma.tech/#pricing", kelmaPlansUrl("https://rolling.kelma.tech/async/"))
         assertEquals("http://localhost:3001/#pricing", kelmaPlansUrl("http://localhost:3001/async"))
-        assertEquals("https://kelma.tech/#pricing", kelmaPlansUrl("not a url"))
+        assertEquals("https://kelmaimmersion.com/#pricing", kelmaPlansUrl("not a url"))
     }
 
     @Test

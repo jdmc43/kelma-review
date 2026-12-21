@@ -155,6 +155,26 @@ internal class KelmaAssistantAccount(endpoint: String, private val httpClient: H
         }
     }
 
+    /** Trades kelma.tech's one-time sign-in code (Continue with Apple / Google) for the account's email and token. */
+    suspend fun redeem(code: String): Pair<String, String> {
+        val response = call {
+            httpClient.post("$base/anon/redeem_sign_in_code") {
+                header("X-Kelma-Distribution", KelmaReviewDistribution)
+                contentType(ContentType.Application.Json)
+                setBody(CodeRequest(code))
+            }
+        }
+        if (response.status.value == 400) {
+            throw AssistantModelException(AssistantModelException.Kind.SignInRequired, "That sign-in has expired. Try again.")
+        }
+        response.throwIfFailed()
+        val signedIn = response.body<LoginResponse>()
+        if (signedIn.token.isBlank() || signedIn.email.isBlank()) {
+            throw AssistantModelException(AssistantModelException.Kind.Unavailable, "kelma.tech did not return a sign-in token.")
+        }
+        return signedIn.email to signedIn.token
+    }
+
     suspend fun consentAccepted(token: String): Boolean {
         val response = call { httpClient.get("$base/user/ai-consent") { bearerAuth(token) } }
         response.throwIfFailed()
@@ -303,7 +323,10 @@ private data class ReviewReasoning(val efforts: List<String> = emptyList(), @Ser
 private data class LoginRequest(val email: String, val password: String)
 
 @Serializable
-private data class LoginResponse(val token: String = "")
+private data class LoginResponse(val token: String = "", val email: String = "")
+
+@Serializable
+private data class CodeRequest(val code: String)
 
 @Serializable
 private data class ConsentStatus(val accepted: Boolean = false, val version: String = "")
