@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -43,6 +44,15 @@ data class ProviderSignInUi(
     val pending: Boolean = false,
     val actions: ProviderSignInActions = ProviderSignInActions(),
 )
+
+/** Asking Apple or Google again once signed in: to delete the account, or to sign the assistant in. */
+internal class ProviderConfirm(
+    val offered: Set<SignInProvider> = emptySet(),
+    val confirm: suspend (SignInProvider) -> ProviderAnswer = { ProviderAnswer.Cancelled },
+    val deleteAccount: (SignInProvider) -> Unit = {},
+)
+
+internal val LocalProviderConfirm = staticCompositionLocalOf { ProviderConfirm() }
 
 /**
  * Continue with Apple / Continue with Google, in the providers' own button styles (black with Apple's logo, white
@@ -65,7 +75,13 @@ internal fun ProviderSignInSection(ui: ProviderSignInUi, enabled: Boolean, deskt
 }
 
 @Composable
-private fun ProviderButton(provider: SignInProvider, enabled: Boolean, onClick: () -> Unit) {
+internal fun ProviderButton(
+    provider: SignInProvider,
+    enabled: Boolean,
+    label: String = "Continue with ${provider.label}",
+    tag: String = "sign-in-${provider.key}",
+    onClick: () -> Unit,
+) {
     val apple = provider == SignInProvider.Apple
     val shape = RoundedCornerShape(5.dp)
     Row(
@@ -75,7 +91,7 @@ private fun ProviderButton(provider: SignInProvider, enabled: Boolean, onClick: 
             .background(if (apple) Color.Black else Color.White, shape)
             .border(BorderStroke(1.dp, if (apple) Color.Black else Color(0xFF747775)), shape)
             .clickable(enabled = enabled, onClick = onClick)
-            .testTag("sign-in-${provider.key}")
+            .testTag(tag)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
@@ -83,7 +99,7 @@ private fun ProviderButton(provider: SignInProvider, enabled: Boolean, onClick: 
         Image(painterResource(if (apple) Res.drawable.apple_logo else Res.drawable.google_g), contentDescription = null)
         Spacer(Modifier.width(10.dp))
         Text(
-            "Continue with ${provider.label}",
+            label,
             color = if (apple) Color.White else Color(0xFF1F1F1F),
             fontWeight = FontWeight.SemiBold,
             fontSize = 15.sp,

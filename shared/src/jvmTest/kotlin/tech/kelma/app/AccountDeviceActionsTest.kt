@@ -79,6 +79,50 @@ class AccountDeviceActionsTest {
     }
 
     @Test
+    fun deletingWithAppleOrGoogleNeedsTheirAnswerAndBackingOutDeletesNothing() = runBlocking {
+        val fixture = accountFixture()
+        val accountService = RecordingAccountService()
+        var working = false
+        var leftAccount = false
+        val errors = mutableListOf<String>()
+        var answer: ProviderAnswer = ProviderAnswer.Cancelled
+        val actions = accountDeviceActions(
+            accountRegistry = fixture.registry,
+            accountService = accountService,
+            store = fixture.store,
+            pluginHost = fixture.pluginHost,
+            scope = this,
+            isWorking = { working },
+            isRestored = { true },
+            setWorking = { working = it },
+            setError = { errors += it },
+            setPluginHostState = {},
+            leaveAccount = { leftAccount = true },
+            confirmWith = { answer },
+        )
+        suspend fun deleteWithGoogle() {
+            actions.deleteKelmaAccountWith(SignInProvider.Google)
+            coroutineContext[Job]?.children?.toList().orEmpty().joinAll()
+        }
+
+        deleteWithGoogle()
+        answer = ProviderAnswer.Pending("not-this-account")
+        deleteWithGoogle()
+        assertNull(accountService.deleted)
+        assertFalse(working)
+        assertFalse(leftAccount)
+        assertEquals(1, fixture.registry.accounts().size)
+        assertEquals(1, errors.size)
+
+        answer = ProviderAnswer.Code("fresh-code")
+        deleteWithGoogle()
+        assertEquals("person@example.com" to "code fresh-code", accountService.deleted)
+        assertTrue(leftAccount)
+        assertTrue(fixture.registry.accounts().isEmpty())
+        fixture.close()
+    }
+
+    @Test
     fun deleteAccountReauthenticatesThenClearsLocalAndCloudIdentity() = runBlocking {
         val fixture = accountFixture()
         val accountService = RecordingAccountService()
@@ -120,6 +164,10 @@ private class RecordingAccountService : KelmaAccountService {
 
     override suspend fun deleteAccount(email: String, password: String) {
         deleted = email to password
+    }
+
+    override suspend fun deleteAccountWithCode(email: String, code: String) {
+        deleted = email to "code $code"
     }
 
     override fun close() = Unit

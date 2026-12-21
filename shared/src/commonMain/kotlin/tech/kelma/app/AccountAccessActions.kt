@@ -8,6 +8,8 @@ data class ProviderSignInActions(
     val signIn: (SignInProvider) -> Unit = {},
     val createPendingAccount: () -> Unit = {},
     val cancelPending: () -> Unit = {},
+    /** Asks Apple or Google again, to confirm deleting the account or to sign the assistant in. */
+    val confirm: suspend (SignInProvider) -> ProviderAnswer = { ProviderAnswer.Cancelled },
 )
 
 internal data class AccountAccessCallbacks(
@@ -32,20 +34,34 @@ internal fun accountAccessCallbacks(
     setDatabaseName: (String) -> Unit,
     loginWithCode: suspend (endpoint: String, code: String) -> CodeLoginResponse = ::syncLoginWithCode,
     launchProvider: suspend (SignInProvider) -> ProviderAnswer = { ProviderAnswer.Cancelled },
+    /** Keeps kelma.tech's own token from a sign-in with Apple or Google (for the assistant). */
+    keepKelmaToken: suspend (email: String, token: String) -> Unit = { _, _ -> },
 ): AccountAccessCallbacks {
-    fun completeSignIn(endpoint: String, username: String, auth: LoginResponse) {
+    fun completeSignIn(endpoint: String, username: String, auth: LoginResponse, notice: String? = null) {
         // Each account belongs to the server it signed in to; the same
         // username on another server is a separate local account.
         val targetDatabase = accountRegistry.activate(endpoint, username)
         state.clearDisplayedAccount()
         state.token.value = auth.token
-        setPendingSignIn(PendingAccountSignIn(username, auth, endpoint))
+        setPendingSignIn(PendingAccountSignIn(username, auth, endpoint, notice))
         state.showSignIn.value = false
         state.destination.value = CollectionDestination.Sync
         state.restored.value = false
         setDatabaseName(targetDatabase)
     }
 
+    // Adds the waiting Apple sign-in to the account being signed in to: what to say when it couldn't be.
+    suspend fun addPending(link: suspend (String) -> Unit): String? {
+        val pending = state.providerPending.value ?: return null
+        state.providerPending.value = null
+        return try {
+            link(pending)
+            null
+        } catch (exception: Exception) {
+            "You're signed in, but Apple wasn't added to this account: " +
+                exception.userMessage("try it again from Account on kelmaimmersion.com").trimEnd('.') + "."
+        }
+    }
     val signIn: (String, String, String) -> Unit = signIn@{ username, password, requestedEndpoint ->
         if (state.working.value || !state.restored.value) return@signIn
         val endpoint = try {
@@ -62,11 +78,12 @@ internal fun accountAccessCallbacks(
             try {
                 val auth = login(endpoint, username, password)
                 // Apple's hidden email waiting: it signs in to this account from now on.
-                state.providerPending.value?.takeIf { endpoint == DefaultKelmaSyncEndpoint }?.let { pending ->
-                    runCatching { accountService.linkPending(username, password, pending) }
-                    state.providerPending.value = null
+                val notice = if (endpoint == DefaultKelmaSyncEndpoint) {
+                    addPending { accountService.linkPending(username, password, it) }
+                } else {
+                    null
                 }
-                completeSignIn(endpoint, username, auth)
+                completeSignIn(endpoint, username, auth, notice)
             } catch (exception: Exception) {
                 state.error.value = exception.userMessage(
                     "Could not connect to ${SyncServerAddress.label(endpoint)}",
@@ -81,12 +98,11 @@ internal fun accountAccessCallbacks(
     // Apple sign-in (when this was its "I already have an account") is added to that account.
     suspend fun signInWithCode(code: String, linkPending: Boolean) {
         val auth = loginWithCode(DefaultKelmaSyncEndpoint, code)
-        val pending = state.providerPending.value
-        if (linkPending && pending != null && auth.kelmaToken.isNotBlank()) {
-            runCatching { accountService.linkPendingWithToken(auth.kelmaToken, pending) }
-        }
+        val notice = if (linkPending) addPending { accountService.linkPendingWithToken(auth.kelmaToken, it) } else null
         state.providerPending.value = null
-        completeSignIn(DefaultKelmaSyncEndpoint, auth.username, LoginResponse(auth.token, auth.clientId))
+        // (The assistant's sign-in is a convenience: failing to keep it never stops this one.)
+        runCatching { keepKelmaToken(auth.username, auth.kelmaToken) }
+        completeSignIn(DefaultKelmaSyncEndpoint, auth.username, LoginResponse(auth.token, auth.clientId), notice)
     }
 
     fun launchProviderWork(work: suspend () -> Unit) {
@@ -125,6 +141,7 @@ internal fun accountAccessCallbacks(
             if (pending != null) launchProviderWork { signInWithCode(accountService.createFromPending(pending), linkPending = false) }
         },
         cancelPending = { state.providerPending.value = null },
+        confirm = launchProvider,
     )
 
     fun launchRequest(request: suspend () -> String) {

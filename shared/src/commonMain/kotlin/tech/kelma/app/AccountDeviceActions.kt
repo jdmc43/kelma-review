@@ -12,6 +12,8 @@ internal data class AccountDeviceActions(
     val signOut: () -> Unit,
     val removeFromDevice: () -> Unit,
     val deleteKelmaAccount: (String) -> Unit,
+    /** The same, confirmed with Apple or Google instead of a password. */
+    val deleteKelmaAccountWith: (SignInProvider) -> Unit = {},
 )
 
 internal fun accountDeviceActions(
@@ -26,6 +28,9 @@ internal fun accountDeviceActions(
     setError: (String) -> Unit,
     setPluginHostState: (PluginHostState) -> Unit,
     leaveAccount: () -> Unit,
+    confirmWith: suspend (SignInProvider) -> ProviderAnswer = { ProviderAnswer.Cancelled },
+    /** Drops this account's kelma.tech token (the assistant's), [signedOutOnly] when only signing out. */
+    forgetKelmaToken: suspend (email: String, signedOutOnly: Boolean) -> Unit = { _, _ -> },
 ): AccountDeviceActions {
     val activeAccount = accountRegistry.activeAccount()
     val signOut: () -> Unit = signOut@{
@@ -34,6 +39,7 @@ internal fun accountDeviceActions(
         scope.launch {
             try {
                 withContext(Dispatchers.Default) { store.signOutPreservingCollection() }
+                activeAccount?.let { forgetKelmaToken(it.username, true) }
                 setWorking(false)
                 leaveAccount()
             } catch (exception: Exception) {
@@ -56,6 +62,7 @@ internal fun accountDeviceActions(
                     pluginHost.close()
                     store.clearAll()
                 }
+                forgetKelmaToken(account.username, false)
                 accountRegistry.remove(account.endpoint, account.username)
                 setPluginHostState(pluginHost.state())
                 setWorking(false)
@@ -66,17 +73,22 @@ internal fun accountDeviceActions(
             }
         }
     }
-    val deleteKelmaAccount: (String) -> Unit = delete@{ password ->
+    // confirm deletes the account on kelma.tech; false when the person backed out.
+    fun delete(confirm: suspend (LocalAccountRecord) -> Boolean) {
         val account = activeAccount
-        if (isWorking() || !isRestored()) return@delete
+        if (isWorking() || !isRestored()) return
         if (account == null) {
             setError("The active Kelma account could not be identified")
-            return@delete
+            return
         }
         setWorking(true)
         scope.launch {
             try {
-                accountService.deleteAccount(account.username, password)
+                if (!confirm(account)) {
+                    setWorking(false)
+                    return@launch
+                }
+                forgetKelmaToken(account.username, false)
                 withContext(Dispatchers.Default) {
                     pluginHost.close()
                     store.clearAll()
@@ -91,11 +103,32 @@ internal fun accountDeviceActions(
             }
         }
     }
+    val deleteKelmaAccount: (String) -> Unit = { password ->
+        delete { account ->
+            accountService.deleteAccount(account.username, password)
+            true
+        }
+    }
+    val deleteKelmaAccountWith: (SignInProvider) -> Unit = { provider ->
+        delete { account ->
+            when (val answer = confirmWith(provider)) {
+                is ProviderAnswer.Code -> {
+                    accountService.deleteAccountWithCode(account.username, answer.code)
+                    true
+                }
+                is ProviderAnswer.Pending ->
+                    throw KelmaAccountException("That ${provider.label} account doesn't sign in to this Kelma account, so nothing was deleted.")
+                is ProviderAnswer.Failed -> throw KelmaAccountException(answer.message)
+                ProviderAnswer.Cancelled -> false
+            }
+        }
+    }
     return AccountDeviceActions(
         activeAccount?.username,
         activeAccount?.endpoint,
         signOut,
         removeFromDevice,
         deleteKelmaAccount,
+        deleteKelmaAccountWith,
     )
 }

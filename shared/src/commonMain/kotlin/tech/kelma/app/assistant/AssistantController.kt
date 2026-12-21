@@ -91,9 +91,19 @@ internal class AssistantController(
         val base = endpoint.trim().trimEnd('/').ifBlank { DefaultAssistantKelmaEndpoint }
         require(base.startsWith("https://")) { "The Kelma server must start with https://" }
         val token = KelmaAssistantAccount(base, httpClient).signIn(email, password)
+        keepSignIn(base, email, token)
+    }
+
+    /** The same with Apple or Google: kelma.tech's one-time code from that sign-in. */
+    suspend fun signInWithCode(code: String): String? = attempt {
+        val (email, token) = KelmaAssistantAccount(DefaultAssistantKelmaEndpoint, httpClient).redeem(code)
+        keepSignIn(DefaultAssistantKelmaEndpoint, email, token)
+    }
+
+    private suspend fun keepSignIn(base: String, email: String, token: String) {
         val normalized = email.trim().lowercase()
         withContext(io) { vault.write(kelmaAssistantVaultKey(base, normalized), token) }
-        save(settings.value.copy(provider = AssistantProvider.Kelma, kelmaEndpoint = base, kelmaEmail = normalized))
+        save(settings.value.copy(provider = AssistantProvider.Kelma, kelmaEndpoint = base, kelmaEmail = normalized, kelmaFromAccount = false))
         refresh()
     }
 

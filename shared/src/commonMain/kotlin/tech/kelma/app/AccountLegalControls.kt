@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -59,6 +60,7 @@ internal fun AccountLegalControlsDialog(
     onDismiss: () -> Unit,
 ) {
     var confirmation by remember { mutableStateOf<AccountConfirmation?>(null) }
+    val providerConfirm = LocalProviderConfirm.current
     when (confirmation) {
         AccountConfirmation.RemoveFromDevice -> RemoveFromDeviceConfirmation(
             username = username,
@@ -71,6 +73,12 @@ internal fun AccountLegalControlsDialog(
         AccountConfirmation.DeleteKelmaAccount -> DeleteKelmaAccountConfirmation(
             username = username,
             working = working,
+            onConfirmWith = { provider ->
+                confirmation = null
+                onDismiss()
+                providerConfirm.deleteAccount(provider)
+            },
+            offered = providerConfirm.offered,
             onConfirm = { password ->
                 confirmation = null
                 onDeleteKelmaAccount(password)
@@ -196,7 +204,7 @@ private fun AccountLegalOverview(
                     AccountAction(
                         title = "Delete Kelma account",
                         description = "Permanently delete your Kelma account for every Kelma app. " +
-                            "You confirm with your password.",
+                            "You confirm with your password, Apple or Google.",
                         testTag = "account-delete-kelma",
                         enabled = !working,
                         destructive = true,
@@ -342,6 +350,8 @@ private fun DeleteKelmaAccountConfirmation(
     username: String?,
     working: Boolean,
     onConfirm: (String) -> Unit,
+    onConfirmWith: (SignInProvider) -> Unit,
+    offered: Set<SignInProvider>,
     onBack: () -> Unit,
 ) {
     var password by remember { mutableStateOf("") }
@@ -367,6 +377,24 @@ private fun DeleteKelmaAccountConfirmation(
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                 )
+                // An account made with Apple or Google has no password.
+                if (offered.isNotEmpty()) {
+                    Text(
+                        "No password? Confirm with the account you sign in with. Kelma deletes it right after.",
+                        modifier = Modifier.padding(top = 16.dp, bottom = 10.dp),
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                    )
+                    SignInProvider.entries.filter { it in offered }.forEach { provider ->
+                        ProviderButton(
+                            provider,
+                            enabled = !working,
+                            label = "Delete with ${provider.label}",
+                            tag = "delete-account-${provider.key}",
+                        ) { onConfirmWith(provider) }
+                        Spacer(Modifier.height(8.dp))
+                    }
+                }
             }
         },
         confirmButton = {

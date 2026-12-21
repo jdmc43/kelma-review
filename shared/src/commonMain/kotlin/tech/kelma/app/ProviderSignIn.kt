@@ -15,7 +15,7 @@ enum class SignInProvider(val key: String, val label: String) {
     Google("google", "Google"),
 }
 
-internal sealed interface ProviderAnswer {
+sealed interface ProviderAnswer {
     data class Code(val code: String) : ProviderAnswer
     data class Pending(val token: String) : ProviderAnswer
     data object Cancelled : ProviderAnswer
