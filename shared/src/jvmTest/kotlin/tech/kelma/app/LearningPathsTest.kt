@@ -97,6 +97,8 @@ class LearningPathsTest {
         assertEquals(setOf(sentence.cardId), waiting)
         assertTrue(added.words().startsWith("Added to Sentences, after ${added.first.size} to learn first: "), added.words())
 
+        assertEquals("man", store.words.effective("de").meanings.single { it.lemma == "de:Mann" }.meaning.substringBefore(','), "shown in Lemmas")
+
         // Again: everything it needs has a card, so only itself is added, and waits too.
         val second = note("German::Vocabulary", "Er sieht den Mann.", "He sees the man.")
         val (_, again) = assertNotNull(paths.plan(second))
@@ -105,7 +107,7 @@ class LearningPathsTest {
 
         paths.undo(added.undo)
         assertTrue(content().cards.isEmpty() && store.loadLocalContent().cardLinks.isEmpty())
-        assertTrue(lemmaStates(store.words.effective("de")).isEmpty() && store.words.effective("de").links.isEmpty())
+        assertTrue(store.words.effective("de").let { lemmaStates(it).isEmpty() && it.links.isEmpty() && it.meanings.isEmpty() && it.userLemmas.isEmpty() })
         assertTrue(assertNotNull(paths.plan(second)).second.add.any { it.id == "de:Mann" }, "undone, it is needed again")
     }
 
