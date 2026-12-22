@@ -132,7 +132,8 @@ internal class Course(
                 GrammarPoint(
                     id = point.text("id"), title = point.text("title"), front = point.text("front"), back = point.text("back"),
                     cell = point["cell"]?.jsonPrimitive?.content,
-                    match = point.getValue("match").jsonArray.map { matcherOf(it.jsonObject) },
+                    // (A pattern this device can't read costs that way of seeing the point, not the course.)
+                    match = point.getValue("match").jsonArray.mapNotNull { runCatching { matcherOf(it.jsonObject) }.getOrNull() },
                     rank = rank,
                 )
             }
