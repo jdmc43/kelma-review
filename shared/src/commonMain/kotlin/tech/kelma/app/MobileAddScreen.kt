@@ -272,10 +272,11 @@ private fun MobileAddBottomBar(state: AddUiState, actions: AddActions) {
                     )
                     Text(
                         it,
-                        modifier = Modifier.padding(start = 7.dp),
+                        modifier = Modifier.padding(start = 7.dp).weight(1f, fill = false),
                         color = if (state.messageIsError) KelmaColors.Bad else KelmaColors.Good,
                         fontSize = 13.sp,
                     )
+                    state.undo?.let { TextButton(onClick = it, modifier = Modifier.testTag("add-undo")) { Text("Undo") } }
                 }
             }
             Button(

@@ -50,7 +50,8 @@ internal class GrammarMatcher(
 internal class TaggedWord(val key: String, val id: String?, val pos: List<String>, val taggings: List<List<String>>)
 
 /**
- * A point a text uses: which [words] use it, whether they can be nothing else ([sure]), and the words it teaches itself
+ * A point a text uses: which [words] use it, whether they can be nothing else, or a pronoun says which
+ * ([sure]), and the words it teaches itself
  * ([taught]: el and la, by the articles' point), which need no card of their own.
  */
 internal data class GrammarFound(val id: String, val words: List<Int>, val sure: Boolean, val taught: List<Int> = emptyList())
@@ -86,7 +87,8 @@ internal class Course(
         val words = taggedWords(text, net)
         val lower = text.lowercase()
         // The persons the sentence's pronouns name (German sie: she or they).
-        val cues = words.flatMap { pronouns[it.key].orEmpty() }.ifEmpty { ThirdPersons }
+        val named = words.flatMap { pronouns[it.key].orEmpty() }
+        val cues = named.ifEmpty { ThirdPersons }
         val found = LinkedHashMap<String, GrammarFound>()
         fun take(point: GrammarPoint, at: List<Int>, sure: Boolean, taught: List<Int> = emptyList()) {
             val had = found[point.id] ?: GrammarFound(point.id, emptyList(), false)
@@ -109,7 +111,8 @@ internal class Course(
             val (cells, beside) = points.distinct().partition { it.cell != null }
             beside.forEach { take(it, listOf(at), true) }
             if (cells.isNotEmpty()) {
-                take(cells.firstOrNull { it.cell in cues } ?: cells.first(), listOf(at), cells.size == 1)
+                val cued = cells.firstOrNull { it.cell in cues }
+                take(cued ?: cells.first(), listOf(at), cells.size == 1 || (cued != null && named.isNotEmpty()))
             }
         }
         return found.values.sortedBy { byId.getValue(it.id).rank }

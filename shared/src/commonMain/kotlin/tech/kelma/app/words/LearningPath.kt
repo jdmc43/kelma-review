@@ -16,6 +16,9 @@ internal const val KnownInTexts = 3
 /** The word id a grammar point is kept under: one of the learner's own words (pos: grammar). */
 internal fun grammarLemma(id: String): String = "user:$id"
 
+/** Whether a word id is a grammar point's: not a word to list or count. */
+internal fun isGrammarLemma(id: String): Boolean = id.startsWith("user:") && ":g:" in id
+
 /** The note a course's card always gets, on every device: added twice, it is one card. */
 internal fun courseGuid(id: String): String = "kelma:$id"
 
@@ -63,8 +66,13 @@ internal fun pathDeckOf(text: String, net: WordNet): PathDeck {
 }
 
 /** Plans a card for [text] (@kelma/words' planCard, checked against the same cases). */
-internal fun planCard(text: String, net: WordNet, course: Course, learner: PathLearner): PathPlan {
-    val deck = pathDeckOf(text, net)
+internal fun planCard(
+    text: String,
+    net: WordNet,
+    course: Course,
+    learner: PathLearner,
+    deck: PathDeck = pathDeckOf(text, net),
+): PathPlan {
     val points = course.grammarOf(text, net)
     val taught = points.flatMap(GrammarFound::taught).toSet()
     val lemmas = mutableListOf<LemmaHit>()

@@ -41,6 +41,8 @@ fun AddScreen(
     /** A note to fill the open screen with (a plugin's), applied once; [onPrefilled] then clears it. */
     prefill: AddPrefill? = null,
     onPrefilled: () -> Unit = {},
+    /** After a save: what a learning path added with the note, or null. */
+    savedNotice: () -> AddedNotice? = { null },
     onSave: suspend (NewNoteDraft) -> Result<Int>,
 ) {
     var notetypeId by remember { mutableStateOf(initialNotetypeId) }
@@ -98,6 +100,7 @@ fun AddScreen(
     var saving by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var messageIsError by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<AddedNotice?>(null) }
     var history by remember { mutableStateOf(emptyList<String>()) }
     val scope = rememberCoroutineScope()
     val notetypeHost = LocalNotetypes.current
@@ -171,7 +174,9 @@ fun AddScreen(
                     val result = onSave(NewNoteDraft(notetype.id, deckName.trim(), values, allTags))
                     saving = false
                     result.onSuccess { count ->
-                        message = if (count > 1) "Added $count cards to ${deckName.trim()}" else "Added to ${deckName.trim()}"
+                        notice = savedNotice()
+                        message = notice?.text
+                            ?: if (count > 1) "Added $count cards to ${deckName.trim()}" else "Added to ${deckName.trim()}"
                         history = (listOf("${values.first()}  ·  ${deckName.trim()}") + history).take(20)
                         tags = allTags
                         tagInput = ""
@@ -201,6 +206,20 @@ fun AddScreen(
         messageIsError = messageIsError,
         history = history,
         fieldTyping = fieldTyping,
+        undo = notice?.takeIf { it.text == message }?.let { added ->
+            {
+                notice = null
+                message = null
+                scope.launch {
+                    runCatching { added.undo() }
+                        .onSuccess { message = "Taken back" }
+                        .onFailure {
+                            message = it.message ?: "It couldn't be taken back"
+                            messageIsError = true
+                        }
+                }
+            }
+        },
     )
     val actions = AddActions(
         onSelectNotetype = { selected ->

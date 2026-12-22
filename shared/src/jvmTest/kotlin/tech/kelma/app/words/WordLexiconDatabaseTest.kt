@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 
 /**
  * The app's lexicon: each net's SQLite file downloaded once, gzipped, straight to the cache, unzipped file to file,
- * and looked up where it is kept; 1.0.35's JSON nets are removed.
+ * and looked up where it is kept; the version before's nets are removed.
  */
 class WordLexiconDatabaseTest {
     private fun gzip(bytes: ByteArray): ByteArray = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(bytes) } }.toByteArray()
@@ -26,8 +26,8 @@ class WordLexiconDatabaseTest {
         val database = File(checkNotNull(javaClass.getResource("/words/nets-db/de.sqlite")).toURI()).readBytes()
         val directory = Files.createTempDirectory("kelma-lexicon").toFile()
         val cache = JvmMediaCache(directory)
-        // 1.0.35's JSON net of the same version, still in the cache.
-        cache.write("lexicon-$LexiconVersion-de.json.gz", byteArrayOf(1, 2, 3))
+        // The version before's net, still in the cache.
+        cache.write("lexicon-$OldLexiconVersion-de.sqlite", byteArrayOf(1, 2, 3))
         val fetched = mutableListOf<String>()
         fun lexicon() = WordLexicon(
             cache::read, cache::write, { error("the JSON nets aren't downloaded any more") },
@@ -49,7 +49,7 @@ class WordLexiconDatabaseTest {
         assertTrue(first.cached("de"))
         assertEquals(database.size.toLong(), File(cache.pathFor("lexicon-$LexiconVersion-de.sqlite")).length(), "unzipped into place")
         assertTrue(directory.listFiles().orEmpty().none { it.name.endsWith(".download") || it.name.endsWith(".part") }, "nothing half-written left")
-        assertNull(cache.read("lexicon-$LexiconVersion-de.json.gz"), "1.0.35's JSON net removed")
+        assertNull(cache.read("lexicon-$OldLexiconVersion-de.sqlite"), "the version before's net removed")
 
         // Another start of the app: from the cache, offline.
         assertEquals("de:gehen", lexicon().net("de").lookup("ging").first().id)

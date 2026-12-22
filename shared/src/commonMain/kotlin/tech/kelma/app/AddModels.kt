@@ -26,10 +26,15 @@ data class AddUiState(
     val history: List<String>,
     /** Each field's typing conversion; empty when note types cannot be edited here. */
     val fieldTyping: List<FieldTypingUi> = emptyList(),
+    /** Takes back what [message] says was added (a learning path adds more than one card). */
+    val undo: (() -> Unit)? = null,
 ) {
     val focused: AddFieldState
         get() = fields.getOrElse(focusedField) { fields.first() }
 }
+
+/** What a save did beyond adding the note, in words, and how to take it back. */
+class AddedNotice(val text: String, val undo: suspend () -> Unit)
 
 /** Stable test tag for the editor field at [index]; front/back keep readable names. */
 fun fieldTag(index: Int): String = when (index) {

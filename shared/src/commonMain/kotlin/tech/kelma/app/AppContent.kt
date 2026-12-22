@@ -200,6 +200,12 @@ internal fun AppContent(
     val openWords = actions.openWords
     val wordsHost = rememberWordsHost(store, scope)
     LaunchedEffect(destination) { if (destination != CollectionDestination.Add) wordsHost.cancelMaking() }
+    val learningPaths = remember(wordsHost) {
+        wordsHost.paths({ state.collection.value }, { state.localReviews.value.schedules }) {
+            localContent = withContext(Dispatchers.Default) { store.loadLocalContent() }
+        }
+    }
+    val pathAdding = remember(learningPaths) { learningPaths?.let(::PathAdding) }
     val openSync = actions.openSync
     val assignPreset = actions.assignPreset
     val createPreset = actions.createPreset
@@ -400,6 +406,7 @@ internal fun AppContent(
         LocalProviderConfirm provides providerConfirm,
         LocalReviewAssistant provides reviewAssistant,
         LocalCardPrerequisites provides cardPrerequisitesHost,
+        LocalLearningPaths provides learningPaths,
         LocalNotetypes provides notetypeHost,
         LocalPluginUi provides pluginUi,
     ) {
@@ -511,8 +518,11 @@ internal fun AppContent(
                     saved.filename
                 },
                 storageFull = storageFull,
+                savedNotice = { pathAdding?.notice() },
                 onSave = { draft ->
                     runCatching {
+                        // A learning path's deck: the note goes where it belongs, with what it needs first.
+                        pathAdding?.save(draft)?.let { return@runCatching it }
                         val (created, content) = withContext(Dispatchers.Default) {
                             store.contentEditor.addNotes(listOf(draft)).single() to store.loadLocalContent()
                         }
@@ -1181,6 +1191,7 @@ internal fun AppContent(
                 onUseServer = { resolveSyncConflict(conflict, false) },
             )
         }
+        pathAdding?.question?.let { PathQuestionDialog(it) }
         if (state.showHelp.value && onboardingFlows != null) {
             HelpDialog(
                 onboardingFlows.helpActions(StarterDeck.isIn(displayCollection), rememberOpenAssistantHelp()),
