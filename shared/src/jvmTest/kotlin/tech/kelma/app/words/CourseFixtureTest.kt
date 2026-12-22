@@ -102,6 +102,16 @@ class CourseFixtureTest {
                 found.map { it.sentence.id to it.missing },
             )
         }
+        cases("next").forEach { case ->
+            val states = case.getValue("states").texts().associateWith { WordStage.Memorizing }.toMutableMap()
+            val had = mutableSetOf<Long>()
+            repeat(case.getValue("expected").jsonArray.size) {
+                val next = checkNotNull(nextSentence(course(case.text("language")), PathLearner(states, emptyMap()), had))
+                had += next.sentence.id
+                next.missing.forEach { states[if (":g:" in it) grammarLemma(it) else it] = WordStage.Unreviewed }
+            }
+            assertEquals(case.getValue("expected").jsonArray.map { it.jsonPrimitive.long }, had.toList(), case.text("language"))
+        }
         cases("known").forEach { case ->
             assertEquals(case.getValue("expected").texts(), knownGrammar(case.getValue("texts").texts(), net(case.text("language")), course(case.text("language"))))
         }

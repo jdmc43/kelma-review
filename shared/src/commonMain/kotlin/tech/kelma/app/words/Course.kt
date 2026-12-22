@@ -103,7 +103,7 @@ internal class Course(
                 val reading = matcher.tags != null || matcher.without != null
                 places(matcher, words, lower).forEach { at ->
                     if (reading) perWord[at.first()] += point
-                    else take(point, at, true, if (matcher.words != null) at else emptyList())
+                    else take(point, at, true, if (matcher.words != null || (matcher.lemmas != null && matcher.pos == null)) at else emptyList())
                 }
             }
         }
