@@ -147,7 +147,7 @@ class AssistantScreenUiTest {
         error.value = AssistantError(AssistantModelException.Kind.PlanRequired, "The assistant's audio needs a Basic or Pro plan.")
         waitForIdle()
         onNodeWithText("Plans").performClick()
-        assertEquals(listOf("https://kelma.tech/#pricing"), opened)
+        assertEquals(listOf("https://kelmaimmersion.com/#pricing"), opened)
 
         // A billing outage is temporary: try again, not Plans.
         error.value = AssistantError(AssistantModelException.Kind.Unavailable, "AI credits are unavailable right now.")

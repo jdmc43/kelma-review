@@ -24,6 +24,7 @@ import okio.FileSystem
 import okio.Path
 import okio.buffer
 import okio.use
+import tech.kelma.app.words.PathCourses
 import tech.kelma.app.words.NetFiles
 import tech.kelma.app.words.rememberNetDatabaseOpener
 import tech.kelma.app.words.WordDetail
@@ -44,7 +45,17 @@ internal class WordsHost(
     private val store: PersistentCollectionStore,
     private val scope: CoroutineScope,
     private val lexicon: WordLexicon? = null,
+    private val courses: PathCourses? = null,
 ) {
+    /** The learning paths over this collection, or null without word data (tests). */
+    fun paths(
+        collection: () -> SyncedCollection,
+        schedules: () -> Map<Long, LocalCardSchedule>,
+        changed: suspend () -> Unit,
+    ): LearningPaths? {
+        return LearningPaths(store, lexicon ?: return null, courses ?: return null, collection, schedules, changed)
+    }
+
     private var making: Pair<String, String>? = null
 
     /** Make a card: Add opens filled in with the word and its meaning; the note it adds is linked to the word. */
@@ -103,14 +114,15 @@ internal fun rememberWordsHost(store: PersistentCollectionStore, scope: Coroutin
     val http = remember { defaultHttpClient() }
     DisposableEffect(http) { onDispose { http.close() } }
     return remember(store, cache) {
+        val download: suspend (String) -> ByteArray = { url ->
+            val response = http.get(url)
+            if (!response.status.isSuccess()) throw KelmaSyncException("the server answered ${response.status.value}")
+            response.readRawBytes()
+        }
         val lexicon = WordLexicon(
             read = cache::read,
             write = cache::write,
-            download = { url ->
-                val response = http.get(url)
-                if (!response.status.isSuccess()) throw KelmaSyncException("the server answered ${response.status.value}")
-                response.readRawBytes()
-            },
+            download = download,
             // Each net is its SQLite file in the cache, streamed there and looked up in place (no language held in memory).
             netFiles = NetFiles(
                 pathFor = cache::pathFor,
@@ -119,7 +131,10 @@ internal fun rememberWordsHost(store: PersistentCollectionStore, scope: Coroutin
                 forget = cache::delete,
             ),
         )
-        WordsHost(WordsController(store.words, lexicon, scope, ::currentEpochMillis, onChanged = {}), store, scope, lexicon)
+        WordsHost(
+            WordsController(store.words, lexicon, scope, ::currentEpochMillis, onChanged = {}),
+            store, scope, lexicon, PathCourses(cache::read, cache::write, download),
+        )
     }
 }
 
@@ -157,8 +172,10 @@ internal fun rememberNoteWords(store: PersistentCollectionStore): Map<String, Li
         noteWords = withContext(Dispatchers.Default) {
             val words = store.words
             val languages = (words.cursors().keys + words.addedLanguages() + words.pending().map { it.language }).distinct()
-            languages.flatMap { words.effective(it).links }
-                .groupBy({ it.note }, { headwordOfLemmaId(it.lemma) })
+            languages.map(words::effective).flatMap { data ->
+                val own = data.userLemmas.associate { it.lemma to it.headword }
+                data.links.map { it.note to (own[it.lemma] ?: headwordOfLemmaId(it.lemma)) }
+            }.groupBy({ it.first }, { it.second })
                 .mapValues { (_, heads) -> heads.distinct() }
         }
     }

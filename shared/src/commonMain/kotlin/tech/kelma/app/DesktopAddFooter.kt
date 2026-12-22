@@ -58,6 +58,7 @@ internal fun DesktopAddFooter(state: AddUiState, actions: AddActions, onHelp: ()
                         color = if (state.messageIsError) KelmaColors.Bad else KelmaDesktopColors.Due,
                         fontSize = 13.sp,
                     )
+                    state.undo?.let { DesktopFooterButton("Undo", modifier = Modifier.testTag("add-undo")) { it() } }
                 }
                 Spacer(Modifier.weight(1f))
                 DesktopHistoryMenu(state.history)

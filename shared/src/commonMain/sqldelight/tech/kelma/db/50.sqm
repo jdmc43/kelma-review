@@ -1,0 +1,5 @@
+-- Card links that hold a card back only until it is learned (KelmaSync's card_links_v2; learning paths make them).
+ALTER TABLE sync_card_links ADD COLUMN until_learned INTEGER NOT NULL DEFAULT 0 CHECK (until_learned IN (0, 1));
+ALTER TABLE local_card_link_outbox ADD COLUMN until_learned INTEGER NOT NULL DEFAULT 0 CHECK (until_learned IN (0, 1));
+-- Links pulled before this version don't say it: every link is pulled again.
+DELETE FROM card_link_sync_state;

@@ -37,7 +37,7 @@ internal class SqlNetIndex(private val driver: SqlDriver) : NetIndex {
         language = meta["language"].orEmpty()
         val ruleJson = json.parseToJsonElement(meta["rules"] ?: "{}").jsonObject
         fun rule(name: String) = ruleJson[name]?.jsonPrimitive?.booleanOrNull == true
-        rules = LexiconRules(rule("arabic"), rule("stress"), rule("romanian"), rule("fold"), rule("marks"), rule("persian"), rule("unspaced"))
+        rules = LexiconRules(rule("arabic"), rule("stress"), rule("romanian"), rule("fold"), rule("marks"), rule("persian"), rule("unspaced"), rule("darija"))
         tags = (json.parseToJsonElement(meta["tags"] ?: "[]") as? JsonArray).orEmpty().map { it.jsonPrimitive.content }
         baseConfidence = (json.parseToJsonElement(meta["base"] ?: "null") as? JsonObject)?.get("confidence")?.jsonPrimitive?.doubleOrNull
         lemmaCount = meta["lemma_count"]?.toIntOrNull() ?: 0
@@ -87,7 +87,7 @@ internal class SqlNetIndex(private val driver: SqlDriver) : NetIndex {
     private val lemmaColumns = "idx, word, key, pos, count, sources, spelling, id"
 
     override fun exact(key: String): List<NetHit>? = hits("hits", key)
-    override fun folded(key: String): List<NetHit>? = if (rules.fold) hits("folded", key) else null
+    override fun folded(key: String): List<NetHit>? = if (rules.folds) hits("folded", key) else null
     override fun lemmasWithKey(key: String): List<NetLemma> = query("SELECT $lemmaColumns FROM lemmas WHERE key = ? ORDER BY idx", key) { lemmaAt(it, 0) }
     override fun lemmaById(id: String): NetLemma? = query("SELECT $lemmaColumns FROM lemmas WHERE id = ?", id) { lemmaAt(it, 0) }.firstOrNull()
     override fun formsOf(lemma: NetLemma): List<NetForm> =
@@ -107,6 +107,20 @@ internal class SqlNetIndex(private val driver: SqlDriver) : NetIndex {
     }
 
     override fun reading(key: String): String? = query("SELECT value FROM roman WHERE key = ?", key) { it.getString(0) }.firstOrNull()
+    /** The words table, its sizes from meta; a line's pieces counted in one question (in chunks). */
+    override val dictionary: SegmentDictionary? by lazy {
+        val sizes = meta["words_all"]?.let { Json.parseToJsonElement(it).jsonObject } ?: return@lazy null
+        object : SegmentDictionary {
+            override val total = sizes["total"]?.jsonPrimitive?.doubleOrNull ?: 0.0
+            override val size = sizes["size"]?.jsonPrimitive?.doubleOrNull?.toInt() ?: 0
+            override val longest = sizes["longest"]?.jsonPrimitive?.doubleOrNull?.toInt() ?: 1
+            override fun counts(keys: Set<String>): Map<String, Int> = keys.filter(String::isNotEmpty).chunked(400).flatMap { chunk ->
+                query("SELECT key, count FROM words WHERE key IN (${chunk.joinToString(",") { "?" }})", *chunk.toTypedArray()) {
+                    it.getString(0).orEmpty() to (it.getLong(1) ?: 0).toInt()
+                }
+            }.toMap()
+        }
+    }
     override fun isName(key: String): Boolean = query("SELECT 1 FROM names WHERE key = ?", key) { true }.isNotEmpty()
 
     private companion object {

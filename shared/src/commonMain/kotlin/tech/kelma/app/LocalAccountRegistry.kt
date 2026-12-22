@@ -34,6 +34,7 @@ private data class LocalAccountRegistryState(
     val startChoice: String? = null,
     // How Words shows each language written in another script (language code → WordScript.key).
     val wordScripts: Map<String, String> = emptyMap(),
+    val storeRating: StoreRatingState = StoreRatingState(),
 )
 
 internal interface LocalAccountRegistryStorage {
@@ -137,6 +138,16 @@ internal class LocalAccountRegistry(
         if (state.showReviewFinishedCount == show) return
         state = state.copy(showReviewFinishedCount = show)
         persist()
+    }
+
+    /** Counts a deck completed on this day (since 1970), and says whether to ask for a store rating now. */
+    fun completedDeckOn(day: Long): Boolean {
+        val (rating, ask) = state.storeRating.completedOn(day)
+        if (rating != state.storeRating) {
+            state = state.copy(storeRating = rating)
+            persist()
+        }
+        return ask
     }
 
     /** The first-run answer given on this device (before any account was open), or null. */

@@ -24,6 +24,12 @@ internal interface KelmaAccountService : AutoCloseable {
     suspend fun requestPasswordReset(email: String): String
     suspend fun deleteAccount(email: String, password: String)
 
+    /**
+     * Deletes this account after Apple or Google confirmed it's the person's ([code], kelma.tech's one-time sign-in
+     * code): accounts made that way have no password. A code for another account deletes nothing.
+     */
+    suspend fun deleteAccountWithCode(email: String, code: String): Unit = throw KelmaAccountException("Not available")
+
     /** The sign-in providers kelma.tech offers (Continue with Apple / Google). */
     suspend fun providersOffered(): Set<SignInProvider> = emptySet()
 
@@ -79,7 +85,26 @@ internal class KelmaAccountClient(
         }
         val token = login.body<AccountLoginResponse>().token
         if (token.isBlank()) throw KelmaAccountException("Account verification did not return a token")
+        deleteWithToken(normalizedEmail, token)
+    }
 
+    override suspend fun deleteAccountWithCode(email: String, code: String) {
+        val normalizedEmail = email.normalizedAccountEmail()
+        val redeemed = httpClient.post("$baseUrl/anon/redeem_sign_in_code") {
+            contentType(ContentType.Application.Json)
+            setBody(CodeRequest(code))
+        }
+        if (!redeemed.status.isSuccess()) {
+            throw KelmaAccountException("That confirmation has expired. Nothing was deleted. Try again.")
+        }
+        val account = redeemed.body<AccountLoginResponse>()
+        if (account.token.isBlank() || account.email.normalizedAccountEmail() != normalizedEmail) {
+            throw KelmaAccountException("That signs in to a different Kelma account, so nothing was deleted.")
+        }
+        deleteWithToken(normalizedEmail, account.token)
+    }
+
+    private suspend fun deleteWithToken(normalizedEmail: String, token: String) {
         val deletion = httpClient.post("$baseUrl/user/delete-account") {
             bearerAuth(token)
             contentType(ContentType.Application.Json)
@@ -156,7 +181,10 @@ private data class AccountEmailRequest(val email: String)
 private data class AccountLoginRequest(val email: String, val password: String)
 
 @Serializable
-private data class AccountLoginResponse(val token: String = "")
+private data class AccountLoginResponse(val token: String = "", val email: String = "")
+
+@Serializable
+private data class CodeRequest(val code: String)
 
 @Serializable
 private data class AccountDeletionRequest(val email: String, val confirm: String)

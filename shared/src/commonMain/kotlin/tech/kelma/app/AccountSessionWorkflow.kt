@@ -8,6 +8,8 @@ internal data class PendingAccountSignIn(
     val auth: LoginResponse,
     /** The KelmaSync server this account belongs to (normalized). */
     val endpoint: String = DefaultKelmaSyncEndpoint,
+    /** Something to say once signed in (Apple couldn't be added to this account). */
+    val notice: String? = null,
 )
 
 internal data class InitializedAccountSession(
@@ -62,7 +64,7 @@ internal suspend fun initializeAccountSession(
         syncMessage = completed.report.syncMessage(
             firstSync = saved.collection.serverTime == null,
             uploaded = completed.pushed.uploadedCount,
-        ).takeIf { conflicts.isEmpty() },
+        ).takeIf { conflicts.isEmpty() }.let { listOfNotNull(pending.notice, it).joinToString(" ").ifBlank { null } },
         error = syncConflictMessage(conflicts.size).takeIf { conflicts.isNotEmpty() },
         storageFull = completed.pushed.storageFull,
     )

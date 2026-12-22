@@ -10,21 +10,25 @@ import tech.kelma.db.KelmaQueries
 internal class CardLinkPersistence(private val queries: KelmaQueries) {
     /** The links in force: KelmaSync's, with this device's pending changes on top. */
     fun effective(): Set<CardLink> {
-        val linked = mutableMapOf<CardLink, Boolean>()
-        queries.selectSyncCardLinks { prerequisiteGuid, prerequisiteOrd, dependentGuid, dependentOrd, on, _, _, _ ->
-            cardLink(prerequisiteGuid, prerequisiteOrd, dependentGuid, dependentOrd) to (on == 1L)
-        }.executeAsList().forEach { (link, on) -> linked[link] = on }
-        intents().forEach { linked[it.link] = it.linked }
-        return linked.filterValues { it }.keys
+        val linked = mutableMapOf<Pair<CardKey, CardKey>, CardLink?>()
+        queries.selectSyncCardLinks { prerequisiteGuid, prerequisiteOrd, dependentGuid, dependentOrd, on, _, _, _,
+                untilLearned ->
+            cardLink(prerequisiteGuid, prerequisiteOrd, dependentGuid, dependentOrd, untilLearned) to (on == 1L)
+        }.executeAsList().forEach { (link, on) -> linked[link.pair] = link.takeIf { on } }
+        intents().forEach { intent -> linked[intent.link.pair] = intent.link.takeIf { intent.linked } }
+        return linked.values.filterNotNull().toSet()
     }
 
     /**
      * Links or unlinks every given pair. Linking refuses a self link, a link that would close a loop, and more
-     * than [MaximumPrerequisitesPerCard] prerequisites for one card, as KelmaSync does.
+     * than [MaximumPrerequisitesPerCard] prerequisites for one card, as KelmaSync does. A plain link replaces one
+     * made until the card is learned, never the other way round.
      */
     fun change(links: Collection<CardLink>, linked: Boolean, nowMillis: Long) {
         val current = effective()
-        val changed = links.distinct().filter { (it in current) != linked }
+        val learning = current.filterTo(mutableSetOf(), CardLink::untilLearned)
+        val changed = links.distinct()
+            .filter { (it in current) != linked || (linked && !it.untilLearned && it in learning) }
         if (linked) {
             val graph = CardLinkGraph(current)
             changed.forEach { link ->
@@ -60,15 +64,16 @@ internal class CardLinkPersistence(private val queries: KelmaQueries) {
                 randomUuidString(),
                 // Later than what this device knows for the pair, even with a clock behind KelmaSync's.
                 maxOf(nowMillis, (latest[link] ?: Long.MIN_VALUE) + 1L),
+                if (link.untilLearned) 1L else 0L,
             )
         }
     }
 
     fun pendingUploads(): List<PendingCardLinkUpload> =
         queries.selectPendingLocalCardLinks { prerequisiteGuid, prerequisiteOrd, dependentGuid, dependentOrd,
-                linked, intentId, modifiedAt ->
+                linked, intentId, modifiedAt, untilLearned ->
             PendingCardLinkUpload(
-                cardLink(prerequisiteGuid, prerequisiteOrd, dependentGuid, dependentOrd),
+                cardLink(prerequisiteGuid, prerequisiteOrd, dependentGuid, dependentOrd, untilLearned),
                 linked == 1L,
                 intentId,
                 modifiedAt,
@@ -97,11 +102,12 @@ internal class CardLinkPersistence(private val queries: KelmaQueries) {
                 row.intentId,
                 row.clientModifiedAt,
                 row.modifiedAt,
+                if (row.untilLearned) 1L else 0L,
             )
         }
         if (cursor == null) queries.clearCardLinkCursor() else queries.setCardLinkCursor(cursor)
         val remote = queries.selectSyncCardLinks { prerequisiteGuid, prerequisiteOrd, dependentGuid, dependentOrd,
-                _, intentId, clientModifiedAt, _ ->
+                _, intentId, clientModifiedAt, _, _ ->
             cardLink(prerequisiteGuid, prerequisiteOrd, dependentGuid, dependentOrd) to
                 (intentId to (rfc3339ToEpochMillis(clientModifiedAt) ?: 0L))
         }.executeAsList().toMap()
@@ -125,7 +131,7 @@ internal class CardLinkPersistence(private val queries: KelmaQueries) {
 
     private fun latestTimes(): Map<CardLink, Long> = buildMap {
         queries.selectSyncCardLinks { prerequisiteGuid, prerequisiteOrd, dependentGuid, dependentOrd,
-                _, _, clientModifiedAt, _ ->
+                _, _, clientModifiedAt, _, _ ->
             cardLink(prerequisiteGuid, prerequisiteOrd, dependentGuid, dependentOrd) to
                 (rfc3339ToEpochMillis(clientModifiedAt) ?: Long.MIN_VALUE)
         }.executeAsList().forEach { (link, millis) -> put(link, millis) }
@@ -134,9 +140,9 @@ internal class CardLinkPersistence(private val queries: KelmaQueries) {
 
     private fun intents(): List<LocalCardLinkIntent> =
         queries.selectLocalCardLinkIntents { prerequisiteGuid, prerequisiteOrd, dependentGuid, dependentOrd,
-                linked, intentId, modifiedAt, uploadState ->
+                linked, intentId, modifiedAt, uploadState, untilLearned ->
             LocalCardLinkIntent(
-                cardLink(prerequisiteGuid, prerequisiteOrd, dependentGuid, dependentOrd),
+                cardLink(prerequisiteGuid, prerequisiteOrd, dependentGuid, dependentOrd, untilLearned),
                 linked == 1L,
                 intentId,
                 modifiedAt,
@@ -200,6 +206,7 @@ data class PendingCardLinkUpload(
             dependentNoteGuid = link.dependent.noteGuid,
             dependentOrd = link.dependent.ord,
             linked = linked,
+            untilLearned = link.untilLearned,
             intentId = intentId,
             clientModifiedAt = epochMillisToRfc3339(clientModifiedAtMillis),
         )
@@ -213,5 +220,16 @@ private data class LocalCardLinkIntent(
     val uploaded: Boolean,
 )
 
-private fun cardLink(prerequisiteGuid: String, prerequisiteOrd: Long, dependentGuid: String, dependentOrd: Long) =
-    CardLink(CardKey(prerequisiteGuid, prerequisiteOrd.toInt()), CardKey(dependentGuid, dependentOrd.toInt()))
+private val CardLink.pair: Pair<CardKey, CardKey> get() = prerequisite to dependent
+
+private fun cardLink(
+    prerequisiteGuid: String,
+    prerequisiteOrd: Long,
+    dependentGuid: String,
+    dependentOrd: Long,
+    untilLearned: Long = 0L,
+) = CardLink(
+    CardKey(prerequisiteGuid, prerequisiteOrd.toInt()),
+    CardKey(dependentGuid, dependentOrd.toInt()),
+    untilLearned == 1L,
+)

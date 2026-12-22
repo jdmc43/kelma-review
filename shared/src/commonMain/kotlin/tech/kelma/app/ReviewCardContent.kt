@@ -397,6 +397,7 @@ internal fun CompletionContent(
     onUndo: () -> Unit,
     onBack: () -> Unit,
 ) {
+    AskForRatingOnCompletion(cardCount, finished = nextRepeatDueAtMillis == null)
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,

@@ -17,6 +17,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tech.kelma.db.KelmaDatabase
+import tech.kelma.app.assistant.keepKelmaToken
 
 @Suppress("UNUSED_PARAMETER")
 private fun disabledPluginRuntimeFactory(
@@ -43,7 +44,9 @@ fun App(externalPluginsEnabled: Boolean = true, onQuit: () -> Unit = {}) {
         KelmaReviewFinishedCountState.save = accountRegistry::setShowReviewFinishedCount
         KelmaWordScriptsState.scripts = accountRegistry.wordScripts()
         KelmaWordScriptsState.save = accountRegistry::setWordScript
+        StoreRatingPrompt.completed = accountRegistry::completedDeckOn
         onDispose {
+            StoreRatingPrompt.completed = null
             KelmaColorSchemeState.save = null
             KelmaReviewRoundTimerState.save = null
             KelmaReviewFinishedCountState.save = null
@@ -769,6 +772,9 @@ fun App(externalPluginsEnabled: Boolean = true, onQuit: () -> Unit = {}) {
         login = ::syncLogin,
         loginWithCode = ::syncLoginWithCode,
         launchProvider = { providerLauncher.launch(it, DefaultKelmaAccountEndpoint) },
+        keepKelmaToken = { email, kelmaToken ->
+            withContext(Dispatchers.Default) { keepKelmaToken(accountRegistry, credentialVault, email, kelmaToken) }
+        },
         accountService = accountClient,
         scope = scope,
         setPendingSignIn = { pendingAccountSignIn = it },
@@ -800,6 +806,7 @@ fun App(externalPluginsEnabled: Boolean = true, onQuit: () -> Unit = {}) {
             state = appState,
             store = store,
             assistantController = assistantController,
+            credentialVault = credentialVault,
             accountRegistry = accountRegistry,
             accountService = accountClient,
             scope = scope,

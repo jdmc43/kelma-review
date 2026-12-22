@@ -28,12 +28,14 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
+import tech.kelma.app.assistant.forgetKelmaToken
 
 @Composable
 internal fun AppContent(
     state: AppState,
     store: PersistentCollectionStore,
     assistantController: tech.kelma.app.assistant.AssistantController,
+    credentialVault: CredentialVault,
     accountRegistry: LocalAccountRegistry,
     accountService: KelmaAccountService,
     scope: CoroutineScope,
@@ -198,6 +200,12 @@ internal fun AppContent(
     val openWords = actions.openWords
     val wordsHost = rememberWordsHost(store, scope)
     LaunchedEffect(destination) { if (destination != CollectionDestination.Add) wordsHost.cancelMaking() }
+    val learningPaths = remember(wordsHost) {
+        wordsHost.paths({ state.collection.value }, { state.localReviews.value.schedules }) {
+            localContent = withContext(Dispatchers.Default) { store.loadLocalContent() }
+        }
+    }
+    val pathAdding = remember(learningPaths) { learningPaths?.let(::PathAdding) }
     val openSync = actions.openSync
     val assignPreset = actions.assignPreset
     val createPreset = actions.createPreset
@@ -309,6 +317,15 @@ internal fun AppContent(
         setError = { error = it },
         setPluginHostState = { pluginHostState = it },
         leaveAccount = actions.signOut,
+        confirmWith = actions.providerSignIn.confirm,
+        forgetKelmaToken = { email, signedOutOnly ->
+            withContext(Dispatchers.Default) { forgetKelmaToken(accountRegistry, credentialVault, email, signedOutOnly) }
+        },
+    )
+    val providerConfirm = ProviderConfirm(
+        offered = state.providersOffered.value,
+        confirm = actions.providerSignIn.confirm,
+        deleteAccount = accountDeviceActions.deleteKelmaAccountWith,
     )
     val openAssistant = { destination = destination.navigate(CollectionNavigationAction.OpenAssistant) }
     val notetypeHost = remember(ProjectionIdentity(displayCollection), ProjectionIdentity(localContent.notetypeEdits)) {
@@ -386,8 +403,10 @@ internal fun AppContent(
         LocalBrowsePageLoader provides browsePageLoader,
         LocalBrowseFirstPages provides browseFirstPages,
         LocalOpenAssistant provides openAssistant,
+        LocalProviderConfirm provides providerConfirm,
         LocalReviewAssistant provides reviewAssistant,
         LocalCardPrerequisites provides cardPrerequisitesHost,
+        LocalLearningPaths provides learningPaths,
         LocalNotetypes provides notetypeHost,
         LocalPluginUi provides pluginUi,
     ) {
@@ -499,8 +518,11 @@ internal fun AppContent(
                     saved.filename
                 },
                 storageFull = storageFull,
+                savedNotice = { pathAdding?.notice() },
                 onSave = { draft ->
                     runCatching {
+                        // A learning path's deck: the note goes where it belongs, with what it needs first.
+                        pathAdding?.save(draft)?.let { return@runCatching it }
                         val (created, content) = withContext(Dispatchers.Default) {
                             store.contentEditor.addNotes(listOf(draft)).single() to store.loadLocalContent()
                         }
@@ -1169,6 +1191,7 @@ internal fun AppContent(
                 onUseServer = { resolveSyncConflict(conflict, false) },
             )
         }
+        pathAdding?.question?.let { PathQuestionDialog(it) }
         if (state.showHelp.value && onboardingFlows != null) {
             HelpDialog(
                 onboardingFlows.helpActions(StarterDeck.isIn(displayCollection), rememberOpenAssistantHelp()),

@@ -107,7 +107,7 @@ internal class WordsController(
             if (empty && code !in added) return@mapNotNull null
             // (As "All lemmas" counts: ignored lemmas aside.)
             val count = lemmaStates(data.copy(cards = wordCards(collection, schedules, data.links.map { it.note }.toSet())))
-                .count { it.value.state != WordStage.Ignored }
+                .count { it.value.state != WordStage.Ignored && !isGrammarLemma(it.key) }
             WordsLanguageItem(code, lexiconLanguage(code)?.name ?: code, count)
         }.sortedWith(compareByDescending<WordsLanguageItem> { it.words }.thenBy { LexiconLanguages.indexOfFirst { l -> l.code == it.code } })
     }

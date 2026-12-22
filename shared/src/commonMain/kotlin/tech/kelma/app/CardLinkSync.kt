@@ -1,5 +1,7 @@
 package tech.kelma.app
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonPrimitive
@@ -12,6 +14,9 @@ import kotlinx.serialization.json.contentOrNull
  */
 internal const val CardLinksSyncCapability = "card_links_v1"
 
+/** Servers that know `until_learned`; a link that says it stays on this device until the server does. */
+internal const val CardLinksUntilLearnedCapability = "card_links_v2"
+
 @Serializable
 data class SyncCardLink(
     @SerialName("prerequisite_note_guid") val prerequisiteNoteGuid: String,
@@ -22,6 +27,7 @@ data class SyncCardLink(
     @SerialName("intent_id") val intentId: String,
     @SerialName("client_modified_at") val clientModifiedAt: String,
     @SerialName("modified_at") val modifiedAt: String = "",
+    @SerialName("until_learned") val untilLearned: Boolean = false,
 )
 
 @Serializable
@@ -33,6 +39,11 @@ data class CardLinkPushBody(
     val linked: Boolean,
     @SerialName("intent_id") val intentId: String,
     @SerialName("client_modified_at") val clientModifiedAt: String,
+    // (Left out when false: a server without card_links_v2 refuses a field it doesn't know.)
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("until_learned")
+    val untilLearned: Boolean = false,
 )
 
 @Serializable

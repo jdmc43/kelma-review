@@ -65,19 +65,22 @@ internal class LemmaNet(private val index: NetIndex) : WordNet {
     override fun keyOf(word: String): String = wordKey(word, rules)
     override fun romanOf(word: String): String? = index.reading(keyOf(word))
     override fun isName(word: String): Boolean = index.isName(keyOf(word))
+    private val segmenter: Segmenter? by lazy { index.dictionary?.let { Segmenter(it, ::keyOf) } }
+    override fun words(line: String): List<LineWord> =
+        segmenter?.takeIf { rules.unspaced }?.words(line) ?: lineWords(line, digits = rules.darija)
 
     override fun lookup(word: String): List<LemmaHit> {
         val key = keyOf(word)
         if (key.isEmpty()) return emptyList()
         index.exact(key)?.let { return shape(it, key, "", word) }
         alternateKey(key, rules).takeIf { it.isNotEmpty() }?.let { index.exact(it) }?.let { return shape(it, key, "alternate", word) }
-        if (rules.fold) index.folded(foldKey(key))?.let { return shape(it, key, "folded") }
+        if (rules.folds) index.folded(foldKey(key, rules))?.let { return shape(it, key, "folded") }
         if (rules.arabic) {
             for (base in arabicBases(word).drop(1)) index.exact(base)?.let { return shape(it, base, "clitics") }
         }
         if ('-' in key) {
             for (part in hyphenParts(key)) {
-                (index.exact(part) ?: if (rules.fold) index.folded(foldKey(part)) else null)?.let { return shape(it, part, "part") }
+                (index.exact(part) ?: if (rules.folds) index.folded(foldKey(part, rules)) else null)?.let { return shape(it, part, "part") }
             }
         }
         return emptyList()
@@ -173,6 +176,7 @@ internal class LemmaNet(private val index: NetIndex) : WordNet {
             fun rule(name: String) = (rulesJson?.get(name))?.jsonPrimitive?.booleanOrNull == true
             val rules = LexiconRules(
                 rule("arabic"), rule("stress"), rule("romanian"), rule("fold"), rule("marks"), rule("persian"), rule("unspaced"),
+                rule("darija"),
             )
             val keyOf = { word: String -> wordKey(word, rules) }
             val lemmas = (json["lemmas"] as? JsonArray).orEmpty().mapIndexed { index, row -> lemmaOf(index, row.jsonArray, keyOf) }
@@ -186,6 +190,8 @@ internal class LemmaNet(private val index: NetIndex) : WordNet {
                     baseConfidence = (json["base"] as? JsonObject)?.get("confidence")?.jsonPrimitive?.doubleOrNull,
                     // A written word's reading (Chinese, Japanese, Hebrew…: languages whose letters don't give the sound).
                     readings = (json["roman"] as? JsonObject).orEmpty().mapValues { it.value.jsonPrimitive.content },
+                    words = (json["words"] as? JsonArray).orEmpty().map { it.jsonPrimitive.content },
+                    counts = (json["counts"] as? JsonObject).orEmpty().mapValues { it.value.jsonPrimitive.intOrNull ?: 0 },
                 ),
             )
         }

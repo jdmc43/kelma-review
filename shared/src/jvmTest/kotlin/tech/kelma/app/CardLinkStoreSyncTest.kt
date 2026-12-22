@@ -62,6 +62,25 @@ class CardLinkStoreSyncTest {
         }
     }
 
+    /** A learning path's link waits for a server that knows its kind, keeps the kind, and yields to a plain link. */
+    @Test
+    fun linksUntilLearned() = runBlocking {
+        val learning = link.copy(untilLearned = true)
+        withSignedInStore { store ->
+            store.setCardLinks(listOf(learning), linked = true, nowMillis = 1_000)
+            assertTrue(store.prepareSyncUpload().cardLinks.isEmpty(), "an older server would refuse the field")
+        }
+        withSignedInStore(setOf(CardLinksSyncCapability, CardLinksUntilLearnedCapability)) { store ->
+            store.setCardLinks(listOf(learning), linked = true, nowMillis = 1_000)
+            assertTrue(store.loadLocalContent().cardLinks.single().untilLearned)
+            assertTrue(store.prepareSyncUpload().cardLinks.single().body.untilLearned)
+            store.setCardLinks(listOf(link), linked = true, nowMillis = 2_000)
+            assertEquals(false, store.loadLocalContent().cardLinks.single().untilLearned, "made by hand: a plain link")
+            store.setCardLinks(listOf(learning), linked = true, nowMillis = 3_000)
+            assertEquals(false, store.loadLocalContent().cardLinks.single().untilLearned, "a path leaves it plain")
+        }
+    }
+
     private fun collection(capabilities: Set<String> = setOf(CardLinksSyncCapability)) = SyncedCollection(
         notes = mapOf(
             "base" to SyncNote("base", fields = listOf("Base", "b")),
@@ -121,7 +140,7 @@ private class LinkServer(private val collection: SyncedCollection, private val r
             val body = pending.body
             rows[pending.link] = SyncCardLink(
                 body.prerequisiteNoteGuid, body.prerequisiteOrd, body.dependentNoteGuid, body.dependentOrd,
-                body.linked, body.intentId, body.clientModifiedAt, body.clientModifiedAt,
+                body.linked, body.intentId, body.clientModifiedAt, body.clientModifiedAt, body.untilLearned,
             )
         }
         return SyncPushResult(uploadedCardLinkIntentIds = plan.cardLinks.mapTo(mutableSetOf()) { it.intentId })

@@ -45,8 +45,8 @@ class ReviewFrontierFixtureTest {
                 )
             }
             val links = case.getValue("links").jsonArray.map { link ->
-                val (prerequisite, dependent) = link.jsonArray.map { key(it.jsonPrimitive.content) }
-                CardLink(prerequisite, dependent)
+                val (prerequisite, dependent) = link.jsonArray.take(2).map { key(it.jsonPrimitive.content) }
+                CardLink(prerequisite, dependent, link.jsonArray.getOrNull(2)?.jsonPrimitive?.content == "until_learned")
             }
             val expected = case.getValue("waiting").jsonObject.mapValues { (_, blockers) ->
                 blockers.jsonArray.map { blocker ->

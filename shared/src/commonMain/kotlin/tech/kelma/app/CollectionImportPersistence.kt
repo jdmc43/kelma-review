@@ -42,7 +42,7 @@ internal class CollectionImportPersistence(
                 plan.cardLinks.mapNotNull { link ->
                     val prerequisite = cards.sourceCards[link.prerequisiteCardSourceId] ?: return@mapNotNull null
                     val dependent = cards.sourceCards[link.dependentCardSourceId] ?: return@mapNotNull null
-                    CardLink(prerequisite.cardKey, dependent.cardKey)
+                    CardLink(prerequisite.cardKey, dependent.cardKey, link.untilLearned)
                 },
                 nowMillis,
             )

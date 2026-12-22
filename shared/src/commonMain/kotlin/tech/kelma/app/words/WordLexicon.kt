@@ -15,7 +15,10 @@ import okio.buffer
 import okio.use
 
 /** The Kelma lexicon's version these rules were tested with (@kelma/words' LEXICON_VERSION). */
-internal const val LexiconVersion = "v2026.12.14-6"
+internal const val LexiconVersion = "v2026.12.22"
+
+/** The version before, whose nets this device may still keep. */
+internal const val OldLexiconVersion = "v2026.12.14-6"
 
 /** Where servers and apps download a net: the lexicon's GitHub release (CC BY-SA 4.0). */
 internal fun lexiconReleaseUrl(code: String, version: String = LexiconVersion): String =
@@ -121,11 +124,13 @@ internal class WordLexicon(
         return withContext(Dispatchers.Default) { LemmaNet(SqlNetIndex(files.openDatabase(target.toString()))) }
     }
 
-    // Kelma Review 1.0.35 kept each net as JSON (this lexicon version's .json.gz): no longer read.
+    // Nets of the version before (1.0.35 kept each as JSON): no longer read.
     private fun forgetOldNets(files: NetFiles) {
         if (oldNetsForgotten) return
         oldNetsForgotten = true
-        LexiconLanguages.forEach { runCatching { files.forget("lexicon-$version-${it.code}.json.gz") } }
+        LexiconLanguages.forEach { language ->
+            listOf("json.gz", "sqlite").forEach { runCatching { files.forget("lexicon-$OldLexiconVersion-${language.code}.$it") } }
+        }
     }
 
     private suspend fun own(code: String): LemmaNet {

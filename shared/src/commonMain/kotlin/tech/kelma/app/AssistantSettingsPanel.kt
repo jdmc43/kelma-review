@@ -170,6 +170,19 @@ private fun KelmaSection(
         colors = accentButton(palette),
         modifier = Modifier.testTag("assistant-sign-in"),
     ) { Text("Sign in") }
+    val providers = LocalProviderConfirm.current
+    SignInProvider.entries.filter { it in providers.offered }.forEach { provider ->
+        ProviderButton(provider, enabled = !working, tag = "assistant-sign-in-${provider.key}") {
+            run {
+                when (val answer = providers.confirm(provider)) {
+                    is ProviderAnswer.Code -> controller.signInWithCode(answer.code)
+                    is ProviderAnswer.Failed -> answer.message
+                    is ProviderAnswer.Pending -> "That ${provider.label} account isn't on a Kelma account yet. Sign in to Kelma Review with it first."
+                    ProviderAnswer.Cancelled -> null
+                }
+            }
+        }
+    }
     SettingsField("Kelma server", endpoint, { endpoint = it }, palette, keyboardType = KeyboardType.Uri)
 }
 
