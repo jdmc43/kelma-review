@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: jdmc43/privatedrive-qt
-          ref: a4faa516f6b696305f5299dcb451ee8962d66e40
+          ref: ae47894de08f4a2227c06b5244632ca329811358
 
       - name: The app, exactly as built
         run: |
