@@ -35,7 +35,10 @@ internal class CollectionContentEditor(
     private val notetypeEdits = LocalNotetypeEditPersistence(database, json)
     private val notetypeDeletions = LocalNotetypeDeletionPersistence(database.kelmaQueries)
 
-    /** Adds every note or none. [newGuid] is injectable so tests stay deterministic. */
+    /**
+     * Adds every note or none, each made a millisecond after the one before it: new cards are learned in that order.
+     * [newGuid] is injectable so tests stay deterministic.
+     */
     fun addNotes(
         drafts: List<NewNoteDraft>,
         nowMillis: Long = currentEpochMillis(),
@@ -45,7 +48,7 @@ internal class CollectionContentEditor(
         val displayed = loadCollection().withLocalContent(loadLocalContent())
         val planned = drafts.map { draft -> plan(draft, displayed, newGuid()) }
         database.transaction {
-            planned.forEach { (guid, draft, ords) ->
+            planned.forEachIndexed { index, (guid, draft, ords) ->
                 val deckName = normalizeDeckName(draft.deckName)
                 deckHierarchyNames(deckName).forEach { queries.insertLocalDeck(it, nowMillis) }
                 queries.insertLocalNote(
@@ -56,7 +59,7 @@ internal class CollectionContentEditor(
                     nowMillis,
                 )
                 ords.forEach { ord ->
-                    queries.insertLocalCard(localCardId(guid, ord), guid, deckName, ord.toLong(), nowMillis)
+                    queries.insertLocalCard(localCardId(guid, ord), guid, deckName, ord.toLong(), nowMillis + index)
                 }
                 queries.upsertLocalNoteSync(guid, "upsert", "", nowMillis)
             }
