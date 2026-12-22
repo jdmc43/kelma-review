@@ -84,7 +84,7 @@ internal fun resolveWords(lines: List<String>, net: WordNet, states: Map<String,
     val seen = HashMap<String, ResolvedWord>()
     val out = mutableListOf<ResolvedWord>()
     lines.forEachIndexed { index, line ->
-        lineWords(line).forEach { word ->
+        net.words(line).forEach { word ->
             val resolved = seen.getOrPut(word.text) { resolveOne(word.text, net, states) }
             out += resolved.copy(line = index, start = word.start, end = word.end)
         }

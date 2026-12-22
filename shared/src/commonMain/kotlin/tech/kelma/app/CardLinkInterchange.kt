@@ -1,5 +1,7 @@
 package tech.kelma.app
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -7,7 +9,13 @@ import kotlinx.serialization.json.Json
 
 /** A card prerequisite in Kelma JSON v2 (`cardLinks`). */
 @Serializable
-data class KelmaJsonCardLink(val prerequisite: KelmaJsonCardRef, val dependent: KelmaJsonCardRef)
+data class KelmaJsonCardLink(
+    val prerequisite: KelmaJsonCardRef,
+    val dependent: KelmaJsonCardRef,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val untilLearned: Boolean = false,
+)
 
 @Serializable
 data class KelmaJsonCardRef(val noteGuid: String, val cardOrdinal: Int)
@@ -22,7 +30,11 @@ private const val DamagedCardLinks = "The package's card prerequisites could not
 private data class CardLinksPackageFile(val format: String, val version: Int, val links: List<PackageCardLink>)
 
 @Serializable
-private data class PackageCardLink(val prerequisite: PackageCardRef, val dependent: PackageCardRef)
+private data class PackageCardLink(
+    val prerequisite: PackageCardRef,
+    val dependent: PackageCardRef,
+    @SerialName("until_learned") val untilLearned: Boolean = false,
+)
 
 @Serializable
 private data class PackageCardRef(@SerialName("note_guid") val noteGuid: String, val ord: Int)
@@ -49,6 +61,7 @@ internal fun List<CardLink>.toKelmaJson(): List<KelmaJsonCardLink> = map { link 
     KelmaJsonCardLink(
         KelmaJsonCardRef(link.prerequisite.noteGuid, link.prerequisite.ord),
         KelmaJsonCardRef(link.dependent.noteGuid, link.dependent.ord),
+        link.untilLearned,
     )
 }
 
@@ -56,6 +69,7 @@ internal fun List<KelmaJsonCardLink>.fromKelmaJson(): List<CardLink> = map { lin
     CardLink(
         CardKey(link.prerequisite.noteGuid, link.prerequisite.cardOrdinal),
         CardKey(link.dependent.noteGuid, link.dependent.cardOrdinal),
+        link.untilLearned,
     )
 }
 
@@ -67,6 +81,7 @@ internal fun encodeCardLinksPackageEntry(links: List<CardLink>): ByteArray = Jso
             PackageCardLink(
                 PackageCardRef(link.prerequisite.noteGuid, link.prerequisite.ord),
                 PackageCardRef(link.dependent.noteGuid, link.dependent.ord),
+                link.untilLearned,
             )
         },
     ),
@@ -82,6 +97,7 @@ internal fun decodeCardLinksPackageEntry(read: () -> ByteArray, json: Json): Pai
         CardLink(
             CardKey(link.prerequisite.noteGuid, link.prerequisite.ord),
             CardKey(link.dependent.noteGuid, link.dependent.ord),
+            link.untilLearned,
         )
     } to emptyList()
 }
@@ -102,7 +118,7 @@ internal fun importedCardLinks(
     val mapped = links.distinct().mapNotNull { link ->
         val prerequisite = card(link.prerequisite) ?: return@mapNotNull null
         val dependent = card(link.dependent) ?: return@mapNotNull null
-        ImportedCardLink(prerequisite, dependent).takeIf { prerequisite != dependent }
+        ImportedCardLink(prerequisite, dependent, link.untilLearned).takeIf { prerequisite != dependent }
     }
     if (mapped.size < links.distinct().size) {
         warnings += "Card prerequisites naming cards outside the file were skipped."

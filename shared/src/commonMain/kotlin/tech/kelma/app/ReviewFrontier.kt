@@ -4,7 +4,8 @@ package tech.kelma.app
  * Card prerequisites. A link "A → B" says card A must be answered correctly before card B is studied. A card
  * **waits** (the queue leaves it out) while one of its prerequisites hasn't been answered correctly on its latest
  * review, or waits itself. Suspended or deleted prerequisites are ignored, links inside a cycle are ignored, and a
- * deck with prerequisites switched off never holds its cards back (the dependent card's deck decides).
+ * deck with prerequisites switched off never holds its cards back (the dependent card's deck decides). A link made
+ * only until B is learned (a learning path's) counts while B has never been answered.
  *
  * Every Kelma surface computes the same frontier: KelmaSync (`internal/frontier`), the web and Immersion
  * (`review-core/frontier.js`) and the Anki add-on check the same fixture, `kelma-frontier-cases.v1.json`.
@@ -14,7 +15,13 @@ data class CardKey(val noteGuid: String, val ord: Int) : Comparable<CardKey> {
         compareValuesBy(this, other, CardKey::noteGuid, CardKey::ord)
 }
 
-data class CardLink(val prerequisite: CardKey, val dependent: CardKey)
+/** Two cards have one link: a set of links holds one a pair, whichever its kind ([untilLearned]). */
+data class CardLink(val prerequisite: CardKey, val dependent: CardKey, val untilLearned: Boolean = false) {
+    override fun equals(other: Any?): Boolean =
+        other is CardLink && prerequisite == other.prerequisite && dependent == other.dependent
+
+    override fun hashCode(): Int = 31 * prerequisite.hashCode() + dependent.hashCode()
+}
 
 /** A card's latest rating, after undone answers and schedule resets are left out. */
 internal enum class FrontierAnswer { None, Again, Pass }
@@ -64,6 +71,9 @@ private class FrontierGraph(links: Collection<CardLink>) {
         }
         lists.forEach { it.sort() }
     }
+    /** Links that hold the dependent back only while it is new (a plain link between the cards counts instead). */
+    private val untilLearned: Set<CardLink> =
+        links.groupBy { it }.filterValues { same -> same.all(CardLink::untilLearned) }.keys
     private val prerequisites: List<List<Int>>
     private val order: List<Int>
 
@@ -99,7 +109,7 @@ private class FrontierGraph(links: Collection<CardLink>) {
             if (card.suspended || !card.deckOn) return@forEach
             waiting[node] = prerequisites[node].any { prerequisite ->
                 val blocker = states[prerequisite]
-                blocker != null && !blocker.suspended &&
+                blocker != null && !blocker.suspended && !spent(prerequisite, node, card) &&
                     (waiting[prerequisite] || blocker.answer != FrontierAnswer.Pass)
             }
         }
@@ -110,13 +120,18 @@ private class FrontierGraph(links: Collection<CardLink>) {
         prerequisites[node].mapNotNull { prerequisite ->
             val blocker = states[prerequisite]
             when {
-                blocker == null || blocker.suspended -> null
+                blocker == null || blocker.suspended || spent(prerequisite, node, states[node]) -> null
                 waiting[prerequisite] -> Blocker(nodes[prerequisite], BlockReason.Waiting)
                 blocker.answer == FrontierAnswer.None -> Blocker(nodes[prerequisite], BlockReason.New)
                 blocker.answer == FrontierAnswer.Again -> Blocker(nodes[prerequisite], BlockReason.Again)
                 else -> null
             }
         }
+
+    /** A link until learned whose dependent has been answered. */
+    private fun spent(prerequisite: Int, dependent: Int, card: FrontierCard?): Boolean =
+        untilLearned.isNotEmpty() && card != null && card.answer != FrontierAnswer.None &&
+            CardLink(nodes[prerequisite], nodes[dependent]) in untilLearned
 
     /** Strongly connected components (iterative Tarjan, so long chains need no deep recursion). */
     private fun components(): IntArray {

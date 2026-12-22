@@ -60,7 +60,11 @@ data class CollectionImportPlan(
 )
 
 /** A card prerequisite between two of the plan's cards ([ImportedCard.sourceId]). */
-data class ImportedCardLink(val prerequisiteCardSourceId: Long, val dependentCardSourceId: Long)
+data class ImportedCardLink(
+    val prerequisiteCardSourceId: Long,
+    val dependentCardSourceId: Long,
+    val untilLearned: Boolean = false,
+)
 
 data class ImportedNotetype(
     val sourceId: Long,

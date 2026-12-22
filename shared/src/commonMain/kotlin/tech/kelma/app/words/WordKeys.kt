@@ -17,7 +17,11 @@ internal data class LexiconRules(
     val marks: Boolean = false,
     val persian: Boolean = false,
     val unspaced: Boolean = false,
-)
+    val darija: Boolean = false,
+) {
+    /** Words are also looked up by a folded key ([foldKey]). */
+    val folds: Boolean get() = fold || darija
+}
 
 // Hebrew's points and cantillation marks (not its letters, maqaf, sof pasuq or geresh).
 private fun isHebrewPoint(char: Char): Boolean =
@@ -64,8 +68,32 @@ internal fun wordKey(word: String, rules: LexiconRules = LexiconRules()): String
 internal fun alternateKey(key: String, rules: LexiconRules): String =
     if (rules.stress && 'ё' in key) key.replace('ё', 'е') else ""
 
-/** A key without any diacritic, for text written without them (Romanian "asa" for "așa"). */
-internal fun foldKey(key: String): String = normalizeNfc(normalizeNfd(key).filterNot(::isCombiningMark))
+/** A key without any diacritic, for text written without them (Romanian "asa" for "așa"); Darija's many spellings as one. */
+internal fun foldKey(key: String, rules: LexiconRules = LexiconRules()): String =
+    if (rules.darija) foldDarija(key) else normalizeNfc(normalizeNfd(key).filterNot(::isCombiningMark))
+
+private val DarijaNegation = Regex("^ما(\\p{L}{2,})ش$")
+private val DarijaPresent = Regex("^كا(?=[نتي]\\p{L}{2})")
+private val ArabiziNegation = Regex("^ma(.{3,})(?:ch|sh)$")
+private val DoubledLetter = Regex("(.)\\1+")
+
+/**
+ * Darija has no fixed spelling (keys.mjs foldDarija). In Arabic script the present's ka- is written كا or ك (كاتخرج, كتخرج),
+ * and "not" around the verb joined (ماكانعرفش). In Latin letters: x, 5 and kh; sh and ch; 9 and q; 8 and h; ou, u, w
+ * and o; i and y; short e written or not (katkhrej, katkhrj, katxrj); a letter doubled or not.
+ */
+private fun foldDarija(key: String): String {
+    if (key.any { it in '\u0600'..'\u06FF' }) {
+        return key.replace(DarijaNegation) { it.groupValues[1] }.replace(DarijaPresent, "ك")
+    }
+    if (key.none { it in 'a'..'z' }) return key
+    return normalizeNfd(key).filterNot(::isCombiningMark)
+        .replace(ArabiziNegation) { it.groupValues[1] }
+        .replace("kh", "K").replace('x', 'K').replace('5', 'K').replace("gh", "G").replace("sh", "C").replace("ch", "C")
+        .replace('9', 'q').replace('8', 'h').replace("ou", "o").replace('u', 'o').replace('w', 'o').replace('y', 'i')
+        .filterNot { it == 'e' || it == '2' || it == '\'' }
+        .replace(DoubledLetter) { it.groupValues[1] }
+}
 
 internal fun isCombiningMark(char: Char): Boolean = when (char.category) {
     CharCategory.NON_SPACING_MARK, CharCategory.COMBINING_SPACING_MARK, CharCategory.ENCLOSING_MARK -> true
