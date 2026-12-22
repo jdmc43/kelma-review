@@ -225,7 +225,7 @@ internal class LearningPaths(
         // (A word the course has no meaning for makes no card: its other side would be empty.)
         val first = take.filter { it.back.isNotBlank() && it.guid !in before }
         val guids = (first.map(PathCard::guid) + listOfNotNull(guid)).iterator()
-        val created = store.contentEditor.addNotes(first.map { it.draft(decks) } + draft, now()) {
+        val created = store.contentEditor.addNotes(first.map { it.draft(decks) } + draft, madeFrom(first.size + 1)) {
             if (guids.hasNext()) guids.next() else "local-${randomUuidString()}"
         }
         val note = created.last()
@@ -250,6 +250,11 @@ internal class LearningPaths(
         record(words)
         return PathAdded(draft.deckName, note.cardIds.size, first, PathChange(created.map(CreatedNote::noteGuid), links, words))
     }
+
+    private var lastMade = 0L
+
+    /** When the next [count] cards are made: after those before them, so a path is learned in its order. */
+    private fun madeFrom(count: Int): Long = maxOf(now(), lastMade + 1).also { lastMade = it + count - 1 }
 
     private fun pointWord(language: String, title: String, id: String) =
         WordOperation(randomUuidString(), "addLemma", language, grammarLemma(id), headword = title, pos = "grammar")

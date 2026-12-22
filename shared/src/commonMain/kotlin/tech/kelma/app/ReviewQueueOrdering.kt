@@ -93,7 +93,8 @@ private fun orderedNewCards(
     options: DeckOptions,
     seed: Long,
 ): List<SyncCard> {
-    val gathered = cards.sortedWith(newGatherComparator(options.newCardGatherOrder, seed))
+    val positions = cards.associate { it.cardId to it.newPosition() }
+    val gathered = cards.sortedWith(newGatherComparator(options.newCardGatherOrder, seed, positions))
     val rank = gathered.mapIndexed { index, card -> card.cardId to index }.toMap()
     val gatherRank = compareBy<SyncCard> { rank.getValue(it.cardId) }
     val randomCard = compareBy<SyncCard> { stableQueueKey(it.cardId.toString(), seed) }
@@ -184,10 +185,17 @@ private fun shouldBurySibling(
         options.buryInterdayLearningSiblings && schedule.isInterdayLearning(dueDateOverride, studyDayPolicy)
 }
 
-private fun newGatherComparator(order: NewCardGatherOrder, seed: Long): Comparator<SyncCard> {
-    val position = compareBy<SyncCard> { it.synchronizedNewPosition ?: it.cardId }
+/**
+ * Where a new card comes among the others: Anki's position when it has one, else when the card was made. (A card made in
+ * Kelma has a hash for its id, which says nothing about its order; Kelma Immersion's have position 0.)
+ */
+internal fun SyncCard.newPosition(): Long =
+    synchronizedNewPosition?.takeIf { it > 0 } ?: createdAtMillis() ?: synchronizedNewPosition ?: cardId
+
+private fun newGatherComparator(order: NewCardGatherOrder, seed: Long, positions: Map<Long, Long>): Comparator<SyncCard> {
+    val position = compareBy<SyncCard> { positions.getValue(it.cardId) }
         .thenBy(SyncCard::cardId)
-    val reversePosition = compareByDescending<SyncCard> { it.synchronizedNewPosition ?: it.cardId }
+    val reversePosition = compareByDescending<SyncCard> { positions.getValue(it.cardId) }
         .thenByDescending(SyncCard::cardId)
     val randomNote = compareBy<SyncCard> { stableQueueKey(it.noteGuid, seed) }
         .thenBy { it.noteGuid }.thenBy { it.ord }.thenBy { it.cardId }
