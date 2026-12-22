@@ -172,8 +172,7 @@ A learning path keeps a language in three decks: **Grammar**, **Vocabulary** and
 it, and Kelma puts the card in the right deck and adds the grammar and the words it uses that you have no cards for. The new
 card waits until you've learned those once; forgetting one of them later doesn't take it away again.
 
-- Start one: **Lemmas**, choose the language, **Start a … path**. (Phones: the deck list's **⋮** menu › **Lemmas**. On a new install, **I'm learning a
-  language** goes there.)
+- Start one: **Lemmas**, choose the language, **Start a … path**. (Phones: the deck list's **⋮** menu › **Lemmas**.)
 - **Add 5 sentences** picks sentences you're ready for, from the most basic up, with what they need.
 - **Undo** takes back a card and everything that came with it. If a card needs more than five others, you're asked first.
 - Decks you already have stay as they are. **Stop** ends the path and keeps its decks and cards.
