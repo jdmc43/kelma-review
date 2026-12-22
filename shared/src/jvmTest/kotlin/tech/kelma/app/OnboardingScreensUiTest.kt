@@ -29,6 +29,7 @@ class OnboardingScreensUiTest {
             KelmaTheme {
                 FirstRunScreen(
                     FirstRunActions(
+                        onLanguage = { chosen += "language" },
                         onNew = { chosen += "new" },
                         onImmersion = { chosen += "immersion" },
                         onAnkiImport = { chosen += "anki-import" },
@@ -39,6 +40,7 @@ class OnboardingScreensUiTest {
             }
         }
         onNodeWithText("How do you want to start?").assertIsDisplayed()
+        onNodeWithTag("first-run-language").performClick()
         onNodeWithTag("first-run-new").performClick()
         onNodeWithTag("first-run-immersion").performClick()
         onNodeWithTag("first-run-skip").performClick()
@@ -49,7 +51,7 @@ class OnboardingScreensUiTest {
         onNodeWithTag("first-run-get-addon").assertIsDisplayed()
         onNodeWithTag("first-run-back").performClick()
         onNodeWithText("How do you want to start?").assertIsDisplayed()
-        assertEquals(listOf("new", "immersion", "skip", "anki-import", "anki-addon"), chosen)
+        assertEquals(listOf("language", "new", "immersion", "skip", "anki-import", "anki-addon"), chosen)
     }
 
     @Test

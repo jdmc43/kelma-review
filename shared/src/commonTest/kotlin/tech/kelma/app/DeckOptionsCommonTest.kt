@@ -103,4 +103,11 @@ class DeckOptionsCommonTest {
         assertEquals(1, deck.learningCount)
         assertEquals(1, deck.cards.size)
     }
+
+    @Test
+    fun retentionIsShownWithoutAFloatsDigits() {
+        assertEquals("90", retentionText(0.8999999761581421))
+        assertEquals("90", retentionText(0.9))
+        assertEquals("92.5", retentionText(0.925))
+    }
 }

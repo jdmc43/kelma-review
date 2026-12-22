@@ -40,6 +40,7 @@ internal const val KelmaAnkiAddonUrl = "https://kelma.tech/downloads"
 
 /** What each answer to "How do you want to start?" does; the app records the answer before calling it. */
 internal data class FirstRunActions(
+    val onLanguage: () -> Unit,
     val onNew: () -> Unit,
     val onImmersion: () -> Unit,
     val onAnkiImport: () -> Unit,
@@ -48,9 +49,9 @@ internal data class FirstRunActions(
 )
 
 /**
- * The first screen of a new install: one question, three ways in. Anki users bring their decks (a file, or the
- * add-on through KelmaSync), Immersion users sign in, and newcomers get the starter deck with a guided first
- * review. Skippable; Help opens it again.
+ * The first screen of a new install: one question, four ways in. Anki users bring their decks (a file, or the
+ * add-on through KelmaSync), language learners choose their language and start a path, Immersion users sign in, and
+ * newcomers get the starter deck with a guided first review. Skippable; Help opens it again.
  */
 @Composable
 internal fun FirstRunScreen(actions: FirstRunActions) {
@@ -86,6 +87,12 @@ private fun ColumnScope.StartQuestion(actions: FirstRunActions, onAnki: () -> Un
         text = "Bring your decks: import a file from Anki, or connect the Kelma add-on.",
         tag = "first-run-anki",
         onClick = onAnki,
+    )
+    StartOption(
+        title = "I'm learning a language",
+        text = "Its grammar, words and sentences, each when you're ready for it. For 24 languages.",
+        tag = "first-run-language",
+        onClick = actions.onLanguage,
     )
     StartOption(
         title = "I make cards in Kelma Immersion",
