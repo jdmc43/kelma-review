@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlin.math.roundToInt
 
 /**
  * The deck options being edited on the Options screen (desktop and phones): the text and choices as typed, and
@@ -18,7 +19,7 @@ internal class DeckOptionsDraft(initial: DeckOptions) {
     var autoplay by mutableStateOf(initial.autoplayAudio)
     var answerSeconds by mutableStateOf(initial.maximumAnswerSeconds.toString())
     var confirmBeforeUndo by mutableStateOf(initial.confirmBeforeUndo)
-    var retention by mutableStateOf((initial.desiredRetention * 100).toString())
+    var retention by mutableStateOf(retentionText(initial.desiredRetention))
     var parameters by mutableStateOf(initial.fsrsParameters.joinToString(", "))
     var schedulerAlgorithm by mutableStateOf(initial.effectiveSchedulerAlgorithm)
     var fsrs7Parameters by mutableStateOf(initial.fsrs7Parameters.joinToString(", "))
@@ -60,4 +61,10 @@ internal class DeckOptionsDraft(initial: DeckOptions) {
 
     private fun parameterList(text: String): List<Double> =
         text.split(Regex("[,\\s]+")).filter(String::isNotBlank).map(String::toDouble)
+}
+
+/** "90", "92.5": a retention as a percentage, without the digits an imported preset's float brings (89.99999761581421). */
+internal fun retentionText(retention: Double): String {
+    val percent = (retention * 10_000).roundToInt() / 100.0
+    return if (percent % 1.0 == 0.0) percent.toInt().toString() else percent.toString()
 }

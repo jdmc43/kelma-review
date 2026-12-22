@@ -29,6 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,6 +76,9 @@ internal fun WordsDesktop(view: WordsView, navigation: WordsNavigation) {
 private fun WordsSidebar(view: WordsView, colors: WordsColors) {
     var adding by remember { mutableStateOf(false) }
     var linking by remember { mutableStateOf(false) }
+    // With no language yet, choosing one is all there is to do here.
+    val none = view.state.languagesRead && view.state.languages.isEmpty()
+    LaunchedEffect(none) { if (none) adding = true }
     val overview = view.state.overview
     Column(Modifier.width(220.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SidebarHeading("Languages", colors)
