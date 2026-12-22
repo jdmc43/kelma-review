@@ -152,13 +152,33 @@ open: browse is:waiting; options prerequisites
 assistant: link_cards
 -->
 A card *waits* when it has **prerequisites**: cards it builds on. It stays out of reviews until every prerequisite
-was answered correctly at its latest review; then it comes back by itself.
+was answered correctly at its latest review; then it comes back by itself. In a learning path a card waits only until it
+has been answered once.
 
 - See what a card waits for: **Card Info** or **Prerequisites…** in the review's More menu, or the card in Browse.
 - Find all waiting cards: search **is:waiting** in Browse.
 - Turn waiting off for a deck: **Options › Prerequisites**.
 
 The assistant can link or unlink prerequisites, and can split a hard card into prerequisite cards.
+
+## What is a learning path?
+<!--
+id: learning-path
+also: learning path, grammar deck, vocabulary deck, sentences deck, course, sentences for my language, learn a language, beginner, words first, darija, tatoeba
+settings: prerequisites
+open: add
+-->
+A learning path keeps a language in three decks: **Grammar**, **Vocabulary** and **Sentences**. Add a word or a sentence to
+it, and Kelma puts the card in the right deck and adds the grammar and the words it uses that you have no cards for. The new
+card waits until you've learned those once; forgetting one of them later doesn't take it away again.
+
+- Start one: **Lemmas**, choose the language, **Start a … path**. (Phones: the deck list's **⋮** menu › **Lemmas**.)
+- **Add 5 sentences** picks sentences you're ready for, from the most basic up, with what they need.
+- **Undo** takes back a card and everything that came with it. If a card needs more than five others, you're asked first.
+- Decks you already have stay as they are. **Stop** ends the path and keeps its decks and cards.
+
+There are paths for 24 languages. The sentences are from Tatoeba, and for Darija from the Darija Open Dataset; the verb forms
+are from Wiktionary.
 
 ## Why do I keep forgetting some cards?
 <!--
@@ -416,7 +436,7 @@ also: sign in, log in, sign out, log out, switch account, delete account, remove
 - **Phones:** the deck list's **⋮** menu › **Account & privacy**.
 
 There you can switch accounts, **Sign out** (keeps this device's copy), **Remove from this device** (deletes the
-local copy; your synced data stays) or **Delete Kelma account** permanently. Accounts on a self-hosted server are
+local copy; your synced data stays) or **Delete Kelma account** permanently (with your password, or with Apple or Google). Accounts on a self-hosted server are
 managed by whoever runs it.
 
 ## Where can I get shared decks?
@@ -425,8 +445,8 @@ id: shared-decks
 also: shared decks, download decks, premade, ready-made, community decks
 open: import
 -->
-**Get Shared** (desktop: under the deck list; phones: the deck list's **⋮** menu) opens Kelma's and AnkiWeb's shared
-deck pages. Download a deck there, then import the file with **Import File**.
+**Get Shared** (desktop: under the deck list; phones: the deck list's **⋮** menu) opens AnkiWeb's shared decks. Download
+a deck there, then import the file with **Import File**. To learn a language, see also *What is a learning path?*
 
 ## What is desired retention?
 <!--

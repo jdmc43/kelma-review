@@ -1,7 +1,7 @@
 // Generated from docs/HELP.md by HelpTopicsFixtureTest; regenerate with KELMA_WRITE_HELP=1. Do not edit.
 package tech.kelma.app.help
 
-internal const val GeneratedHelpTopicsSha256 = "ab4affd2cfa8a99e3dff91efd1c42c774a9c0091cb9f8ca4619a472752667f4c"
+internal const val GeneratedHelpTopicsSha256 = "9d3640380c4422e6ff49454760efd286ccaffe522d3f9a6bcc8107d2a4629a11"
 
 internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
@@ -88,11 +88,20 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "waiting",
         question = "Why is this card waiting?",
-        text = "A card *waits* when it has **prerequisites**: cards it builds on. It stays out of reviews until every prerequisite was answered correctly at its latest review; then it comes back by itself.\n\n- See what a card waits for: **Card Info** or **Prerequisites…** in the review's More menu, or the card in Browse.\n- Find all waiting cards: search **is:waiting** in Browse.\n- Turn waiting off for a deck: **Options › Prerequisites**.\n\nThe assistant can link or unlink prerequisites, and can split a hard card into prerequisite cards.",
+        text = "A card *waits* when it has **prerequisites**: cards it builds on. It stays out of reviews until every prerequisite was answered correctly at its latest review; then it comes back by itself. In a learning path a card waits only until it has been answered once.\n\n- See what a card waits for: **Card Info** or **Prerequisites…** in the review's More menu, or the card in Browse.\n- Find all waiting cards: search **is:waiting** in Browse.\n- Turn waiting off for a deck: **Options › Prerequisites**.\n\nThe assistant can link or unlink prerequisites, and can split a hard card into prerequisite cards.",
         also = listOf("prerequisites", "held back", "blocked", "waits", "waiting for", "is:waiting", "unlock", "depends on", "not showing"),
         settings = listOf("prerequisites"),
         opens = listOf("browse is:waiting", "options prerequisites"),
         assistant = listOf("link_cards"),
+    ),
+    HelpTopic(
+        id = "learning-path",
+        question = "What is a learning path?",
+        text = "A learning path keeps a language in three decks: **Grammar**, **Vocabulary** and **Sentences**. Add a word or a sentence to it, and Kelma puts the card in the right deck and adds the grammar and the words it uses that you have no cards for. The new card waits until you've learned those once; forgetting one of them later doesn't take it away again.\n\n- Start one: **Lemmas**, choose the language, **Start a … path**. (Phones: the deck list's **⋮** menu › **Lemmas**.)\n- **Add 5 sentences** picks sentences you're ready for, from the most basic up, with what they need.\n- **Undo** takes back a card and everything that came with it. If a card needs more than five others, you're asked first.\n- Decks you already have stay as they are. **Stop** ends the path and keeps its decks and cards.\n\nThere are paths for 24 languages. The sentences are from Tatoeba, and for Darija from the Darija Open Dataset; the verb forms are from Wiktionary.",
+        also = listOf("learning path", "grammar deck", "vocabulary deck", "sentences deck", "course", "sentences for my language", "learn a language", "beginner", "words first", "darija", "tatoeba"),
+        settings = listOf("prerequisites"),
+        opens = listOf("add"),
+        assistant = emptyList(),
     ),
     HelpTopic(
         id = "forgetting",
@@ -268,7 +277,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "account",
         question = "How do I sign in, sign out or delete my account?",
-        text = "- **Desktop:** **Account…** under the deck list.\n- **Phones:** the deck list's **⋮** menu › **Account & privacy**.\n\nThere you can switch accounts, **Sign out** (keeps this device's copy), **Remove from this device** (deletes the local copy; your synced data stays) or **Delete Kelma account** permanently. Accounts on a self-hosted server are managed by whoever runs it.",
+        text = "- **Desktop:** **Account…** under the deck list.\n- **Phones:** the deck list's **⋮** menu › **Account & privacy**.\n\nThere you can switch accounts, **Sign out** (keeps this device's copy), **Remove from this device** (deletes the local copy; your synced data stays) or **Delete Kelma account** permanently (with your password, or with Apple or Google). Accounts on a self-hosted server are managed by whoever runs it.",
         also = listOf("sign in", "log in", "sign out", "log out", "switch account", "delete account", "remove data", "password"),
         settings = emptyList(),
         opens = emptyList(),
@@ -277,7 +286,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "shared-decks",
         question = "Where can I get shared decks?",
-        text = "**Get Shared** (desktop: under the deck list; phones: the deck list's **⋮** menu) opens Kelma's and AnkiWeb's shared deck pages. Download a deck there, then import the file with **Import File**.",
+        text = "**Get Shared** (desktop: under the deck list; phones: the deck list's **⋮** menu) opens AnkiWeb's shared decks. Download a deck there, then import the file with **Import File**. To learn a language, see also *What is a learning path?*",
         also = listOf("shared decks", "download decks", "premade", "ready-made", "community decks"),
         settings = emptyList(),
         opens = listOf("import"),
