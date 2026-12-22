@@ -49,6 +49,9 @@ internal interface WordNet {
     fun lemma(id: String): LemmaEntry?
     fun isName(word: String): Boolean
 
+    /** A line's words as the language writes them (split by the net's words where it writes no spaces). */
+    fun words(line: String): List<LineWord> = lineWords(line)
+
     /** The lemmas, most frequent first (the base language's after a dialect's own). */
     fun byFrequency(): List<LemmaEntry>
 
@@ -72,6 +75,7 @@ internal class BasedNet(private val dialect: LemmaNet, private val base: WordNet
     override val lemmaCount: Int get() = dialect.lemmaCount
     override fun keyOf(word: String): String = dialect.keyOf(word)
     override fun isName(word: String): Boolean = dialect.isName(word)
+    override fun words(line: String): List<LineWord> = dialect.words(line)
 
     override fun lookup(word: String): List<LemmaHit> {
         val own = dialect.lookup(word)

@@ -77,7 +77,7 @@ internal fun WordRow.matches(filter: WordFilter): Boolean = when (filter) {
  * a state, its headword, meaning, stage and rank; coverage; and the most common words they don't have yet.
  */
 internal fun wordsOverview(language: String, net: WordNet, data: WordData, nextCount: Int = 8): WordsOverview {
-    val states = lemmaStates(data)
+    val states = lemmaStates(data).filterKeys { !isGrammarLemma(it) }
     val learner = LearnerNet(net, data.forms, data.userLemmas)
     val meanings = data.meanings.associate { it.lemma to it.meaning }
     val marks = data.marks.associateBy { it.lemma }

@@ -109,6 +109,7 @@ private fun WordsList(view: WordsView, colors: WordsColors, padding: PaddingValu
         }
         else -> LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)) {
             item(key = "summary") { WordsSummary(view, colors) }
+            item(key = "path") { LearningPathPanel(overview.language, colors, Modifier.padding(top = 12.dp)) }
             item(key = "search") {
                 OutlinedTextField(
                     view.query, view.onQuery, singleLine = true, placeholder = { Text("Search a lemma or any form") },

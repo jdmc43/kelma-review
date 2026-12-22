@@ -15,7 +15,7 @@ internal interface NetIndex {
     /** A key's hits as written, or null. */
     fun exact(key: String): List<NetHit>?
 
-    /** A folded key's hits (rules.fold: without diacritics), or null. */
+    /** A folded key's hits (rules.folds), or null. */
     fun folded(key: String): List<NetHit>?
     fun lemmasWithKey(key: String): List<NetLemma>
     fun lemmaById(id: String): NetLemma?
@@ -26,6 +26,9 @@ internal interface NetIndex {
     fun byFrequency(): List<LemmaEntry>
     fun reading(key: String): String?
     fun isName(key: String): Boolean
+
+    /** The words a line written without spaces is split by (rules.unspaced), or null. */
+    val dictionary: SegmentDictionary? get() = null
 }
 
 /** A net's JSON in memory: every form's key and its hits, built as net.mjs builds them. */
@@ -37,10 +40,13 @@ internal class MemoryNetIndex(
     private val lemmas: List<NetLemma>,
     override val baseConfidence: Double?,
     private val readings: Map<String, String> = emptyMap(),
+    /** More words to split a line by (unspaced), and how often they are said. */
+    private val words: List<String> = emptyList(),
+    private val counts: Map<String, Int> = emptyMap(),
 ) : NetIndex {
     private val byId: Map<String, NetLemma>
     private val exactHits = LinkedHashMap<String, MutableList<NetHit>>()
-    private val foldedHits: LinkedHashMap<String, MutableList<NetHit>>? = if (rules.fold) LinkedHashMap() else null
+    private val foldedHits: LinkedHashMap<String, MutableList<NetHit>>? = if (rules.folds) LinkedHashMap() else null
     private val ranked: List<NetLemma> by lazy { lemmas.sortedWith(compareByDescending<NetLemma> { it.count }.thenBy { it.index }) }
     private val rankById: Map<String, Int> by lazy { ranked.withIndex().associate { (at, lemma) -> lemma.id to at + 1 } }
 
@@ -55,11 +61,11 @@ internal class MemoryNetIndex(
         byId = lemmas.associateBy { it.id }
         lemmas.forEach { lemma ->
             put(exactHits, lemma.key, lemma, null, lemma.sources, lemma.spelling)
-            foldedHits?.let { put(it, foldKey(lemma.key), lemma, null, lemma.sources, lemma.spelling) }
+            foldedHits?.let { put(it, foldKey(lemma.key, rules), lemma, null, lemma.sources, lemma.spelling) }
             lemma.forms.forEach { form ->
                 val key = wordKey(form.form, rules)
                 put(exactHits, key, lemma, if (key == lemma.key) null else form.tagIds, form.sources ?: "w", form.form)
-                foldedHits?.let { put(it, foldKey(key), lemma, form.tagIds, form.sources ?: "w", form.form) }
+                foldedHits?.let { put(it, foldKey(key, rules), lemma, form.tagIds, form.sources ?: "w", form.form) }
             }
         }
     }
@@ -89,4 +95,12 @@ internal class MemoryNetIndex(
     }
     override fun reading(key: String): String? = readings[key]
     override fun isName(key: String): Boolean = key in names
+    override val dictionary: SegmentDictionary? by lazy {
+        if (!rules.unspaced) return@lazy null
+        MemorySegmentDictionary(
+            lemmas.asSequence().flatMap { lemma ->
+                sequenceOf(lemma.key to lemma.count) + lemma.forms.asSequence().map { wordKey(it.form, rules) to lemma.count }
+            } + (readings.keys + words).asSequence().map { it to (counts[it] ?: 0) } + counts.asSequence().map { it.key to it.value },
+        )
+    }
 }

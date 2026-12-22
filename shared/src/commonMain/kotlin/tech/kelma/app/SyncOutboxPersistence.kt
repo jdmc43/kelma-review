@@ -91,7 +91,8 @@ internal class SyncOutboxPersistence(
         } else {
             emptyList()
         }
-        val cardLinks = if (CardLinksSyncCapability in raw.capabilities) cardLinkStore.pendingUploads() else emptyList()
+        val cardLinks = if (CardLinksSyncCapability in raw.capabilities) cardLinkStore.pendingUploads()
+            .filter { CardLinksUntilLearnedCapability in raw.capabilities || !it.link.untilLearned } else emptyList()
         val decks = queries.selectPendingLocalDeckSync { source, operation, target, base, modified, force ->
             PendingDeckSyncRow(source, operation, target, base, modified, force == 1L)
         }.executeAsList()

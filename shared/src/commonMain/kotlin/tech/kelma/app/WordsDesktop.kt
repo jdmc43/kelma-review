@@ -156,6 +156,7 @@ private fun WordsCenter(view: WordsView, colors: WordsColors) {
             }
             WordStageBar(overview, colors, 6.dp)
             overview.coverage?.let { WordCoverageCard(it, overview.language, colors, desktop = true) }
+            LearningPathPanel(overview.language, colors)
             SearchAndSort(view, colors)
             WordsTable(view, colors, Modifier.weight(1f))
             NextToLearn(view, colors)

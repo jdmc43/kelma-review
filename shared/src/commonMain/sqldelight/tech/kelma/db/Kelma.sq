@@ -2175,6 +2175,7 @@ CREATE TABLE sync_card_links (
     intent_id TEXT NOT NULL,
     client_modified_at TEXT NOT NULL,
     modified_at TEXT NOT NULL,
+    until_learned INTEGER NOT NULL DEFAULT 0 CHECK (until_learned IN (0, 1)),
     PRIMARY KEY (prerequisite_note_guid, prerequisite_ord, dependent_note_guid, dependent_ord)
 );
 
@@ -2187,6 +2188,7 @@ CREATE TABLE local_card_link_outbox (
     intent_id TEXT NOT NULL UNIQUE,
     client_modified_at_ms INTEGER NOT NULL,
     upload_state TEXT NOT NULL DEFAULT 'pending' CHECK (upload_state IN ('pending', 'uploaded')),
+    until_learned INTEGER NOT NULL DEFAULT 0 CHECK (until_learned IN (0, 1)),
     PRIMARY KEY (prerequisite_note_guid, prerequisite_ord, dependent_note_guid, dependent_ord)
 );
 
@@ -2197,14 +2199,14 @@ CREATE TABLE card_link_sync_state (
 
 selectSyncCardLinks:
 SELECT prerequisite_note_guid, prerequisite_ord, dependent_note_guid, dependent_ord, linked, intent_id,
-       client_modified_at, modified_at
+       client_modified_at, modified_at, until_learned
 FROM sync_card_links;
 
 upsertSyncCardLink:
 INSERT OR REPLACE INTO sync_card_links(
     prerequisite_note_guid, prerequisite_ord, dependent_note_guid, dependent_ord, linked, intent_id,
-    client_modified_at, modified_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+    client_modified_at, modified_at, until_learned
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 clearSyncCardLinks:
 DELETE FROM sync_card_links;
@@ -2220,12 +2222,12 @@ DELETE FROM card_link_sync_state;
 
 selectLocalCardLinkIntents:
 SELECT prerequisite_note_guid, prerequisite_ord, dependent_note_guid, dependent_ord, linked, intent_id,
-       client_modified_at_ms, upload_state
+       client_modified_at_ms, upload_state, until_learned
 FROM local_card_link_outbox;
 
 selectPendingLocalCardLinks:
 SELECT prerequisite_note_guid, prerequisite_ord, dependent_note_guid, dependent_ord, linked, intent_id,
-       client_modified_at_ms
+       client_modified_at_ms, until_learned
 FROM local_card_link_outbox
 WHERE upload_state = 'pending'
 ORDER BY client_modified_at_ms, intent_id;
@@ -2233,8 +2235,8 @@ ORDER BY client_modified_at_ms, intent_id;
 upsertLocalCardLinkIntent:
 INSERT OR REPLACE INTO local_card_link_outbox(
     prerequisite_note_guid, prerequisite_ord, dependent_note_guid, dependent_ord, linked, intent_id,
-    client_modified_at_ms, upload_state
-) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending');
+    client_modified_at_ms, until_learned, upload_state
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending');
 
 markLocalCardLinkUploaded:
 UPDATE local_card_link_outbox SET upload_state = 'uploaded' WHERE intent_id = ?;
