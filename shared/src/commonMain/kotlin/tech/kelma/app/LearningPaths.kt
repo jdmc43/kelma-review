@@ -21,9 +21,9 @@ import tech.kelma.app.words.grammarLemma
 import tech.kelma.app.words.knownGrammar
 import tech.kelma.app.words.lemmaStates
 import tech.kelma.app.words.lexiconLanguage
+import tech.kelma.app.words.nextSentence
 import tech.kelma.app.words.noteFieldText
 import tech.kelma.app.words.planCard
-import tech.kelma.app.words.readySentences
 import tech.kelma.app.words.wordCards
 
 /** A language's learning path: its Grammar, Vocabulary and Sentences decks under [root]. */
@@ -197,9 +197,7 @@ internal class LearningPaths(
         val added = mutableListOf<PathAdded>()
         repeat(count) {
             val learner = PathLearner(states, notes)
-            // One new thing a sentence when the learner has that much; a beginner's first ones bring more.
-            val next = (1..12).firstNotNullOfOrNull { fresh -> readySentences(loaded.course, learner, had, fresh, 1).firstOrNull() }
-                ?: return@repeat
+            val next = nextSentence(loaded.course, learner, had) ?: return@repeat
             had += next.sentence.id
             val plan = planCard(next.sentence.text, loaded.net, loaded.course, learner, PathDeck.Sentences)
             val done = write(decks, next.sentence.draft(decks), courseGuid("$language:s:${next.sentence.id}"), plan, plan.add)

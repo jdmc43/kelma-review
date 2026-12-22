@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -147,32 +149,37 @@ internal fun LearningPathPanel(language: String, colors: WordsColors, modifier: 
     }
 
     val path = decks
+    val said = progress
     Surface(color = colors.surface, shape = kelmaRounded(14.dp), modifier = modifier.fillMaxWidth().testTag("learning-path")) {
-        Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
-            Text(if (path == null) "Learning path" else "Learning path: ${path.root}", color = colors.primary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            val said = progress
-            Text(
-                when {
-                    path == null -> "Grammar, vocabulary and sentences in three decks. Add a word or a sentence, and Kelma adds what you need to learn first."
-                    said == null -> "Cards you add to it bring the words and grammar you need to learn first."
-                    else -> "Grammar: ${said.known} of ${said.total} known" + if (said.learning > 0) ", ${said.learning} being learned" else ""
-                },
-                color = colors.secondary, fontSize = 14.sp,
-            )
-            message?.let { text ->
-                FlowRow(verticalArrangement = Arrangement.Center) {
-                    Text(text, color = colors.primary, fontSize = 14.sp, modifier = Modifier.align(Alignment.CenterVertically))
-                    undo?.let { change ->
-                        TextButton(onClick = { run { paths.undo(change); message = "Taken back" } }) { Text("Undo") }
-                    }
-                }
+        FlowRow(
+            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Column(Modifier.weight(1f).widthIn(min = 220.dp).align(Alignment.CenterVertically), Arrangement.spacedBy(3.dp)) {
+                Text(if (path == null) "Learning path" else "Learning path: ${path.root}", color = colors.primary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(
+                    when {
+                        path == null -> "Add a word or a sentence, and Kelma adds the grammar and words to learn first."
+                        message != null -> message.orEmpty()
+                        said == null -> "Cards you add to it bring the words and grammar you need to learn first."
+                        else -> "Grammar: ${said.known} of ${said.total} known" + if (said.learning > 0) ", ${said.learning} being learned" else ""
+                    },
+                    color = colors.secondary, fontSize = 13.sp,
+                )
+                if (path == null) message?.let { Text(it, color = colors.primary, fontSize = 13.sp) }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.align(Alignment.CenterVertically), verticalAlignment = Alignment.CenterVertically) {
                 if (path == null) {
                     OutlinedButton(onClick = { starting = true }, enabled = !busy, modifier = Modifier.testTag("path-start")) {
                         Text(if (busy) "Starting…" else "Start a $name path")
                     }
                 } else {
+                    val change = undo
+                    if (change != null) {
+                        TextButton(onClick = { run { paths.undo(change); message = "Taken back" } }, enabled = !busy) { Text("Undo") }
+                    } else {
+                        TextButton(onClick = { run { paths.stop(language); message = "Stopped. Your decks and cards stay." } }, enabled = !busy) { Text("Stop") }
+                    }
                     OutlinedButton(
                         onClick = {
                             run {
@@ -183,7 +190,6 @@ internal fun LearningPathPanel(language: String, colors: WordsColors, modifier: 
                         },
                         enabled = !busy, modifier = Modifier.testTag("path-sentences"),
                     ) { Text(if (busy) "Adding…" else "Add $SentencesAtOnce sentences") }
-                    TextButton(onClick = { run { paths.stop(language); message = "Stopped. Your decks and cards stay." } }, enabled = !busy) { Text("Stop") }
                 }
             }
         }

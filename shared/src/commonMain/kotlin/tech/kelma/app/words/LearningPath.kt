@@ -133,6 +133,16 @@ internal fun readySentences(
     .take(limit)
     .toList()
 
+/**
+ * The course's sentence to add next, or null (path.mjs nextSentence): the most basic one that brings something new, but not
+ * too much (more for someone starting out); when there is none, the one with the least missing.
+ */
+internal fun nextSentence(course: Course, learner: PathLearner, had: Set<Long>): ReadySentence? {
+    val most = if (learner.states.size < 40) 4 else if (learner.states.size < 300) 2 else 1
+    val open = readySentences(course, learner, had, fresh = Int.MAX_VALUE, limit = Int.MAX_VALUE)
+    return open.firstOrNull { it.missing.size in 1..most } ?: open.minByOrNull { it.missing.size }
+}
+
 /** The grammar points a learner already knows, from the texts of cards they know (someone who starts with a full deck). */
 internal fun knownGrammar(texts: Collection<String>, net: WordNet, course: Course): List<String> {
     val seen = HashMap<String, Int>()
