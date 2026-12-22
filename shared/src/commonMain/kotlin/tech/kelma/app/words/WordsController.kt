@@ -26,6 +26,8 @@ internal data class WordsState(
     val data: WordData = WordData(),
     val overview: WordsOverview? = null,
     val notes: NoteLookup = NoteLookup { null },
+    /** The learner's languages have been read (an empty list then means there are none). */
+    val languagesRead: Boolean = false,
 )
 
 /**
@@ -74,7 +76,7 @@ internal class WordsController(
         loading = launchSafely {
             val languages = withContext(worker) { languages() }
             val chosen = mutableState.value.language?.takeIf { code -> languages.any { it.code == code } } ?: languages.firstOrNull()?.code
-            mutableState.value = mutableState.value.copy(languages = languages, language = chosen)
+            mutableState.value = mutableState.value.copy(languages = languages, language = chosen, languagesRead = true)
             chosen?.let { load(it) }
         }
     }

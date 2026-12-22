@@ -87,6 +87,11 @@ internal class OnboardingFlows(
     private val importFile: () -> Unit,
 ) {
     val firstRunActions = FirstRunActions(
+        // Lemmas asks which language, then offers its path; the guided review comes with the first card studied.
+        onLanguage = {
+            choose(StartChoice.New)
+            state.destination.value = state.destination.value.navigate(CollectionNavigationAction.OpenWords)
+        },
         onNew = {
             choose(StartChoice.New)
             addStarterDeckAndStudy()

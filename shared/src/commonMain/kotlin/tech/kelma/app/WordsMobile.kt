@@ -26,6 +26,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,6 +79,9 @@ private fun LanguageMenu(view: WordsView, colors: WordsColors) {
     var open by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var linking by remember { mutableStateOf(false) }
+    // With no language yet, choosing one is all there is to do here.
+    val none = view.state.languagesRead && view.state.languages.isEmpty()
+    LaunchedEffect(none) { if (none) adding = true }
     val current = view.state.languages.firstOrNull { it.code == view.state.language }
     Box {
         TextButton(onClick = { open = true }, modifier = Modifier.testTag("words-language")) {
