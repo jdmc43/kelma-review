@@ -1,7 +1,7 @@
 // Generated from docs/HELP.md by HelpTopicsFixtureTest; regenerate with KELMA_WRITE_HELP=1. Do not edit.
 package tech.kelma.app.help
 
-internal const val GeneratedHelpTopicsSha256 = "2f071884c77fe7d099fdb892c07e954e212f9bd4783b4afe13df9eda847f6b3d"
+internal const val GeneratedHelpTopicsSha256 = "9d3640380c4422e6ff49454760efd286ccaffe522d3f9a6bcc8107d2a4629a11"
 
 internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
@@ -97,7 +97,7 @@ internal val GeneratedHelpTopics: List<HelpTopic> = listOf(
     HelpTopic(
         id = "learning-path",
         question = "What is a learning path?",
-        text = "A learning path keeps a language in three decks: **Grammar**, **Vocabulary** and **Sentences**. Add a word or a sentence to it, and Kelma puts the card in the right deck and adds the grammar and the words it uses that you have no cards for. The new card waits until you've learned those once; forgetting one of them later doesn't take it away again.\n\n- Start one: **Lemmas**, choose the language, **Start a … path**. (Phones: the deck list's **⋮** menu › **Lemmas**. On a new install, **I'm learning a language** goes there.)\n- **Add 5 sentences** picks sentences you're ready for, from the most basic up, with what they need.\n- **Undo** takes back a card and everything that came with it. If a card needs more than five others, you're asked first.\n- Decks you already have stay as they are. **Stop** ends the path and keeps its decks and cards.\n\nThere are paths for 24 languages. The sentences are from Tatoeba, and for Darija from the Darija Open Dataset; the verb forms are from Wiktionary.",
+        text = "A learning path keeps a language in three decks: **Grammar**, **Vocabulary** and **Sentences**. Add a word or a sentence to it, and Kelma puts the card in the right deck and adds the grammar and the words it uses that you have no cards for. The new card waits until you've learned those once; forgetting one of them later doesn't take it away again.\n\n- Start one: **Lemmas**, choose the language, **Start a … path**. (Phones: the deck list's **⋮** menu › **Lemmas**.)\n- **Add 5 sentences** picks sentences you're ready for, from the most basic up, with what they need.\n- **Undo** takes back a card and everything that came with it. If a card needs more than five others, you're asked first.\n- Decks you already have stay as they are. **Stop** ends the path and keeps its decks and cards.\n\nThere are paths for 24 languages. The sentences are from Tatoeba, and for Darija from the Darija Open Dataset; the verb forms are from Wiktionary.",
         also = listOf("learning path", "grammar deck", "vocabulary deck", "sentences deck", "course", "sentences for my language", "learn a language", "beginner", "words first", "darija", "tatoeba"),
         settings = listOf("prerequisites"),
         opens = listOf("add"),
