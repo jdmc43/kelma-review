@@ -178,8 +178,11 @@ internal class LearningPaths(
         val kept = shown().notes
         store.deleteNotes(change.noteGuids.filter { it in kept }, now())
         record(change.words.map { op ->
-            if (op.op == "link") op.copy(id = randomUuidString(), op = "unlink", how = null, at = now())
-            else op.copy(id = randomUuidString(), op = "removeLemma", headword = null, pos = null, forms = null)
+            when (op.op) {
+                "link" -> op.copy(id = randomUuidString(), op = "unlink", how = null, at = now())
+                "setMeaning" -> op.copy(id = randomUuidString(), op = "clearMeaning", meaning = null, source = null)
+                else -> op.copy(id = randomUuidString(), op = "removeLemma", headword = null, pos = null)
+            }
         })
         changed()
     }
@@ -234,8 +237,12 @@ internal class LearningPaths(
         }
         store.setCardLinks(links, linked = true, nowMillis = now())
         val words = first.flatMap { card ->
-            listOfNotNull(
-                pointWord(decks.language, card.title, card.id).takeIf { card.deck == PathDeck.Grammar },
+            listOf(
+                if (card.deck == PathDeck.Grammar) {
+                    pointWord(decks.language, card.title, card.id)
+                } else {
+                    WordOperation(randomUuidString(), "setMeaning", decks.language, card.id, meaning = card.back, source = "kelma")
+                },
                 teaches(decks.language, card.lemma, card.guid),
             )
         } + listOfNotNull(

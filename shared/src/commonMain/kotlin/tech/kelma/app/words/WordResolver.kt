@@ -39,7 +39,8 @@ internal class LearnerNet(private val net: WordNet, forms: List<WordFormCorrecti
             val map = if (correction.action == "remove") removed else added
             map.getOrPut(net.keyOf(correction.form)) { mutableListOf() } += correction.lemma
         }
-        userLemmas.forEach { lemma ->
+        // (A grammar point's title is no word: "Plural".)
+        userLemmas.filterNot { isGrammarLemma(it.lemma) }.forEach { lemma ->
             added.getOrPut(net.keyOf(lemma.headword)) { mutableListOf() } += lemma.lemma
             lemma.forms.forEach { form -> added.getOrPut(net.keyOf(form)) { mutableListOf() } += lemma.lemma }
         }
