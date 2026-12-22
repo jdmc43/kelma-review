@@ -70,7 +70,7 @@ private fun SyncedCollection.projectDecks(
     val knownDecks = (deckNames + deckRecords.keys + allCards.map(SyncCard::deckName))
         .flatMap(::deckHierarchyNames)
         .toSet()
-    return knownDecks.sortedWith(String.CASE_INSENSITIVE_ORDER).map { name ->
+    return knownDecks.sortedWith(DeckNameOrder).map { name ->
         projectDeckCards(
             name = name,
             deckCards = allCards.filter { it.deckName.isDeckOrDescendantOf(name) },
@@ -178,4 +178,12 @@ internal fun SyncedCollection.asDeck(
         loadQueue = true,
         waitingCardIds = waitingCardIds,
     )
+}
+
+/** Deck by deck along their paths: German's subdecks come before German 101, whose name a ':' would sort after. */
+internal val DeckNameOrder: Comparator<String> = Comparator { left, right ->
+    val a = left.split("::")
+    val b = right.split("::")
+    a.zip(b).firstNotNullOfOrNull { (one, other) -> String.CASE_INSENSITIVE_ORDER.compare(one, other).takeIf { it != 0 } }
+        ?: (a.size - b.size).takeIf { it != 0 } ?: left.compareTo(right)
 }
