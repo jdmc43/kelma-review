@@ -62,6 +62,16 @@ class ReviewQueueOrderingTest {
     }
 
     @Test
+    fun cardsWithoutAPositionComeInTheOrderTheyWereMade() {
+        val options = DeckOptions(newCardGatherOrder = NewCardGatherOrder.LowestPosition, newCardSortOrder = NewCardSortOrder.GatherOrder, buryNewSiblings = false)
+        fun made(id: Long, second: Int) = card(id, queue = 0, note = "n$id", due = 0).copy(createdAt = "2026-12-21T10:00:0${second}Z")
+        // (Ids are hashes: the first card made has the highest. Kelma Immersion's cards have position 0.)
+        val cards = listOf(made(3, 3), made(900, 1), made(40, 2), card(7, queue = 0, note = "anki", due = 12))
+
+        assertEquals(listOf(7L, 900L, 40L, 3L), queue(cards, options))
+    }
+
+    @Test
     fun randomNewOrdersAreDeterministicForAStudyDayAndKeepNoteSiblingsTogether() {
         val cards = (1L..8L).map { id -> card(id, 0, note = "n${(id + 1) / 2}", ord = ((id - 1) % 2).toInt()) }
         val options = DeckOptions(

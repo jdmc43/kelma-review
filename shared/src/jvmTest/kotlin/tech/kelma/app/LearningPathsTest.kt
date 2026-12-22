@@ -145,6 +145,8 @@ class LearningPathsTest {
         assertEquals(3, added.cards)
         assertEquals(3, content().cards.values.count { it.deckName == "German::Sentences" })
         assertEquals(added.first.size, added.first.distinctBy { it.guid }.size, "a word two sentences share is added once")
+        val order = content().cards.values.sortedBy { it.newPosition() }.map { it.noteGuid }
+        assertEquals(added.first.map { it.guid }, order.filter { guid -> added.first.any { it.guid == guid } }, "learned in the order they were added")
         val progress = paths.progress("de")
         assertEquals(added.first.count { it.deck == PathDeck.Grammar }, progress.learning)
         assertEquals(0, progress.known)
