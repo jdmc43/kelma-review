@@ -14,13 +14,13 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 60
     env:
-      APP_URL: https://github.com/jdmc43/privatedrive-qt/releases/download/v2.0.0-beta.1/PrivateDrive-unsigned.zip
-      APP_SHA256: 61fcc8987f7b39b9112b4cf23943938136db4bf78fe086cbf2ce3e67164bfc47
+      APP_URL: https://github.com/jdmc43/privatedrive-qt/releases/download/v2.0.0-beta.2/PrivateDrive-unsigned.zip
+      APP_SHA256: 42aef35d7584df959ac90b7e79122473934f56614e77c22f32a7c0f49332be1d
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: jdmc43/privatedrive-qt
-          ref: ae47894de08f4a2227c06b5244632ca329811358
+          ref: 9e8f9e2af832c4420902880ce30ea3ee842896b6
 
       - name: The app, exactly as built
         run: |
